@@ -433,6 +433,7 @@ mod restore_tests {
                 potential_energy: 0.0,
                 kinetic_energy: 0.0,
                 constraint_force,
+                constraint_metric: None,
             })
         }
 
