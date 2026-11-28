@@ -46,6 +46,24 @@ potential energy surfaces and molecular dynamics engines.
    contributing/index
    changelog
 
+.. toctree::
+   :maxdepth: 1
+   :caption: Rate-method guides
+
+   tutorials/pafi
+   tutorials/oh-tst
+   howto/pafi
+   howto/oh-tst
+   howto/defect-pair-rates
+   howto/rgpot
+   howto/pafi-ohtst-restarting
+   howto/pafi-ohtst-parallel-sampling
+   howto/pafi-ohtst-checking-convergence
+   explanation/pafi-ohtst
+   explanation/ohtst-pafi-exact
+   reference/pafi
+   reference/ohtst
+
 ## Getting started
 
 ## Install
@@ -138,7 +156,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 ## Next steps
 
-- doc:`How-to guides <howto>`: worked examples for constrained hyperplane sampling, fixed-normal OH-TST, Forward Flux Sampling, PAFI, and engine-coupled Bennett-Chandler shooting.
+- doc:`How-to guides <howto>`: worked examples for constrained hyperplane sampling, Forward Flux Sampling, PAFI, and engine-coupled Bennett-Chandler shooting; the OH-TST, surface-PAFI and defect-pair guides are listed under /Rate-method guides/ on the front page.
 - doc:`Reference <reference>`: complete module, type, configuration field, error variant, and C ABI session reference.
 - doc:`Explanation <explanation>`: mathematical formulation, assumptions, unit conventions, and engine backend wiring.
 
@@ -788,7 +806,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 | `kappa` | Kramers analytical barrier-recrossing factor and Bennett-Chandler surface shooting | `kramers_transmission_coefficient` and the trajectory shooter are implemented; fixed-length shooting is the default, while opt-in early commitment requires consecutive samples beyond an explicit signed-distance threshold |
 | `hyperplane` | Constrained hyperplane sampling (`sample_hyperplane`) and zero-variance control variates | Mean constraint force and configuration retention implemented; the in-plane virial, torque, and control variates are not yet implemented |
 | `pafi` | Projected Average Force Integration along reaction paths (`PafiConfig`, `FreeEnergyProfile`, `IntegralEstimate`, `MeanForceIntegral`, `HermiteIntegral`, `SimpsonIntegral`, `pafi_profile`, `pafi_profile_dyn`) and the fixed-cell two-group displacement scan (`group_displacement_scan`) | Implemented: mass-metric spline planes with not-a-knot ends, zero-temperature trapezoid path-force check, burn-in and batch-means sampling per plane, adaptive rounds to a target error, cubic Hermite free-energy profile, global interpolant maximum, doubled-trapezoid reactant partition, projected reactant frequency, barrier, and normalized rate with log-space propagated errors; the two-group scan reuses the hyperplane sampler and the Hermite rule; the engine is restored on return |
-| `ohtst` | OH-TST with a fixed hyperplane normal (`optimize_hyperplane`, `optimize_hyperplane_from_minimum`) and reactant relaxation (`relax_reactant`) | Implemented for a fixed normal with `rgsaddle::flux_mass`; normal optimization is not yet implemented |
+| `ohtst` | Optimal hyperplanar TST: the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a `rgsaddle::PointSurface` | See doc:`OH-TST types <reference/ohtst>` and doc:`the OH-TST guide <howto/oh-tst>` |
 | `ffs` | Forward Flux Sampling across ordered interfaces (`forward_flux_rate`) | Implemented: flux collection, staged trials, and uncertainty propagation. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it |
 | `opes` | Multithermal OPES expanded-ensemble bias on the potential energy (`OpesMultithermal`, `OpesMultithermalConfig`), biased `ForceSurface` (`OpesMultithermalSurface`), `DynamicsEngine` driver (`run_opes_multithermal`), PLUMED-compatible state files, and per-frame temperature reweighting (`MultithermalReweighting`) | Implemented: PLUMED `OPES_EXPANDED` over `ECV_MULTITHERMAL` defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the `CALC_WORK` output are not implemented |
 | `network` | Symmetry-resolved rate networks and kinetic Monte Carlo rate tables (`NetworkConfig`, `RateTableConfig`, `RateEdge`, `build_rate_table`) | `RateEdge::new` and configuration types implemented; `build_rate_table` is not yet implemented |
@@ -800,9 +818,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 | API area | Reference entry | Method guide and theory |
 |---+---+---|
-| `pafi` | This page, `PafiConfig`, `FreeEnergyProfile`, `GroupDisplacementProfile`, functions, and generated inventory | `howto.org`, /Compute a free-energy profile, barrier and rate along a reaction path/ and /Scan the displacement between two atom groups/; `explanation.org`, /Projected Average Force Integration (PAFI)/ |
-| `ohtst` | This page, `OhtstConfig`, `OhtstEstimate`, `ReactantMinimum`, and generated inventory | `howto.org`, /Place a fixed-normal OH-TST dividing hyperplane and evaluate the rate/; `explanation.org`, /Holonomic hyperplane sampling and fixed-normal OH-TST/ |
-| `hyperplane` | This page, `HyperplaneConfig`, `HyperplaneSample`, and generated inventory | `howto.org`, /Sample holonomic hyperplane mean forces and configurations/; `explanation.org`, /Holonomic hyperplane sampling and fixed-normal OH-TST/ |
+| `pafi` | This page, `PafiConfig`, `FreeEnergyProfile`, `GroupDisplacementProfile`, functions, generated inventory, and doc:`PAFI types <reference/pafi>` for `pafi::cartesian` | `howto.org`, /Compute a free-energy profile, barrier and rate along a reaction path/ and /Scan the displacement between two atom groups/; `explanation.org`, /Projected Average Force Integration (PAFI)/; doc:`howto/pafi <howto/pafi>` and doc:`tutorials/pafi <tutorials/pafi>` for `pafi::cartesian` |
+| `ohtst` | doc:`OH-TST types <reference/ohtst>` and the generated inventory | doc:`howto/oh-tst <howto/oh-tst>`, doc:`tutorials/oh-tst <tutorials/oh-tst>`, doc:`explanation/pafi-ohtst <explanation/pafi-ohtst>` |
+| `hyperplane` | This page, `HyperplaneConfig`, `HyperplaneSample`, and generated inventory | `howto.org`, /Sample holonomic hyperplane mean forces and configurations/; `explanation.org`, /Holonomic hyperplane sampling/ |
 | `ffs` | This page, `FfsConfig`, `FfsEstimate`, and generated inventory | `howto.org`, /Compute a transition rate with direct Forward Flux Sampling/; `explanation.org`, /Forward Flux Sampling (FFS)/ |
 | `opes` | This page, `OpesMultithermalConfig`, `OpesRunConfig`, output types, functions, and generated inventory | `howto.org`, /Sample a temperature range with multithermal OPES and reweight frames/; `explanation.org`, /Multithermal OPES (opes)/ |
 | `network` | This page, network configuration, edge and function entries, and generated inventory | `howto.org`, /Assemble a rate-network edge and kMC configuration/; `explanation.org`, /Kinetic rate networks (network)/ |
@@ -939,27 +957,6 @@ Constructors and methods: `HyperplaneConstraint::new(normal, offset)`, `from_dir
 | `seed` | `u64` | `1` | Deterministic PRNG seed |
 | `stats` | `StatsConfig` | `StatsConfig::default()` | Batch-means controls for \(\langle \lambda \rangle\) |
 
-### `ohtst::OhtstConfig`
-
-| Field | Type | Default | Constraint / Meaning |
-|---+---+---+---|
-| `max_outer_steps` | `usize` | `32` | Maximum bracketing / outer steps (\(\ge 1\)); each reactant relaxation runs at most \(8 \times \text{max\_outer\_steps}\) `rgmin::Lbfgs` iterations, and the reactant search makes at most \(8 \times \text{max\_outer\_steps}\) relaxations |
-| `patience` | `usize` | `3` | Consecutive accepted planes within gradient noise (reserved for variational normal optimization) |
-| `max_translation` | `f64` | `0.25` | Step size for dividing-surface bracketing, upper cap on curvature probe distance \(\delta\), and per-atom displacement cap of the reactant L-BFGS step (\(> 0\)) |
-| `max_rotation` | `f64` | `0.25` | Trust-region cap on normal rotation angle in radians (\(\ge 0\)) |
-| `min_overlap` | `f64` | `0.03` | Minimum two-state BAR overlap before warning (reserved for variational normal optimization) |
-| `use_mbar` | `bool` | `true` | Combine reversible work across plane nodes with MBAR (reserved for variational normal optimization) |
-| `seed` | `u64` | `1` | Deterministic PRNG seed forwarded to curvature sampling |
-| `stats` | `StatsConfig` | `StatsConfig::default()` | Batch-means settings for the curvature probe sample |
-| `burn_in_steps` | `usize` | `256` | Equilibration steps discarded before the curvature probe sample |
-| `min_sample_steps` | `usize` | `128` | Lower bound on curvature-sample steps (\(\ge 2\)) |
-| `sample_step_factor` | `usize` | `64` | Multiplier on `max_outer_steps` for curvature-sample length (\(\max(\text{max\_outer\_steps} \times \text{sample\_step\_factor}, \text{min\_sample\_steps})\)) |
-| `retention_stride` | `usize` | `16` | Steps between retained configurations in the curvature sample (\(\ge 1\)) |
-| `time_step` | `f64` | `0.01` | Integration timestep \(\Delta t > 0\) for the curvature sample |
-| `reactant_fmax` | `f64` | `1e-6` | Physical force tolerance on the reactant minimum and on the seed-plane normal slope, finite and \(> 0\), in the engine force unit (eV/Å in metal units). The reactant is a minimum once \(\max_i \lvert F_i \rvert\) is at most this value, and the seed plane is kept verbatim when \(\lvert -\mathbf{n} \cdot \mathbf{F} \rvert\) is at most this value above the minimum. The default is the gradient tolerance of `rgmin::Lbfgs::default()` on the same infinity norm; a non-finite or non-positive value returns `FluxError::InvalidConfig` |
-
-A reactant located to `reactant_fmax` lies about \(\varepsilon = \text{reactant\_fmax} / \kappa\) from the exact minimum. The curvature inferred over a probe of length \(\delta\) then moves by a relative \(\varepsilon / \delta\) and the barrier by about \(\kappa \varepsilon^2 / 2\). At the default and \(\kappa = 1\) eV/Å², \(\delta = 0.25\) Å, these are \(4 \times 10^{-6}\) and \(5 \times 10^{-13}\) eV. Neither force criterion uses `stats::SERIES_FLAT_TOL`: forces at a relaxed minimum or saddle carry rounding noise that grows with the atom count, the total energy, and the coordinate magnitude. `SERIES_FLAT_TOL` remains the relative tolerance of the bisection bracket width.
-
 ### `ffs::FfsConfig`
 
 | Field | Type | Default | Constraint / Meaning |
@@ -1070,8 +1067,6 @@ Construct with `OpesMultithermalConfig::range(temp_min, temp_max)`, `OpesMultith
 | `kappa::bennett_chandler::Side::committed_from_signed_distance` | `(signed_distance) -> Option<Side>` | Classifies \(s < 0\) as `Some(Side::Reactant)`, \(s > 0\) as `Some(Side::Product)`, and \(s = 0\) on the dividing plane as `None` |
 | `kappa::bennett_chandler::BennettChandlerEstimate` | `kappa_t`, `plateau`, `standard_error`, `n_eff`, `plateau_window`, `stationarity`, `positive_flux_count` | Output of `estimate_bennett_chandler` and `shoot_bennett_chandler` |
 | `hyperplane::HyperplaneSample` | `plane`, `mean_force`, `standard_error`, `configurations` | Output of `hyperplane::sample_hyperplane(engine, plane, config)` |
-| `ohtst::OhtstEstimate` | `plane`, `rate`, `standard_error` | Output of `ohtst::optimize_hyperplane(engine, seed_plane, config)` and `ohtst::optimize_hyperplane_from_minimum(engine, seed_plane, reactant, config)` |
-| `ohtst::ReactantMinimum` | `positions`, `fmax` (`ReactantMinimum::new(positions, fmax)`) | Relaxed reactant coordinates, one per engine degree of freedom, and the largest absolute force component \(\max_i \lvert F_i \rvert\) measured there (finite, \(\ge 0\)); output of `ohtst::relax_reactant` and input of `ohtst::optimize_hyperplane_from_minimum`. A per-atom force norm may be declared instead, since it bounds every component |
 | `ffs::FfsEstimate` | `initial_flux`, `interface_probabilities`, `rate`, `standard_error` | Output of `ffs::forward_flux_rate(engine, order_param, config)` |
 | `pafi::FreeEnergyProfile` | `arc_lengths`, `free_energy`, `standard_error`, `barrier`, `barrier_error`, `dividing_index`, `dividing_arc`, `reactant_frequency`, `reactant_hessian_certified`, `reactant_partition`, `reactant_log_partition`, `normalized_rate`, `normalized_log_rate`, `normalized_rate_error`, `quadrature_residual` | Output of `pafi::pafi_profile(engine, path_images, config)` and `pafi::pafi_profile_dyn(engine, path_images, config)`; see the field table in the configuration section |
 | `pafi::IntegralEstimate` | `values`, `error` | Cumulative mean-force integral from the first node, with the per-node truncation taken from the integration rule; the first entry of each is 0 |
@@ -1110,9 +1105,6 @@ Construct with `OpesMultithermalConfig::range(temp_min, temp_max)`, `OpesMultith
 | `stats::effective_sample_size` | Sample slice | Geyer \(n_{\mathrm{eff}}\); equations and runnable example in `howto.org` |
 | `stats::check_stationarity` | Sample slice and `StatsConfig` | `StationarityReport`; Geweke equation and runnable example in `howto.org` |
 | `hyperplane::sample_hyperplane` | Mutable engine, plane, and `HyperplaneConfig` | `HyperplaneSample`; constrained mean-force guide in `howto.org` |
-| `ohtst::optimize_hyperplane` | Mutable engine, seed plane, and `OhtstConfig` | `OhtstEstimate`; a thermostat without canonical sampling returns `FluxError::InvalidConfig` before the search; white noise requires `gamma > 0`, while a supported colored-noise thermostat can use `gamma = 0`; harmonic rate guide in `howto.org` |
-| `ohtst::relax_reactant` | Mutable engine and `OhtstConfig` | `ReactantMinimum` relaxed by `rgmin::Lbfgs` to `reactant_fmax`; the engine is restored. `FluxError::ReactantNotRelaxed` when the relaxation ends above the tolerance; shared-reactant guide in `howto.org` |
-| `ohtst::optimize_hyperplane_from_minimum` | Mutable engine, seed plane, `ReactantMinimum`, and `OhtstConfig` | `OhtstEstimate` from the supplied minimum without relaxing it. `FluxError::ReactantNotRelaxed` when the declared force, checked before the engine is touched, or the force the engine measures there exceeds `reactant_fmax`; `FluxError::InvalidConfig` when the declared force is negative or not finite, or the minimum is not a minimum along the seed normal |
 | `ffs::forward_flux_rate` | Mutable engine, order parameter, and `FfsConfig` | `FfsEstimate`; direct FFS guide in `howto.org` |
 | `pafi::group_displacement_scan` | Mutable engine, two 0-based atom-index slices, a 3-vector direction, strictly increasing windows of \(s\), rigid-group slices, and `HyperplaneConfig` | `GroupDisplacementProfile`. \(s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)\) for the mass-weighted centres of mass. The reported mean force is the plane multiplier divided by \(\lVert\nabla s\rVert_2\). Empty groups, overlapping groups, and a direction that splits a rigid group are rejected. The cell is held fixed and supplies the periodic reference |
 | `pafi::GroupDisplacementProfile` | `displacements`, `mean_forces`, `standard_errors`, `free_energy`, `free_energy_error` | Output of `pafi::group_displacement_scan`. `free_energy` is the cubic Hermite integral of `mean_forces`, starting at 0 |
@@ -1186,7 +1178,7 @@ field set is listed above.
 | `NonFinite` | `&'static str` | `NaN` or infinite input, energy, force, log partition exponent, or intermediate value (whereas finite PAFI log-space partitions and rates whose linear `exp` overflows or underflows `f64` succeed with `None` in `reactant_partition` and `normalized_rate`) |
 | `InvalidConfig` | `&'static str` | Configuration parameter or physical invariant out of domain |
 | `ConstraintViolation` | `residual`, `tolerance` | Relative hyperplane residual after SHAKE projection exceeds `HYPERPLANE_PROJECTION_TOL` |
-| `ReactantNotRelaxed` | `fmax`, `tolerance` | An OH-TST reactant minimum has \(\max_i \lvert F_i \rvert\) above `OhtstConfig::reactant_fmax` |
+| `ReactantNotRelaxed` | `fmax`, `tolerance` | A relaxed reactant minimum has \(\max_i \lvert F_i \rvert\) above its force tolerance |
 | `SurfaceRejection` | `max_attempts` | `SurfaceVelocityPolicy::RejectRedraw` exhausted `max_attempts` |
 | `Surface` | `String` | Potential energy surface callback failure, converted `rgsaddle::SaddleError`, or an I/O failure reading or writing an OPES state |
 | `BackendUnavailable` | `&'static str` | Unlinked external MD session call on `RgpotSessionEngine` or unsupported unconstrained Langevin / constrained NVE mode in `LammpcEngine` |
@@ -3535,3 +3527,1144 @@ Report issues at https://github.com/OmniPotentRPC/rgflux/issues. Maintainer: Roh
 - `stats::batch_means` returns the first sample as the mean of a series that is constant up to rounding, so identical non-dyadic samples are no longer averaged to a neighbouring float.
 - Compute the PAFI reactant partition in log space with shifted log-sum-exp trapezoid quadrature so deep free-energy wells no longer overflow the partition integral. Propagate `ln Z_R` through normalized rate evaluation and uncertainty propagation while retaining legacy linear-rate and partition fields for compatibility.
 - Correct PAFI mass-metric projection, spline geometry, adaptive sampling, profile integration, uncertainty propagation, and engine-state restoration.
+
+## PAFI: a free-energy profile and a rate
+
+This tutorial takes a newcomer from a checkout to a PAFI free-energy profile and a rate, on an analytic surface, in Rust and in Python. Projected average force integration (PAFI) is Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503: average the force projected onto a hyperplane normal to a reference path, at fixed arc length, and integrate that average along the path to the potential of mean force. `howto/oh-tst` covers the closely related optimal-hyperplane method, and `explanation/pafi-ohtst` compares the two and gives the equations this tutorial uses without deriving them.
+
+:cite:`swinburneUnsupervisedCalculation2018`
+
+## What you need
+A checkout of this repository and Rust 1.88 or newer. `python3` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (`howto/python` covers what does).
+
+## The surface
+The surface is an analytic double well with a transverse mode whose stiffness varies along the reaction coordinate:
+
+\[
+V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2, \qquad k(x) = 2.5 + 1.5 x.
+\]
+
+At fixed \(x\) the energy is smallest at \(y = 0\), where \(V = (x^2 - 1)^2\), the plain double well: minima at \(x = \mp 1\), both \(V = 0\), and a saddle at the origin, \(V = 1\). The valley floor is the straight line \(y = 0\), so a path along it has the path tangent and the hyperplane normal both along \(x\) everywhere, with no curvature correction to track. The transverse stiffness is \(k(-1) = 1\) at the reactant, \(k(0) = 2.5\) at the saddle, and \(k(+1) = 4\) at the product: stiffer toward the product, softer toward the reactant. Implementing `PointSurface` needs the energy and its Cartesian gradient:
+
+
+Because \(k\) varies with \(x\) but not with \(y\), the transverse coordinate can be integrated out of the Boltzmann weight analytically at any fixed \(x\): it is a Gaussian of variance \(kT / k(x)\). That gives a closed form for the finite-temperature free energy along the path,
+
+\[
+F(x) = (x^2 - 1)^2 - \frac{1}{2} kT \ln\!\frac{2\pi kT}{k(x)},
+\]
+
+and so a closed form for the barrier this tutorial checks the sampled one against:
+
+\[
+\Delta F = F(0) - F(-1) = 1 + \frac{1}{2} kT \ln\frac{k(0)}{k(-1)}.
+\]
+
+
+This closed form exists only because the model is this simple. It is not part of PAFI and `rgflux::pafi::cartesian` does not compute it; it is here only so the tutorial has a number to check the sampled barrier against without trusting the sampler to check itself.
+
+## The path and the planes
+`ArcPath::from_positions` interpolates the given points with a not-a-knot cubic spline over their summed chord lengths, and `ArcPath::geometry` returns the position, tangent, curvature and jerk at any arc length. Points on a straight line give that line, with zero curvature. 21 points evenly spaced in \(x\) from \(-1\) to \(1\) at \(y = 0\) sit exactly on the valley floor:
+
+
+`zero_temperature_barrier` integrates the potential's own gradient along the path with no sampling, a check of the path itself before spending any sampling budget on it:
+
+zero-temperature barrier along the path: 0.999998 (potential barrier is 1)
+
+0.999998 against the potential barrier of 1: the 21-point spline already tracks the valley floor closely.
+
+## Sample the planes
+`PafiConfig` is non-exhaustive; chain `with_*` setters from `default`:
+
+
+`pafi_profile` takes 49 evenly spaced arc lengths, samples each of their hyperplanes by overdamped Langevin dynamics, and integrates the mean forces to the profile:
+
+```rust
+let (profile, planes) = pafi_profile(&surface, &path, &arcs, &config.pafi)?;
+```
+
+It samples every plane in parallel on rayon's global pool; `howto/pafi-ohtst-parallel-sampling` times that. The planes are independent of each other: nothing here needs the center-of-mass projection (`with_fix_com(false)`, since the coordinates are a single 2D point, not 3D atoms), and `with_retain(0)` keeps no configurations (while `target_error` stays `None` by default so only one sampling pass runs; `howto/pafi-ohtst-restarting` covers automatic extra rounds and retaining configurations).
+
+## Run it
+```console
+$ cargo run --release --example pafi_tutorial
+```
+
+zero-temperature barrier along the path: 0.999998 (potential barrier is 1)
+PAFI barrier at kT = 0.1: 1.04418 +/- 0.00068
+closed-form transverse-Gaussian barrier at this kT: 1.04581
+reactant attempt frequency (unit mass): 0.45016
+rate k = nu * exp(-barrier / kT): 1.313827e-5
+largest plane autocorrelation time: 62.00 samples; smallest n_eff: 241.9
+
+The sampled barrier, 1.04418 ± 0.00068, is 2.4 standard errors below the closed form, 1.04581, a difference of 0.0016 or 0.16 percent of the barrier. The worst plane's autocorrelation time is 62 samples and its effective sample count, `samples / (2 tau)`, is 242 out of 30000 recorded: comfortably above the handful that would make the block error untrustworthy (`howto/pafi-ohtst-checking-convergence` shows what that looks like when it is not comfortable).
+
+## The rate
+A rate needs a prefactor on top of the barrier. `attempt_frequency` turns a curvature into a frequency, \(\nu = \omega / 2\pi\) with \(\omega = \sqrt{\lambda / m}\); here \(\lambda\) is the curvature of the energy along the path tangent at the reactant, from the exact Hessian of the energy, and the mass is 1 since the surface is already in mass-weighted-like units:
+
+
+Arrhenius's law then gives the rate directly, with no unit conversion since both the barrier and \(kT\) are already in the surface's own energy unit (`rgsaddle::arrhenius` instead fixes eV and kelvin, and is the wrong call here):
+
+```rust
+let rate = nu * (-profile.barrier / config.kt).exp();
+```
+
+Reactant attempt frequency 0.45016 and barrier 1.04418 at \(kT = 0.1\) give rate 1.313827e-5, printed above. `howto/oh-tst` computes the same kind of rate with an additional, independent dynamical correction, the transmission coefficient; `tutorials/oh-tst` compares the two numbers on this exact surface.
+
+## From Python
+PAFI is Rust-only: rgflux has no Python bindings. The Python side of this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run's settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.
+
+
+```console
+$ cargo build --release --example pafi_tutorial
+$ python3 examples/pafi_tutorial.py
+```
+
+zero-temperature barrier along the path: 0.999998
+PAFI barrier at kT = 0.1: 1.04418 +/- 0.00068
+closed-form transverse-Gaussian barrier: 1.04581
+reactant attempt frequency (unit mass): 0.45016
+rate k = nu * exp(-barrier / kT): 1.313827e-05
+measured barrier is 2.39 standard errors from the closed form
+
+The two runs agree to the last printed digit: the JSON path sets exactly the same `PafiConfig` fields the Rust walkthrough does, down to the time step, so it draws the same chain from the same seed.
+
+## Next
+:doc:`oh-tst` runs the companion method on this same surface and compares its rate against this one. :doc:`../howto/pafi-ohtst-restarting`, :doc:`../howto/pafi-ohtst-parallel-sampling` and :doc:`../howto/pafi-ohtst-checking-convergence` cover the three sampling how-tos this tutorial only touches on. :doc:`../howto/rgpot` wires a real pairwise potential, instead of an analytic one, into the same ``PointSurface`` trait.
+
+## OH-TST: plane optimisation to a rate
+
+This tutorial takes a newcomer through optimal hyperplanar transition state theory (OH-TST) end to end, in Rust and in Python: seed a plane from a dimer, climb it to the maximum of its free energy, sample it, compute the reactant normalization, get the reversible work to the optimal plane with MBAR, correct for recrossing with a transmission coefficient, and compute a rate. It runs on the same analytic surface as `tutorials/pafi`, so the two tutorials' rates can be checked against each other at the end. `howto/oh-tst` is the condensed reference for every piece this tutorial uses; `explanation/pafi-ohtst` has the theory.
+
+:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005`
+
+## What you need
+A checkout of this repository and Rust 1.88 or newer. `python3` with no extra packages: OH-TST has no Python session either (`howto/python` covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern `tutorials/pafi` uses.
+
+## The surface
+\(V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2\), \(k(x) = 2.5 + 1.5 x\): the same double well as `tutorials/pafi`, minima at \(x = \mp 1\), saddle at the origin, barrier 1.
+
+
+The potential is symmetric under \(y \to -y\): the Hessian at \(y = 0\) has no \(x\)-\(y\) coupling, and on any plane \(x = \text{const}\) the torque vanishes by symmetry. That makes this surface a clean first case, since the plane the dimer seeds is already the optimal hyperplane and there is no rotation to go looking for; `howto/oh-tst` has a surface where the optimizer does turn the plane.
+
+## Seed a plane from a dimer
+A minimum-mode (dimer) search finds the saddle and its unstable mode. `Hyperplane::from_min_mode` turns that into a plane: a point and a unit normal, oriented toward the product so the sign convention downstream is fixed.
+
+
+```rust
+let seed = Hyperplane::from_min_mode(&session)?.oriented_toward(product.view());
+```
+
+## Plane optimisation
+`PlaneOptimizer` climbs the plane's free energy by a Riemannian trust region over the sphere of normals and the offset along the normal. Each trial plane is sampled by Langevin dynamics restricted to the plane:
+
+
+On this surface the optimizer has nothing to do: the seed from the dimer is already at the variational optimum, so the run below reports a turn of under a hundredth of a degree, noise from the stochastic gradient estimates rather than a real rotation. That is worth seeing once on a first run, since most surfaces are not this clean; `howto/oh-tst` runs the optimizer on one that is not symmetric in the transverse direction, where it does turn the plane by a measurable amount.
+
+## Sample the optimal plane
+`sample_plane` runs the same restricted Langevin dynamics once more at the optimum, with more records and some configurations retained for the transmission coefficient later:
+
+
+## The reactant normalization
+`basin_density` integrates the mean force on planes parallel to the product direction, spreading out from the reactant minimum, to get \(Z_H / Z_R\): the plane through the minimum against the reactant basin as a whole.
+
+
+## The reversible work, with MBAR
+`PlanePath::legs` is the straight path between the reactant plane `basin_density` returns and the optimal plane. `reversible_work_along` integrates the plane free energy's gradient along it; with `with_mbar(true)` and a Gaussian transport map it also solves MBAR across every node's retained configurations for a second, lower-variance estimate of the same work:
+
+
+## The rate, then the transmission correction
+`ohtst_rate` turns the reactant normalization and the reversible work into `sqrt(kT / 2pi) (Z_H/Z_R) exp(-DeltaA/kT)`, the rate before any dynamical correction. `transmission_coefficient` then shoots trajectories from the plane's retained configurations, forward and backward, to measure how many of the crossings are real: `kappa` below 1 means some trajectories that cross the plane return to where they started instead of committing to the product.
+
+
+```rust
+let (final_rate, final_error) = rate.transmitted(&transmission);
+```
+
+## Run it
+```console
+$ cargo run --release --example ohtst_tutorial
+```
+
+optimal plane turned -0.0068° from the dimer's seed
+Z_H / Z_R = 3.5112 ± 0.0082
+reversible work reactant plane -> optimum: integration 1.04801 ± 0.00220, BAR 1.04467 ± 0.00207, MBAR 1.04577 ± 0.00079; closed form 1.04581
+k_OH (no transmission correction) = 1.272449e-5 ± 1.1e-7
+kappa = 0.75781 ± 0.02729 (194 reactive, 39 recrossed of 256 shots, 0 unassigned)
+k = kappa * k_OH = 9.642780e-6 ± 3.6e-7
+
+The closed form, 1.04581, is the same analytic barrier `tutorials/pafi` checks its sampled profile against: the reversible work here is the same quantity under a different name, the free energy difference between two planes instead of two points of a potential of mean force. MBAR lands 0.06 standard errors from it, closer than the plain integration (1.0 standard errors) or BAR alone (0.55 standard errors, and with a bigger error bar); `howto/pafi-ohtst-checking-convergence` looks at why MBAR usually wins here.
+
+All 256 shots reached a state (194 reactive), and 39 backward halves recrossed the plane within the window this run checks, giving `kappa = 0.75781 ± 0.02729`: about a quarter of naive transition-state-theory crossings at this plane do not reach the product on the first try. The corrected rate, 9.643e-6, is `kappa` times the bare one, 1.2724e-5.
+
+## Against the PAFI tutorial
+`tutorials/pafi` computes a rate on this same surface with no transmission correction, 1.313827e-5, using the reactant's harmonic attempt frequency instead of the sampled reactant normalization `Z_H / Z_R`. That number and `k_OH` here, 1.272449e-5, agree to within 4%: both are transition-state-theory estimates of the same barrier crossing without recrossing, one from a PAFI barrier and a harmonic attempt frequency and the other from a sampled reactant normalization and MBAR work. Neither one knows about recrossing; only the OH-TST side measures it, with `kappa`, and only by paying for the extra shooting.
+
+## From Python
+
+```console
+$ cargo build --release --example ohtst_tutorial
+$ python3 examples/ohtst_tutorial.py
+```
+
+optimal plane turned -0.0068 degrees from the dimer's seed
+Z_H / Z_R = 3.5112 +/- 0.0082
+reversible work reactant plane -> optimum: MBAR 1.04577 +/- 0.00079, closed form 1.04581
+k_OH (no transmission correction) = 1.272449e-05 +/- 1.1e-07
+kappa = 0.75781 +/- 0.02729
+k = kappa * k_OH = 9.642780e-06 +/- 3.6e-07
+MBAR work is 0.06 standard errors from the closed form
+
+The Rust example's settings are fixed, not read from a config file: there is less to vary here than in the PAFI walkthrough, since a plane optimisation, a basin integration and a transmission run are each already several stages long.
+
+## Next
+:doc:`pafi` is the companion method and the surface this page reuses. :doc:`../howto/oh-tst` is the full reference for every piece used here, including a surface where the plane optimizer actually turns the plane. :doc:`../howto/pafi-ohtst-restarting`, :doc:`../howto/pafi-ohtst-parallel-sampling` and :doc:`../howto/pafi-ohtst-checking-convergence` cover the sampling how-tos common to both methods. :doc:`../explanation/pafi-ohtst` has the theory and when to reach for OH-TST instead of PAFI or harmonic TST.
+
+## Free-energy profile along a path (PAFI)
+
+## What is computed
+Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a free-energy profile at a temperature. Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503, introduced it. The profile needs no collective variable. The path is the collective variable, and the system is sampled in the hyperplanes normal to it.
+
+:cite:`swinburneUnsupervisedCalculation2018,leimkuhlerRationalConstruction2013`
+
+Let `X(s)` be the path with parameter `s`. The hyperplane at `s` is
+
+: (x - X(s)) · n = 0
+
+with `n = X'(s)`, less its center-of-mass part when the center of mass is held. The module `rgflux::pafi::cartesian` samples the system confined to that plane at temperature `T` and averages
+
+: dF/ds = ⟨ (∇E · n) (1 - ψ) ⟩,    ψ = (x - X) · X'' / |n|²
+
+The average is over the Boltzmann distribution on the plane. `ψ` corrects for the curvature of the path: the planes of a curved path converge on one side, and `1 - ψ > 0` is the condition that they do not cross where the system is sampled. The potential of mean force is the integral of `dF/ds` from the first plane. Its maximum is the free-energy barrier, and the plane of the maximum is the dividing surface.
+
+By default the Jacobian term of the paper's Eq. (8) is left out, as it is in LAMMPS `fix pafi` and in the reference code of Swinburne and Marinica (`PafiMeanForce::ReferenceCode`). What is integrated is then the free energy of the flat hyperplanes, `-kT ln ∫ δ((x - X) · n / |n|) exp(-E/kT) dx`, which does not depend on how the path is parametrized. `PafiMeanForce::PublishedEquation8` adds the second term, `kT d/ds ln(|ψ| / |X'|)`, evaluated analytically from the third derivative of the spline, and refuses a sample where the locality condition `1 - ψ > 0` fails.
+
+PAFI gives a barrier and a profile. It does not give a rate prefactor. `defect_pair_rates` (see `howto/defect-pair-rates`) builds a rate on a PAFI barrier. The section Related methods says how PAFI differs from optimal hyperplanar TST.
+
+The built-in walk of this module is the analytic-surface reference. A production engine, such as LAMMPS through `LammpsHyperplaneSampler`, supplies the samples through the `HyperplaneSampler` trait and `average_hyperplane_with_sampler`, which applies the same estimator, equilibration test and block errors (see `explanation/hyperplane-methods`).
+
+## What the surface must provide
+`rgsaddle::PointSurface` is the caller's surface for one geometry. PAFI uses only `eval`:
+
+```rust
+fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError>
+```
+
+- `x` is a flat coordinate vector. The gradient has the same length as `x` and is `dE/dx`, not the force. A gradient of another length, or one that is not finite, ends the run with an error.
+- Units are the caller's. `kT` (`PafiConfig::thermal`) is in the energy unit of the surface and the path parameter has the length unit of the positions. For energies in eV, `kT` is `BOLTZMANN_EV_PER_K * T`.
+- The surface is called from several threads at once, one per plane, so it must be `Sync`. `PointSurface` already requires that.
+- With the center of mass held, the vector is read as `x₀, y₀, z₀, x₁, …`, three entries per atom, and needs at least two atoms.
+- The walk uses only the gradient. The in-plane quench of `PafiConfig::max_jump` also uses the energy, so the two must be consistent.
+- The surface handles its own periodic cell. The frames of the path are not wrapped (see below), so it must accept coordinates outside the cell.
+
+## The path
+`ArcPath` is the curve `X(s)` through ordered frames. Two ways build it.
+
+From NEB images, reactant first, with `ArcPath::from_positions`:
+
+```rust
+let path = ArcPath::from_positions(&images)?;   // images: Vec<Array1<f64>>
+```
+
+The parameter of a frame is the sum of the straight chord lengths from the first frame, taken over the whole coordinate vector. `s` has the length unit of the positions and `dF/ds` is an energy per length. Neighboring images must be finite and distinct.
+
+From frames with parameters of your own, with `ArcPath::new`:
+
+```rust
+let path = ArcPath::new(vec![PathFrame { positions, arc }, /* ... */])?;
+```
+
+The `arc` values must strictly increase. The reference code of Swinburne and Marinica uses each frame's distance from the first over that of the last, so that `s` runs from 0 to 1. `tests/pafi_reference.rs` builds its path that way.
+
+In a periodic cell, unwrap every frame against the first by the minimum image before building the path. The path is interpolated coordinate by coordinate, and a frame that jumped a cell length would send the curve across the cell.
+
+The first frame is the zero of the profile, so it should be a relaxed minimum. The last should be one too if the reverse barrier is wanted.
+
+### Tangents and why the path is a spline
+The arc length is the polyline arc length of the images, the sum of the chords. The curve is not the polyline. Every coordinate is the not-a-knot cubic spline of the frames over that parameter, which is the interpolation of the paper and the default of scipy's `CubicSpline`, used by the reference code. The tangent `X'`, the curvature `X''` and the jerk `X'''` are the first three derivatives of the spline, evaluated by `ArcPath::geometry(s)` at any `s` in `ArcPath::bounds` and returned in `PathGeometry`. Two frames give the straight line and three the parabola through them. `X`, `X'` and `X''` are continuous.
+
+A polyline cannot be used. Its tangent is the chord, which jumps at every image, and its curvature is zero between the images, so `ψ` is zero everywhere. The planes of neighboring segments then do not form one family, and the integral is not the free energy of any set of hyperplanes. An earlier version of this module took the chords. The spline regression now checks all nine zero-temperature gradients of the Fe self-interstitial reference path within 1e-3, and `tests/pafi_analytic.rs` checks the sampled spline-plane gradients against independent quadrature of each plane's free energy.
+
+`ArcPath::arcs` gives the parameter of every frame, `bounds` the first and the last, and `reversed` the same curve from the last frame, with parameter `first + last - s`. A profile integrated over the reversed path starts from the other end, and comparing the two shows the drift of the integration.
+
+## The configuration
+`PafiConfig` is non-exhaustive. Start from `PafiConfig::default()` and chain setters. Each field has a `with_*` setter of the same name. The setters of `target_error` and `max_jump` take a bare value or `None`.
+
+| Field         | Default             | Meaning                                                                                  |
+|---------------+---------------------+------------------------------------------------------------------------------------------|
+| `thermal`     | 0.02585             | `kT` in the energy unit of the surface (300 K in eV)                                     |
+| `mobility`    | 1.0                 | `μ` in `dx = -μ ∇E dt + sqrt(2 μ kT dt) ξ`                                              |
+| `time_step`   | 1e-3                | `dt`                                                                                     |
+| `thermalize`  | 200                 | minimum warm-up steps discarded before the first sample; the equilibration test may discard more |
+| `stride`      | 5                   | steps between samples                                                                    |
+| `samples`     | 200                 | recorded samples per plane, at least `2 * blocks`                                        |
+| `blocks`      | 5                   | blocks for the standard error, at least 2                                                |
+| `trajectories`| 1                   | independent trajectories per plane; with more than one, the error is the spread of their means, as in the reference code |
+| `integrator`  | `LeimkuhlerMatthews`| `PafiIntegrator::EulerMaruyama` is the direct step of the paper's Eq. (9)                |
+| `mean_force`  | `ReferenceCode`     | `PafiMeanForce::PublishedEquation8` adds the Jacobian term of the paper's Eq. (8)        |
+| `seed`        | 1                   | seed of the noise; trajectory `i` takes `seed + i`                                       |
+| `fix_com`     | `true`              | hold the center of mass, when the vector has at least two atoms                          |
+| `retain`      | 16                  | configurations kept per plane, evenly spaced from sample 0 through `samples` minus one; both ends are kept when this is above 1, and it must not exceed `samples` |
+| `target_error`| `None`              | stop when the barrier error is at or below this; `None` runs one pass                    |
+| `max_rounds`  | 4                   | most passes, the first included, to reach `target_error`                                 |
+| `region`      | `None`              | hard region the walk must stay in, set with `with_region`; `None` leaves the plane unrestricted |
+| `max_jump`    | `Some(0.4)`         | largest per-atom displacement, in the length unit, before a plane is taken to have left the basin; `None` skips the test |
+| `quench`      | `RelaxConfig` with `Method::Ode12r` | the in-plane quench of `max_jump`: method, force tolerance, step cap, per-atom step |
+
+By default the step is the one of Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), doi:10.1093/amrx/abs010, Eq. (3), the high-friction limit of BAOAB: the noise of a step is the sum of two consecutive draws. Averages are second order in `time_step`, and on a harmonic plane at `μ k dt = 1.2` the tests find `⟨y²⟩` within four errors of its exact value. `μ dt ∇E` is a length, so `μ dt` is length² per energy. The step must be small against the stiffest mode of the plane. `tests/pafi_analytic.rs` runs a harmonic plane at `μ k dt = 1.2`, where an Euler-Maruyama step samples `⟨y²⟩` 2.5 times too wide. Set `integrator` to `PafiIntegrator::EulerMaruyama` to take that step anyway.
+
+A configuration is checked on entry. `thermal`, `mobility` and `time_step` must be finite and positive, `stride` and `trajectories` positive, `blocks` at least 2, `samples` at least `2 * blocks`, `retain` at most `samples`, and a given `max_jump` finite and positive. A bad value is `SaddleError::Invalid`.
+
+`max_jump` keeps the walk in the basin of the path. The production run is cut into `blocks` stretches. The thermalized configuration and the end of every stretch are quenched within the plane and compared with the minimum of the plane quenched from the path. If one atom is farther than `max_jump`, the configuration has left the basin. A stretch that left it is dropped and sampled again from the end of the last kept one, and a thermalization is sampled again from the path. The reference code drops such a trajectory the same way, at 0.4 Å. More dropped stretches than `blocks` is an error, because walks keep leaving the basin on that plane. `HyperplaneAverage::rejected` counts them.
+
+## Thermalization and equilibration
+Each plane starts at `X(s)` on the path. It runs `thermalize` steps (default 200) and then records `samples` values, one every `stride` steps. `thermalize` is a minimum warm-up floor, not a statement that equilibrium has been reached. The recorded series is then passed to the automated equilibration test of Chodera, J. Chem. Theory Comput. 12, 1799 (2016). It discards the head of the series that maximizes the number of independent samples of what remains, `N_eff = (N - t₀) / max(1, 2 τ)`, and keeps the tail. A second guard splits the tail in half and requires the means to agree within four block standard errors. The gradient, its error, `psi`, `tau` and `n_eff` come from the tail only. `retained` is a separate even subset of the full recorded series, from the first sample through the last. Both ends are kept when `retain` is greater than one. When `target_error` asks for more passes, each added pass starts again from the path point, thermalizes for `thermalize / 2` steps, and records more samples.
+
+The test can refuse a plane. `SaddleError::InsufficientEffectiveSamples` means the tail has fewer than `blocks` independent samples, so raise `samples` or `stride`. `SaddleError::NotEquilibrated` means the two halves of the tail disagree beyond four standard errors, so raise `thermalize` and `samples`. No gradient is returned for a plane that fails either.
+
+What to read, on every plane, in `HyperplaneAverage`:
+
+- `equilibration` is the `EquilibrationReport`: `discard` records and `equilibration_steps` steps were dropped, with the split-half drift and its error. A discard that is a large part of `samples` says the start at the path point is far from the equilibrium of the plane, so raise `thermalize`.
+- `tau` is the integrated autocorrelation time of the tail, in samples, so one `tau` is `tau * stride` steps.
+- `n_eff` is `(samples - discard) / max(1, 2 τ)`, the number of independent samples the error is worth. A small `n_eff` means a large `tau` against the tail: raise `samples`.
+- `rejected` above zero means walks left the basin of the path on this plane, and were sampled again (see `max_jump`).
+
+## Choosing the arcs
+`pafi_profile` takes the parameters of the planes. They must be at least two, strictly increasing, and inside `ArcPath::bounds`; a value outside is `SaddleError::Invalid`. The integral is the trapezoid rule over the planes, so the spacing must resolve the changes of `dF/ds`.
+
+One plane per image:
+
+```rust
+let arcs = path.arcs();
+```
+
+Evenly spaced planes, which need not be the images, 33 here:
+
+```rust
+let (first, last) = path.bounds();
+let arcs: Vec<f64> = (0..33)
+    .map(|k| first + (last - first) * k as f64 / 32.0)
+    .collect();
+```
+
+The reference examples of the next section use 9 and 33 planes, evenly spaced in the normalized distance from the first frame. At `kT → 0` the gradient on a plane through a minimum is zero: the first and last of the nine iron gradients of the next section are 0.0.
+
+## A profile in one call
+```rust
+let path = ArcPath::from_positions(&images)?;
+let kt = BOLTZMANN_EV_PER_K * 1000.0;
+let config = PafiConfig::default()
+    .with_thermal(kt)
+    .with_thermalize(1000)
+    .with_samples(2000)
+    .with_blocks(20)
+    .with_target_error(0.2 * kt);
+let arcs = path.arcs();
+let (profile, planes) = pafi_profile(&surface, &path, &arcs, &config)?;
+println!("barrier {} ± {} at plane {}", profile.barrier, profile.barrier_error, profile.dividing);
+```
+
+The planes are sampled in parallel. Plane `k` takes the seed `seed + k + 1`, so a run is reproducible and the planes do not share noise. An error from any plane ends the call.
+
+The rustdoc of `rgflux::pafi::cartesian` has a complete program of this kind that is compiled as a doc-test. It runs a path along the floor of `V = (1 - x²)² + ½ k(x) y²` with `k = 1.5 + x/2`, where the free-energy barrier is the potential barrier of 1 plus `½ kT ln 1.5`, and checks the barrier against that value.
+
+To rerun until the barrier is known to a given error, set `target_error`. Passes after the first take between 2 and 8 times `samples`, by the square of the ratio of the barrier error to the target, with half the thermalization and fresh noise, and are combined with the earlier ones by inverse variance. `max_rounds` bounds the passes. Reaching it is not an error, so read `barrier_error` afterwards.
+
+### Reading FreeEnergyProfile
+The vectors have one entry per plane, in the order of `arcs`.
+
+| Field                | Meaning                                                                 |
+|----------------------+-------------------------------------------------------------------------|
+| `arc`                | the parameter of each plane                                             |
+| `gradient`           | `dF/ds` on each plane, in energy per unit of `s`                        |
+| `gradient_error`     | its standard error                                                      |
+| `free_energy`        | `F(s)`, trapezoid-integrated from the first plane, so zero at the first |
+| `free_energy_error`  | its propagated standard error                                           |
+| `barrier`            | the maximum of `free_energy`; zero when it never rises above the first  |
+| `barrier_error`      | the standard error of `barrier`                                         |
+| `dividing`           | the index of that maximum, the first if there are ties                  |
+| `samples`            | recorded samples summed over planes and passes                          |
+
+The errors of the planes are added in quadrature with the trapezoid weights, as if the planes were independent. They do not contain the error of the quadrature over the planes, so a profile on a coarse set of planes can carry a small error and a bias.
+
+The reverse barrier is `free_energy[dividing] - free_energy[last]`. If the last plane is the product minimum it is the reverse hop from the same samples. A path between two equivalent states should give the two barriers equal, and the difference measures how far the integration has drifted. Integrating `path.reversed()` from the other end gives the same check on a second set of planes.
+
+### Reading HyperplaneAverage
+One entry per plane.
+
+| Field         | Meaning                                                                                    |
+|---------------+--------------------------------------------------------------------------------------------|
+| `gradient`    | the average of `(∇E · n)(1 - ψ)`                                                           |
+| `error`       | its standard error                                                                         |
+| `psi`         | the mean of `ψ`; the paper's locality condition is `1 - ψ > 0`                             |
+| `samples`     | recorded samples                                                                           |
+| `tau`         | integrated autocorrelation time of the retained tail, in samples                           |
+| `n_eff`       | `(samples - discard) / max(1, 2 τ)`                                                       |
+| `equilibration` | the `EquilibrationReport` of the series: discard, drift test and its outcome             |
+| `evaluations` | force evaluations on this plane, the quenches of `max_jump` included, summed over passes   |
+| `retained`    | `retain` configurations from the recorded series, evenly spaced from the first sample through the last |
+| `rejected`    | thermalizations and stretches sampled again for leaving the basin, summed over passes      |
+
+#### How the standard error is computed
+The recorded gradients are a correlated series. After the equilibration test drops its head, the autocorrelation time `τ` of the tail is Sokal's integrated one, summed over lags until the autocorrelation first goes non-positive. The tail is cut into blocks. The block length is the larger of its length over `blocks` and `ceil(2 τ)`, and the number of blocks is the tail length divided by that length, but never fewer than 2. The error is
+
+: sqrt( var(block means) / number of blocks )
+
+with the variance over the block means, divided by one less than their number. So when `τ` is large, the blocks are longer and fewer than `blocks`. Before returning an error estimate, the equilibration check also requires at least two complete blocks whose width is `ceil(2 τ)`; otherwise it returns `SaddleError::InsufficientEffectiveSamples` with twice that width as the reported requirement. An accepted error can therefore still come from only a few block means. Read `error` together with `n_eff`.
+
+With several passes, the gradients are combined by inverse variance, the errors as `1 / sqrt(Σ 1/error²)`, `samples` and `n_eff` are summed, and `tau` is the largest of the passes. The `equilibration` report is that of the first pass.
+
+## A sanity check at zero temperature
+`zero_temperature_barrier(&surface, &path, &arcs)` integrates `∇E · X'` along the spline, with 64 points on each span between neighboring `arcs`. That is the energy along the path, `E(X(s)) - E(X(first))`, up to the quadrature, and it passes through the energies of the images. It samples nothing and returns a `FreeEnergyProfile` with zero errors.
+
+On a converged minimum-energy path the force within each hyperplane vanishes, so this is also the `kT → 0` limit of the PAFI integral, and its barrier is the potential barrier. Run it before sampling, and compare `barrier` with the highest image energy less the first:
+
+```rust
+let cold = zero_temperature_barrier(&surface, &path, &path.arcs())?;
+println!("potential barrier along the path {}", cold.barrier);
+```
+
+A barrier well below the highest image energy means the path is not a minimum-energy path, or the surface is not the one the images were relaxed on, or the images are not ordered. Sampling then has nothing to repair. Two tests of `tests/pafi_analytic.rs` use it: the potential barrier of a one-dimensional well to 3e-3, and a corner between three images, where the spline passes through the corner image and the integral reaches the corner's energy within 2e-3 instead of cutting it.
+
+## What the tests check
+Every reference is computed independently of the sampler: closed forms, quadrature, or the reference code.
+
+| Test file                     | Reference                                                          | Result |
+|-------------------------------+--------------------------------------------------------------------+--------|
+| `tests/pafi_analytic.rs`      | the potential on a line; quadrature of the transverse free energy; line quadrature on a bent valley; a harmonic plane in closed form; quadrature over a plane of two wells | the barrier on a line within 2e-3 of 1; on the widening well within 0.02 of `1 + ½ kT ln 1.5` and within four of its errors (at least 0.005); each plane of the bent valley within four errors plus 2e-3 of the derivative of its quadrature free energy; the harmonic plane at `μ k dt = 1.2` within four errors of `kT / (4 k)`; the basin test holds the plane to the basin of the path, and the same plane without it is more than 0.25 above the quadrature |
+| `tests/pafi_analytic.rs`      | cubics and parabolas                                               | the spline reproduces a cubic and its first two derivatives to 1e-12, two frames are a line, three a parabola, and the reversed path is the same curve |
+| `tests/pafi_reference.rs`     | the reference PAFI code of Swinburne and Marinica                   | see below |
+
+### Against tomswinburne/pafi
+The pinned reference code at github.com/tomswinburne/pafi ships two NEB paths with their embedded-atom tables: a vacancy hop in tungsten on the Marinica04 potential (`EAM-VAC-W`) and a dumbbell hop in iron on the Marinica07 potential (`EAM-SIA-Fe`). `tests/pafi_reference.rs` reads the LAMMPS `eam/fs` tables and data files, builds the path as the reference code does, and runs rgsaddle's PAFI on it. It makes three comparisons.
+
+- The nine zero-temperature gradients of the iron path, from `test_zero_temperature_run` in the reference `tests/test_pafi.py` (0.0, 0.614145, 0.846192, 0.59226, 0.089912, -0.426347, -0.853405, -0.792713, 0.0), agree within 1e-3. The assertion is in an ignored test.
+- The barriers of the tungsten vacancy hop at 0, 1000 and 2000 K on 9 and 33 planes are compared between the committed `benchmarks/pafi_reference.csv` and `benchmarks/pafi_reference_code.csv`, where the reference file tabulates only the forward integral and σ combines the block error of this estimator with the reference code's worker-trajectory spread in quadrature. The forward column differs from the reference barrier by up to 1.1e-5 eV at 0 K, and at 1000 and 2000 K by up to 0.29σ on 33 planes and 1.93σ on 9 planes (the largest gap being the 9-plane trapezoid barrier at 2000 K). Against the same forward reference column, the reversed column differs by up to 2.86e-3 eV on 33 planes and 2.94e-2 eV on 9 planes at 0 K, and at 1000 and 2000 K by up to 0.41σ on 33 planes while reaching 0.0513 eV (6.08σ) on 9-plane trapezoid at 1000 K and 0.0504 eV (3.98σ) at 2000 K (9-plane remeshed stays within 0.17σ). That 9-plane reversed gap is a coarse-grid quadrature asymmetry rather than a reversal bug: the reference parameter `r = |X - X₀| / |X_end - X₀|` shifts interior knots toward `r = 1` on a curved path, so 9 planes leave a non-zero endpoint drift `F(1) - F(0)` in both codes (+0.026 eV trapezoid and -0.029 eV remeshed at 0 K; +0.040 to +0.055 eV trapezoid at 1000 K) that separates the reversed barrier `F_max - F(1)` from the forward reference `F_max - F(0)`. Compared against the reversed integral of the reference plane gradients in `benchmarks/pafi_reference_code_planes.csv`, the reversed column differs by up to 1.4e-5 eV at 0 K and up to 1.20σ on 9 planes (0.52σ on 33 planes) at 1000 and 2000 K. That comparison is read from the CSV files, not asserted in a test. The thermal runs use 5000 thermalization steps, then 400 000 steps recorded every tenth in 40 blocks, with the basin test at 0.4 Å.
+- Six tungsten planes at 1000 K sampled at `μ dt` of 1e-3 and 8e-3 with other seeds have gradients that agree within four errors in quadrature.
+
+The reference runs need the data of the reference code, which `benchmarks/pafi_reference.sh` fetches at the pinned commit with checksums, and are ignored in a plain `cargo test`. The script writes `benchmarks/pafi_reference.csv` and `benchmarks/pafi_reference_planes.csv`. With =PAFI_REFERENCE_CODE=1= it also runs the reference code itself, which needs its Python package, the LAMMPS Python module and mpi4py, and writes `benchmarks/pafi_reference_code.csv` and `benchmarks/pafi_reference_code_planes.csv`. What does run in CI is the `eam/fs` reader against LAMMPS on a synthetic table, the integral of the reference `ResultsProcessor` against scipy on the nine gradients, and the pipeline on a small hop.
+
+The test file computes two integrals of a profile. One is the trapezoid sum of `FreeEnergyProfile` itself. The other is that of the reference `ResultsProcessor`, a not-a-knot cubic through the plane gradients on `10 n` evenly spaced points, then the cumulative trapezoid and its maximum. The two differ on a coarse set of planes, and the CSV has both.
+
+## Related methods
+Optimal hyperplanar transition state theory (OH-TST), in `rgflux::ohtst`, also works with free energies on hyperplanes, but it asks a different question. PAFI fixes the path first. It integrates the mean force across a series of planes normal to that path, and the result is a profile along it. OH-TST optimizes one hyperplane variationally, both its position and its orientation, to the maximum of its free energy, which gives the smallest hyperplanar TST rate (Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001); Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005)). Its plane is not tied to a path, though `PlanePath` can integrate along the planes of one. See doc:`the OH-TST how-to </howto/oh-tst>`.
+
+## Limits
+- The equilibration test is statistical. It refuses a series that drifts beyond four standard errors, and it cannot see a slow mode that the recorded series does not show.
+- The integral over the planes is the trapezoid rule. The standard errors do not include its error, so use enough planes.
+- The Jacobian term of the paper's Eq. (8) is included only with `PafiMeanForce::PublishedEquation8`. An external sampler that returns no positions and no gradient cannot supply it, and that setting then fails.
+- The path is a spline through the frames. Frames that are far apart, or an unconverged band, give a curve and a set of planes that are not those of the minimum-energy path, and nothing in PAFI repairs that.
+- `fix_com` needs three entries per atom and at least two atoms; for any other vector it is ignored.
+- The in-plane quench of `max_jump` is a local test. It detects a walk in another basin of the plane.
+
+## Optimal hyperplanar transition state theory
+
+## What is computed
+OH-TST takes the dividing surface to be a hyperplane and moves it to the maximum of its free energy. By the variational principle of transition state theory that plane gives the smallest hyperplanar TST rate. Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001), doi:10.1063/1.1415499, introduced the method; Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005), doi:10.1016/j.cpc.2005.03.064, follow the same optimum on two-dimensional surfaces where the free energy of a line is a single integral.
+
+:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940`
+
+The module `rgflux::ohtst` takes any `PointSurface`. It does not know what a vacancy or a molecule is. Coordinates are mass-weighted, `q = M^{1/2} x`; `MassWeighted` wraps a Cartesian surface with a checked `MassMetric`. A plane is a point `p` and a unit normal `ν` pointing from the reactant to the product, and its free energy is
+
+: A(p, ν) = -kT ln ∫ δ(ν · (q - p)) exp(-V(q) / kT) dq
+
+The rate is
+
+: k = sqrt(kT / 2π) (Z_H / Z_R) exp(-(A‡ - A_H) / kT)
+
+with unit mass in mass-weighted coordinates. In Cartesian coordinates the flux mass along a normal `n` is `1 / Σ nᵢ²/mᵢ` (`flux_mass`). The paper's Eq. 24, `μ = Σ mᵢ nᵢ²`, agrees with it only for equal masses, which is one reason everything here is mass-weighted.
+
+## A rate in five calls
+```rust
+let seed = Hyperplane::from_min_mode(&dimer)?.oriented_toward(product.view());
+let optimum = PlaneOptimizer::new(&seed, PlaneOptimizerConfig::default()
+    .with_sampler(sampler.clone()))?.run(&surface)?;
+let basin = basin_density(&surface, minimum.view(), normal.view(),
+    &BasinConfig::default().with_sampler(sampler.clone()))?;
+let work = reversible_work(&surface, &[basin.plane.clone(), optimum.plane.clone()],
+    Some(minimum.view()), &ReversibleWorkConfig::default().with_sampler(sampler))?;
+let rate = ohtst_rate(&basin, &work)?;
+```
+
+`examples/ohtst_skewed_well.rs` runs this on a two-dimensional double well whose valley stiffens toward the product, and prints the control-variate errors, the BAR check and the first-order correction beside the rate.
+
+To integrate along the planes of a minimum energy path and then along the optimizer's own iterates, take points `mep` from the minimum to the seed's pivot and the soft mode at the minimum as the basin normal:
+```rust
+let path = PlanePath::curve(&mep, Some(soft_mode.view()), Some(seed.normal()))?
+    .then(PlanePath::trace(&optimum.trace)?)?;
+let work = reversible_work_along(&surface, &path, Some(minimum.view()),
+    &ReversibleWorkConfig::default().with_sampler(sampler)
+        .with_transport(GaussianTransport::default().into())
+        .with_mbar(true).with_estimate(WorkEstimate::Mbar))?;
+```
+
+The optimizer moves the plane on rgmin's product manifold `S(U) × R`: the normal on the unit sphere of the directions the sampler leaves free, `ManifoldKind::sphere_excluding` of the held modes or `sphere_within` the span of `PlaneOptimizerConfig::rotation_basis`, and the offset along the normal on a Euclidean factor of weight one. rgmin derives the weighted product metric, the projection, the retraction and the transport; neither rgsaddle nor rgflux has a manifold of its own. The pivot is a gauge, since moving it within the plane leaves the plane where it is, and the gauge hook of `rgmin::rtr::minimize_rtr_gauged` moves it to the centroid of each accepted plane's sample. `PlaneMetric::Blocks`, the default, weights the sphere by `ℓ²` with `ℓ = max_translation / max_rotation`. `PlaneMetric::Harmonic` makes the harmonic Hessian at a reference point, usually the saddle, the sphere's `TangentMetric`, `(kT/|λ₁|)(I + |λ₁| H∥⁺)` with `H∥` from `metric_rank` Lanczos steps of Hessian actions, so that every step on a quadratic saddle is a Newton step:
+```rust
+let config = PlaneOptimizerConfig::default().with_sampler(sampler.clone())
+    .with_metric(PlaneMetric::Harmonic(HarmonicReference::new(saddle.clone())));
+```
+
+## The pieces
+- *Plane sampler.* `sample_plane` runs Langevin dynamics restricted to the plane and to fixed values of the excluded modes. The default integrator is projected BAOAB (Leimkuhler and Matthews, Appl. Math. Res. Express (2012), doi:10.1093/amrx/abs010): it samples a harmonic plane exactly for any stable step, `ω h < 2`, and its error is `O(h²)` otherwise. `PlaneIntegrator::Ghmc` is generalized hybrid Monte Carlo, exact for any step, and the check on the BAOAB bias. A seed fixes the stream.
+- *Force and torque.* Each sample returns the Euclidean gradient blocks `∂A/∂p = ⟨ν · ∇V⟩ ν` and `∂A/∂ν = -⟨(ν · ∇V)(q - p)⟩`, the torque about the sample centroid `-Cov(ν · ∇V, q)`, and the in-plane virial `⟨P∇V · (q - p)⟩`, which is `(n - 1 - held) kT` on any plane without walls. Errors are block standard errors, with the block width at least twice the integrated autocorrelation time.
+- *Control variates.* `LangevinConfig::with_control(HarmonicReference::new(saddle))` adds the zero-variance control variates of Assaraf and Caffarel, Phys. Rev. Lett. 83, 4682 (1999), doi:10.1103/PhysRevLett.83.4682, as carried over to Markov chains by Mira, Solgi and Imparato, Stat. Comput. 23, 653 (2013), doi:10.1007/s11222-012-9344-6, built from the Hessian at the saddle by conjugate gradients on Hessian actions. They are unbiased for any reference. They remove the part of the fluctuations linear in the in-plane coordinates, so they pay on planes turned away from the saddle mode and not on the saddle plane itself, where `P H₀ ν` vanishes. The raw estimates stay in `PlaneSample::uncontrolled`.
+- *Optimizer.* `PlaneOptimizer` climbs `A` by the Riemannian trust region of Absil, Baker and Gallivan, Found. Comput. Math. 7, 303 (2007), doi:10.1007/s10208-005-0179-9, as rgmin runs it on `S(U) × R`. Every plane is sampled from the start plane's point with one seed and burn-in, so nearby planes share their noise, and the change of `A` from the current plane to a trial is the trapezoid of their sampled gradients along the chord between them, exact when `A` is quadratic. The trust region compares that change with its model to accept the trial and to size the radius, which is at most `max_translation`, a length along the normal. The model Hessian is one curvature per factor measured along the trial steps, or the harmonic one of `PlaneMetric::Harmonic`. The sample grows by the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127 (2012), doi:10.1007/s10107-012-0572-5, and the run stops when both gradient blocks have been within a confidence band of zero for `patience` accepted planes in a row. `PlaneOptimum` reports the outer and inner (truncated conjugate gradient) iterations, the accepted planes, the planes sampled and the force calls, Hessian actions included.
+- *Reactant normalization.* `basin_density` samples planes parallel to a given normal around the minimum, spaced by the harmonic standard deviation `σ_ξ² = kT nᵀ H_R⁻¹ n` from conjugate gradients on Hessian actions, and returns `Z_H(0)/Z_R = [∫ exp(-ΔA(ξ)/kT) dξ]⁻¹`. The planes are sampled from the minimum outward, each from the last configuration of the plane inside it, and each side keeps its own window: it ends where the rise of `A` passes `BasinConfig::cap` (10 kT by default), where `A` turns over at the edge of the basin, or at `BasinConfig::width` standard deviations, so a wall behind the minimum and a shoulder before the barrier take as many planes as they need. A not-a-knot cubic spline through the mean forces integrates to `A`. Leaving out each interior plane in turn estimates the interpolation error, and planes are added where it is largest until it falls below `BasinConfig::refine` statistical errors. The spline is linear in the mean forces, so the delta method gives the error of `ln ρ` exactly to first order, and Stein control variates from the Hessian at the minimum (`BasinConfig::control`) remove the harmonic part of each mean force's fluctuations. The crossing estimator of the 2001 paper, Eq. 22, kept as `ReactantDensity::crossing_density`, has infinite variance.
+- *Work.* `reversible_work_along` integrates `dA` along a `PlanePath` by Simpson's rule (or the trapezoid rule); `reversible_work` is the same along straight legs. `PlanePath::curve` gives the planes of projected average force integration (PAFI; Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503): through each point of a curve, such as a minimum energy path from the reactant minimum to the saddle, normal to its tangent, with a chord-length cubic spline whose end tangents can be clamped to the soft mode at the minimum and the unstable mode at the saddle. `PlanePath::trace` gives the optimizer's own iterates, `PlanePath::legs` straight legs, and `PlanePath::then` joins paths that share a plane. `A` is a function of the plane, so every path between two planes gives the same work. The same nodes give the work without quadrature error by Bennett's acceptance ratio, J. Comput. Phys. 22, 245 (1976), doi:10.1016/0021-9991(76)90078-4, between neighbours, and with `with_mbar(true)` by MBAR across all nodes (Shirts and Chodera, J. Chem. Phys. 129, 124105 (2008), doi:10.1063/1.2978177). `Transport::Rigid` carries one plane onto the next by the minimal rotation; `Transport::Gaussian` first applies, within the plane, the optimal transport map between Gaussians with the two planes' fitted moments (Olkin and Pukelsheim, Linear Algebra Appl. 48, 257 (1982), doi:10.1016/0024-3795(82)90112-4), as targeted free-energy perturbation (Jarzynski, Phys. Rev. E 65, 046122 (2002), doi:10.1103/PhysRevE.65.046122). The map is fitted to configurations interleaved with, and never the same as, the ones it is applied to, since a map fitted to its own evaluation samples biases the estimate (Rizzi, Carloni and Parrinello, J. Phys. Chem. Lett. 12, 9449 (2021), doi:10.1021/acs.jpclett.1c02135). The fitted change is shrunk toward the rigid map by the positive-part James–Stein factor (James and Stein, Proc. Fourth Berkeley Symp. 1, 361 (1961)) of its size against the change between two halves of one plane's samples, so in many dimensions with few samples the map does not add noise. Each neighbouring pair reports its two-state overlap (Klimovich, Shirts and Mobley, J. Comput.-Aided Mol. Des. 29, 397 (2015), doi:10.1007/s10822-015-9840-9), and pairs below `ReversibleWorkConfig::min_overlap` (0.03) are named in `ReversibleWork::warnings`. `WorkEstimate` picks the integrated, BAR or MBAR value that the rate uses.
+- *Recrossing.* `transmission_coefficient` and `plane_transmission` shoot trajectories from the configurations a sample retained, forward and backward from flux-weighted velocities, with a mass for every coordinate and Langevin friction or none; the friction must be that of the dynamics `κ` corrects, since `κ` depends on it (Kramers, Physica 7, 284 (1940), doi:10.1016/S0031-8914(40)90098-2). `Counting::Final` is the reactive flux of Bennett (1977) and Chandler, J. Chem. Phys. 68, 2959 (1978), doi:10.1063/1.436049, and `Counting::FirstCrossing` the effective positive flux of van Erp, Moroni and Bolhuis, J. Chem. Phys. 118, 7762 (2003), doi:10.1063/1.1562614, after Anderson, J. Chem. Phys. 58, 4684 (1973), doi:10.1063/1.1679032, which counts a reactive trajectory once and keeps the variance down when trajectories recross. The end state is the side of the plane (`EndState::Side`) or the basin a steepest-descent quench reaches (`EndState::Quench`), assigned to the nearest reference minimum by the Euclidean distance or the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730 (`PermutationDistance`), so that relabelled like atoms are one state. `TransmissionConfig::commit` ends a half once that many checkpoints in a row agree on a state.
+- *Harmonic limit.* `anharmonic_correction` gives the first-order correction to harmonic TST, `ln(k / k_HTST) = c₁ kT + O(kT²)`, and the first-order offset of the optimal plane, from Hessian actions and third and fourth directional derivatives at Gaussian probes. No full Hessian is formed.
+- *Restricted thermodynamic integration.* On a fixed plane, lambda thermodynamic integration estimates the anharmonic factor `F_full - F_harm` from the ensemble average `⟨V_full - V_harm⟩_λ`. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: `V_λ = (1-λ) V_harm + λ V_full`. The stable scalar observable is `THERMODYNAMIC_DERIVATIVE` (`potential.full_minus_harmonic`). `ThermodynamicDerivative` evaluates it on any sampled configuration; `ThermodynamicSurfaceSampler` runs projected BAOAB on `V_λ` for analytic surfaces; `ThermodynamicSampler` attaches the observable to any `HyperplaneSampler` that returns positions; `thermodynamic_integration` and `restricted_thermodynamic_integration` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, `LammpsSamplerConfig::with_thermodynamic_reference` stores the Taylor model in the sampler coordinates. `lammpc_session_md_set_thermodynamic_coupling` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. `lammpc_session_md_potential_energy` supplies the unmixed `V_full`.
+
+## Fixed volume per temperature
+A crystal at a fixed volume or lattice parameter for each temperature is a surface evaluated in that cell. Wrap it in `FixedCell` with the cell for the temperature, then in `MassWeighted`, and run the same five calls at each temperature. Nothing in the module reads a lattice constant.
+
+## What the tests check
+Every reference is computed independently of the sampler: closed forms, quadrature of line or product integrals, or exact draws.
+
+| Test file | Reference | Result |
+|---------------------------------+------------------------------------------------------------+--------------------------------------------------------------|
+| `tests/ohtst_estimators.rs` | closed forms on a Gaussian, line quadrature on LEPS | force, torque and centroid torque within errors; control variates exact on the Gaussian |
+| `tests/ohtst_transmission.rs` | Kramers' `κ_K` and its value on a turned plane | `κ_K = 0.5` at `γ = 1.5`: 0.48975 ± 0.01139 (Bennett–Chandler), 0.50415 ± 0.00681 (first crossing); turned 25°, 0.88133 without friction: 0.88647 ± 0.00623 and 0.88696 ± 0.00469; with masses, 0.81404: 0.81079 ± 0.00624 and 0.81445 ± 0.00597 |
+| `tests/ohtst_bligaard_jonsson.rs` | the 2005 paper's Eckart model, line quadrature | the paper's angles 1.16°, 43° at 0.1182, 1.33° and 71.2° at 0.2266, 1.43° and 75.6° at 0.3 against quadrature; its 1.24° at 0.01 is 1.170°; `κ(1.405°)/κ(75.6°)` 0.63679 ± 0.01465 against 0.62660 from the quadrature `k_TST` ratio |
+| `tests/ohtst_skewed_well.rs` | two-dimensional quadrature | `Z_H/Z_R` 1.3966 ± 0.0017 against 1.396348 at `kT = 0.1`; `ln κ k_TST` -12.11548 and -12.13886 on lines whose `ln k_TST` are -11.78081 and -10.32538; work along the PAFI planes of the minimum energy path at `kT = 0.4`, 0.87431 ± 0.00679 (Simpson), 0.87673 ± 0.00545 (MBAR) against 0.87272; along the optimizer's trace 0.06295 ± 0.00392 against 0.06199 |
+| `tests/ohtst_coupled_modes.rs` | product quadrature, 48 dimensions | `Z_H/Z_R` 3.4669 ± 0.0035 against 3.466707; the optimizer from the saddle plane turned 0.3 rad ends 0.0022 rad off the axis at the offset 0.068867 ± 0.000224 against 0.068873; `ln κ + ln Z` -47.57538 ± 0.00853 and -47.63150 ± 0.02744 on two planes; work to the saddle plane 2.60477 ± 0.00192 (Simpson), 2.60107 ± 0.00431 (MBAR, rigid) and 2.60063 ± 0.00519 (MBAR, Gaussian) against 2.60354 |
+| `tests/ohtst_leps.rs` | line quadrature, harmonic TST | the dimer seed, the climb from it, `Z_H/Z_R` 0.6516 ± 0.0007 against 0.6509, the rate against quadrature, the approach to harmonic TST; `κ k_TST` 2.9441e-5 and 2.9078e-5 on two lines; work along the PAFI planes 2.92179 ± 0.03840 (Simpson), 2.92919 ± 0.00290 (MBAR) against 2.92859, with the smallest neighbour overlap 0.346 under the rigid map and 0.471 under the Gaussian one |
+
+## Limits
+The optimizer's trust region tests the change of `A` by trapezoids of sampled gradients under common random numbers, not by a BAR difference with its error, and an averaged stochastic-gradient variant is not here. One reaction channel is assumed: a plane that cuts a second channel is not detected. The Gaussian transport map is affine, so it gains little on a plane whose in-plane distribution has more than one mode. Integration along a curve of planes needs nodes dense enough to follow the turn of the planes; BAR and MBAR do not, but their errors assume that the retained configurations are independent.
+
+## Defect-pair hop rates
+
+## What is computed
+`defect_pair_rates` takes any `PointSurface`, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name. The library does not know what a vacancy or a dumbbell is. The caller names the fixed point, the atoms whose centroid is the mobile defect, and a shell label.
+
+For each hop the search
+
+1. minimizes the reactant and the product,
+2. climbs from the reactant side of the hop with `SolidDimer`, on a frozen cell or on the joint chart,
+3. keeps the saddle only when `IndexCheck` reports exactly one negative projected eigenvalue,
+4. pushes off both sides of the unstable mode by a largest-atomic displacement of `push`, minimizes, and accepts the hop when the two clouds of atoms match the reactant and the product (Hausdorff distance, so a permutation of identical atoms still matches),
+5. builds an image-dependent-pair-potential path through that saddle, relaxes it with climbing off, then climbs. The climb uses the caller's band method. If that climb runs away, it is repeated with FIRE, or with ODE12r when the caller was already on FIRE,
+6. integrates the projected average force along that path and shoots the Bennett–Chandler factor from the free-energy maximum.
+
+AutoNEB, zoom, and image freezing are not used. The band has a fixed number of images.
+
+A hop is `toward` when the mobile centroid moves closer to the fixed defect by more than the tolerance, `away` when it moves farther, and `tangential` otherwise. `classify_separation` is that test.
+
+## The rate
+The finite-temperature rate is
+
+: k(T) = κ ν exp(-ΔF / kT)
+
+`ΔF` is the potential of mean force from the reactant hyperplane to the dividing surface, the maximum of the PAFI profile. `ν` is the reactant attempt frequency along the path tangent only,
+
+: ν = (1 / 2π) sqrt( (τ · H τ) / m )
+
+with `τ` the unit tangent at the reactant and `H` the Cartesian Hessian. `κ` is the Bennett–Chandler transmission coefficient. In the harmonic limit `ΔF` holds the transverse vibrational entropy, and this expression agrees with Vineyard's rate when `κ = 1`. Vineyard, J. Phys. Chem. Solids 3, 121 (1957), doi:10.1016/0022-3697(57)90059-8.
+
+The comparison rate is the full Vineyard prefactor,
+
+: k_h(T) = ν_h exp(-ΔE0 / kT),    ν_h = (∏ ν_min) / (∏ ν_sad),
+
+translations removed when the Hessian is the whole cell, the unstable eigenvalue left out of the saddle product. `ΔE0` is the potential difference, or the enthalpy difference when an external stress is set. The harmonic free-energy barrier implied by the same split is
+
+: ΔF_h = ΔE0 - kT ln(ν_h / ν).
+
+`ΔF - ΔF_h` is the anharmonic excess. At equal mass, energy in eV and length in Å, `angular_scale_rad_s` turns `sqrt(λ / m)` into rad/s and the rates are in Hz. A caller in another unit system sets `boltzmann`, `mass` and `angular_scale`.
+
+A caller that computes the Vineyard prefactor from its own minimum and saddle first calls `certify_vineyard_pair`, which refuses a point that is not stationary, a minimum with a projected negative mode and a saddle that does not have exactly one (`howto/solid-dimer`).
+
+## PAFI
+Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503, give the free-energy gradient along a path without a collective variable. The path `X(s)` is `ArcPath`, the not-a-knot cubic spline of every coordinate through the images: the paper's "spline interpolation for each atomic coordinate" of NEB images (p. 135503-2) and the default end condition of scipy's `CubicSpline`, which their reference code uses. Two images give the chord and three the parabola. The hyperplane at `s` is `(x - X) · t = 0`, with `t = X'` less its center-of-mass part when the center of mass is held. With `ψ = (x - X) · X'' / |t|²`,
+
+: dF/ds = ⟨ (∇E · t) (1 - ψ) ⟩.
+
+The paper's `ψ`, its Eq. (5), is `1 - ψ` here. `PafiMeanForce::ReferenceCode`, the default, averages the first term of its Eq. (8), as LAMMPS `fix pafi` and Swinburne's public driver do. This force-only estimator integrates to the free energy of the flat hyperplanes, `-kT ln ∫ δ((x - X) · t / |t|) exp(-E / kT) dx`. `PafiMeanForce::PublishedEquation8` adds the paper's second term, `kT d/ds ln(|1 - ψ| / |X'|)`, evaluated analytically from `X'`, `X''`, and the one-sided `X'''` of the cubic spline; it refuses a sample when the Eq. (6) locality condition `1 - ψ > 0` fails. `HyperplaneAverage::psi` is the mean of `ψ`. Sampling is overdamped Langevin (Brownian) dynamics in that plane, Eq. (9), stepped as in Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), doi:10.1093/amrx/abs010, Eq. (3), the high-friction limit of their BAOAB step: the noise of a step is the sum of a new Gaussian draw and the draw of the step before. `PafiIntegrator::EulerMaruyama` is the paper's direct Eq. (9) discretization and the reference-code protocol. A step is still one force call. The parallel piece of the drift and of the noise is removed, the plane is restored after every step, and the center of mass can be held. A plane can hold more than one basin, and the walk can cross into another one. With `max_jump` set, 0.4 Å by default, the production run is cut into `blocks` stretches; the thermalized configuration and the end of every stretch are quenched in the plane, along the steepest-descent flow unless `quench` says otherwise, and compared with the plane minimum quenched from the path. One atom farther than `max_jump` from it means the walk has left the basin of the path, and that stretch is sampled again from the end of the last kept one; `HyperplaneAverage::rejected` counts them, and more than `blocks` is an error, since the plane then does not hold the walk in the basin. Swinburne and Marinica's reference code drops a trajectory whose minimum after sampling has moved more than its `MaxJumpThresh` of 0.4 Å the same way. Dropping stretches conditions the walk on staying in the basin for a whole stretch, which takes a little weight from near the ridge. The integral is the trapezoid rule. The standard error comes from block means whose block is at least twice the integrated autocorrelation time of the recorded series, propagated through the trapezoid weights. When `target_error` is set, planes are resampled and inverse-variance combined until the barrier error is at or below that target or `max_rounds` is spent. The dividing surface is the plane of maximum `ΔF`. `zero_temperature_barrier` integrates `∇E · X'` along the spline, which is the energy along it and passes through the image energies; on a converged path that is the zero-temperature limit of the same integral. A finite-temperature rate is stored only when that limit reproduces `ΔE0` within `zero_t_tol` and the band force is under tolerance. The attempt frequency and the Bennett–Chandler normal take the same spline tangent.
+
+Hyperplanes normal to the chords between images do not form one family: the normal jumps at every image, so the planes on the two sides of an image differ and the curvature term is lost. Their average is the mean force on planes that no single free energy is the integral over.
+
+On a straight path `ψ` is zero and the estimator is the mean force. A one-dimensional barrier `(1 - x²)²` integrates to 1. A two-dimensional well `(1 - x²)² + ½ k(x) y²` with `k = 1.5 + 0.5 x` has the exact classical shift `(kT / 2) ln(k(0) / k(-1))`. On its plane `x = 0` the walk is the harmonic mode `k = 1.5` in `y`, and `dF/ds = ⟨y²⟩ / 4 = kT / (4 k)`; at `μ k dt = 1.2`, where the Euler–Maruyama step samples `⟨y²⟩` 2.5 times too wide, the sampled gradient is within four standard errors of it. A bent valley `(1 - x²)² + ½ k (y - a (1 - x²))²` with `a = 0.5` and `k = 4`, at `kT = 0.1` on five images, has curved hyperplanes: on each of nine planes the sampled gradient matches the derivative of `-kT ln Z` of the spline hyperplanes by quadrature, which chord hyperplanes miss by up to 0.18. On the plane `x = 0` of `h (y² - 1)² - b y + c x y` with `h = 0.4`, `b = 0.1` and `c = 0.5`, at `kT = 0.1`, the path sits in the upper of two wells, `2 kT` above the lower behind a ridge `3 kT` high, and `∂E/∂x = c y` tells them apart: with the basin test the gradient is `c ⟨y⟩` over the basin of the path by quadrature, and without it the walk falls into the lower well. Tilted to `b = 0.55`, the upper well does not hold the walk for a stretch and the plane is refused. `tests/pafi_analytic.rs` checks all six, and that the spline reproduces a cubic and its reversal.
+
+## Bennett–Chandler
+Bennett, in Algorithms for Chemical Computations, ACS Symposium Series 46, 63 (1977), doi:10.1021/bk-1977-0046.ch004, and Chandler, J. Chem. Phys. 68, 2959 (1978), doi:10.1063/1.436049, write the recrossing factor as the plateau of the flux correlation. Configurations are the PAFI samples on the dividing surface. Velocities are Maxwell–Boltzmann. The trajectories are inertial Langevin (BAOAB); zero friction is Newtonian.
+
+: κ(t) = ⟨ v_τ(0) θ(s(t)) ⟩ / ⟨ v_τ(0) θ(v_τ(0)) ⟩
+
+`s(t) = (x(t) - x_surface) · τ` and `θ(s)` is 1 on the product side of the surface. The numerator keeps the sign of the initial velocity. `τ` is the path tangent from the reactant toward the product, the direction of increasing arc length on a reactant-first path. A tangent that points the other way is reversed before the shot. The opposite normal is not tried, and a negative `κ` is not clamped into `[0, 1]`. The reported `κ` is `κ(t)` at the requested plateau record, with a block standard error. A rate is formed only when `κ` lies in `[0, 1]`.
+
+On the quartic `V = (x² - 1)²` the barrier curvature gives `ω_b = 2` at unit mass. Newtonian trajectories that start at the top with `v > 0` are still on the product side a short time later, so `κ = 1`. With friction `γ = 2`, Kramers, Physica 7, 284 (1940), doi:10.1016/S0031-8914(40)90098-2, gives
+
+: κ = sqrt(1 + α²) - α,    α = γ / (2 ω_b) = 1/2,
+
+which is `sqrt(5)/2 - 1/2 ≈ 0.618`. `tests/bennett_kramers.rs` compares the plateau of `κ(t)` with that value.
+
+## The catalogue
+`RateCatalogue::to_json` writes `rgsaddle.defect_pair_rates` version 1. `from_json` reads it back. Each entry is one exit channel. The key is `(shell, direction, hop, temperature, cell_repeats)`. `rate_Hz` is `k(T)` in the caller's frequency unit (Hz when the angular scale is `angular_scale_rad_s`).
+
+amsel is the absorbing-Markov selector for superbasin exit distributions. It does not parse this file itself. A loader groups entries that share a shell, a cell and a temperature, and passes `rate_Hz` to the FPTA or MRM kernel as the first-order exit rate of that channel. `hop` and `direction` are the channel name. `dE0`, `dF`, `dF_error`, `dF_harmonic`, `nu`, `vineyard`, `kappa`, the saddle Cauchy stress and the elastic dipole `P = -V (σ - σ_bulk)` are stored beside the rate so a later run can see what entered `k(T)`.
+
+## Placements
+`translate_onto_sites` and `push_past` build the starting geometries of a relaxation. `translate_onto_sites` pairs the atoms you name with a list of sites, nearest pair first under the minimum image, and puts each atom on its site by the short displacement. Atoms with no site and sites with no atom are left alone. A tie goes to the earlier atom, then the lower site. Relax the result before using it as a minimum. A vacancy centroid and the atoms of a self-interstitial are one use, and an adatom and a hollow are another.
+
+```rust
+let cell = [[l, 0.0, 0.0], [0.0, l, 0.0], [0.0, 0.0, l]];
+let filled = rgsaddle::translate_onto_sites(atoms.view(), cell, [true; 3], &dumbbell, vacancy.view())?;
+let start = filled.positions;
+```
+
+`push_past` returns `saddle + f (saddle - reactant)` with each atom's displacement folded first. Relax the result to leave a saddle on the product side. `f` of 0 returns the saddle and a negative `f` pulls back toward the reactant. Both functions fold the axes named by the `periodic` mask. An axis that is not periodic still needs a vector that makes the cell invertible, and its length is never used. The fold is the shortest image under whole periodic lattice vectors. In an orthogonal cell it rounds each fraction, and a displacement of exactly half a cell keeps its sign. In a sheared, hexagonal or other skewed cell rounding the fractions can miss the nearest image, so the neighbouring images are searched.
+
+## Relaxed states
+A placement is a starting geometry, not a state. Whether it is a bound pair or has recombined is a property of the minimum it relaxes to, so that minimum has to be reached. `relax_to_tolerance` minimizes in a fixed cell until the largest per-atom force norm, `max_i |F_i|`, is below `RelaxConfig::force_tol` (`DEFAULT_FORCE_TOL`, 1e-3 in the surface's force unit, eV/Å for eV and Å). `RelaxConfig::max_steps` (`DEFAULT_MAX_STEPS`, 10000) is a guard. Reaching it returns `SaddleError::Solver` with the step count and the force reached, never a geometry. The minimizer is any `rgmin::Method`, FIRE 2.0 by default.
+
+Convergence fixes the end state as a minimum, not which minimum. From a start near a basin boundary FIRE, which carries momentum, and L-BFGS, which extrapolates, can each settle below the tolerance in different basins. When the basin is the answer, as it is for recombination, follow the steepest-descent flow with `Method::Ode12r` and check it with a second integration of the same flow, `Method::Steepest` under a smaller per-atom cap.
+
+```rust
+let relax = rgsaddle::RelaxConfig::default()
+    .with_method(rgmin::Method::Ode12r)
+    .with_force_tol(1.0e-3)
+    .with_max_atom_move(0.08)
+    .with_initial_step(0.08);
+let done = rgsaddle::relax_to_tolerance(&surface, start, cell, &relax)?;
+let occupancy = rgsaddle::site_occupancy(sites.view(), done.positions.view(), cell)?;
+let recombined = occupancy.is_perfect();
+```
+
+`site_occupancy` is the Wigner–Seitz test (Nordlund et al., Phys. Rev. B 57, 7556 (1998), doi:10.1103/PhysRevB.57.7556): each atom belongs to the nearest reference site under the minimum image, an empty site is a vacancy and a site with `n` atoms carries `n - 1` interstitials. A Frenkel pair relaxed to a configuration with every site singly occupied has recombined, whatever its local distortion. Neither function knows what the defect is; the caller supplies the surface and the sites.
+
+## Pair networks
+`PairNetwork` is the kinetic network of a mobile defect next to a fixed one. A configuration is an integer relative vector and an orientation director, in a unit the caller picks (`a/2` for an fcc lattice), and a point group of integer matrices acts on both. A state is one orbit of configurations, so every symmetry-distinct relative vector and orientation is its own state; nothing is lumped by radius or by axis. Moves carry a kind, a displacement, the orientation before and after, and a saddle director `via` that tells apart two paths between the same configurations. A hop class is one orbit of the unordered pair of configurations with its `via`, so one saddle serves a hop and its reverse and detailed balance holds when rates come from saddle and state energies. `PairNetwork::sites` asks a closure for the rate of each edge, with the hop class, its direction and the source state, and returns `VolumeSite` rows and the hops that leave the radius.
+
+```rust
+let group = rgflux::pair_network::cubic_group();
+let moves = rgflux::pair_network::PairMove::orbit(
+    &[
+        rgflux::pair_network::PairMove::new("translate", [1, 1, 0], [1, 0, 0], [0, 1, 0], [0, 0, 0]),
+        rgflux::pair_network::PairMove::new("rotate", [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]),
+    ],
+    &group,
+);
+let network = rgflux::pair_network::PairNetwork::build(&group, &[[1, 0, 0], [0, 1, 0], [0, 0, 1]], &moves, offsets, 272)?;
+let (sites, exits) = network.sites(&spontaneous, &rate)?;
+```
+
+`matched_capture_radius` closes such a chain at its cutoff. Outside the region the capture probability of a field-free crystal is `R/r`, so a hop out to `d` is captured with probability `R/d`, and `R` is fixed by asking the weighted mean of `P r` over the outermost sites to equal it. Capture probabilities are affine in `R`, so two solves give it. On uniform fcc hops with the nearest shells absorbing, `P r` is flat from the second shell out and `R` moves by under 0.3 % between cutoffs of 10 and 16.5 `a/2`. `embed_sphere_return` on the same chain sends a hop that lands just past the sphere back with probability close to 1, and its `P r` rises toward the cutoff.
+
+Which hop classes deserve a free-energy calculation follows from the network itself. Perturb `ln k` of one class at a time in the rate closure, take `d V / d ln k` by central differences, and hand the values to `sensitivity_cover` with the spread of the rate model and the tolerance of the result. It ranks the classes by `abs(d V / d ln k)` and returns how many leading ones to compute so that the rest, all moved by that spread together, shift the result by less than the tolerance. One PAFI path through a class's saddle that ends in the product minimum gives both directions: `FreeEnergyProfile::barrier` from the reactant and `FreeEnergyProfile::reverse_barrier` from the last plane, each with its own error. Their difference is the free-energy difference of the two ends plus whatever the integral drifts along the path, and the errors of the plane averages need not cover that drift. When the difference of the ends is known, for two minima from their zero-temperature energies, `FreeEnergyProfile::balanced` (or `balanced_barriers` on the numbers) takes the forward barrier and the reverse one plus that gap as two estimates of one barrier. It returns their inverse-variance mean, the reverse barrier the gap below it, and the drift, with half the drift added to the error. A path between two equivalent states is balanced against no gap. The two directions then obey detailed balance with the end energies they were balanced on.
+
+The two barriers need not be equally good. The forward one integrates the profile up to the dividing surface and the reverse one past it to the last plane, so each carries the drift of its own stretch. A path integrated again from its other end shows which: the barrier above each end is then read once from the start of an integration and once from its end. When the readings from the start agree and those from the end do not, the drift lies past the dividing surface, and `FreeEnergyProfile::anchored` (or `anchored_barriers`) keeps the forward barrier and its error and puts the reverse barrier the gap below it. Its `drift` is still what the barrier from the last plane adds to the gap, a check on the paths it was not taken from. Rate the isolated reference the same way as the classes it anchors, or the ratio of their rates keeps the drift.
+
+```rust
+let cover = rgflux::pair_network::sensitivity_cover(&sensitivity, model_spread, tolerance);
+let compute: Vec<usize> = cover.order[..cover.covered].to_vec();
+let (profile, _) = rgflux::pafi::cartesian_profile(&surface, &path, &path.arcs(), &pafi)?;
+let both = profile.anchored(product_energy - reactant_energy)?;
+let (forward, backward, error) = (both.forward, both.reverse, both.error);
+```
+
+The classes left on the rate model should not inherit its bias. Each computed class gives a residual `ln k_computed - ln k_model`, its error and a row of features; the two directions of a class rated from one path share one error, so they enter as one residual, their mean. `calibrate_surrogate` fits `x · β` to the residuals by weighted least squares with weights `1/(σ² + τ²)`. The scatter `τ` is the Paule–Mandel value: zero when the errors already explain the residuals, otherwise the one that brings the weighted sum of squares to its degrees of freedom. A direction still on the model then takes `SurrogateCalibration::shift`, and `SurrogateCalibration::spread` is its error as one more draw from the same population, the spread to hand back to `sensitivity_cover`. `SurrogateCalibration::draw` moves the coefficients within their covariance for error draws. A column of ones fits a common bias. A feature that differs between the two directions of one hop class changes their ratio, so it keeps detailed balance only when that difference is a difference of a function of the state.
+
+```rust
+let fit = rgflux::pair_network::calibrate_surrogate(&features, &residuals, &errors)?;
+let (shift, spread) = (fit.shift(&[1.0]), fit.spread(&[1.0]));
+let cover = rgflux::pair_network::sensitivity_cover(&on_model, spread, tolerance);
+```
+
+## Assumptions
+The dividing surface is a hyperplane normal to the path, not a variationally optimized surface. The harmonic prefactor uses a caller-chosen block of atoms when the whole-cell Hessian is too large; modes below `10⁻⁴` in the surface's curvature unit are left out of the product. Overdamped sampling assumes the constrained ensemble has been reached after `thermalize` steps. The basin of the path on a plane is the one its in-plane quench from the path reaches, tested at the ends of stretches; a crossing that comes back within a stretch stays in the average. The Bennett–Chandler plateau is whatever record the caller names; a negative `κ` means that record is not a transmission coefficient and no rate is stored. The cell of a frozen search is the cell bound into the surface.
+
+## Copper
+The Mishin EAM1 numbers are a validation, not part of the library. The potential is the analytic form already in `tests/mishin_cu.rs` (Mishin, Mehl, Papaconstantopoulos, Voter, and Kress, Phys. Rev. B 63, 224106 (2001), doi:10.1103/PhysRevB.63.224106, Table I). The question is the one posed by Mwungeli, Liu, and Demkowicz, Phys. Rev. Materials 9, 023601 (2025), doi:10.1103/PhysRevMaterials.9.023601: whether the vacancy / self-interstitial recombination volume in Cu falls from about 290 Ω at 300 K to about 160 Ω at 500 K and above because the hop rates toward, away from, and tangential to the vacancy are anharmonic. Crossref records the paper as published 11 February 2025, Phys. Rev. Materials 9, 023601. Their Table 1 gives the zero-pressure lattice parameters 3.631, 3.637, 3.643, 3.649 and 3.655 Å at 300, 400, 500, 600 and 700 K, and cells of 10, 11, 12, 13 and 16 cubic repeats (4000, 5324, 6912, 8788 and 16384 atoms).
+
+The lattice parameter in the table is from a zero-pressure Langevin run with the Berendsen barostat on a 6×6×6 cell of this potential, 2 fs steps, the average of the second 4 ps of an 8 ps trajectory. That barostat is now the equilibration option `NptBarostat::Berendsen`. The default barostat is stochastic cell rescaling, so regenerating the table with the default does not repeat these Berendsen runs. The barostat pressure is the kinetic pressure `2 K / (3 V)`, which averages `(N - 1) k_B T / V` because the thermostat removes the centre-of-mass momentum, minus a third of the trace of the tension-positive configurational stress. It is not taken from Table 1.
+
+| T / K | a / Å, this work | a / Å, Table 1 |
+|-------+------------------+----------------|
+| 300 | 3.63195 | 3.631 |
+| 400 | 3.63817 | 3.637 |
+| 500 | 3.64349 | 3.643 |
+| 600 | 3.65095 | 3.649 |
+| 700 | 3.65747 | 3.655 |
+
+The slope matches Table 1 and the offset is 0.0005 to 0.0025 Å. Each entry is one 4000 step run (2000 discarded) with seed `17 T + 11`, so it carries the scatter of a short run. At 600 K, eight seeds of that length (1 to 8) gave a spread of 0.0006 Å in the lattice parameter. That spread is smaller than the offsets at 300, 400, 600 and 700 K (0.00095, 0.00117, 0.00195 and 0.00247 Å, the differences of the two columns above) and larger only than the 500 K offset (0.00049 Å), so it does not show that the offsets are unresolved. The standard errors that `npt_lattice` reports for those runs, 0.00004 to 0.00013 Å, are smaller than that spread because the blocking estimate had not reached a plateau (`lattice_error_resolved` is false); they are lower bounds. Only the 500 K run passes the pressure screen at 4000 steps (see the rgsaddle NPT lattice guide, https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org).
+
+To see what the run length leaves in `a`, the 600 K system was run with eight seeds at 4000 steps and four seeds at 40000 steps, 2000 discarded in both, with the settings above. The means are 3.650662 Å (spread 0.000606 Å, standard error 0.000214 Å) and 3.650629 Å (spread 0.000161 Å, standard error 0.000081 Å). They differ by 0.00003 ± 0.00023 Å, so the run length leaves no bias that this comparison can resolve, and none of the four 40000 step runs misses the pressure screen. `cargo test --release --test mishin_cu npt_lattice_run_length -- --ignored --nocapture` repeats it.
+
+The table before this one read 3.62831, 3.63371, 3.63867, 3.64416 and 3.64979 Å. Those runs left the kinetic pressure out of the barostat, which accounts for most of the 0.004 Å offset it showed. Benchmark files and figures produced with the older lattice constants are stale until they are rerun. `cargo test --release --test mishin_cu npt_lattice_table -- --ignored --nocapture` regenerates the table.
+
+Climbing L-BFGS follows the highest image. On the copper band that image was a collision left by the initial path, and the step ran up the wall; the NEB guards drop such a step and do not make it the saddle. The band used here relaxes with FIRE and climbing off, then climbs. A path is kept only when the force is at most 0.01 eV/Å and the zero-temperature integral of the path force reproduces ΔE0.
+
+The path integral is the line integral of ∇E along the polyline through the images. A cubic spline between those images cut the corner off a curved saddle, and the rotation integral came out 14 meV low. On the polyline, ΔE0 and the zero-temperature integral differ by at most 0.0053 eV over 122 rated translation hops on the 8×8×8 cell. The free dumbbell's rotation was not found by the seeds used here, so its ΔF is still not stored.
+
+The free dumbbell translation on the 8×8×8 cell has ΔE0 = 0.090966 eV at the 500 K lattice and 0.094614 eV at the 300 K lattice. The zero-temperature integrals are 0.089934 eV and 0.093511 eV. PAFI gives ΔF(500 K) = 0.094013 ± 0.009186 eV, rate 1.442×10^11 Hz, and ΔF(300 K) = 0.092507 ± 0.005543 eV, rate 3.383×10^10 Hz. The rotation seeded from the ⟨110⟩ guess has ΔE0 = 0.233710 eV at 500 K (integral 0.226944 eV, 6.8 meV low, inside the gate) and ΔE0 = 0.236061 eV at 300 K (integral 0.231614 eV). ΔF(300 K) = 0.201437 ± 0.008689 eV, rate 4.597×10^8 Hz. ΔF(500 K) = 0.164418 ± 0.016586 eV; that error is above 0.01 eV, so the 500 K rotation rate is not within the requested tolerance.
+
+Away from the vacancy, same cell:
+
+| shell / Å | orientation | T / K | ΔE0 / eV | zero-T / eV | ΔF / eV | rate / Hz |
+|-----------+-------------+-------+----------+-------------+---------+-----------|
+| 3.639 | 010 | 500 | 0.135159 | 0.135251 | 0.167277 ± 0.008010 | 1.257×10^10 |
+| 3.639 | 010 | 300 | 0.152723 | band 0.022 eV/Å | not converged | |
+| 4.456 | 100 | 500 | 0.097864 | 0.097406 | 0.103069 ± 0.006027 | not stored |
+| 4.456 | 100 | 300 | 0.102482 | 0.101183 | 0.096599 ± 0.004190 | not stored |
+| 5.146 | 001 | 500 | 0.095942 | 0.094687 | 0.100562 ± 0.007883 | 9.066×10^10 |
+| 5.146 | 001 | 300 | 0.099501 | 0.098056 | 0.098318 ± 0.004404 | 1.405×10^10 |
+
+The 4.456 Å attempt frequency is stored (2.132×10^12 Hz at 500 K, 2.150×10^12 Hz at 300 K). The transmission coefficient was not accepted, so `rate_Hz` is empty. A second away channel at 4.456 Å, ΔE0 = 0.0861 eV, was not sampled.
+
+Seeded dimers from the bound pair, at least 32 per orientation, find the short capture saddles. The earlier 0.41 eV and 0.49 eV figures were maxima on a band stretched across the whole 4 eV drop; they are not these saddles. At 2.573 Å, orientations 100 and 010 recombine on relaxation. Orientation 001 has index-1 saddles from −0.188 eV to +0.013 eV. The band on the +0.001178 eV saddle reaches 0.00193 eV/Å, the path integral is 0.000000 eV, and PAFI gives ΔF(500 K) = 0.020074 ± 0.006302 eV, κ = 0.396, rate 1.202×10^11 Hz. ΔF(300 K) = 0.011323 ± 0.003939 eV, κ = 0.402; the attempt frequency was not obtained, so that rate is empty. At 3.639 Å, orientation 010, one index-1 saddle is 0.124824 eV, the segment integral is 0.145100 eV, and the band force is 0.00857 eV/Å, above the 0.002 eV/Å target. Orientations 100 and 001 produced no recombination saddle in 32 seeds. At 4.456 Å, orientation 100, the index-1 saddles are 0.004516, 0.007719 and 0.016627 eV. The band on the lowest has integral 0.000041 eV and force 0.00809 eV/Å, so it is not converged. Orientation 010 produced no index-1 saddle. At 5.146 Å, orientation 100 recombines on relaxation. Orientation 001 has a converged saddle, ΔE0 = 0.071269 eV, integral 0.064164 eV, force 0.00155 eV/Å. PAFI gives ΔF(500 K) = 0.053000 ± 0.008588 eV, κ = 0.441, rate 2.809×10^11 Hz, and ΔF(300 K) = 0.054596 ± 0.005527 eV, κ = 0.441, rate 1.184×10^11 Hz. Against the stored away rates those ratios are 3.098 at 500 K and 8.430 at 300 K. The 3.639 Å away hop at 300 K is still not converged (ΔE0 = 0.152015 eV, band force 0.02909 eV/Å). Rows are `benchmarks/defect_pair_local.csv`.
+
+The 4.456 Å away channels now have rates. At 500 K the 0.097864 eV barrier has ΔF = 0.105967 ± 0.009985 eV, κ = 0.318, rate 5.707×10^10 Hz, and a second copy of the same barrier has ΔF = 0.105276 ± 0.008774 eV, κ = 0.081, rate 1.482×10^10 Hz. The 0.086099 eV barrier has ΔF = 0.089060 ± 0.009150 eV, κ = 0.0146, rate 3.636×10^9 Hz, and a second copy has ΔF = 0.086222 ± 0.006931 eV, κ = 0.579, rate 1.542×10^11 Hz. The rotation at 500 K is ΔF = 0.186186 ± 0.010313 eV, rate 1.435×10^10 Hz. That error is 0.3 meV over the 0.01 eV target. The 3.639 Å away hop at 300 K did not converge: ΔE0 = 0.152723 eV and the band force is 0.02997 eV/Å. No capture rate was stored, so no capture-to-away ratio is reported. The rows are `benchmarks/defect_pair_finish.csv`.
+
+Table 1 of the accepted manuscript, volumes in Ω, α-method then β-bar method. The prose of that manuscript says 5312 and 6924 atoms where the table says 5324 and 6912; 4n³ is 5324 and 6912.
+
+| T / K | cell | α | β-bar |
+|-------+------+---+-------|
+| 300 | 8788 | 254±21 | 286±28 |
+| 400 | 8788 | 212±12 | 210±20 |
+| 500 | 4000 | 309±18 | 287±34 |
+| 500 | 5324 | 169±17 | 180±20 |
+| 500 | 6912 | 188±11 | 191±19 |
+| 500 | 8788 | 185±23 | 161±15 |
+| 500 | 16384 | 202±13 | 206±22 |
+| 600 | 4000 | 218±13 | 238±22 |
+| 600 | 5324 | 170±8 | 177±15 |
+| 600 | 6912 | 198±10 | 203±20 |
+| 600 | 8788 | 186±14 | 191±18 |
+| 600 | 16384 | 183±9 | 194±18 |
+| 700 | 8788 | 203±10 | 210±21 |
+
+Spontaneous recombination was scanned for every placement out to 10.6 Å on 8×8×8 (2048 sites) and 10×10×10 (4000 sites), at each of the five lattice parameters, with the dumbbell along x. A shell splits into orbits under the dumbbell's symmetry; the Miller column of `benchmarks/defect_pair_shells.csv` is the orbit's representative with the first index along the dumbbell axis. Each placement is followed down the steepest-descent flow by ODE12r to 1e-3 eV/Å and counts as recombined when `site_occupancy` finds every site singly occupied. Steepest descent under a 0.02 Å cap repeats every placement: the two agree on all 440, with end states within 4.6×10⁻⁴ Å in gap and 1.9×10⁻³ Å in separation (stated tolerance 0.02 Å). ODE12r took at most 389 steps and steepest descent at most 1047; the scan took 21.5 min on 8 threads. The two cells agree at every temperature. The recombining orbits are 8 of the 12 first neighbors (1 1 0), the 2 sites of 3.63–3.65 Å along the axis (2 0 0), 16 of the 24 sites near 4.45 Å (1 2 1), 8 of the 12 near 5.14 Å (2 2 0) and 8 of the 36 near 7.70 Å (3 3 0), 42 sites. At 300 and 400 K the 4 sites of 3.63 Å perpendicular to the axis (0 2 0) recombine too, 46 sites; at 500–700 K the flow from them ends in a bound pair 3.55–3.58 Å from the vacancy with a 2.20 Å gap. That orbit sits near a basin boundary. Converged FIRE and L-BFGS each disagree with the flow on some lattices: FIRE gives 42 sites everywhere except 46 on 10×10×10 at 300 and 400 K, and L-BFGS gives 42 everywhere except 46 on 8×8×8 at 500 K. Their count is a property of the minimizer, so neither is used. The earlier counts stopped each placement after 60 FIRE steps and read a dumbbell gap outside 1.2–2.5 Å as recombination: 24 sites at 300–600 K and 30 at 700 K with rgmin 0.5.2, and 54 at 300 K and 30 at 400–700 K with rgmin 0.6.0. Truncation left placements in transit; the 7.70 Å orbit takes 213–251 ODE12r steps to recombine. 12×12×12 and 14×14×14 were not run. 46 or 42 sites is the orientation-resolved spontaneous count. It is not Table 1. The isolated rates are `benchmarks/defect_pair_cu.csv`.
+
+## Use an rgpot potential
+
+`rgsaddle` and `rgflux` never ask what kind of potential a `PointSurface` wraps. This how-to wraps a real one from [rgpot](https://github.com/OmniPotentRPC/rgpot), the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
+
+## Which half of rgpot
+rgpot splits into two crates. `rgpot-core` is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. `rgpot-pair` is the other half: plain, zero-dependency Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair. This how-to uses `rgpot-pair`, pinned the same way `ci/consumer/Cargo.toml` pins `rgpot-core`, by the 40-hex revision of the release tag:
+
+```toml
+[dev-dependencies]
+rgpot-pair = { version = "=3.6.0", git = "https://github.com/OmniPotentRPC/rgpot", rev = "20c58fe5a2859cd0a79a3e06d64d567f96d0ccbe" }
+```
+
+`rgpot-pair` has no dependencies of its own, so it adds no second copy of `eindir-core`, `dlpk` or `rgmin`, the crates `ci/check_dependency_pins.py` watches for.
+
+## The system
+`lj_gradient(epsilon, sigma, cutoff, positions, gradient)` takes the whole configuration, a flat array of 3-D atoms, and returns the total energy while filling `gradient` in place; a non-positive cutoff keeps every pair. The system here is one migrating atom `B` between two fixed walls `A` and `C` at `(-1.5, 0, 0)` and `(1.5, 0, 0)`, unit epsilon and sigma. The walls sit past the pair minimum, \(r_\text{min} = 2^{1/6}\), so `B` prefers to sit near one wall or the other: the line between them is a double well with the saddle at the midpoint by symmetry. Wrapping that in `PointSurface` only needs to pick `B`'s three coordinates back out of the gradient `rgpot-pair` wrote for all three atoms:
+
+
+Everything past this point is ordinary `rgsaddle` and `rgflux`: `relax_to_tolerance`, `MinModeSession` and `zero_temperature_barrier` do not know the gradient came from `rgpot-pair` instead of a closed-form expression.
+
+## Relax to a minimum, then find the saddle
+
+## Check the barrier two ways
+`zero_temperature_barrier` integrates the gradient along a short `ArcPath` through the two relaxed minima and the saddle, a second, independent measurement of the same barrier `relax_to_tolerance` and the dimer already gave directly:
+
+
+## Run it
+```console
+$ cargo run --release --example rgpot_howto
+```
+
+minimum near A: (-0.372331, 0.002303, 0.000000), energy -1.095419, 49 steps
+saddle: (-0.000000, -0.000000, 0.000000), energy -0.646153
+zero-temperature barrier from the relaxed minimum: 0.449267
+same barrier along a PAFI path over this surface: 0.449099
+
+The relaxed minimum sits at \(x = -0.372\), close to the \(A\)-anchored basin predicted by the pair potential's own shape, and the dimer lands exactly on the midpoint the problem's symmetry puts the saddle at. The two barrier estimates, 0.449267 directly and 0.449099 along the three-point PAFI path, agree to the third digit: the small difference is the spline path's own resolution (`howto/pafi-ohtst-checking-convergence` covers checking a path's resolution this way), not anything specific to using a real potential instead of an analytic one.
+
+## Next
+:doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` run the full sampling machinery, on an analytic surface, that this how-to's potential could equally be dropped into: nothing downstream of ``PointSurface`` distinguishes an rgpot potential from any other.
+
+## Restart a PAFI or OH-TST run
+
+PAFI and OH-TST restart differently. PAFI's sampling loop is inside the crate already: ask for a target error and it runs extra rounds on its own. OH-TST's `sample_plane` is a single pass with no loop of its own, so extending a chain is the host's job: carry the last configuration forward and skip the burn-in the second time.
+
+## PAFI: `target_error` and `max_rounds`
+`PafiConfig::with_target_error` sets a barrier error to stop at; `with_max_rounds` bounds how many rounds of extra sampling it is allowed to spend trying to reach it. Each extra round samples every plane again from its path point, with a fresh seed derived deterministically from the base seed, plane index and round number, and inverse-variance combines its gradient with the earlier rounds; the profile's reported sample count is the running total across every round so far, not just the last one:
+
+
+One round alone, at `samples = 800`, has a block error loose enough that 0.004 is out of reach; `with_max_rounds(6)` lets it keep sampling past the first round until it gets there or runs out of rounds.
+
+```console
+$ cargo run --release --example howto_restart
+```
+
+PAFI: barrier 0.96397 +/- 0.00243 from 21600 samples (9 planes x 800 in the first round alone)
+ran past the first round: true (21600 total samples against 7200 for one round)
+
+21600 recorded samples against 7200 for one round (9 planes times 800): an extra round ran on every plane at once, scaled up from the first round's samples by how far the barrier error still was from the target, and that was enough to bring the error down to 0.00243, under the 0.004 target, so the loop stopped there instead of spending the rest of its 6-round budget. A target the extra rounds cannot reach inside the round budget runs every round and reports whatever error it ends at; nothing here distinguishes that case in the output from stopping early on success, so a caller checking convergence should compare `profile.barrier_error` against the target it asked for, not assume success from the run completing.
+
+## OH-TST: carry `PlaneSample::last` into the next start
+`sample_plane` takes an optional `start` configuration on the plane; leaving it `None`, as every other how-to and tutorial on this page does, starts from the plane's own point. Passing `Some(previous.last.view())` instead continues the chain exactly where the last call's Langevin dynamics stopped, so a second call with `with_burn_in(0)` gets useful samples immediately instead of re-equilibrating:
+
+
+first leg: -0.03375 ± 0.00408 from 494 records, last point (0.0000, -0.0175)
+continued leg: -0.02608 ± 0.00380 from 494 records starting at step 0 of burn-in
+combined (equal weight): -0.02991 ± 0.00279
+
+Both legs sample the same plane at the same temperature, so an equal-weight average of the two means is a valid combined estimate, and its error, 0.00279, is smaller than either leg's own (0.00408 and 0.00380): the two legs are independent draws from the same stationary distribution (different seeds, 31 and 32), and combining independent estimates of the same quantity always tightens the error, exactly the point of extending a chain rather than discarding the first one's samples. The two legs' individual means, -0.03375 and -0.02608, differ by rather more than either one's own error bar; that is ordinary sampling noise at only 494 records each, not evidence the chain has not equilibrated, since the second leg's burn-in is zero by construction and its mean is not systematically offset from the first's in one direction.
+
+## Next
+:doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` use fixed sample counts with no restarting, to keep the first run through each method simple. :doc:`pafi-ohtst-checking-convergence` has more on reading a barrier error against the sampling that produced it.
+
+## Parallel sampling for PAFI and OH-TST
+
+PAFI's planes are independent of each other, so `pafi_profile` already samples every plane in parallel on rayon's global thread pool: nothing to opt into. OH-TST's single calls, `basin_density`, `sample_plane` and `reversible_work_along`, each sample one Langevin chain where every node starts from the one before, so they stay sequential inside the call. Independent OH-TST calls are a different story: nothing ties one call to another, so running several of them, over several temperatures or several reaction steps, parallelizes at the host's level with `rayon::par_iter` or `rayon::join`, since `PointSurface` is `Sync`.
+
+## PAFI across a custom thread pool
+A `rayon::ThreadPoolBuilder` with a chosen `num_threads` and `pool.install` puts `pafi_profile` on that pool instead of the global one, which is how this how-to compares one worker against every core without changing the profile itself:
+
+
+## OH-TST across temperatures, with `par_iter`
+`basin_density` at six different temperatures are six unrelated calls. A plain `.iter().map(...)` runs them one after another; swapping it for `.par_iter().map(...)` runs them concurrently, with no other change to the body of the closure:
+
+
+Comparing ~sequential == parallel~ on the resulting `Vec<f64>` works here because every call uses a fixed seed: the two runs draw bit-identical Langevin chains regardless of how many threads ran them, so their results are exactly equal, not just close.
+
+## Run it
+```console
+$ cargo run --release --example howto_parallel
+```
+
+PAFI, 1 worker(s): barrier 1.03841 +/- 0.00179 in 2.300 s over 33 planes
+PAFI, 8 worker(s): barrier 1.03841 +/- 0.00179 in 0.709 s over 33 planes
+OH-TST, 6 temperatures sequentially: 1.607 s
+OH-TST, 6 temperatures with par_iter: 0.541 s
+Z_H/Z_R by temperature, both ways agree: true
+  kT = 0.05: Z_H/Z_R = 4.9987
+  kT = 0.08: Z_H/Z_R = 3.9286
+  kT = 0.1: Z_H/Z_R = 3.5002
+  kT = 0.13: Z_H/Z_R = 3.0550
+  kT = 0.16: Z_H/Z_R = 2.7350
+  kT = 0.2: Z_H/Z_R = 2.4232
+
+Both PAFI runs report the same barrier and error to the last printed digit, since the pool only changes how the 33 planes' independent chains are scheduled, not the chains themselves. This host had 8 logical cores available but was busy with other builds, so the wall times are far from a clean 8x: 2.300 s falls to 0.709 s, a bit over 3x, and the OH-TST side falls from 1.607 s to 0.541 s, a bit under 3x. Read the ratio, not the seconds, and expect a larger one on an idle machine. `Z_H/Z_R` falls from 5.0 at the coldest temperature to 2.4 at the warmest, since a warmer basin spreads further from the minimum before the plane integral settles, both runs agreeing exactly at every temperature. Each basin integral records 6000 samples: `basin_density` refuses a plane whose effective sample count is under 20, and 2000 records fell short of that at one of these temperatures.
+
+## Next
+:doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` run a single plane or a single temperature at a time, with no explicit parallel sampling, since ``pafi_profile``'s own parallelism already covers that tutorial's single call. :doc:`pafi-ohtst-checking-convergence` covers choosing how many samples each plane or temperature needs in the first place.
+
+## Check convergence of a PAFI or OH-TST run
+
+Neither method runs to completion: a sampler reports whether its own records behaved like independent draws, not whether the answer is physically right. This how-to reads the diagnostics each result carries. On PAFI's side it compares a short run that the sampler refuses against a longer one that it accepts, and on OH-TST's a quadrature that does not have enough nodes against one that does.
+
+## PAFI: `tau` and `n_eff`
+`HyperplaneAverage::tau` is the integrated autocorrelation time, in records; `HyperplaneAverage::n_eff` is `(samples - discard) / max(1, 2 tau)`, the number of effectively independent draws the retained tail carries. A block standard error computed from a chain with `n_eff` in the single digits is not trustworthy, whatever number it prints, so `pafi_profile` does not print one: it returns `SaddleError::InsufficientEffectiveSamples` for a plane whose tail has fewer effective samples than `PafiConfig::blocks`, 5 by default. The example below sets `blocks` to 10:
+
+
+```console
+$ cargo run --release --example howto_convergence
+```
+
+PAFI under-sampled: refused, constrained ensemble has only 5.280 effective samples after 222 steps; at least 10.000 are required
+PAFI settled: barrier 0.97572 +/- 0.00268, worst tau 61.87, worst n_eff 48.5
+
+The under-sampled run, 60 samples a step apart, is refused: its tail carries 5.28 effective samples behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run's worst `n_eff`, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low `n_eff` means the run needs to be longer; the sampler enforces that for a plane below `blocks`, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least `ceil(2 tau)` records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from `tutorials/pafi`, 1.04418 at the same `kT`: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial's own number.)
+
+## OH-TST: the virial check and quadrature overlap
+`PlaneSample::virial` is the in-plane virial \(\langle (P \nabla V) \cdot (q - p) \rangle\), where \(P\) projects onto the plane's free directions; at equilibrium on an unconstrained plane it should sit within error of `free_dimensions * kT` (equipartition), and a run that misses it by several standard errors has a time step too large or a chain that has not equilibrated:
+
+
+OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 6.08, effective samples 222.4)
+deviation from equipartition: 0.56 standard errors
+
+0.56 standard errors from the expected virial is an unremarkable sampling fluctuation; a run reporting several standard errors off this check, instead, points at the time step or burn-in before the sampled free energy itself is trusted.
+
+`ReversibleWorkConfig::min_overlap` and `ReversibleWork::warnings` are the other convergence signal: when neighbouring nodes along a `PlanePath` share too little configuration-space overlap, BAR and MBAR run out of the shared support their estimators need, and a node pair below the threshold is named in `warnings`. A separate, equally common failure needs no overlap warning at all: too few nodes to resolve the curve between them. `V = (x^2 - 1)^2` has zero slope at both the reactant, \(x=-1\), and the saddle, \(x=0\), so a two-node trapezoid, which only sees the slope at the two endpoints, badly underestimates everything the curve does between them:
+
+
+reactant -> saddle, 2 node(s): integrated 0.04503 ± 0.00606, worst neighbour overlap 0.473, warnings: []
+reactant -> saddle, 3 node(s): integrated 1.04012 ± 0.00376, worst neighbour overlap 0.490, warnings: []
+reactant -> saddle, 9 node(s): integrated 1.04531 ± 0.00283, worst neighbour overlap 0.487, warnings: []
+
+Two nodes gives 0.04503, wildly short of the true barrier; three nodes, enough for Simpson's rule to see the curve bend once in the middle, already recovers 1.04012; nine nodes gets to 1.04531, close to the 1.04581 closed form `tutorials/oh-tst` checks its own reversible work against. None of the three runs prints an overlap warning: the worst overlaps are 0.473, 0.490 and 0.487, all above the configured threshold, since the plane is normal to a single, smooth direction here. A low node count is a quadrature error, not an overlap failure, and `warnings` being empty does not mean the integral converged; only comparing node counts against each other, the way this how-to does, or against a closed form when one exists, shows that.
+
+## Next
+:doc:`pafi-ohtst-restarting` extends a chain that this page's diagnostics say needs more samples, instead of discarding it and starting over. :doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` use sample counts and node counts chosen to already be in the regime this how-to calls settled, without walking through why.
+
+## PAFI, OH-TST and harmonic TST
+
+Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the reactant stays in quasi-equilibrium (Boltzmann-weighted) right up to that surface, and the one-way flux of that equilibrium ensemble through the surface is an upper bound on the true rate (the variational principle of TST). Any TST rate built this way can only overestimate the real one, because it counts every crossing as reactive; a trajectory that crosses and comes straight back is still counted once by the flux, so a separate, dynamical correction, the transmission coefficient ~kappa <= 1~, removes that overcount. The three methods below differ only in which dividing surface they use and how they get `kappa`, not in this basic picture.
+
+:cite:`vineyardFrequencyFactors1957,swinburneUnsupervisedCalculation2018,johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,goswamiEnhancedClimbingImage2026,bennettEfficientEstimation1976,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,shirtsStatisticallyOptimal2008,goswamiAdaptivePruning2026`
+
+## Harmonic TST (Vineyard)
+The cheapest dividing surface is implicit: approximate both wells and the barrier as quadratic and read the rate off their curvatures. `vineyard_prefactor` and `attempt_frequency` are this crate's pieces of it. With `lambda_min` the positive Cartesian Hessian eigenvalues at the minimum (translations removed) and `lambda_sad` those at the saddle (its one negative eigenvalue excluded), each is a set of normal-mode frequencies `nu_i = omega_i / (2 pi)` with `omega_i = sqrt(lambda_i / m)`, and the rate is
+
+\[
+k_{\text{HTST}} = \frac{\prod_i \nu_i^{\text{min}}}{\prod_i \nu_i^{\text{sad}}} \exp\!\left(-\frac{E_b}{kT}\right),
+\]
+
+Vineyard, J. Phys. Chem. Solids 3, 121–127 (1957), doi:10.1016/0022-3697(57)90059-8. `E_b` is the bare potential-energy barrier, with no finite-temperature correction: harmonic TST assumes the free-energy barrier is the harmonic approximation's own, so no sampling enters it at all, only Hessians at two points. `defect_pair_rates` (`howto/defect-pair-rates`) reports this rate beside its dynamically sampled one for exactly that reason, as a sanity check that costs two Hessians instead of a sampling campaign; the two agree where the wells really are quadratic and diverge where they are not.
+
+Harmonic TST assumes classical statistics (no zero-point energy or tunnelling), that a single reaction path's local curvature stands in for the whole transverse free energy at every temperature, and `kappa = 1`, no recrossing correction. None of the three methods here tests the first assumption; PAFI and OH-TST relax the second and, through transmission shooting, the third.
+
+## PAFI: a free energy along a fixed path
+Projected average force integration (PAFI) keeps harmonic TST's idea of a single reaction path but replaces its curvature with a sampled, anharmonic, finite-temperature free energy along that path. With a path `X(s)`, the cubic spline through the frames over their chord lengths, tangent `n = X'`, `X''` its second derivative, and `psi = (x - X) . X'' / |n|^2` the path-curvature correction, the free-energy gradient averaged over the hyperplane normal to the path at `s` is
+
+\[
+\frac{dF}{ds} = \left\langle (\nabla E \cdot n)(1 - \psi) \right\rangle,
+\]
+
+Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503: the same estimator LAMMPS' `fix pafi` averages (`PafiMeanForce::ReferenceCode`; `PafiMeanForce::PublishedEquation8` adds the paper's second term, `kT d/ds ln(|psi| / |X'|)`). `rgflux::pafi::cartesian` samples that average by overdamped Langevin dynamics restricted to the plane, trapezoid-integrates `dF/ds` along the path to the potential of mean force `F(s)`, and reports its maximum as the barrier `Delta F`. On a straight path `psi = 0` exactly, since `X'' = 0`; a curved path needs the correction term to stay unbiased, and `tutorials/pafi` picks a surface with a straight valley floor for exactly that reason, to make the first run simple. The rate is harmonic TST's own attempt frequency, now against the sampled barrier instead of the bare one,
+
+\[
+k_{\text{PAFI}} = \nu \exp\!\left(-\frac{\Delta F(T)}{kT}\right).
+\]
+
+PAFI needs a path, not a point: the whole result is only as good as that path's agreement with the true valley floor, since the plane's own normal and curvature correction come from the path, not from the surface. `zero_temperature_barrier` checks a path against the potential's own zero-temperature barrier before spending any sampling budget on it, exactly the check `tutorials/pafi` and `howto/rgpot` both run first. The usual source of that path in this crate is its own climbing-image nudged elastic band, whose refinement follows Goswami, Gunde and Jónsson, Front. Chem. 14, 1807063 (2026), doi:10.3389/fchem.2026.1807063; `defect_pair_rates` (`howto/defect-pair-rates`) builds exactly that path internally before handing it to PAFI. `rgflux::pafi::cartesian` reports no transmission coefficient of its own: a host that wants one samples it separately, the way `defect_pair_rates` adds the Bennett–Chandler `kappa` from `rgsaddle::bennett` on top of the PAFI barrier.
+
+## OH-TST: the best possible hyperplane
+Optimal hyperplanar transition state theory (OH-TST) keeps harmonic TST's dividing-surface picture, a single plane, but drops the fixed path: instead of committing to one reaction coordinate in advance, it moves the plane itself, by the normal and an offset along it, to the maximum of its own free energy, the hyperplane the variational principle of TST picks as tightest among every plane through that region. Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644–9656 (2001), doi:10.1063/1.1415499, introduced the method; Bligaard and Jónsson, Comput. Phys. Commun. 169, 284–288 (2005), doi:10.1016/j.cpc.2005.03.064, worked it out on two-dimensional test surfaces where the free energy of a line is a single integral and the optimum can be checked by quadrature. In mass-weighted coordinates, `q = M^{1/2} x`, a plane is a point `p` and unit normal `nu`, its free energy is
+
+\[
+A(p, \nu) = -kT \ln \int \delta(\nu \cdot (q - p)) \, e^{-V(q)/kT} \, dq,
+\]
+
+and the bare rate, before any transmission correction, is
+
+\[
+k_{\text{OH}} = \sqrt{\frac{kT}{2\pi}} \, \frac{Z_H}{Z_R} \exp\!\left(-\frac{A^\ddagger - A_H}{kT}\right),
+\]
+
+with unit mass in these coordinates. `Z_H/Z_R` is the reactant normalization, `basin_density`'s mean-force integral over planes parallel to the optimal one; `A^\ddagger - A_H` is the reversible work `reversible_work_along` integrates between those two planes, by thermodynamic integration, BAR, or MBAR. Unlike PAFI, OH-TST samples a transmission coefficient as part of the same pipeline: `transmission_coefficient` shoots trajectories from the optimal plane's own retained configurations, and `OhTstRate::transmitted` applies `kappa` to `k_OH` directly. Assigning a shot's end state by the basin a quench reaches, rather than by side of the plane, needs a distance between atomic configurations that does not care which identical atom is which; `PermutationDistance`, the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730, is that distance.
+
+OH-TST's plane is still flat: it assumes a hyperplane is a fair stand-in for the true dividing surface (the isocommittor surface, where a trajectory is equally likely to relax to either side), which is only exact when that surface really is flat near the optimum, as it is on the reflection-symmetric surface `tutorials/oh-tst` runs first. A curved true dividing surface still gets a hyperplane fit to its best orientation and position, but `kappa` then has more work to do correcting for it, since every recrossing a flat plane cannot avoid shows up there instead. `PlanePath::curve` reuses PAFI's own plane integral, through a curve of planes along a path rather than one optimized plane, so a host that already has a trusted path and wants OH-TST's transmission-coefficient machinery on top of it, instead of a fixed attempt frequency, is not choosing between the two methods: `howto/oh-tst` shows that combination directly.
+
+## Picking one
+Harmonic TST costs two Hessians and no sampling: use it first, as a sanity check or when the wells are known to be close to quadratic and `kT` is small against the curvature scale (low temperature, stiff wells). It has no free-energy sampling and no recrossing correction, so it is also the one most easily and silently wrong on an anharmonic or floppy system.
+
+PAFI costs one sampling campaign, parallel over planes, and needs a path already in hand: use it when a converged band or dimer search already gives a reaction path trusted well enough that `zero_temperature_barrier` on it reproduces the known zero-temperature barrier, and the thing wanted is that path's own finite-temperature free energy, possibly at several temperatures reusing the same path. It reports no transmission coefficient on its own.
+
+OH-TST costs more, a plane optimization, a basin normalization and a transmission-coefficient shooting campaign, in exchange for not needing a trusted path at all: use it when the reaction coordinate itself is in question, when the variational bound a fixed path gives is suspect, or when the recrossing correction is wanted from the same pipeline that produced the bare rate, rather than bolted on afterward. On a surface where a path-based plane is already known to be good, as in ~howto/oh-tst~'s PAFI-plane combination, the two are not competitors: OH-TST's sampling and transmission machinery can run on exactly the planes PAFI would have used.
+
+## Next
+:doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` run both methods on the same analytic surface and compare their rates. :doc:`../howto/oh-tst` is the full narrative reference for OH-TST, including the combination with a PAFI-style path. :doc:`../howto/defect-pair-rates` already combines PAFI's barrier, a Bennett-Chandler transmission coefficient and the Vineyard rate into one hop-rate catalogue.
+
+## Exact references for OH-TST and PAFI
+
+This page explains how the exact references used by `tests/ohtst_pafi_exact.rs` are computed. The aim is to validate sampled PAFI and OH-TST estimates against deterministic references on surfaces where the relevant integrals are tractable.
+
+## Hyperplane free energy by quadrature
+
+For a hyperplane family parameterized by reaction coordinate ~r~, the reference free energy is
+
+~F(r) = -kT ln Z(r)~, with
+~Z(r) = ∫ exp(-V(q)/kT) δ(g_r(q)) |J_r(q)| dq~.
+
+In two dimensions the hyperplanes are lines, so the constrained integral is one-dimensional. The tests evaluate each line integral with adaptive Simpson quadrature on an automatically truncated support where the Boltzmann factor is non-negligible.
+
+Along a prescribed path (PAFI hyperplane family), the reference profile is this line integral evaluated at each path station. The reference ~dF/dr~ used in comparisons is the central difference of the quadrature profile over a step of 1e-4 in ~r~, because the spacing of the stations is too wide for a difference of the profile itself.
+
+A sampled plane is held in the basin of the path by ~PafiConfig.max_jump~. On the Müller-Brown surface a line a few units long also crosses the other, deeper wells, which no walk in the plane of the path visits. The reference there integrates only the span of the line that drains to the in-line minimum nearest the path: down to that minimum, then up to the first local maximum on each side.
+
+This matches the PAFI estimator of Swinburne and Marinica (Phys. Rev. Lett. 120, 135503, 2018, doi:10.1103/PhysRevLett.120.135503).
+
+## Exact TST rate on a line or hyperplane
+
+The tests use the mass-weighted OH-TST rate form
+
+~k_TST = sqrt(kT / 2π) * Z_H / Z_R~,
+
+with:
+
+- ~Z_H~ from the constrained line integral on the dividing hyperplane, and
+- ~Z_R~ from a half-space integral behind that hyperplane.
+
+For 2D systems this is evaluated by nested quadrature: an outer integral over signed distance along the hyperplane normal, and one constrained line integral per outer node.
+
+The optimal hyperplane reference is obtained by maximizing the line free energy with respect to line shift and angle (Newton iterations on finite-difference gradients/Hessian of the quadrature objective), following the OH-TST variational idea of Jóhannesson and Jónsson (J. Chem. Phys. 115, 9644, 2001, doi:10.1063/1.1415499) and Bligaard and Jónsson (Comput. Phys. Commun. 169, 284, 2005, doi:10.1016/j.cpc.2005.03.064).
+
+## Overdamped reference rate (MFPT / Kramers limit)
+
+For the 1D double well, the overdamped Langevin reference rate is computed from the mean first-passage time equation (Smoluchowski dynamics), with a reflecting boundary in the reactant well and an absorbing boundary at the dividing surface:
+
+~k_MFPT = 1 / τ~,
+
+~τ(x0) = (1 / μkT) ∫_{x0}^{x‡} dy exp(V(y)/kT) ∫_{xL}^{y} dz exp(-V(z)/kT)~.
+
+The inner cumulative integral is tabulated once on a fine grid; the outer integral is then evaluated by adaptive quadrature. The time to reach the dividing surface is half of the time to cross it: a trajectory on the surface returns to the reactant as often as it commits to the product, so the reactive rate is ~1 / (2τ)~ and the transmission coefficient compared with the sampled one is ~κ = 1 / (2 τ k_TST)~. For ~kT = 0.05~ and a friction of 14 this is 0.141, against 0.140 from the Kramers formula for a barrier frequency of 2. This provides the exact overdamped benchmark used for transmission/rate consistency checks, in the spirit of the Kramers-to-diffusion discussion summarized by Hänggi, Talkner and Borkovec (Rev. Mod. Phys. 62, 251, 1990, doi:10.1103/RevModPhys.62.251).
+
+## Straight chord versus optimal hyperplane
+
+The curved tilted-well case intentionally separates two questions:
+
+1. Does PAFI recover the free-energy profile of the *chosen* hyperplane family (straight chord planes)?
+2. Is that family variationally optimal for rate estimation?
+
+The chord family is validated against its own quadrature profile. Then the OH-TST optimizer is validated against the quadrature optimum over all nearby lines. The tests assert that the optimized-line rate agrees with quadrature within statistical uncertainty while the straight-chord line remains measurably biased.
+
+## Harmonic limit and Vineyard scaling
+
+At low temperature, exact quadrature rates are compared to harmonic HTST:
+
+~ln k_HTST = ln( sqrt(det H_R / det' H_‡) / (2π) ) - ΔV / kT~.
+
+For the tested 2D systems this is evaluated from reactant and saddle Hessians (one unstable saddle mode removed). The tests check that ~|ln k_exact - ln k_HTST|~ decreases monotonically as ~kT~ is lowered, consistent with the Vineyard harmonic limit (J. Phys. Chem. Solids 3, 121, 1957, doi:10.1016/0022-3697(57)90059-8).
+
+## Step sizes on a stiff surface
+
+The explicit overdamped step of PAFI is stable for ~μ dt λ < 2~, with ~λ~ the stiffest curvature in the plane, and the BAOAB step of the plane sampler for ~h ω < 2~. The Müller-Brown surface has ~λ = 4068~ at its deepest minimum, so the steps that suit the double well (~λ = 8~) make the walk leave the basin or diverge. The Müller-Brown cases use ~dt = 2e-4~ for PAFI and ~h = 4e-3~ for the plane sampler.
+
+## Running the ignored cases
+
+The cases that take longer than a few seconds are ignored, and the file needs the `ohtst` feature:
+
+~cargo test --release --test ohtst_pafi_exact -- --ignored~
+
+## Uncertainty policy in assertions
+
+All sampler-vs-reference checks use uncertainty-aware tolerances:
+
+- sampled mean-force/profile quantities are compared with a multiple of their own autocorrelation-aware standard errors, and
+- deterministic discretization terms (path spacing, finite quadrature resolution, high-friction remainder) are added explicitly when needed.
+
+No fixed absolute `1e-N` threshold is used as the main pass criterion.
+
+## PAFI types
+
+Full API documentation for every item below is in the rustdoc, under `rgflux::pafi::cartesian`; `cargo doc --open` builds it from a checkout. This page is the inventory: every public configuration and result type the module exports, and the functions that connect them. `tutorials/pafi` walks through using them; `explanation/pafi-ohtst` has the theory.
+
+## Path types
+| Type | Role |
+|------+------|
+| `ArcPath` | A cubic-spline path through ordered frames. `from_positions` builds it from a list of Cartesian configurations, reactant first, parameterized by the summed chord lengths from the first; `new` takes frames with a parameter of the caller's; `reversed` is the same curve run from the other end; `bounds` gives the parameter of the first and last frame, `arcs` every frame's parameter, and `geometry(arc)` the position, tangent, curvature and jerk of the spline at a parameter inside `bounds`, and `SaddleError::Invalid` outside them |
+| `PathFrame` | One frame of a path: `positions` (the Cartesian configuration) and `arc` (its path parameter; the chord length from the first frame for `from_positions`) |
+| `PathGeometry` | `positions` (`X(s)`), `tangent` (`X'`), `curvature` (`X''`), `jerk` (`X'''`, constant on each spline segment) and `arc` (`s`) at one point along a path |
+
+## Fixed-energy trajectory
+| Type | Role |
+|------+------|
+| `TrajectoryPoint` | One sample of inverted-potential motion on a normalized path: `time` from the left turning point, the normalized `arc`, and `velocity` (`d(arc)/dt`) |
+| `FixedEnergyTrajectory` | Mass-weighted path and the parallel force along it. Knots are the normalized polyline arc length of the mass-weighted images |
+
+## Sampling configuration and results
+| Type | Role |
+|------+------|
+| `PafiConfig` | Non-exhaustive; chain `with_*` setters from `default`. Defaults: `thermal = 0.02585` (300 K in eV), `mobility = 1.0`, `time_step = 1e-3`, `integrator = PafiIntegrator::LeimkuhlerMatthews`, `mean_force = PafiMeanForce::ReferenceCode`, `thermalize = 200`, `stride = 5`, `samples = 200`, `blocks = 5`, `trajectories = 1`, `seed = 1`, `fix_com = true`, `retain = 16`, `target_error = None`, `max_rounds = 4`, `region = None`, `max_jump = Some(0.4)`, `quench = RelaxConfig::default().with_method(Method::Ode12r)`. `thermal` is `kT` in the surface's energy unit; `mobility` and `time_step` set the overdamped Langevin step; `integrator` picks `PafiIntegrator` and `mean_force` picks `PafiMeanForce`; `thermalize` is the minimum warm-up before the automated equilibration test, `stride`, `samples` and `blocks` control the production run and its block standard error, and `trajectories` runs that many independent trajectories per plane; `seed` fixes the noise stream; `fix_com` removes the mean Cartesian drift on systems with at least two atoms; `retain` keeps that many recorded configurations on each plane for later reuse, evenly spaced from the first sample through the last (both ends kept when it is greater than one), and it must not exceed `samples`; `region` restricts the walk to a hard `Region`; `max_jump` and `quench` (a `RelaxConfig`) reject a stretch of the walk whose in-plane minimum has moved more than `max_jump` from the path's own, so the walk stays in the basin of the path; `target_error` and `max_rounds` run extra sampling rounds on every plane, inverse-variance combined with the first, until the barrier error meets the target or the round budget is spent (`howto/pafi-ohtst-restarting`) |
+| `PafiIntegrator` | `LeimkuhlerMatthews` (the default, second order for stationary averages) or `EulerMaruyama` (the direct step of the paper's Eq. (9)) |
+| `PafiMeanForce` | `ReferenceCode` (the default: the first term of the paper's Eq. (8), as LAMMPS `fix pafi` averages it) or `PublishedEquation8` (both terms, the second being \(k T\, \mathrm{d}/\mathrm{d}s\, \ln(\lvert\psi\rvert / \lvert X'\rvert)\)) |
+| `HyperplaneAverage` | One plane's result: `gradient` (`dF/ds`), its `error`, the mean `psi` (the correction term, zero on a straight path), `samples` recorded (summed over rounds), the integrated autocorrelation time `tau` in samples, `n_eff` (`(samples - discard) / max(1, 2 tau)`), total force `evaluations`, the `retained` configurations on the plane, the `equilibration` report and the number of stretches `rejected` for leaving the basin (`howto/pafi-ohtst-checking-convergence` covers reading `tau` and `n_eff`) |
+| `FreeEnergyProfile` | The potential of mean force integrated from the first plane: per-plane `arc`, `gradient` and `gradient_error`, the trapezoid-integrated `free_energy` and its propagated `free_energy_error`, the `barrier` (the profile's maximum, with the reactant held at zero) and its `barrier_error`, the index of that maximum in `dividing`, and total recorded `samples` across every plane and round. `reverse_barrier` is `F(dividing) - F(last)` with the trapezoid error of the planes between them. `balanced(end_gap)` and `anchored(end_gap)` turn that pair into a `BalancedBarriers` |
+| `BalancedBarriers` | Both barriers of one path, made to differ by the free-energy difference of its ends. `forward` is the barrier above the first end. `reverse` is the barrier above the last end, and it sits `end_gap` below `forward`. `error` is the standard error of both. `drift` is `forward - reverse - end_gap` of the numbers that went in: what the integral adds to the free-energy difference of the ends. `end_gap` is the free energy of the last end less that of the first, known apart from this profile; zero is a path between two equivalent states. Both barrier errors must be positive, and every input must be finite, or the call returns `SaddleError`. Use `FreeEnergyProfile::balanced(end_gap)`, or `balanced_barriers((forward, forward_error), (reverse, reverse_error), end_gap)`, when the forward barrier and the reverse barrier plus `end_gap` are two estimates of one barrier. The result is their inverse-variance mean, the reverse barrier `end_gap` below it, and an error with half of `drift` added in quadrature. Use `FreeEnergyProfile::anchored(end_gap)`, or `anchored_barriers` with the same arguments, when a second integration from the other end shows that the drift lies past the dividing surface: the forward barrier and its error are kept, and the reverse barrier is the forward one less `end_gap`. `drift` is still filled in, so a caller can see what the barrier from the last plane would have added. Read `forward`, `reverse` and `error` as the two directions of the hop; `howto/defect-pair-rates` does that for a path that ends in the product minimum |
+
+## Functions
+| Function | Role |
+|----------+------|
+| `average_hyperplane` | Samples one hyperplane by overdamped Langevin dynamics restricted to the plane, with `PafiConfig::trajectories` trajectories, and returns its `HyperplaneAverage` |
+| `average_hyperplane_with_sampler` | The same estimator over any `HyperplaneSampler`, such as a molecular-dynamics engine |
+| `pafi_profile` | Samples every arc length in parallel on rayon's global thread pool and integrates to a `FreeEnergyProfile`, returning it alongside every plane's `HyperplaneAverage`; runs extra rounds when `PafiConfig::target_error` is set |
+| `integrate_profile` | Trapezoid-integrates a set of arc lengths, gradients and their errors directly, with no sampling, into a `FreeEnergyProfile` |
+| `balanced_barriers` | `balanced_barriers((forward, forward_error), (reverse, reverse_error), end_gap)` returns a `BalancedBarriers` whose `forward` is the inverse-variance mean of the forward barrier and of `reverse + end_gap`. `FreeEnergyProfile::balanced` is that call on `barrier` / `barrier_error` and `reverse_barrier` |
+| `anchored_barriers` | `anchored_barriers((forward, forward_error), (reverse, reverse_error), end_gap)` returns a `BalancedBarriers` that keeps the forward barrier and its error and sets `reverse` to `forward - end_gap`. `FreeEnergyProfile::anchored` is that call on a profile. Use it instead of `balanced_barriers` when the drift lies past the dividing surface |
+| `zero_temperature_barrier` | Integrates the potential's own gradient along a path with no sampling (`PafiConfig::thermal` plays no part): a check of the path itself, exact on a converged minimum-energy path |
+| `arc_at_time` | Cubic Hermite arc at a time on a half-trajectory of `TrajectoryPoint`. An exact node time returns that node's arc; between nodes the interpolant uses both endpoint velocities |
+| `attempt_frequency` | Not part of `rgflux::pafi::cartesian` itself (it is exported from `rgflux::defect_pair`), but the usual prefactor for turning a PAFI barrier into a rate: `nu = angular * sqrt(lambda / mass) / (2 pi)` from a curvature `lambda` along the path tangent at the reactant. `rgsaddle::arrhenius` (from `rgsaddle::strain_rate`, fixed to eV and kelvin) is the wrong call for a reduced-units surface; multiply `nu` by `exp(-barrier / kT)` directly instead, as `tutorials/pafi` does |
+
+## What the tests check
+`tests/pafi_analytic.rs` checks the sampled profile on a one-dimensional barrier and on a two-dimensional well with a known transverse free-energy shift, against the closed form the shift gives. `examples/pafi_tutorial.rs` runs the same kind of check, on a different surface, with numbers printed rather than asserted; `tutorials/pafi` walks through it.
+
+## OH-TST types
+
+Full API documentation for every item below is in the rustdoc, under `rgflux::ohtst`; `cargo doc --no-deps --open` builds it from a checkout. This page is the inventory: every public configuration and result type the module exports. `howto/oh-tst` is the dense narrative reference for how the pieces fit together, with every citation; `tutorials/oh-tst` walks through using them once, end to end; `explanation/pafi-ohtst` has the theory.
+
+## Coordinates and the plane
+| Type | Role |
+|------+------|
+| `MassWeighted` | Wraps a Cartesian `PointSurface` in mass-weighted coordinates, `q = M^(1/2) x`, through `MassMetric` |
+| `FixedCell` | Holds a crystal's cell fixed, for one temperature at a time |
+| `Hyperplane` | A point and a unit normal, in mass-weighted coordinates, pointing from reactant to product. `from_min_mode` seeds one from a converged `MinModeSession` or Lanczos search, normal to the lowest Ritz vector of a converged saddle-index certificate at that point and otherwise to the session mode; `oriented_toward` fixes the sign toward a given configuration; `packed` / `from_packed` give the `[p; normal]` layout `PlaneSample::directional` also uses; `from_cartesian` / `to_cartesian` convert |
+
+## Sampling
+| Type | Role |
+|------+------|
+| `LangevinConfig` | Non-exhaustive; chain `with_*` setters from `default`. Defaults: `thermal = 0.02585`, `time_step = 0.05`, `friction = 1.0`, `integrator = PlaneIntegrator::Baoab`, `control = None`, `burn_in = 500`, `stride = 5`, `records = 2000`, `blocks = 20`, `seed = 1`, `retain = 16`, `hold_excluded = true`, `region = None`. `with_control` adds Stein control variates from a `HarmonicReference`. `sample_plane`'s own `start` argument (not a field of this config) continues a chain from a previous `PlaneSample::last` instead of the plane's own point (`howto/pafi-ohtst-restarting`) |
+| `PlaneIntegrator` | `Baoab` (projected BAOAB, the default, exact on a harmonic plane for any stable step) or `Ghmc` (generalized hybrid Monte Carlo, exact for any step) |
+| `HarmonicReference` | A reference point (usually the saddle) whose Hessian, reached only through Hessian actions, builds the zero-variance control variates `LangevinConfig::with_control` adds. `new(point)` defaults to `hvp_step = 1e-4` and `tolerance = 1e-8` |
+| `sample_plane` | `sample_plane(surface, plane, start, config)` runs plane-restricted Langevin dynamics once and returns a `PlaneSample`; `start` is `None` to begin from the plane's own point, or `Some(configuration)` to continue a chain |
+| `PlaneSample` | One plane's sampled result: `normal_force` and `normal_force_error` (the negative normal component of the mean gradient), `grad_point`, `grad_normal` and `grad_normal_error` (`Uncontrolled` holds the raw values when control variates are applied), `centroid_torque` and `centroid_torque_error` (the torque about `centroid`), the in-plane `virial` and `virial_error` (compare against `free_dimensions * thermal` at equilibrium, `howto/pafi-ohtst-checking-convergence`), `tau` and `effective_samples` (the same autocorrelation pair as PAFI's `HyperplaneAverage`), `records`, `evaluations`, `acceptance`, `retained` configurations, and `last` (the final configuration, for restarting) |
+| `Uncontrolled` | The raw (uncontrolled) `normal_force`, its error, `grad_normal` and its error, and `centroid_torque` and its error, kept on `PlaneSample` whenever control variates were applied |
+
+## Engines
+| Type | Role |
+|------+------|
+| `HyperplaneSampler` | The trait every constrained-ensemble engine implements: it samples one `Hyperplane` under a `HyperplaneSampleBudget` and returns a `HyperplaneEnsemble` of `HyperplaneObservation`. `reversible_work`, `reversible_work_along` and PAFI's `average_hyperplane_with_sampler` take one |
+| `AnalyticSurfaceSampler` | The reference `HyperplaneSampler` for a `PointSurface`: projected BAOAB or GHMC dynamics. `new(&surface, config)` then `with_start(position)` seeds the first plane, as the `start` argument of `sample_plane` does |
+| `HyperplaneDynamics` | The trait that shoots trajectories from a plane for `transmission_coefficient` |
+| `AnalyticSurfaceDynamics` | The reference `HyperplaneDynamics` for a `PointSurface`: `new(&surface)` |
+
+## Plane optimization
+| Type | Role |
+|------+------|
+| `PlaneOptimizerConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `max_records = 16_000`, `norm_test = 0.5`, `max_translation = 0.1`, `max_rotation = 0.05`, `metric = PlaneMetric::Blocks`, `metric_rank = 32`, `rotation_basis = None`, `translate = true`, `rotate = true`, `recenter = true`, `confidence = 2.0`, `tolerance = 0.0`, `patience = 3`, `max_iterations = 100`, `max_evaluations = 10_000_000`. `with_sampler` sets the `LangevinConfig` each trial plane is sampled with; `with_rotation_basis` restricts the sphere of normals to a subspace |
+| `PlaneMetric` | `Blocks` (the default, weights the sphere by `l^2` with `l = max_translation / max_rotation`) or `Harmonic(HarmonicReference)` (the Hessian at a reference point as the sphere's tangent metric, so a step on a quadratic saddle is a Newton step) |
+| `PlaneOptimizer` | `new(seed, config)` then `run(surface)`: a Riemannian trust region on the product manifold of the sphere of normals and the offset along it, reporting the optimized plane in `PlaneOptimum::plane` |
+| `PlaneOptimum` | The optimized `plane`, outer and inner (truncated conjugate-gradient) iteration counts, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
+| `PlaneTrace` | One of the optimizer's accepted planes along its own iterates: `plane`, `normal_force` and its error, and the length `rotation` of the torque about the pivot, with its `rotation_error` and the `records` sampled. `PlanePath::trace` threads these into a path for `reversible_work_along` |
+| `PlaneOptimizerStatus` | Why `PlaneOptimizer::run` stopped: `Converged` when the accepted-step criterion passed for the configured patience, `MaxIterations` when the outer iteration cap was reached with a finite last estimate, or `MaxEvaluations` when another sample would exceed the evaluation cap |
+
+## Reactant normalization
+| Type | Role |
+|------+------|
+| `BasinConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `spacing = 1.0`, `width = 8.0`, `cap = 10.0`, `refine = 0.5`, `resolution = 1e-4`, `refinements = 8`, `control = true`, `hvp_step = 1e-4`, `tolerance = 1e-10`. `with_sampler` sets the per-plane `LangevinConfig`; `cap`, `width` and `refine` bound the window on each side of the minimum and the leave-one-out spline refinement; `with_control` adds Stein control variates from the Hessian at the minimum |
+| `basin_density` | `basin_density(surface, minimum, normal, config)` samples planes parallel to `normal`, spreading from `minimum`, and returns a `BasinDensity` |
+| `BasinDensity` | `plane` (through the minimum, with the integration normal), `thermal`, `density` (`Z_H(0)/Z_R`) and its `density_error`, the harmonic `spread` (`sigma_xi`) and `harmonic_density`, per-plane `offsets`, `slopes` and their errors, the integrated `profile`, the `window` and how each side `ends` (`BasinEnd`), the extrapolated-tail fraction `tail`, a leave-one-out `quadrature_error`, and `evaluations`. Implements `PlaneDensity`, the trait `ohtst_rate` reads a reactant normalization through |
+| `BasinEnd` | `Cap` (the free energy rose past `BasinConfig::cap`), `Turn` (it turned over: the true edge of the basin), or `Width` (the window ran out at `BasinConfig::width` before either) |
+| `PlaneDensity` | Trait `BasinDensity` and `ReactantDensity` both implement: `plane`, `thermal`, and `density()` returning `(value, error)`. `ohtst_rate` takes any `PlaneDensity` |
+| `ReactantDensity` | `reactant_density` returns this: the 2001 paper's own crossing estimator (Eq. 22) on one sampled basin, kept for reference; its weight has a second moment that diverges at slow crossings, so `basin_density`'s mean-force integral is the one to use for anything but a direct comparison |
+
+## The path between planes, and the work along it
+| Type | Role |
+|------+------|
+| `PlanePath` | `legs` (straight legs between given planes), `curve` (PAFI-style planes through a curve of points, normal to a chord-length cubic spline, with optional clamped end tangents), `trace` (an optimizer's own accepted `PlaneTrace` iterates), `then` (joins two paths that share an endpoint plane) |
+| `ReversibleWorkConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `warm_burn_in = 100`, `nodes = 9`, `simpson = true`, `bar_samples = 128`, `transport = Transport::Rigid`, `mbar = false`, `estimate = WorkEstimate::Integration`, `min_overlap = 0.03`. `with_sampler` sets the per-node `LangevinConfig`; ~nodes >= 2~ always, and `with_simpson(true)` (the default) requires an odd node count, so `with_nodes(2)` requires `with_simpson(false)`; `with_bar_samples` bounds samples used for BAR; `with_transport` picks `Transport`; `with_mbar(true)` turns on MBAR across every node; `with_estimate` picks the `WorkEstimate` that `ReversibleWork::work` reads; `min_overlap` is the two-state overlap threshold below which a node pair is named in `ReversibleWork::warnings` |
+| `Transport` | `Rigid` (the default: the minimal rotation between neighbouring planes) or `Gaussian(GaussianTransport)`, built with `GaussianTransport::default().into()`: an optimal-transport map between the planes' fitted Gaussian moments, shrunk toward the rigid map by a James–Stein factor |
+| `GaussianTransport` | Settings of the Gaussian map: fitting `rank` (default `4`), `shrinkage` of each fitted covariance toward the identity (default `0.0`), and `shrink_to_rigid` (default `true`, James–Stein shrinkage of the fitted change toward the rigid one) |
+| `WorkEstimate` | `Integration` (default), `Bar` or `Mbar`: which value `ReversibleWork::work` (and so the rate functions) read |
+| `reversible_work` | `reversible_work(sampler, planes, config)` integrates `dA` along straight legs between the given planes, sampling them with any `HyperplaneSampler` |
+| `reversible_work_along` | `reversible_work_along(sampler, path, config)` integrates `dA` along any `PlanePath` |
+| `ReversibleWork` | `work` / `error` (the `WorkEstimate` choice) and `estimate` (which one); `integrated_work` / `integrated_error` (quadrature, always computed); `bar_work` / `bar_error` (`Option`, Bennett's acceptance ratio between neighbours); `mbar_work` / `mbar_error` (`Option`, only when `with_mbar(true)`); per-node `nodes` (`WorkNode`, each with its own `overlap` and `bar_work` / `mbar_work`); the MBAR `overlap` matrix; the sample `end`; total `evaluations`; and `warnings` naming any pair below `min_overlap` or a Gaussian map that fell back to the rigid one |
+| `WorkNode` | One node along a `PlanePath`: `leg` and `s` (position on the segment), the sampled `plane`, `derivative` (`dA/ds`) and its `error`, trapezoid `work` from the first plane, `bar_work` and `overlap` with the node before, `transport_weight` of the Gaussian map, and `mbar_work` |
+
+## The rate and the transmission correction
+| Type | Role |
+|------+------|
+| `ohtst_rate` | `ohtst_rate(density, work)` with any `PlaneDensity` and a `ReversibleWork`: `k = sqrt(kT / 2*pi) * (Z_H/Z_R) * exp(-DeltaA/kT)`, unit mass in mass-weighted coordinates |
+| `OhTstRate` | `rate` and `error`, plus `log_rate` / `log_rate_error`, `flux` (`sqrt(kT/2*pi)`), `density` / `density_error` and `free_energy` / `free_energy_error`: the bare rate before any transmission correction, and the pieces that built it. `transmitted(&transmission) -> (f64, f64)` multiplies by any ~TransmissionEstimate~'s `kappa` and propagates the error |
+| `RateMultiplicity` | Explicit, separate multiplicities of a rate: `paths` (equivalent reaction paths or hop directions) and `in_plane_images` (degeneracy of one symmetry-unique in-plane region) |
+| `TransmissionConfig` | Non-exhaustive. Defaults: `thermal = 0.02585`, `friction = 0.0` (Newtonian), `time_step = 0.05`, `steps = 400`, `check_every = 40`, `commit = 0`, `shots = 256`, `blocks = 16`, `seed = 1`, `masses = None`, `counting = Counting::FirstCrossing`, `end_state = EndState::Side`, `hold_excluded = true`. Setters `with_thermal`, `with_friction`, `with_time_step`, `with_steps`, `with_check_every`, `with_commit`, `with_shots`, `with_blocks`, `with_seed`, `with_masses`, `with_counting`, `with_end_state`, `with_hold_excluded` (the friction must match the dynamics `kappa` corrects) |
+| `Counting` | `Final` (the Bennett–Chandler reactive flux, counting only each trajectory's final state) or `FirstCrossing` (the default, the effective positive flux of van Erp, Moroni and Bolhuis, counting a reactive trajectory once even if it recrosses) |
+| `EndState` | `Side` (the default, which side of the plane a shot ends on) or `Quench(Box<Basins>)` (the basin a steepest-descent quench reaches, built with `Basins::...into()`) |
+| `Endpoint` | `Reactant` or `Product`: which side a shot ended on, under `EndState::Side` |
+| `Basins` | Reference minima (`reactants`, `products`), a `StateDistance` (default `Euclidean`), `tolerance = 0.25`, optional `threshold = None`, and a `QuenchConfig` for `EndState::Quench` |
+| `QuenchedTransitionRegion` | Hard transition region whose exterior is any basin reached by an rgmin steepest-descent quench. Membership comes from `Basins::assign` |
+| `QuenchConfig` | Non-exhaustive. Steepest-descent quench settings used by `EndState::Quench`. Defaults: `method = Method::Ode12r`, `force_tol = 1e-4`, `max_steps = 5000`, `max_move = 0.1`, `initial_step = 0.1` |
+| `StateDistance` | `Euclidean` (the default) or `Permutation(Box<PermutationDistance>)`, built with `PermutationDistance::...into()`, so relabelled like atoms count as one state |
+| `PermutationDistance` | The intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730: `species` (which atoms may be exchanged), an optional periodic `cell`, optional `masses` when the coordinates are mass-weighted, and optional `atoms` subset |
+| `TransmissionEstimate` | Trait implemented by `TransmissionCoefficient` and `rgflux::kappa::surface::Transmission`: `kappa() -> (value, error)`. `OhTstRate::transmitted` takes any `TransmissionEstimate` |
+| `transmission_coefficient` | `transmission_coefficient(dynamics, plane, starts, config)` shoots trajectories from a ~PlaneSample~'s `retained` configurations with any `HyperplaneDynamics` and returns a `TransmissionCoefficient` |
+| `plane_transmission` | `plane_transmission(surface, sample, config)` is the plain Bennett-Chandler shooting of a `PlaneSample`'s `retained` configurations under a `ShootingConfig`, with unit mass in mass-weighted coordinates |
+| `TransmissionCoefficient` | `kappa` and its `error`, plus the checkpoint `time` and `kappa_of_t` series, `shots` that reached a state on both halves, `unassigned` shots that did not, `reactive` shots and `recrossed` backward halves, and `evaluations`. Implements `TransmissionEstimate`, the trait `OhTstRate::transmitted` reads `kappa` through |
+| `anharmonic_correction` | First-order correction to harmonic TST, `ln(k / k_HTST) = c_1 * kT + O(kT^2)`, and the first-order offset of the optimal plane, from Hessian actions and directional derivatives at Gaussian probes; no full Hessian is formed. `AnharmonicConfig` defaults: `probes = 2000`, `step = 1e-2`, `hvp_step = 1e-4`, `krylov = 64`, `krylov_tolerance = 1e-8`, `seed = 1`. `AnharmonicCorrection` holds the first-order anharmonic coefficients `reactant` / `reactant_error` (`A_R` at the minimum) and `saddle` / `saddle_error` (`A^\ddagger` on the saddle plane), `slope` / `slope_error` (`S`), `curvature` (\(\lvert \lambda_u \rvert\)), `coefficient` / `coefficient_error` (`c_1`) and `evaluations`, with methods `log_ratio`, `fixed_log_ratio` and `offset` |
+| `flux_mass` | `flux_mass(normal, masses)` is `1 / sum(n_i^2 / m_i)` for normalized `n`, the Cartesian flux mass along a normal; the 2001 paper's Eq. 24, `mu = sum(m_i n_i^2)`, agrees with it only for equal masses |
+
+## Thermodynamic integration on one plane
+| Type | Role |
+|------+------|
+| `HarmonicExpansion` | Second-order Taylor expansion of a `PointSurface` about a `HarmonicReference` point |
+| `ThermodynamicDerivative` | Observable `V_full - V_harmonic` at a sampled configuration |
+| `ThermodynamicSampler` | Records `V_full - V_harmonic` from sampled positions and attaches that observable to an inner sampler |
+| `ThermodynamicSurfaceSampler` | Projected BAOAB or GHMC sampler on `V_lambda` built from a harmonic Taylor expansion of the full surface |
+| `ThermodynamicIntegrationConfig` | Settings for fixed-plane lambda thermodynamic integration |
+| `ThermodynamicIntegrationNode` | One lambda node and its block estimate |
+| `ThermodynamicIntegrationEstimate` | `F_full - F_harmonic` on one fixed hyperplane |
+| `AnalyticThermodynamicSampler` | Analytic reference backend for `V_lambda = (1-lambda) V_harmonic + lambda V_full` |
+
+## Exact samples of a quadratic plane
+| Type | Role |
+|------+------|
+| `QuadraticModel` | Quadratic potential `V(q) = energy + gradient·(q-center) + ½(q-center)ᵀ H (q-center)` |
+| `HyperplaneObservable` | A named scalar measured at an exact Gaussian sample |
+| `ExactGaussianPlaneSampler` | Independent exact samples of a quadratic potential restricted to a plane |
+
+## What the tests check
+`tests/ohtst_estimators.rs`, `tests/ohtst_transmission.rs`, `tests/ohtst_bligaard_jonsson.rs`, `tests/ohtst_skewed_well.rs`, `tests/ohtst_coupled_modes.rs` and `tests/ohtst_leps.rs` check every piece above against closed forms, line or product quadrature, or exact draws; the full list with the numbers each test checks is in `reference.org`'s main table and ~howto/oh-tst~'s own. `examples/ohtst_tutorial.rs` runs the same kind of pipeline on a simpler, reflection-symmetric surface, with numbers printed rather than asserted; `tutorials/oh-tst` walks through it.

@@ -40,4 +40,22 @@
    reference/bibliography
    contributing/index
    changelog
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Rate-method guides
+
+   tutorials/pafi
+   tutorials/oh-tst
+   howto/pafi
+   howto/oh-tst
+   howto/defect-pair-rates
+   howto/rgpot
+   howto/pafi-ohtst-restarting
+   howto/pafi-ohtst-parallel-sampling
+   howto/pafi-ohtst-checking-convergence
+   explanation/pafi-ohtst
+   explanation/ohtst-pafi-exact
+   reference/pafi
+   reference/ohtst
 #+end_export
