@@ -77,6 +77,7 @@ Sampled estimates carry a standard error from batch means over the correlated se
    howto/oh-tst
    howto/defect-pair-rates
    howto/rgpot
+   howto/c-abi
    howto/pafi-ohtst-restarting
    howto/pafi-ohtst-parallel-sampling
    howto/pafi-ohtst-checking-convergence
@@ -1601,6 +1602,13 @@ The relaxed minimum sits at \(x = -0.372\), close to the \(A\)-anchored basin pr
 ## Next
 :doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` run the full sampling machinery, on an analytic surface, that this how-to's potential could equally be dropped into: nothing downstream of ``PointSurface`` distinguishes an rgpot potential from any other.
 
+## Use the C ABI for Cartesian PAFI
+
+~include/rgflux.h~ (ABI 1.0) exports Cartesian PAFI. Call ~rgflux_abi_stamp~
+for major, minor, and wire-struct sizes; refuse a mismatched major. Layouts
+match ~rgsaddle.h~. Build with `--features capi`; estimator
+~pafi::cartesian::pafi_profile~.
+
 ## Restart a PAFI or OH-TST run
 
 PAFI and OH-TST restart differently. PAFI's sampling loop is inside the crate already: ask for a target error and it runs extra rounds on its own. OH-TST's `sample_plane` is a single pass with no loop of its own, so extending a chain is the host's job: carry the last configuration forward and skip the burn-in the second time.
@@ -2169,13 +2177,14 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `cu_reference` | This page, copper vacancy mobility types and functions, and generated inventory | `explanation.org`, /Copper vacancy mobility reference (`cu_reference`)/; `examples/cu_vacancy_adaptive.rs` |
 | `engine` | This page, features, configuration, traits, types, methods, constants, and generated inventory | `howto.org` examples for hyperplanes, trajectory methods, and `EindirSurface`; `getting-started.org`, /Choose an engine/ |
 | internal `config` | This page, /Configuration structs and field defaults/, plus every `with_*` path in the generated inventory | No separate guide; the convention is the section named here |
-| C ABI and Python | This page, /Binding surface/ | No exported binding exists in this release |
+| C ABI and Python | This page, /Binding surface/, doc:`howto/c-abi <howto/c-abi>` | `capi` PAFI; no Python |
 
 ## Cargo features
 
 | Feature | Dependencies | Description |
 |---+---+---|
 | `default` | none | Pure-Rust `engine::native`, `stats`, `kappa`, `hyperplane`, `ohtst`, `ffs`, `pafi`, and `network` over `rgsaddle` and `rgmin` |
+| `capi` | none | `cdylib` Cartesian PAFI C ABI (`include/rgflux.h`) |
 | `rgpot` | `dep:rgpot-core` | Enables `engine::rgpot::RgpotSurface` and `RgpotConfig` over `rgpot_core::potential::PotentialImpl` DLPack callbacks |
 | `rgpot-session` | `dep:rgpot-core` | Enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`OpenMm`, `NbLib`, `Lammps`) |
 | `rgpot-md-session` | `rgpot-session`, `rgpot-core/profile` | Enables `engine::md_session::MdSessionEngine` over a live `rgpot_core::md_session::MdSession` |
@@ -2538,7 +2547,10 @@ field set is listed above.
 
 ### C ABI
 
-`rgflux` exports no `extern "C"` function and has no C header in this release.
+With `capi`, `include/rgflux.h` exports `rgflux_abi_stamp` and `rgflux_pafi_*`.
+Layouts match `rgsaddle.h` PAFI; the estimator is `pafi::cartesian::pafi_profile`.
+See doc:`howto/c-abi <howto/c-abi>`.
+
 The optional `lammpc` engine consumes, but does not re-export, the following
 `liblammpc` C ABI symbols:
 
