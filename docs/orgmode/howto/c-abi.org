@@ -1,7 +1,17 @@
 #+TITLE: Use the C ABI for Cartesian PAFI
 #+OPTIONS: toc:nil num:nil
 
-~include/rgflux.h~ (ABI 1.0) exports Cartesian PAFI. Call ~rgflux_abi_stamp~
-for major, minor, and wire-struct sizes; refuse a mismatched major. Layouts
-match ~rgsaddle.h~. Build with =--features capi=; estimator
-~pafi::cartesian::pafi_profile~.
+~include/rgflux.h~ (ABI 1.0) exports Cartesian PAFI. The config, result,
+callback and status layouts match the PAFI types in ~rgsaddle.h~, and the
+estimator behind them is ~pafi::cartesian::pafi_profile~.
+
+Build the shared library with the ~capi~ feature:
+
+#+begin_src console
+cargo rustc --release --lib --features capi -- --crate-type=cdylib
+#+end_src
+
+This writes ~target/release/librgflux.so~ (~.dylib~ on macOS). Call
+~rgflux_abi_stamp~ first: it returns the ABI major and minor and the sizes of
+the wire structs, and a caller refuses a library whose major differs from
+~RGFLUX_ABI_MAJOR~.
