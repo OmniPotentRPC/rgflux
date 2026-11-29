@@ -34,14 +34,14 @@
 | =cu_reference= | This page, copper vacancy mobility types and functions, and generated inventory | =explanation.org=, /Copper vacancy mobility reference (=cu_reference=)/; =examples/cu_vacancy_adaptive.rs= |
 | =engine= | This page, features, configuration, traits, types, methods, constants, and generated inventory | =howto.org= examples for hyperplanes, trajectory methods, and =EindirSurface=; =getting-started.org=, /Choose an engine/ |
 | internal =config= | This page, /Configuration structs and field defaults/, plus every =with_*= path in the generated inventory | No separate guide; the convention is the section named here |
-| C ABI and Python | This page, /Binding surface/, @@rst::doc:`howto/c-abi <howto/c-abi>`@@ | =capi= PAFI; no Python |
+| C ABI and Python | This page, /Binding surface/, @@rst::doc:`howto/c-abi <howto/c-abi>`@@ | =capi= PAFI and OH-TST; no Python |
 
 * Cargo features
 
 | Feature | Dependencies | Description |
 |---+---+---|
 | =default= | none | Pure-Rust =engine::native=, =stats=, =kappa=, =hyperplane=, =ohtst=, =ffs=, =pafi=, and =network= over =rgsaddle= and =rgmin= |
-| =capi= | none | =cdylib= Cartesian PAFI C ABI (=include/rgflux.h=) |
+| =capi= | none | =cdylib= C ABI of Cartesian PAFI and OH-TST transmission (=include/rgflux.h=) |
 | =rgpot= | =dep:rgpot-core= | Enables =engine::rgpot::RgpotSurface= and =RgpotConfig= over =rgpot_core::potential::PotentialImpl= DLPack callbacks |
 | =rgpot-session= | =dep:rgpot-core= | Enables =engine::rgpot_session::RgpotSessionEngine=, =RgpotSessionConfig=, and =SessionEngineKind= (=OpenMm=, =NbLib=, =Lammps=) |
 | =rgpot-md-session= | =rgpot-session=, =rgpot-core/profile= | Enables =engine::md_session::MdSessionEngine= over a live =rgpot_core::md_session::MdSession= |
@@ -411,6 +411,12 @@ field set is listed above.
 With =capi=, =include/rgflux.h= exports =rgflux_abi_stamp= and =rgflux_pafi_*=.
 Layouts match =rgsaddle.h= PAFI; the estimator is =pafi::cartesian::pafi_profile=.
 See @@rst::doc:`howto/c-abi <howto/c-abi>`@@.
+
+From ABI minor 1 the header also exports =rgflux_ohtst_abi_stamp= and
+=rgflux_ohtst_*= (=create=, =set_config=, =run=, =result=, =curve=, =free=) from
+=capi::ohtst=. A run calls =ohtst::sample_plane= and
+=ohtst::transmission_coefficient=; the layouts match the OH-TST types of
+=rgsaddle.h= at its ABI minor 72.
 
 The optional =lammpc= engine consumes, but does not re-export, the following
 =liblammpc= C ABI symbols:

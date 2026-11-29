@@ -1,7 +1,7 @@
-#+TITLE: Use the C ABI for Cartesian PAFI
+#+TITLE: Use the C ABI for Cartesian PAFI and OH-TST
 #+OPTIONS: toc:nil num:nil
 
-~include/rgflux.h~ (ABI 1.0) exports Cartesian PAFI. The config, result,
+~include/rgflux.h~ (ABI 1.1) exports Cartesian PAFI and, from minor 1, OH-TST transmission. The config, result,
 callback and status layouts match the PAFI types in ~rgsaddle.h~, and the
 estimator behind them is ~pafi::cartesian::pafi_profile~.
 
@@ -15,3 +15,24 @@ This writes ~target/release/librgflux.so~ (~.dylib~ on macOS). Call
 ~rgflux_abi_stamp~ first: it returns the ABI major and minor and the sizes of
 the wire structs, and a caller refuses a library whose major differs from
 ~RGFLUX_ABI_MAJOR~.
+
+* OH-TST transmission
+
+~rgflux_ohtst_create~ takes an ~rgflux_ohtst_config_t~, the number of degrees
+of freedom, and a point and a normal in mass-weighted coordinates.
+~rgflux_ohtst_run~ samples that plane with ~ohtst::sample_plane~ and shoots
+from the retained configurations with ~ohtst::transmission_coefficient~, the
+Bennett-Chandler coefficient counted at the end of the halves
+(~RGFLUX_OHTST_COUNT_FINAL~) or at the first crossing
+(~RGFLUX_OHTST_COUNT_FIRST_CROSSING~). ~rgflux_ohtst_result~ returns \(\kappa\),
+its block standard error and the shot counts, and ~rgflux_ohtst_curve~ returns
+\(\kappa(t)\) at the checkpoints. A failed run drops the previous result, and
+the getters then return ~RGFLUX_NO_EVALUATION~. ~rgflux_ohtst_abi_stamp~ gives
+the sizes of the two OH-TST structs.
+
+The surface callback is ~rgflux_point_surface_fn~, the one PAFI uses. A run
+may enter it from more than one thread at once, so it must be thread safe.
+The layouts are those of the OH-TST types that ~rgsaddle.h~ carried at its ABI
+minor 72; a caller of ~rgsaddle_ohtst_*~ renames the prefix and the status
+constants.
+

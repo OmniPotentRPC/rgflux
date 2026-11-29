@@ -32,7 +32,7 @@ crate-type = ["lib"]
 
 [features]
 default = []
-# Cartesian PAFI C ABI (`include/rgflux.h`).
+# C ABI of Cartesian PAFI and OH-TST transmission (`include/rgflux.h`).
 capi = []
 # Static PES adapter over the published rgpot-core DLPack callback ABI,
 # consumed by the native BAOAB integrator. Concrete potentials must be

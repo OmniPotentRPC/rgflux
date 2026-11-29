@@ -11,7 +11,7 @@
 //! - `rgpot-session`: engine-agnostic MD session adapter over `rgpot-core`.
 //! - `lammpc`: direct LAMMPS engine, `engine::lammpc::LammpcEngine`, over
 //!   `liblammpc`. It needs the `capnp` CLI at build time.
-//! - `capi`: Cartesian PAFI C ABI (`include/rgflux.h`).
+//! - `capi`: C ABI of Cartesian PAFI and OH-TST transmission (`include/rgflux.h`).
 //!
 //! ## Modules
 //!

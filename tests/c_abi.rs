@@ -132,6 +132,17 @@ fn pafi_c_smoke_and_layout() {
         "{s}"
     );
 }
+#[test]
+fn ohtst_c_smoke_and_layout() {
+    let s = run_linked("tests/c/ohtst_smoke.c", "rgflux_ohtst_smoke");
+    if s.is_empty() {
+        return;
+    }
+    assert!(
+        s.contains("RGFLUX_OHTST_LAYOUT_OK") && s.contains("RGFLUX_OHTST_SMOKE_OK"),
+        "{s}"
+    );
+}
 fn saddle_so() -> Option<PathBuf> {
     std::env::var_os("RGSADDLE_CDYLIB")
         .map(PathBuf::from)
@@ -183,5 +194,47 @@ fn pafi_bit_identical_to_rgsaddle() {
     let b = dump(&flux, "rgflux");
     assert_eq!(a, b, "{a}\n---\n{b}");
     eprintln!("RGFLUX_PAFI_PARITY_OK\n{a}");
+    let _ = std::fs::remove_file(&out);
+}
+#[test]
+fn ohtst_bit_identical_to_rgsaddle() {
+    let Some(saddle) = saddle_so() else {
+        eprintln!("librgsaddle.so missing; set RGSADDLE_CDYLIB");
+        return;
+    };
+    let Some(cc) = cc() else {
+        return;
+    };
+    let flux = cdylib_dir().join("librgflux.so");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let out = std::env::temp_dir().join(format!("rgflux_ohtst_parity_{}", std::process::id()));
+    let b = Command::new(cc)
+        .args(["-std=c11", "-Wall", "-Wextra", "-Werror"])
+        .arg(root.join("tests/c/ohtst_parity.c"))
+        .args(["-ldl", "-lm", "-o"])
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(b.status.success(), "{}", String::from_utf8_lossy(&b.stderr));
+    let dump = |lib: &Path, pre: &str| {
+        let o = Command::new(&out)
+            .args(["dump", lib.to_str().unwrap(), pre, "1"])
+            .output()
+            .unwrap();
+        let s = String::from_utf8_lossy(&o.stdout).into_owned();
+        assert!(
+            o.status.success() && s.contains("RGFLUX_OHTST_DUMP_OK"),
+            "{s}\n{}",
+            String::from_utf8_lossy(&o.stderr)
+        );
+        s.lines()
+            .filter(|l| !l.contains("DUMP_OK"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let a = dump(&saddle, "rgsaddle");
+    let b = dump(&flux, "rgflux");
+    assert_eq!(a, b, "{a}\n---\n{b}");
+    eprintln!("RGFLUX_OHTST_PARITY_OK\n{a}");
     let _ = std::fs::remove_file(&out);
 }
