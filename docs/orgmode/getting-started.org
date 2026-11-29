@@ -3,18 +3,30 @@
 
 * Install
 
-Add =rgflux= from crates.io (alongside =ndarray= and =rgsaddle= when defining custom potential surfaces) @@rst::cite:`goswamiEfficientExploration2025`@@:
+=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. It is installed from its git repository, which is also where its =rgsaddle= and =rgmin= dependencies are pinned; there is no crates.io release @@rst::cite:`goswamiEfficientExploration2025`@@:
 
 #+begin_src console
-$ cargo add rgflux
+$ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux
 #+end_src
 
-Enable optional =rgpot=, =rgpot-session=, and =lammpc= features as needed:
+Cargo records the commit it resolved in =Cargo.lock=. Pass =--rev <commit>= to name the commit in =Cargo.toml= as well. The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements. Take =rgsaddle= at the revision =rgflux= pins in its own =Cargo.toml=, so that Cargo builds one copy of it:
 
 #+begin_src console
-$ cargo add rgflux --features rgpot
-$ cargo add rgflux --features rgpot-session
-$ cargo add rgflux --features lammpc
+$ cargo add ndarray@0.17
+$ cargo add rgsaddle --git https://github.com/OmniPotentRPC/rgsaddle --rev <rev from the rgflux Cargo.toml>
+#+end_src
+
+The optional engines are Cargo features:
+
+| Feature | Enables | Needs outside Cargo |
+|---+---+---|
+| none | =engine::native=, every estimator and sampler | nothing |
+| =rgpot= | =engine::rgpot::RgpotSurface= over =rgpot-core= potential callbacks | nothing |
+| =rgpot-session= | =engine::rgpot_session::RgpotSessionEngine= over the =rgpot= MD session ABI | nothing |
+| =lammpc= | =engine::lammpc::LammpcEngine= over =liblammpc= | =liblammpc=, its LAMMPS runtime, and the =capnp= command-line tool |
+
+#+begin_src console
+$ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --features rgpot
 #+end_src
 
 The =lammpc= feature links =liblammpc= from =LAMMPC_LIB_DIR=, from =pkg-config= when available, or from =LAMMPC_DIR= (install prefix with =lib/= or =lib64/= and =include/=) when =pkg-config= is not configured. Include both =liblammpc= and its LAMMPS runtime on the loader path. Its build also needs the =capnp= command-line tool on =PATH=. =--all-features= therefore requires those libraries; builds with no features, or with =rgpot= or =rgpot-session=, do not.
@@ -94,3 +106,5 @@ fn main() -> Result<(), rgflux::FluxError> {
 - @@rst::doc:`How-to guides <howto>`@@: worked examples for constrained hyperplane sampling, Forward Flux Sampling, PAFI, and engine-coupled Bennett-Chandler shooting; the OH-TST, surface-PAFI and defect-pair guides are listed under /Rate-method guides/ on the front page.
 - @@rst::doc:`Reference <reference>`@@: complete module, type, configuration field, error variant, and C ABI session reference.
 - @@rst::doc:`Explanation <explanation>`@@: mathematical formulation, assumptions, unit conventions, and engine backend wiring.
+- @@rst::doc:`Rust API <reference/rust-api>`@@: the rustdoc pages of every public module.
+- @@rst::doc:`Citing rgflux <citing>`@@: the software record and the method papers.
