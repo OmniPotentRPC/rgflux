@@ -143,6 +143,22 @@ jobs:
       - name: Test (library features)
         run: cargo test --locked --features rgpot,rgpot-session
 
+  fortran:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install meson, ninja and gfortran
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran
+          python3 -m pip install meson ninja
+      - name: Build and run the Fortran binding tests
+        run: ci/fortran_abi.sh
+
   lammpc:
     runs-on: ubuntu-latest
     steps:
