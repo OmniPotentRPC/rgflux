@@ -11,6 +11,7 @@
 //! - `rgpot-session`: engine-agnostic MD session adapter over `rgpot-core`.
 //! - `lammpc`: direct LAMMPS engine, `engine::lammpc::LammpcEngine`, over
 //!   `liblammpc`. It needs the `capnp` CLI at build time.
+//! - `capi`: Cartesian PAFI C ABI (`include/rgflux.h`).
 //!
 //! ## Modules
 //!
@@ -110,6 +111,10 @@ pub mod opes;
 pub mod pafi;
 pub mod pair_network;
 pub mod stats;
+
+#[cfg(feature = "capi")]
+#[allow(missing_docs)]
+pub mod capi;
 
 pub use engine::{
     DynamicsEngine, EindirSurface, ForceSurface, HyperplaneConstraint, StepReport,

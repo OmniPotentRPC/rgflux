@@ -1,0 +1,7 @@
+#+TITLE: Use the C ABI for Cartesian PAFI
+#+OPTIONS: toc:nil num:nil
+
+~include/rgflux.h~ (ABI 1.0) exports Cartesian PAFI. Call ~rgflux_abi_stamp~
+for major, minor, and wire-struct sizes; refuse a mismatched major. Layouts
+match ~rgsaddle.h~. Build with =--features capi=; estimator
+~pafi::cartesian::pafi_profile~.

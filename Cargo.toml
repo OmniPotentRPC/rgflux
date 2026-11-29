@@ -16,6 +16,7 @@ categories = ["science"]
 include = [
     "/src/**",
     "/tests/**",
+    "/include/**",
     "/build.rs",
     "/Cargo.toml",
     "/README.md",
@@ -27,10 +28,12 @@ include = [
 ]
 
 [lib]
-crate-type = ["lib"]
+crate-type = ["lib", "cdylib"]
 
 [features]
 default = []
+# Cartesian PAFI C ABI (`include/rgflux.h`).
+capi = []
 # Static PES adapter over the published rgpot-core DLPack callback ABI,
 # consumed by the native BAOAB integrator. Concrete potentials must be
 # supplied as rgpot-core PotentialImpl handles.

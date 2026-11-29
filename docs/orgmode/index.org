@@ -72,6 +72,7 @@ Sampled estimates carry a standard error from batch means over the correlated se
    howto/oh-tst
    howto/defect-pair-rates
    howto/rgpot
+   howto/c-abi
    howto/pafi-ohtst-restarting
    howto/pafi-ohtst-parallel-sampling
    howto/pafi-ohtst-checking-convergence

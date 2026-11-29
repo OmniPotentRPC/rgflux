@@ -1,0 +1,1 @@
+Add the optional =capi= feature with a Cartesian PAFI C ABI (=include/rgflux.h=, =rgflux_pafi_*=) whose config, result, callback and status layouts match =rgsaddle=.
