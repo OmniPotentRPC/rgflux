@@ -70,7 +70,7 @@ fn cdylib_dir() -> PathBuf {
                 cmd.arg("--profile").arg(o);
             }
         }
-        cmd.args(["--", "--crate-type=cdylib"]);
+        cmd.args(["--crate-type", "cdylib"]);
         let o = cmd.output().unwrap();
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
         assert!(nested.join("librgflux.so").is_file());

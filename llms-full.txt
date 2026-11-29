@@ -1611,7 +1611,7 @@ estimator behind them is ~pafi::cartesian::pafi_profile~.
 Build the shared library with the ~capi~ feature:
 
 ```console
-cargo rustc --release --lib --features capi -- --crate-type=cdylib
+cargo rustc --release --lib --features capi --crate-type cdylib
 ```
 
 This writes ~target/release/librgflux.so~ (~.dylib~ on macOS). Call
