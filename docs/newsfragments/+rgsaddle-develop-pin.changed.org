@@ -1,0 +1,1 @@
+Take =rgsaddle= 0.6.0 at the revision that moved =minimage=, =linkcell=, and =rgmin= onto crates.io, and =rgmin= 0.8.0 from crates.io instead of a git revision. A crate that depends on both =rgflux= and that =rgsaddle= revision now builds one copy of =rgsaddle=, =rgmin=, and =minimage=.
