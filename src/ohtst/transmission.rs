@@ -1417,6 +1417,35 @@ mod tests {
         assert!((d - 0.2).abs() < 1e-14, "{d}");
     }
 
+    /// Separations past one and a half box lengths wrap to the nearest
+    /// image. Orthorhombic inputs 25 and 35 in a box of length 10, and
+    /// the same multiples of a triclinic first vector, are distance 5.
+    #[test]
+    fn permutation_distance_wraps_past_one_and_a_half_boxes() {
+        let ortho = Cell::ortho(10.0, 10.0, 10.0).unwrap();
+        let perm = PermutationDistance::new(vec![0]).with_cell(ortho);
+        for raw in [25.0, 35.0] {
+            let dist = perm
+                .distance(array![0.0, 0.0, 0.0].view(), array![raw, 0.0, 0.0].view())
+                .unwrap();
+            assert!((dist - 5.0).abs() < 1e-12, "{raw} -> {dist}");
+        }
+        let rows = [
+            [10.0, 0.0, 0.0],
+            [5.0, 8.660_254_037_844_386, 0.0],
+            [1.0, 2.0, 9.0],
+        ];
+        let tri = Cell::from_ase(rows).unwrap();
+        let perm = PermutationDistance::new(vec![0]).with_cell(tri);
+        for multiple in [2.5, 3.5] {
+            let raw = array![multiple * rows[0][0], 0.0, 0.0];
+            let dist = perm
+                .distance(array![0.0, 0.0, 0.0].view(), raw.view())
+                .unwrap();
+            assert!((dist - 5.0).abs() < 1e-12, "{multiple} -> {dist}");
+        }
+    }
+
     /// A product minimum with two like atoms relabelled is still the
     /// product under the permutation-invariant distance and is in neither
     /// state under the Euclidean one.
