@@ -1,0 +1,1 @@
+Ignored live nblib session tests check the shifted LJ multiplier, a harmonic-confined quadrature, and plane residual, temperature, and metric.

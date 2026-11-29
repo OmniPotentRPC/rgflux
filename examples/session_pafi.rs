@@ -9,7 +9,9 @@
 //! SOLUTE is the number of leading atoms the path leaves in place. The solvent
 //! is rigid three-site molecules. The plane sits AXIS_SHIFT_A from the starting
 //! configuration; the system is first pulled there in 0.005 A stages of 50
-//! steps. PAFI_DT_PS sets the time step, 0.001 ps when it is unset.
+//! steps. PAFI_DT_PS sets the time step, 0.001 ps when it is unset. A
+//! topology-text engine needs START.txt so the session has positions before
+//! it initializes.
 use std::io::Write;
 
 use ndarray::Array1;
@@ -22,6 +24,13 @@ const KB: f64 = 8.617_333_262e-5;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a: Vec<String> = std::env::args().collect();
+    if a.len() < 8 {
+        eprintln!(
+            "usage: {} ENGINE SPEC SOLUTE AXIS_SHIFT_A BURN SAMPLE SEED [START.txt]",
+            a.first().map(String::as_str).unwrap_or("session_pafi")
+        );
+        std::process::exit(2);
+    }
     let solute: usize = a[3].parse()?;
     let shift: f64 = a[4].parse()?;
     let (burn, sample): (usize, usize) = (a[5].parse()?, a[6].parse()?);
