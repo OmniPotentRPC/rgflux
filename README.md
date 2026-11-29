@@ -18,6 +18,12 @@ Optional Cargo features (for example `cargo add rgflux --git https://github.com/
 - `rgpot-session`: enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`openmm`, `nblib`, `lammps`).
 - `lammpc`: enables `engine::lammpc::LammpcEngine`, `LammpcConfig`, and `MASS_VELOCITY_TO_EV` over `liblammpc` (`lammpc_session_*`), and needs the `capnp` command-line tool at build time.
 
+## Documentation
+
+The guides, the equations behind each estimator, the reference tables and the
+rustdoc pages are published at <https://rgflux.rgoswami.me/>. The sources are
+the Org files under `docs/orgmode/`.
+
 ## Modules
 
 - `engine`: object-safe `DynamicsEngine` trait, `ForceSurface`, `EindirSurface`, `HyperplaneConstraint`, `ThermostatConfig`, `SurfaceVelocityPolicy`, `StepReport`, the in-process `engine::native` BAOAB Langevin + RATTLE/SHAKE reference backend, the optional `rgpot` static PES wrapper, the optional direct `engine::lammpc` backend over `lammpc_session_*`, and the optional `rgpot-session` adapter wrapping `rgpot`'s engine-agnostic MD session ABI (`openmm`, `nblib`, `lammps`).
@@ -65,6 +71,7 @@ ci/check_rustdoc.sh
 python3 docs/check_paths.py
 python3 ci/check_dependency_pins.py
 emacs --batch -l docs/export.el
+cargo doc --locked --no-deps --features rgpot,rgpot-session
 sphinx-build -b html -n -W --keep-going docs/source docs/build
 ```
 

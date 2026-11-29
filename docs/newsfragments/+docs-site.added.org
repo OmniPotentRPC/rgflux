@@ -1,0 +1,1 @@
+Publish the documentation site at https://rgflux.rgoswami.me/ from =main=, with the rustdoc pages of every feature under =rustdoc/=, a sitemap, canonical page links, =llms.txt= at the site root, a landing page that maps each quantity to its how-to and equations, and a page on citing the crate.

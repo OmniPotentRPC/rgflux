@@ -53,9 +53,15 @@ python3 ci/check_links.py
 emacs --batch -l docs/export.el
 python3 -m pip install -r docs/requirements.txt
 sphinx-build -b linkcheck -n -W --keep-going docs/source target/docs-linkcheck
+cargo doc --locked --no-deps --features rgpot,rgpot-session
 sphinx-build -b html -n -W --keep-going docs/source docs/build
 ci/check_rustdoc.sh
 ```
+
+`sphinx-build` copies `target/doc` into the site as `rustdoc/`, so build the
+rustdoc first. CI builds it with every feature. A push to `main` publishes
+`docs/build` to the `gh-pages` branch, which GitHub Pages serves at
+<https://rgflux.rgoswami.me/>.
 
 ## Public configuration convention
 
