@@ -418,6 +418,10 @@ From ABI minor 1 the header also exports =rgflux_ohtst_abi_stamp= and
 =ohtst::transmission_coefficient=; the layouts match the OH-TST types of
 =rgsaddle.h= at its ABI minor 72.
 
+** Fortran
+
+=fortran/rgflux.f90= is the Fortran 2008 module =rgflux= over that header: =pafi_handle= and =ohtst_handle= with finalizers, the config and result types, the status parameters, =abi_stamp=, =status_name=, =init_pafi_config=, =init_ohtst_config= and =uint64_bits=. Meson builds it with =-Dfortran=enabled=. See @@rst::doc:`howto/fortran <howto/fortran>`@@.
+
 The optional =lammpc= engine consumes, but does not re-export, the following
 =liblammpc= C ABI symbols:
 

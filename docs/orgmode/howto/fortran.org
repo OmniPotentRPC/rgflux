@@ -1,0 +1,173 @@
+#+TITLE: Use the Fortran bindings
+#+OPTIONS: toc:nil num:nil
+
+=fortran/rgflux.f90= is a Fortran 2008 module, =rgflux=, over =include/rgflux.h= (ABI major 1, minor 1) through =iso_c_binding=. It binds the two session families of the C ABI: Cartesian PAFI and OH-TST transmission. See @@rst::doc:`the C ABI how-to <c-abi>`@@ for the C functions behind it.
+
+* Build and link
+
+Cargo builds the C library and meson builds the module. The =fortran= option is off by default:
+
+#+begin_src sh
+cargo rustc --lib --locked --features capi --crate-type cdylib
+meson setup build -Dfortran=enabled -Dcapi_libdir="$PWD/target/debug"
+meson compile -C build
+meson test -C build
+#+end_src
+
+=capi_libdir= is the absolute directory of =librgflux=. With it set, meson also builds the tests of =tests/fortran/= and =meson test= runs them. Without it, meson builds only =librgflux_fortran.a= and its module file.
+
+A Fortran =.mod= file belongs to one compiler vendor and major version. Configure meson with the compiler that builds the consumer (~FC=...~), or compile =fortran/rgflux.f90= next to the consumer sources and link =librgflux=:
+
+#+begin_src sh
+gfortran -std=f2008 -Wall -Wextra -fcheck=all \
+  fortran/rgflux.f90 pafi_ohtst_demo.f90 \
+  -Ltarget/debug -lrgflux -Wl,-rpath,"$PWD/target/debug" \
+  -o pafi_ohtst_demo.x
+./pafi_ohtst_demo.x
+#+end_src
+
+A meson project that takes =rgflux= as a subproject with =-Dfortran=enabled= resolves =dependency('rgflux-fortran')= and passes the link directory of =librgflux= itself. Nothing is installed: there is no pkg-config file and no CMake package for the module.
+
+* Handles and status
+
+- =pafi_handle=: =create=, =set_config=, =run=, =run_c=, =result=, =profile=, =move_from=, =release=
+- =ohtst_handle=: =create=, =set_config=, =run=, =run_c=, =result=, =curve=, =move_from=, =release=
+
+Every status code of =rgflux_status_t=, from =RGFLUX_OK= to =RGFLUX_LANDSCAPE_BOUND=, is a module parameter with the value of the header. =status_name(status)= returns the name as an allocatable string; the C library has no name table, so the names are written in the module. =abi_stamp(version)= reads the major and minor of the linked library.
+
+=init_pafi_config(config)= and =init_ohtst_config(config)= fill the defaults and stamp =config%version=. The =seed=, =sample_seed= and =shooting_seed= fields hold the 64-bit pattern of a C =uint64_t= in =integer(c_int64_t)=; =uint64_bits(high, low)= builds a value above \(2^{63} - 1\) from two 32-bit halves.
+
+=create= checks the ABI major and the dimensions before it calls the C constructor: a major other than 1 returns =RGFLUX_ABI_MISMATCH=, a non-positive or overflowing dimension returns =RGFLUX_SHAPE=, and a configuration the library rejects returns =RGFLUX_INVALID_PARAMETER=. =pafi_handle%profile= and =ohtst_handle%curve= take assumed-shape slices and pass the shortest length as the capacity. A slice shorter than the stored series returns =RGFLUX_INVALID_PARAMETER= and sets the optional =written= to the length needed.
+
+Each handle owns one C session and has a =final= subroutine. Assignment (~b = a~) ends in =error stop RGFLUX_HANDLE_NOT_ASSIGNABLE= (exit code 17), so two handles never free one session. =call b%move_from(a)= frees what =b= holds, moves the session, and leaves =a= empty; a method on an empty handle returns =RGFLUX_NULL_SESSION=. =call a%release()= frees the session at once. A variable of the main program is not finalized at exit, so call =release= there.
+
+PAFI frames are =n_frames= rows of =n_dof= doubles in C. Declare =frames(n_dof, n_frames)= in Fortran and the storage matches without a transpose. =rgflux_pafi_result_t%dividing= is a zero-based index.
+
+* Callbacks
+
+=run= takes a Fortran procedure pointer of the abstract interface =point_surface_proc=, and =run_c= takes a =type(c_funptr)= that matches =rgflux_point_surface_fn=. The =user= argument is optional on both and defaults to =c_null_ptr=. The module passes the procedure pointer and =user= in a box on the stack of that call and keeps no module-level state, so a callback may create and run another =pafi_handle= or =ohtst_handle=. A run enters the callback from worker threads: it must not write shared state without a lock, and it must carry the =recursive= prefix.
+
+* Runnable PAFI and OH-TST example
+
+=double_well= runs with =user= omitted and =quad_saddle= reads its parameters through =c_f_pointer=. Save the program as =pafi_ohtst_demo.f90=:
+
+#+begin_src fortran
+module demo_surfaces
+  use, intrinsic :: iso_c_binding
+  use rgflux, only: RGFLUX_OK, RGFLUX_INVALID_PARAMETER
+  implicit none
+
+  type :: saddle_params
+    real(c_double) :: transverse_k = 4.0_c_double
+  end type saddle_params
+
+contains
+  recursive integer(c_int) function double_well(user, n_dof, position, energy, gradient) result(status)
+    type(c_ptr), value :: user
+    integer(c_int64_t), value :: n_dof
+    real(c_double), intent(in) :: position(*)
+    real(c_double), intent(inout) :: energy
+    real(c_double), intent(inout) :: gradient(*)
+    real(c_double) :: x
+    if (c_associated(user) .or. n_dof /= 1_c_int64_t) then
+      status = RGFLUX_INVALID_PARAMETER
+      return
+    end if
+    x = position(1)
+    energy = (1.0_c_double - x * x) ** 2
+    gradient(1) = -4.0_c_double * x * (1.0_c_double - x * x)
+    status = RGFLUX_OK
+  end function double_well
+
+  recursive integer(c_int) function quad_saddle(user, n_dof, position, energy, gradient) result(status)
+    type(c_ptr), value :: user
+    integer(c_int64_t), value :: n_dof
+    real(c_double), intent(in) :: position(*)
+    real(c_double), intent(inout) :: energy
+    real(c_double), intent(inout) :: gradient(*)
+    type(saddle_params), pointer :: params
+    if (.not. c_associated(user) .or. n_dof /= 2_c_int64_t) then
+      status = RGFLUX_INVALID_PARAMETER
+      return
+    end if
+    call c_f_pointer(user, params)
+    energy = 0.5_c_double * (-position(1) ** 2 + params%transverse_k * position(2) ** 2)
+    gradient(1) = -position(1)
+    gradient(2) = params%transverse_k * position(2)
+    status = RGFLUX_OK
+  end function quad_saddle
+end module demo_surfaces
+
+program pafi_ohtst_demo
+  use, intrinsic :: iso_c_binding
+  use rgflux
+  use demo_surfaces
+  implicit none
+
+  integer, parameter :: n_frames = 41
+  type(pafi_handle) :: pafi
+  type(rgflux_pafi_config_t) :: pcfg
+  type(rgflux_pafi_result_t) :: pout
+  real(c_double) :: frames(n_frames), arcs(n_frames)
+  real(c_double) :: grad(n_frames), grad_err(n_frames), free_e(n_frames), free_err(n_frames)
+  integer(c_int64_t) :: written
+  integer(c_int) :: status, i
+  procedure(point_surface_proc), pointer :: cb
+
+  type(ohtst_handle) :: tx
+  type(rgflux_ohtst_config_t) :: ocfg
+  type(rgflux_ohtst_result_t) :: oout
+  type(saddle_params), target :: params
+  real(c_double) :: point(2), normal(2), t(32), kappa_t(32)
+
+  call init_pafi_config(pcfg)
+  pcfg%thermal = 0.02_c_double
+  pcfg%time_step = 0.01_c_double
+  pcfg%thermalize = 5_c_int64_t
+  pcfg%stride = 1_c_int64_t
+  pcfg%samples = 200_c_int64_t
+  ! A 1D path gives a deterministic series with 2.2 effective samples.
+  pcfg%blocks = 2_c_int64_t
+  pcfg%seed = 3_c_int64_t
+  pcfg%fix_com = 0_c_int32_t
+  pcfg%retain = 1_c_int64_t
+  pcfg%max_rounds = 1_c_int64_t
+
+  do i = 1, n_frames
+    frames(i) = -1.0_c_double + 2.0_c_double * real(i - 1, c_double) / real(n_frames - 1, c_double)
+    arcs(i) = 2.0_c_double * real(i - 1, c_double) / real(n_frames - 1, c_double)
+  end do
+
+  status = pafi%create(pcfg, int(n_frames, c_int64_t), 1_c_int64_t, frames, arcs)
+  if (status /= RGFLUX_OK) stop 1
+  cb => double_well
+  status = pafi%run(cb)
+  if (status /= RGFLUX_OK) stop 2
+  status = pafi%result(pout)
+  if (status /= RGFLUX_OK) stop 3
+  status = pafi%profile(arcs, grad, grad_err, free_e, free_err, written)
+  if (status /= RGFLUX_OK) stop 4
+
+  call init_ohtst_config(ocfg)
+  ocfg%thermal = 0.5_c_double
+  ocfg%shooting_friction = 1.5_c_double
+  ocfg%shooting_shots = 4096_c_int64_t
+  point = [0.0_c_double, 0.0_c_double]
+  normal = [1.0_c_double, 0.0_c_double]
+  status = tx%create(ocfg, 2_c_int64_t, point, normal)
+  if (status /= RGFLUX_OK) stop 5
+  cb => quad_saddle
+  status = tx%run(cb, c_loc(params))
+  if (status /= RGFLUX_OK) stop 6
+  status = tx%result(oout)
+  if (status /= RGFLUX_OK) stop 7
+  status = tx%curve(t, kappa_t, written)
+  if (status /= RGFLUX_OK) stop 8
+
+  write(*, '(a,1x,f8.5,1x,a,1x,f8.5)') 'barrier=', pout%barrier, 'kappa=', oout%kappa
+  call pafi%release()
+  call tx%release()
+end program pafi_ohtst_demo
+#+end_src
+
+=ci/fortran_abi.sh= builds the module with meson, runs =tests/fortran/= (the 1D and widening PAFI profiles, OH-TST on aligned and tilted planes under BAOAB and GHMC, handle moves and the refused assignment, optional and forwarded =user= pointers on =run= and =run_c=, and nested PAFI and OH-TST sessions inside a callback), and compiles and runs this program.
