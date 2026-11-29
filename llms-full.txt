@@ -377,19 +377,19 @@ let (final_rate, final_error) = rate.transmitted(&transmission);
 $ cargo run --release --example ohtst_tutorial
 ```
 
-optimal plane turned -0.0068° from the dimer's seed
+optimal plane turned -0.0039° from the dimer's seed
 Z_H / Z_R = 3.5112 ± 0.0082
-reversible work reactant plane -> optimum: integration 1.04801 ± 0.00220, BAR 1.04467 ± 0.00207, MBAR 1.04577 ± 0.00079; closed form 1.04581
-k_OH (no transmission correction) = 1.272449e-5 ± 1.1e-7
+reversible work reactant plane -> optimum: integration 1.04801 ± 0.00220, BAR 1.04442 ± 0.00216, MBAR 1.04561 ± 0.00082; closed form 1.04581
+k_OH (no transmission correction) = 1.274454e-5 ± 1.1e-7
 kappa = 0.75781 ± 0.02729 (194 reactive, 39 recrossed of 256 shots, 0 unassigned)
-k = kappa * k_OH = 9.642780e-6 ± 3.6e-7
+k = kappa * k_OH = 9.657971e-6 ± 3.6e-7
 
-The closed form, 1.04581, is the same analytic barrier `tutorials/pafi` checks its sampled profile against: the reversible work here is the same quantity under a different name, the free energy difference between two planes instead of two points of a potential of mean force. MBAR lands 0.06 standard errors from it, closer than the plain integration (1.0 standard errors) or BAR alone (0.55 standard errors, and with a bigger error bar); `howto/pafi-ohtst-checking-convergence` looks at why MBAR usually wins here.
+The closed form, 1.04581, is the same analytic barrier `tutorials/pafi` checks its sampled profile against: the reversible work here is the same quantity under a different name, the free energy difference between two planes instead of two points of a potential of mean force. MBAR lands 0.25 standard errors from it, closer than the plain integration (1.0 standard errors) or BAR alone (0.64 standard errors, and with a bigger error bar); `howto/pafi-ohtst-checking-convergence` looks at why MBAR usually wins here.
 
-All 256 shots reached a state (194 reactive), and 39 backward halves recrossed the plane within the window this run checks, giving `kappa = 0.75781 ± 0.02729`: about a quarter of naive transition-state-theory crossings at this plane do not reach the product on the first try. The corrected rate, 9.643e-6, is `kappa` times the bare one, 1.2724e-5.
+All 256 shots reached a state (194 reactive), and 39 backward halves recrossed the plane within the window this run checks, giving `kappa = 0.75781 ± 0.02729`: about a quarter of naive transition-state-theory crossings at this plane do not reach the product on the first try. The corrected rate, 9.658e-6, is `kappa` times the bare one, 1.2745e-5.
 
 ## Against the PAFI tutorial
-`tutorials/pafi` computes a rate on this same surface with no transmission correction, 1.313827e-5, using the reactant's harmonic attempt frequency instead of the sampled reactant normalization `Z_H / Z_R`. That number and `k_OH` here, 1.272449e-5, agree to within 4%: both are transition-state-theory estimates of the same barrier crossing without recrossing, one from a PAFI barrier and a harmonic attempt frequency and the other from a sampled reactant normalization and MBAR work. Neither one knows about recrossing; only the OH-TST side measures it, with `kappa`, and only by paying for the extra shooting.
+`tutorials/pafi` computes a rate on this same surface with no transmission correction, 1.313827e-5, using the reactant's harmonic attempt frequency instead of the sampled reactant normalization `Z_H / Z_R`. That number and `k_OH` here, 1.274454e-5, agree to within 4%: both are transition-state-theory estimates of the same barrier crossing without recrossing, one from a PAFI barrier and a harmonic attempt frequency and the other from a sampled reactant normalization and MBAR work. Neither one knows about recrossing; only the OH-TST side measures it, with `kappa`, and only by paying for the extra shooting.
 
 ## From Python
 
@@ -398,13 +398,13 @@ $ cargo build --release --example ohtst_tutorial
 $ python3 examples/ohtst_tutorial.py
 ```
 
-optimal plane turned -0.0068 degrees from the dimer's seed
+optimal plane turned -0.0039 degrees from the dimer's seed
 Z_H / Z_R = 3.5112 +/- 0.0082
-reversible work reactant plane -> optimum: MBAR 1.04577 +/- 0.00079, closed form 1.04581
-k_OH (no transmission correction) = 1.272449e-05 +/- 1.1e-07
+reversible work reactant plane -> optimum: MBAR 1.04561 +/- 0.00082, closed form 1.04581
+k_OH (no transmission correction) = 1.274454e-05 +/- 1.1e-07
 kappa = 0.75781 +/- 0.02729
-k = kappa * k_OH = 9.642780e-06 +/- 3.6e-07
-MBAR work is 0.06 standard errors from the closed form
+k = kappa * k_OH = 9.657971e-06 +/- 3.6e-07
+MBAR work is 0.25 standard errors from the closed form
 
 The Rust example's settings are fixed, not read from a config file: there is less to vary here than in the PAFI walkthrough, since a plane optimisation, a basin integration and a transmission run are each already several stages long.
 
