@@ -2,6 +2,9 @@
 #+OPTIONS: toc:nil num:nil
 
 * Sample holonomic hyperplane mean forces and configurations
+:PROPERTIES:
+:CUSTOM_ID: howto-hyperplane
+:END:
 
 Construct a =HyperplaneConstraint= from a direction vector and scalar offset \(c\), configure =HyperplaneConfig=, and call =hyperplane::sample_hyperplane= over any =DynamicsEngine= @@rst::cite:`sprikFreeEnergyConstrained1998,leimkuhlerGeodesicIntegration2016`@@. =sample_hyperplane= installs the constraint, runs BAOAB + RATTLE equilibration and production steps, estimates \(\langle \lambda \rangle = dA/dc\) with a block-averaged standard error, retains dividing-surface configurations every =retention_stride= steps, and restores the engine's initial positions, velocities, periodic cell, thermostat, and constraint before returning:
 
@@ -57,6 +60,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 #+end_src
 
 * Diagnose correlated samples with batch means, effective sample size, and Geweke windows
+:PROPERTIES:
+:CUSTOM_ID: howto-stats
+:END:
 
 Use =stats::batch_means= for the mean and its correlation-aware standard
 error, =stats::effective_sample_size= for the Geyer initial monotone sequence
@@ -118,6 +124,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 #+end_src
 
 * Assemble a rate-network edge and kMC configuration
+:PROPERTIES:
+:CUSTOM_ID: howto-network
+:END:
 
 A directed rate network stores non-negative first-order rates \(k_{ij}\).
 Its continuous-time master equation is
@@ -169,6 +178,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 #+end_src
 
 * Compute a transition rate with direct Forward Flux Sampling (FFS)
+:PROPERTIES:
+:CUSTOM_ID: howto-ffs
+:END:
 
 Initialize the engine inside reactant basin \(A\) (\(\lambda(\mathbf{x}_0) \le \lambda_0\)) with positive Langevin friction \(\gamma > 0\), specify strictly increasing interfaces \(\lambda_0 < \lambda_1 < \dots < \lambda_n\) in =FfsConfig=, and pass an order-parameter closure \(\lambda(\mathbf{x})\) to =ffs::forward_flux_rate= @@rst::cite:`goswamiEfficientExploration2025,allenSamplingRareSwitching2005,allenSimulatingRareEvents2006,allenForwardFluxEfficiency2006,allenForwardFluxReview2009`@@:
 
@@ -220,6 +232,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 #+end_src
 
 * Compute a free-energy profile, barrier and rate along a reaction path (PAFI workflow)
+:PROPERTIES:
+:CUSTOM_ID: howto-pafi-engine
+:END:
 
 Projected Average Force Integration (PAFI) @@rst::cite:`goswamiEnhancedClimbingImage2026,goswamiReproducibleOrchestration2026,swinburneUnsupervisedCalculation2018`@@ takes the images of a converged minimum-energy path, for example from a nudged elastic band, and returns the free-energy profile \(F(s)\), the barrier \(\Delta F\), the dividing plane, and the normalized rate \(k\) through =pafi::pafi_profile=. The method is described under /Projected Average Force Integration/ in the explanation page and the defaults in the reference page.
 
@@ -303,6 +318,9 @@ Points to adapt for a real path:
 - *Engine*: =pafi_profile_dyn= accepts =&mut dyn DynamicsEngine=. The engine is restored on return, with the stochastic stream the only exception.
 
 * Scan the displacement between two atom groups
+:PROPERTIES:
+:CUSTOM_ID: howto-group-displacement
+:END:
 
 =pafi::group_displacement_scan= fixes \(s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)\) on each window and lets the other degrees of freedom relax. Indices are 0-based atom indices. Pass =&[]= for =rigid_groups= when no rigid constraint is installed. The sampling arguments are a =HyperplaneConfig=. The reported mean force is the hyperplane multiplier divided by the Euclidean norm of \(\nabla s\), and =free_energy= is its cubic Hermite integral @@rst::cite:`sprikFreeEnergyConstrained1998,swinburneUnsupervisedCalculation2018`@@.
 
@@ -353,6 +371,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 #+end_src
 
 * Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers
+:PROPERTIES:
+:CUSTOM_ID: howto-kappa
+:END:
 
 Combine =hyperplane::sample_hyperplane= (to harvest thermalized configurations on the dividing surface \(x = 0\)) with =kappa::bennett_chandler::shoot_bennett_chandler= and compare the resulting plateau transmission coefficient against =kappa::kramers_transmission_coefficient= @@rst::cite:`goswamiEfficientExploration2025,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,kramersBrownianMotion1940`@@:
 
@@ -432,6 +453,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 The default integrates every half to =steps=. This example opts into early commitment only after specifying both parts of the criterion: =commit_checkpoints = 64= requires 64 consecutive steps (\(64 \times 0.05 = 3.2 > 1 / \lambda_+ \approx 1.65\)), while =commitment_distance = 0.25= requires every counted point to lie at least 0.25 length units from the dividing surface on the same side. Choose the distance inside a physically characterized basin and the window beyond its recrossing time. If either condition is uncertain, keep the default fixed-length shooting: even a long, deep excursion can return, and early commitment would hide that return.
 
 * Sample a temperature range with multithermal OPES and reweight frames
+:PROPERTIES:
+:CUSTOM_ID: howto-opes
+:END:
 
 Multithermal OPES @@rst::cite:`invernizziUnifiedApproach2020,invernizziRethinkingMetadynamics2020`@@ biases the potential energy \(U\) so that one run at the thermostat temperature \(T_0\) samples every canonical ensemble between \(T_{\min}\) and \(T_{\max}\). It is the method PLUMED provides as =OPES_EXPANDED= over =ECV_MULTITHERMAL= @@rst::cite:`tribelloPlumed2014,plumedConsortium2019`@@, with the same defaults and the same state file. The method and its equations are under /Multithermal OPES/ in the explanation page.
 
@@ -605,6 +629,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 =tests/opes_plumed_oracle.rs= checks the implementation against PLUMED 2.10.2 built with =--enable-modules=opes=, using the input in =tests/data/opes_plumed/plumed.dat=. Set =RGFLUX_PLUMED= to a =plumed= executable to run it. Without one the test skips and prints why; with =RGFLUX_REQUIRE_PLUMED=1= it fails instead. The =plumed-oracle= CI job builds PLUMED from the release tarball, because the conda-forge package leaves out the =opes= module, and runs the test with skips disallowed. On the replayed double-well frames the two codes agree exactly on every printed \(\Delta F\) and every bias value, to \(4 \times 10^{-16}\) on the bias force, and to \(10^{-14}\) on the reweighted averages, both with fixed, automatic, and listed ladders and across restarts in either direction. PLUMED is needed only for that test.
 
 * Wrap an =rgmin= objective with =EindirSurface=
+:PROPERTIES:
+:CUSTOM_ID: howto-eindir
+:END:
 
 Any =eindir_core::DifferentiableObjective<f64>= (such as =rgmin::Oracle=) can be adapted into a =ForceSurface= via =engine::EindirSurface= and passed to =NativeEngine=:
 

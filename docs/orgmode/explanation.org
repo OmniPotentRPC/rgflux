@@ -8,6 +8,9 @@ Saddle-point searches in =rgsaddle= and local or Riemannian minimizers in =rgmin
 =rgflux::engine::DynamicsEngine= captures that contract in an object-safe trait. Every trajectory sampler in =rgflux= accepts =&mut E= for =E: DynamicsEngine + ?Sized=, supporting both monomorphized generics and =&mut dyn DynamicsEngine= dynamic dispatch without coupling rate estimators to a particular molecular dynamics package @@rst::cite:`goswamiEfficientExploration2025,eon2901`@@.
 
 ** How each engine backend is wired
+:PROPERTIES:
+:CUSTOM_ID: explain-engines
+:END:
 
 1. *In-process BAOAB + RATTLE/SHAKE reference backend (=engine::native::NativeEngine=)*:
    Integrates unconstrained or hyperplane-constrained Langevin dynamics with white noise (\(\gamma > 0\)) or the smart-sampling colored-noise GLE, and velocity-Verlet NVE dynamics when white noise uses \(\gamma = 0\), through the symmetric BAOAB splitting (half velocity kick *B*, half coordinate drift *A*, exact Ornstein-Uhlenbeck thermostat update *O*, half drift *A*, closing half kick *B*) @@rst::cite:`leimkuhlerRationalConstruction2012,leimkuhlerGeodesicIntegration2016`@@. The GLE supplies its own drift and remains canonical when \(\gamma = 0\). Static potential energy surfaces enter through =engine::ForceSurface=, which converts gradients \(+\nabla V(\mathbf{x})\) into physical forces \(\mathbf{F}(\mathbf{x}) = -\nabla V(\mathbf{x})\):
@@ -20,6 +23,9 @@ Saddle-point searches in =rgsaddle= and local or Riemannian minimizers in =rgmin
    Targets =rgpot='s engine-neutral session C ABI (=rgpot_md_session_*= and =rgpot_core::md_session=) across OpenMM (=SessionEngineKind::OpenMm=, ="openmm"=), GROMACS =nblib= (=SessionEngineKind::NbLib=, ="nblib"=), and LAMMPS (=SessionEngineKind::Lammps=, ="lammps"=). State accessors, Maxwell-Boltzmann velocity draws, and mass-weighted Householder dividing-surface reflections operate in-process; on =develop=, =step=, =energy_and_forces=, and =reseed= return =FluxError::BackendUnavailable= until =rgpot_core::md_session= merges onto =rgpot= =develop=.
 
 ** Units across engines and estimators
+:PROPERTIES:
+:CUSTOM_ID: explain-units
+:END:
 
 =rgflux= is unit-consistent with the active =DynamicsEngine=:
 
@@ -31,6 +37,9 @@ Saddle-point searches in =rgsaddle= and local or Riemannian minimizers in =rgmin
 - Across the =lammpc=, =rgpot=, and =rgpot-session= boundaries, quantities follow LAMMPS =metal= / =rgpot= units: coordinates and box vectors in Å, velocities in Å/ps, forces in eV/Å, energies and \(k_{\mathrm{B}}T\) in eV, masses in amu (with dynamical conversion factor =MASS_VELOCITY_TO_EV= \(= 1.0364269656262175 \times 10^{-4}\;\mathrm{eV / (amu \cdot \AA^2 / ps^2)}\) in =LammpcEngine=), time steps in ps, and Langevin friction \(\gamma\) in \(\mathrm{ps}^{-1}\).
 
 * Holonomic hyperplane sampling
+:PROPERTIES:
+:CUSTOM_ID: explain-hyperplane
+:END:
 
 ** Theory
 
@@ -69,10 +78,16 @@ where \(\mu\) is the effective directional flux mass along \(\mathbf{n}\), evalu
 =sample_hyperplane= captures an internal =EngineSnapshot= (=positions=, =velocities=, =cell=, =thermostat=, and =constraint=) before modifying the engine and restores those five fields on exit (returning any restoration error if sampling succeeded, or preserving the primary sampling error if both failed). In =NativeEngine= and =LammpcEngine=, two-pass linear SHAKE projects positions to relative residual \(\lvert \mathbf{n} \cdot \mathbf{x} - c \rvert / (1 + \lvert c \rvert + \|\mathbf{x}\|_2) \le 16\,\varepsilon_{\mathrm{mach}}\) (=HYPERPLANE_PROJECTION_TOL=) @@rst::cite:`ryckaertShake1977`@@, and RATTLE projects velocities to the mass-metric tangent space \(\mathbf{n} \cdot \mathbf{v} = 0\) @@rst::cite:`andersenRattle1983,leimkuhlerGeodesicIntegration2016`@@.
 
 * Optimal hyperplanar transition state theory (=ohtst=)
+:PROPERTIES:
+:CUSTOM_ID: explain-ohtst
+:END:
 
 The dividing surface is a hyperplane with point \(\mathbf{p}\) and unit normal \(\boldsymbol{\nu}\) in mass-weighted coordinates, and its free energy is \(A(\mathbf{p}, \boldsymbol{\nu}) = -k_{\mathrm{B}} T \ln \int \delta(\boldsymbol{\nu} \cdot (\mathbf{q} - \mathbf{p}))\, e^{-V(\mathbf{q}) / k_{\mathrm{B}} T}\, d\mathbf{q}\). The plane that maximizes \(A\) gives the smallest hyperplanar transition state rate @@rst::cite:`johannessonOptimizationHyperplanar2001`@@. =ohtst::PlaneOptimizer= climbs \(A\) in both the offset and the orientation, =ohtst::basin_density= gives \(Z_H / Z_R\) on a plane through the minimum, =ohtst::reversible_work= gives \(\Delta A\) from that plane to the optimum, and =ohtst::ohtst_rate= returns \(k = \sqrt{k_{\mathrm{B}} T / 2\pi}\,(Z_H / Z_R)\, e^{-\Delta A / k_{\mathrm{B}} T}\). =ohtst::transmission_coefficient= shoots from the optimal plane for the recrossing factor. Surfaces enter as =rgsaddle::PointSurface=, wrapped in =rgsaddle::MassWeighted= when they are Cartesian.
 
 * Forward Flux Sampling (FFS)
+:PROPERTIES:
+:CUSTOM_ID: explain-ffs
+:END:
 
 ** Theory
 
@@ -114,6 +129,9 @@ k_{AB} = \Phi_{A,0} \prod_{i=0}^{n-1} P(\lambda_{i+1} \mid \lambda_i).
 =forward_flux_rate= drives any =DynamicsEngine= via =positions=, =velocities=, =set_positions=, =set_velocities=, =reseed=, and =step=. On entry it captures an =EngineSnapshot= (=positions=, =velocities=, =cell=, =thermostat=, and =constraint=) and writes all five pieces back before returning (returning any restoration error when the run succeeded, or preserving the run error if both failed). The stochastic stream is left where the flux and trial =reseed= calls placed it.
 
 * Projected Average Force Integration (PAFI)
+:PROPERTIES:
+:CUSTOM_ID: explain-pafi
+:END:
 
 ** Theory
 
@@ -194,6 +212,9 @@ where \(\mathbf{n}\) is the supplied direction after normalisation. The Cartesia
 The sign is the Sprik-Ciccotti sign: \(\lambda\) is positive when the potential increases with \(s\). The window values of \(dF/ds\) are integrated with the same cubic Hermite rule as the path profile. A periodic cell keeps one reference per window, \(\mathbf{d}_{\mathrm{ref}} = s\mathbf{n}\), and replaces \(\mathbf{R}_B-\mathbf{R}_A\) by \(\mathbf{d}_{\mathrm{ref}}\) plus the minimum image of the residual, using the restricted triclinic unwrapping of the engine cell. Atoms of one rigid constraint group must lie wholly in \(A\), wholly in \(B\), or wholly in neither.
 
 * Reactive-flux recrossing (=kappa= and =kappa::bennett_chandler=)
+:PROPERTIES:
+:CUSTOM_ID: explain-kappa
+:END:
 
 Transition state theory overcounts the true transition rate whenever trajectories recross the dividing surface before thermalizing. In the Bennett-Chandler reactive-flux formalism @@rst::cite:`goswamiEfficientExploration2025,goswamiAdaptivePruning2026,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,andersonStatisticalTheories1973,vanErpNovelPath2003`@@, trajectories launched from the dividing surface \(\sigma(\mathbf{x}) = \mathbf{n} \cdot \mathbf{x} - c = 0\) with initial normal velocity \(v_n(0) = \mathbf{n} \cdot \mathbf{v}(0)\) and post-launch side indicator \(\theta(s(t)) \in \{0, 1\}\) define the time-dependent transmission coefficient
 
@@ -210,6 +231,9 @@ Transition state theory overcounts the true transition rate whenever trajectorie
   \]
 
 * Correlated time-series diagnostics (=stats=)
+:PROPERTIES:
+:CUSTOM_ID: explain-stats
+:END:
 
 Correlated MD and Markov-chain observables underestimate uncertainty when treated as independent draws @@rst::cite:`goswamiBayesianHierarchical2025,flyvbjergErrorEstimates1989`@@:
 
@@ -218,6 +242,9 @@ Correlated MD and Markov-chain observables underestimate uncertainty when treate
 - =stats::check_stationarity= compares the leading =stationarity_first_fraction= (\(0.25\)) and trailing =stationarity_last_fraction= (\(0.50\)) sub-windows via Geweke's two-window \(z\)-score @@rst::cite:`gewekeEvaluatingAccuracy1992,choderaAutomatedEquilibration2016`@@ alongside the ordinary-least-squares linear drift slope.
 
 * Multithermal OPES (=opes=)
+:PROPERTIES:
+:CUSTOM_ID: explain-opes
+:END:
 
 ** Theory
 
@@ -278,6 +305,9 @@ which is the sum of the PLUMED =REWEIGHT_BIAS= and =REWEIGHT_TEMP_PRESS= log wei
 - No =rgflux= module consumed reweighting weights before this one. =network::build_rate_table= is still unimplemented, so the per-frame weights are returned as plain =Vec<f64>= for downstream estimators.
 
 * Kinetic rate networks (=network=)
+:PROPERTIES:
+:CUSTOM_ID: explain-network
+:END:
 
 =network= defines =NetworkConfig=, =RateTableConfig=, =RateEdge=, and =build_rate_table= for assembling elementary transition rates \(k_{i \to j}(T)\) @@rst::cite:`vineyardFrequencyFactors1957,henkelmanLongTimeScale2001`@@ into master-equation graphs and Bortz-Kalos-Lebowitz / Gillespie kinetic Monte Carlo (kMC) residence-time tables @@rst::cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,eon2901,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976`@@. =RateEdge::new= validates finite non-negative rate constants, while =build_rate_table= is not yet implemented and returns =FluxError::Unimplemented=.
 
