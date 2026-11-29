@@ -1,0 +1,31 @@
+#+TITLE: Citing rgflux
+#+OPTIONS: toc:nil num:nil
+
+* The software
+
+Cite the release that produced the numbers. The repository carries the record in three formats: =CITATION.cff= (below), =codemeta.json=, and =.zenodo.json=. =ci/check_metadata.py= checks that the version in each of them equals the one in =Cargo.toml=.
+
+#+begin_export rst
+.. literalinclude:: ../../CITATION.cff
+   :language: yaml
+#+end_export
+
+The /Cite this repository/ entry on the GitHub page of the repository renders the same record as BibTeX and APA.
+
+* The methods
+
+A rate computed with =rgflux= rests on the method it implements, so cite the method paper beside the software.
+
+| Calculation | Cite |
+|---+---|
+| PAFI free-energy profile and rate | @@rst::cite:`swinburneUnsupervisedCalculation2018`@@ |
+| OH-TST plane optimization and rate | @@rst::cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005`@@ |
+| Bennett-Chandler transmission coefficient | @@rst::cite:`bennettMolecularDynamics1977,chandlerStatisticalMechanics1978`@@ |
+| Kramers transmission factor | @@rst::cite:`kramersBrownianMotion1940`@@ |
+| Constrained mean force on a hyperplane | @@rst::cite:`sprikFreeEnergyConstrained1998`@@ |
+| Forward flux sampling | @@rst::cite:`allenSamplingRareSwitching2005,allenForwardFluxReview2009`@@ |
+| Multithermal OPES | @@rst::cite:`invernizziUnifiedApproach2020`@@ |
+| BAOAB Langevin integration | @@rst::cite:`leimkuhlerRationalConstruction2012`@@ |
+| Batch-means standard errors | @@rst::cite:`flegalMcmcThirdSignificantFigure2008`@@ |
+
+The full list of references is on the @@rst::doc:`Bibliography <reference/bibliography>`@@ page.

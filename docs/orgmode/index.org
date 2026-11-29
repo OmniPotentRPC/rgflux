@@ -25,28 +25,49 @@
      </div>
 #+end_export
 
-=rgflux= separates rare-event kinetics from specific force fields and molecular dynamics codes. Every sampler drives the =DynamicsEngine= trait, while recorded trajectory estimators such as =kappa::bennett_chandler= stay engine-free.
+=rgflux= is a Rust library that computes rates of thermally activated events: a free-energy barrier along a path, the rate through an optimized dividing plane, the recrossing correction to that rate, and direct estimates from forward flux sampling. Every sampler drives the =DynamicsEngine= trait, so the same estimator runs on the built-in BAOAB integrator, on a potential from =rgpot=, or on a LAMMPS session, while recorded-trajectory estimators such as =kappa::bennett_chandler= need no engine at all.
+
+Start with @@rst::doc:`Getting started <getting-started>`@@ for the install line and two programs that run as written.
+
+* What it computes
+
+| Quantity | Method | How-to | Equations |
+|---+---+---+---|
+| Free-energy profile, barrier, and rate along a path | PAFI | @@rst::doc:`Tutorial <tutorials/pafi>`@@, @@rst::doc:`on a surface <howto/pafi>`@@, @@rst::ref:`on an engine <howto-pafi-engine>`@@ | @@rst::ref:`PAFI <explain-pafi>`@@ |
+| Smallest hyperplanar TST rate | OH-TST | @@rst::doc:`Tutorial <tutorials/oh-tst>`@@, @@rst::doc:`guide <howto/oh-tst>`@@ | @@rst::ref:`OH-TST <explain-ohtst>`@@, @@rst::doc:`comparison with harmonic TST <explanation/pafi-ohtst>`@@ |
+| Transmission coefficient \(\kappa\) | Bennett-Chandler reactive flux | @@rst::ref:`Shooting and the Kramers check <howto-kappa>`@@ | @@rst::ref:`Reactive flux <explain-kappa>`@@ |
+| Mean force \(\partial A / \partial c\) on a dividing plane | Constrained hyperplane sampling | @@rst::ref:`Sample a hyperplane <howto-hyperplane>`@@ | @@rst::ref:`Hyperplane sampling <explain-hyperplane>`@@ |
+| Rate without an equilibrium assumption | Forward flux sampling | @@rst::ref:`Direct FFS <howto-ffs>`@@ | @@rst::ref:`FFS <explain-ffs>`@@ |
+| Averages over a temperature range from one run | Multithermal OPES | @@rst::ref:`OPES and reweighting <howto-opes>`@@ | @@rst::ref:`OPES <explain-opes>`@@ |
+| Hop rates of a defect pair | PAFI with Bennett-Chandler | @@rst::doc:`Defect-pair rates <howto/defect-pair-rates>`@@ | @@rst::ref:`PAFI <explain-pafi>`@@ |
+| Standard errors of correlated series | Batch means, effective sample size | @@rst::ref:`Diagnose a series <howto-stats>`@@ | @@rst::ref:`Diagnostics <explain-stats>`@@ |
+
+Potentials enter as an =rgsaddle::PointSurface=, an =eindir-core= objective (@@rst::ref:`how-to <howto-eindir>`@@), or an =rgpot= potential (@@rst::doc:`how-to <howto/rgpot>`@@). The unit conventions that hold across all of them are in @@rst::ref:`Units <explain-units>`@@.
+
+Sampled estimates carry a standard error from batch means over the correlated series. A TST rate from =pafi= or =ohtst= is not corrected for recrossing until it is multiplied by a transmission coefficient, and the statistics are classical throughout: no zero-point or tunnelling correction is applied.
 
 #+begin_export rst
 .. toctree::
    :maxdepth: 1
-   :caption: Guides
+   :caption: Start
    :hidden:
 
    getting-started
-   howto
-   reference
-   explanation
-   reference/bibliography
-   contributing/index
-   changelog
 
 .. toctree::
    :maxdepth: 1
-   :caption: Rate-method guides
+   :caption: Tutorials
+   :hidden:
 
    tutorials/pafi
    tutorials/oh-tst
+
+.. toctree::
+   :maxdepth: 1
+   :caption: How-to guides
+   :hidden:
+
+   howto
    howto/pafi
    howto/oh-tst
    howto/defect-pair-rates
@@ -54,8 +75,33 @@
    howto/pafi-ohtst-restarting
    howto/pafi-ohtst-parallel-sampling
    howto/pafi-ohtst-checking-convergence
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Explanation
+   :hidden:
+
+   explanation
    explanation/pafi-ohtst
    explanation/ohtst-pafi-exact
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Reference
+   :hidden:
+
+   reference
    reference/pafi
    reference/ohtst
+   reference/rust-api
+   reference/bibliography
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Project
+   :hidden:
+
+   citing
+   contributing/index
+   changelog
 #+end_export
