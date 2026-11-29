@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+import re
+import shutil
+from pathlib import Path
+
+from sphinx.util import logging
+
+logger = logging.getLogger(__name__)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SITE_URL = "https://rgflux.rgoswami.me/"
+
 project = "rgflux"
 copyright = "2026, Rohit Goswami"
 author = "Rohit Goswami"
@@ -13,6 +24,7 @@ extensions = [
     "sphinxcontrib.bibtex",
     "sphinx_copybutton",
     "sphinx_design",
+    "sphinx_sitemap",
 ]
 
 templates_path = ["_templates"]
@@ -24,6 +36,14 @@ html_favicon = "_static/favicon.svg"
 html_logo = "_static/mark.svg"
 html_title = "rgflux"
 html_css_files = ["custom.css"]
+# Served from the site root beside the pages.
+html_extra_path = ["../../llms.txt", "../../llms-full.txt"]
+
+# The canonical link of every page and the sitemap are built from this URL.
+html_baseurl = SITE_URL
+# Sphinx sets language to "en". The default sitemap scheme is
+# {lang}{version}{link}, so every page would be published under /en/.
+sitemap_url_scheme = "{link}"
 
 html_context = {
     "source_type": "github",
@@ -45,6 +65,7 @@ html_theme_options = {
         {"title": "How-to", "url": "howto"},
         {"title": "Reference", "url": "reference"},
         {"title": "Explanation", "url": "explanation"},
+        {"title": "Rust API", "url": SITE_URL + "rustdoc/rgflux/", "external": True},
         {"title": "Source", "url": "https://github.com/OmniPotentRPC/rgflux/tree/develop/src", "external": True},
         {"title": "Search", "url": "search"},
     ],
@@ -55,11 +76,32 @@ intersphinx_mapping: dict = {}
 # Publisher landing pages behind doi.org redirects (ACS, AIP, APS, Wiley, OUP,
 # Royal Society) return HTTP 403 to automated linkcheck clients; ci/check_links.py
 # verifies every DOI directly against the Handle System REST API.
+# The rustdoc tree is copied into the HTML output after the build, so its
+# relative links have no source file for linkcheck to find. Links to the
+# site itself point at the pages this build produces.
 linkcheck_ignore = [
     r"^https://doi\.org/",
+    r"^(\.\./)*rustdoc/",
+    "^" + re.escape(SITE_URL),
 ]
 
 copybutton_prompt_text = r"\$ "
 copybutton_prompt_is_regexp = True
 
 bibtex_bibfiles = ["references.bib"]
+
+
+def _publish_rustdoc(app, exception):
+    """Copy the `cargo doc` output into the HTML tree as rustdoc/."""
+    if exception is not None or app.builder.name != "html":
+        return
+    source = REPO_ROOT / "target" / "doc"
+    if not (source / "rgflux" / "index.html").is_file():
+        logger.info("target/doc/rgflux is absent: the site is built without rustdoc/")
+        return
+    shutil.copytree(source, Path(app.outdir) / "rustdoc", dirs_exist_ok=True)
+    logger.info("copied target/doc to rustdoc/")
+
+
+def setup(app):
+    app.connect("build-finished", _publish_rustdoc)
