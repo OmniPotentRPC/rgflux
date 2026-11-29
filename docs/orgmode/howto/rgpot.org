@@ -4,7 +4,7 @@
 =rgsaddle= and =rgflux= never ask what kind of potential a =PointSurface= wraps. This how-to wraps a real one from [[https://github.com/OmniPotentRPC/rgpot][rgpot]], the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
 
 * Which half of rgpot
-rgpot splits into two crates. =rgpot-core= is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. =rgpot-pair= is the other half: plain, zero-dependency Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair. This how-to uses =rgpot-pair=, pinned the same way =ci/consumer/Cargo.toml= pins =rgpot-core=, by the 40-hex revision of the release tag:
+rgpot splits into two crates. =rgpot-core= is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. =rgpot-pair= is the other half: plain, zero-dependency Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair. This how-to uses =rgpot-pair=, pinned by the 40-hex revision of the release tag:
 
 #+begin_src toml
 [dev-dependencies]
