@@ -69,11 +69,10 @@ class CodeSpanTests(unittest.TestCase):
         )
 
     def test_contributing_index_keeps_version_requirement(self) -> None:
-        line = (
-            (ROOT / "docs" / "orgmode" / "contributing" / "index.org")
-            .read_text(encoding="utf-8")
-            .splitlines()[47]
+        text = (ROOT / "docs" / "orgmode" / "contributing" / "index.org").read_text(
+            encoding="utf-8"
         )
+        line = next(row for row in text.splitlines() if row.startswith("=rgsaddle=, =rgmin=,"))
         rendered = generate_llms.clean_inline(line)
         self.assertIn('`version = "0.5.0"`', rendered)
         self.assertNotIn("`version `", rendered)

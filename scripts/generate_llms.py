@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ORG_ROOT = ROOT / "docs" / "orgmode"
 SHORT_PATH = ROOT / "llms.txt"
 FULL_PATH = ROOT / "llms-full.txt"
+# The published site. docs/source/conf.py sets the same URL as html_baseurl.
+SITE_URL = "https://rgflux.rgoswami.me/"
 
 TITLE_RE = re.compile(r"^#\+TITLE:\s*(.+)$", re.IGNORECASE)
 HEADING_RE = re.compile(r"^(\*+)\s+(.+)$")
@@ -24,6 +26,9 @@ CODE_RE = re.compile(
 VERBATIM_RE = re.compile(r"~([^~\n]+)~")
 SRC_BEGIN_RE = re.compile(r"^#\+begin_src\s+(\S+)", re.IGNORECASE)
 SRC_END_RE = re.compile(r"^#\+end_src", re.IGNORECASE)
+# A toctree entry is a bare page path. Prose lines are not looked up as files.
+PAGE_RE = re.compile(r"[A-Za-z0-9_./-]+")
+DRAWER_RE = re.compile(r"^:(?:PROPERTIES|END|CUSTOM_ID):")
 CITATION_RE = re.compile(r"@@rst::cite:`[^`]+`@@")
 
 
@@ -44,7 +49,7 @@ def org_files() -> list[Path]:
     ordered: list[Path] = [index]
     for raw in text.splitlines():
         rel = raw.strip()
-        if not rel or rel.startswith(("#", "*", ":")):
+        if not PAGE_RE.fullmatch(rel):
             continue
         candidate = ORG_ROOT / f"{rel}.org"
         if candidate.is_file() and candidate not in ordered:
@@ -129,6 +134,8 @@ def org_to_markdown(path: Path) -> str:
             continue
         if not in_source and line.lower().startswith("#+"):
             continue
+        if not in_source and DRAWER_RE.match(line):
+            continue
         heading = HEADING_RE.match(line)
         if heading and not in_source:
             level = min(len(heading.group(1)) + 1, 6)
@@ -157,13 +164,13 @@ def generated() -> tuple[str, str]:
     ]
     for page in pages:
         rel = page.relative_to(ORG_ROOT).with_suffix(".html").as_posix()
-        short.append(f"- [{title(page)}](docs/{rel}): {summary(page)}")
+        short.append(f"- [{title(page)}]({SITE_URL}{rel}): {summary(page)}")
     short.extend(
         [
             "",
             "## Source references",
             "",
-            "- [Rust crate API](https://docs.rs/rgflux): Generated Rust API reference.",
+            f"- [Rust crate API]({SITE_URL}rustdoc/rgflux/): Generated Rust API reference.",
             "- [Repository](https://github.com/OmniPotentRPC/rgflux): Source and examples.",
             "",
         ]
