@@ -468,7 +468,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 1757 qualified public item paths.
+This inventory lists 1833 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -551,6 +551,7 @@ This inventory lists 1757 qualified public item paths.
 
 - =rgflux::StepReport=
 - =rgflux::StepReport::constraint_force=
+- =rgflux::StepReport::constraint_metric=
 - =rgflux::StepReport::kinetic_energy=
 - =rgflux::StepReport::potential_energy=
 
@@ -611,6 +612,56 @@ This inventory lists 1757 qualified public item paths.
 - =rgflux::adaptive_ohtst::AdaptiveOhTstStatus::Unresolved=
 - =rgflux::adaptive_ohtst::adaptive_ohtst_sample_count=
 - =rgflux::adaptive_ohtst::adaptive_ohtst_string_rate=
+
+*** =capi=
+
+- =rgflux::capi=
+- =rgflux::capi::RGFLUX_ABI_MAJOR=
+- =rgflux::capi::RGFLUX_ABI_MINOR=
+- =rgflux::capi::RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES=
+- =rgflux::capi::RGFLUX_INVALID_PARAMETER=
+- =rgflux::capi::RGFLUX_LANDSCAPE_BOUND=
+- =rgflux::capi::RGFLUX_NON_FINITE=
+- =rgflux::capi::RGFLUX_NOT_EQUILIBRATED=
+- =rgflux::capi::RGFLUX_NO_EVALUATION=
+- =rgflux::capi::RGFLUX_NULL_REPORT=
+- =rgflux::capi::RGFLUX_NULL_SESSION=
+- =rgflux::capi::RGFLUX_NULL_SURFACE=
+- =rgflux::capi::RGFLUX_OK=
+- =rgflux::capi::RGFLUX_SHAPE=
+- =rgflux::capi::RGFLUX_SOLVER=
+- =rgflux::capi::RGFLUX_STALLED=
+- =rgflux::capi::RGFLUX_SURFACE_FAILED=
+- =rgflux::capi::RgfluxAbiStamp::major=
+- =rgflux::capi::RgfluxAbiStamp::minor=
+- =rgflux::capi::RgfluxAbiStamp::sizeof_pafi_config=
+- =rgflux::capi::RgfluxAbiStamp::sizeof_pafi_result=
+- =rgflux::capi::RgfluxAbiStamp::sizeof_version=
+- =rgflux::capi::RgfluxPafi=
+- =rgflux::capi::RgfluxPafiConfig::blocks=
+- =rgflux::capi::RgfluxPafiConfig::fix_com=
+- =rgflux::capi::RgfluxPafiConfig::flags=
+- =rgflux::capi::RgfluxPafiConfig::max_rounds=
+- =rgflux::capi::RgfluxPafiConfig::mobility=
+- =rgflux::capi::RgfluxPafiConfig::retain=
+- =rgflux::capi::RgfluxPafiConfig::samples=
+- =rgflux::capi::RgfluxPafiConfig::seed=
+- =rgflux::capi::RgfluxPafiConfig::stride=
+- =rgflux::capi::RgfluxPafiConfig::target_error=
+- =rgflux::capi::RgfluxPafiConfig::thermal=
+- =rgflux::capi::RgfluxPafiConfig::thermalize=
+- =rgflux::capi::RgfluxPafiConfig::time_step=
+- =rgflux::capi::RgfluxPafiConfig::version=
+- =rgflux::capi::RgfluxPafiResult::barrier=
+- =rgflux::capi::RgfluxPafiResult::barrier_error=
+- =rgflux::capi::RgfluxPafiResult::dividing=
+- =rgflux::capi::RgfluxPafiResult::evaluations=
+- =rgflux::capi::RgfluxPafiResult::flags=
+- =rgflux::capi::RgfluxPafiResult::samples=
+- =rgflux::capi::RgfluxPafiResult::version=
+- =rgflux::capi::RgfluxPointSurfaceFn=
+- =rgflux::capi::RgfluxVersion::major=
+- =rgflux::capi::RgfluxVersion::minor=
 
 *** =cu_reference=
 
@@ -899,9 +950,11 @@ This inventory lists 1757 qualified public item paths.
 - =rgflux::engine::HyperplaneConstraint::with_offset=
 - =rgflux::engine::StepReport=
 - =rgflux::engine::StepReport::constraint_force=
+- =rgflux::engine::StepReport::constraint_metric=
 - =rgflux::engine::StepReport::kinetic_energy=
 - =rgflux::engine::StepReport::new=
 - =rgflux::engine::StepReport::potential_energy=
+- =rgflux::engine::StepReport::with_constraint_metric=
 - =rgflux::engine::SurfaceVelocityPolicy=
 - =rgflux::engine::SurfaceVelocityPolicy::Reflect=
 - =rgflux::engine::SurfaceVelocityPolicy::RejectRedraw=
@@ -985,6 +1038,32 @@ This inventory lists 1757 qualified public item paths.
 - =rgflux::engine::lammpc::LammpcEngine::thermostat=
 - =rgflux::engine::lammpc::LammpcEngine::velocities=
 - =rgflux::engine::lammpc::MASS_VELOCITY_TO_EV=
+- =rgflux::engine::md_session=
+- =rgflux::engine::md_session::MdSessionEngine=
+- =rgflux::engine::md_session::MdSessionEngine::apply_dividing_surface=
+- =rgflux::engine::md_session::MdSessionEngine::cell=
+- =rgflux::engine::md_session::MdSessionEngine::check_rigid_translation=
+- =rgflux::engine::md_session::MdSessionEngine::constraint=
+- =rgflux::engine::md_session::MdSessionEngine::dof=
+- =rgflux::engine::md_session::MdSessionEngine::energy_and_forces=
+- =rgflux::engine::md_session::MdSessionEngine::kinetic_energy=
+- =rgflux::engine::md_session::MdSessionEngine::masses=
+- =rgflux::engine::md_session::MdSessionEngine::metrics=
+- =rgflux::engine::md_session::MdSessionEngine::new=
+- =rgflux::engine::md_session::MdSessionEngine::positions=
+- =rgflux::engine::md_session::MdSessionEngine::reflect_velocity=
+- =rgflux::engine::md_session::MdSessionEngine::reseed=
+- =rgflux::engine::md_session::MdSessionEngine::run=
+- =rgflux::engine::md_session::MdSessionEngine::session=
+- =rgflux::engine::md_session::MdSessionEngine::set_cell=
+- =rgflux::engine::md_session::MdSessionEngine::set_constraint=
+- =rgflux::engine::md_session::MdSessionEngine::set_positions=
+- =rgflux::engine::md_session::MdSessionEngine::set_thermostat=
+- =rgflux::engine::md_session::MdSessionEngine::set_velocities=
+- =rgflux::engine::md_session::MdSessionEngine::shoot_velocities=
+- =rgflux::engine::md_session::MdSessionEngine::step=
+- =rgflux::engine::md_session::MdSessionEngine::thermostat=
+- =rgflux::engine::md_session::MdSessionEngine::velocities=
 - =rgflux::engine::native=
 - =rgflux::engine::native::ConstraintProjection=
 - =rgflux::engine::native::ConstraintProjection::Rattle=
