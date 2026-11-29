@@ -96,6 +96,17 @@ fn make_sandbox_dir(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!("rgflux_doc_examples_{label}_{nanos}"))
 }
 
+/// The `name = ...` line of this crate's own manifest. The sandbox takes
+/// `rgsaddle` and `rgmin` from the same source as `rgflux`, so Cargo builds
+/// one copy of each and the examples exchange one `PointSurface` trait.
+fn own_dependency_line(name: &str) -> &'static str {
+    let prefix = format!("{name} = ");
+    include_str!("../Cargo.toml")
+        .lines()
+        .find(|line| line.starts_with(&prefix))
+        .unwrap_or_else(|| panic!("Cargo.toml has no `{name}` dependency line"))
+}
+
 fn write_sandbox_manifest(sandbox: &Path) {
     fs::create_dir_all(sandbox).expect("create sandbox");
     let manifest = format!(
@@ -106,10 +117,12 @@ edition = "2024"
 
 [dependencies]
 ndarray = "0.17"
-rgsaddle = {{ git = "https://github.com/OmniPotentRPC/rgsaddle", rev = "e890b05f9be348a5a9b4ee5e3a76bd7b49be8320", default-features = false, features = ["ohtst"] }}
-rgmin = {{ version = "=0.7.0", git = "https://github.com/OmniPotentRPC/rgmin", rev = "f2527782713dcf4b4d5d91af9da1bba80c32bc0c", default-features = false }}
+{rgsaddle}
+{rgmin}
 rgflux = {{ path = "{root}" }}
 "#,
+        rgsaddle = own_dependency_line("rgsaddle"),
+        rgmin = own_dependency_line("rgmin"),
         root = env!("CARGO_MANIFEST_DIR")
     );
     fs::write(sandbox.join("Cargo.toml"), manifest).expect("write sandbox manifest");

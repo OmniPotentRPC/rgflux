@@ -175,6 +175,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cc"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
+dependencies = [
+ "find-msvc-tools",
+ "shlex",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -375,6 +385,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "find-msvc-tools"
+version = "0.1.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -493,9 +509,11 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "linkcell"
-version = "0.3.5"
-source = "git+https://github.com/d-SEAMS/linkcell?rev=49f94dd2d2ff1e0d854cebc8a664599abe569156#49f94dd2d2ff1e0d854cebc8a664599abe569156"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d37b50d4e1643620f68f9f37c8a55a444a44ca4166b87b86959bfb300aca463"
 dependencies = [
+ "cc",
  "minimage",
 ]
 
@@ -538,9 +556,9 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "minimage"
-version = "0.1.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad8f0c3ad52d3a9253be305dfee0ce9412d3f008784a031e346cc9de8700ee0e"
+checksum = "1d618b9714c2b6d2a72601fe8895134c44db19d5f0ba59958449d92257a0c9f4"
 
 [[package]]
 name = "miniz_oxide"
@@ -842,8 +860,9 @@ dependencies = [
 
 [[package]]
 name = "rgmin"
-version = "0.7.0"
-source = "git+https://github.com/OmniPotentRPC/rgmin?rev=f2527782713dcf4b4d5d91af9da1bba80c32bc0c#f2527782713dcf4b4d5d91af9da1bba80c32bc0c"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f9c33e611e3432e5197023efea571fd6cfc8c55aeaf930f57153e10cbda4b35e"
 dependencies = [
  "dlpk",
  "eindir-core",
@@ -876,7 +895,7 @@ source = "git+https://github.com/OmniPotentRPC/rgpot?rev=20c58fe5a2859cd0a79a3e0
 [[package]]
 name = "rgsaddle"
 version = "0.6.0"
-source = "git+https://github.com/OmniPotentRPC/rgsaddle?rev=e890b05f9be348a5a9b4ee5e3a76bd7b49be8320#e890b05f9be348a5a9b4ee5e3a76bd7b49be8320"
+source = "git+https://github.com/OmniPotentRPC/rgsaddle?rev=fa535a12186cd44af16df5286dded7e5d8705666#fa535a12186cd44af16df5286dded7e5d8705666"
 dependencies = [
  "dlpk",
  "eindir-core",
@@ -983,6 +1002,12 @@ dependencies = [
  "cpufeatures 0.2.17",
  "digest",
 ]
+
+[[package]]
+name = "shlex"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "simd-adler32"
