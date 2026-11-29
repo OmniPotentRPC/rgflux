@@ -1,0 +1,12 @@
+option(
+  'fortran',
+  type: 'feature',
+  value: 'disabled',
+  description: 'Build Fortran 2008 bindings for the C ABI',
+)
+option(
+  'capi_libdir',
+  type: 'string',
+  value: '',
+  description: 'Absolute directory of librgflux. When set, the Fortran tests are built against it',
+)
