@@ -40,6 +40,47 @@
 //!    quadrature:
 //!    `sigma_k = k_AB * sqrt((sigma_{Phi} / Phi_{A,0})^2 + sum_i (sigma_{p_i} / p_i)^2)`.
 //!
+//! ## Rate from counts
+//!
+//! [`forward_flux_rate_from_counts`] takes a flux `Phi_{A,0}` with its standard
+//! error `sigma_{Phi}` and, for each stage, the `N_i` trials launched and the
+//! `S_i` that reached the next interface. Nothing is integrated: the counts may
+//! come from another program. The rate and its relative variance are the same
+//! product and the same quadrature sum as in step 3, evaluated by the same
+//! function, with `p_i = S_i / N_i`.
+//!
+//! Counts carry no record of which starting point each trial used, so the
+//! stage error is the binomial one, `sigma_{p_i}^2 = p_i (1 - p_i) / N_i`, which
+//! gives `(sigma_{p_i} / p_i)^2 = (1 - p_i) / (p_i N_i)` (Allen, Valeriani, and
+//! ten Wolde 2009). The cluster error of step 2 reduces to
+//! `p_i (1 - p_i) / (N_i - 1)` when every trial has its own starting point, so
+//! the two differ by the factor `N_i / (N_i - 1)` there and by the spread
+//! between starting points otherwise. [`FfsEstimate::interface_counts`] holds
+//! the counts of a dynamics run, so both errors are available for one run.
+//!
+//! The bounds are those of a log-normal rate,
+//! `k_AB exp(-z s)` and `k_AB exp(+z s)` with
+//! `s^2 = (sigma_{Phi} / Phi_{A,0})^2 + sum_i (1 - p_i) / (p_i N_i)` and
+//! `z =` [`LOG_NORMAL_95`]. A stage with no success gives a rate of zero, an
+//! infinite `s^2`, and the bounds `0` and infinity.
+//!
+//! ```rust
+//! use rgflux::ffs::{InterfaceCounts, forward_flux_rate_from_counts};
+//!
+//! // 1e9 crossings per second, then 50, 40 and 25 successes of 100 trials.
+//! let counts = [
+//!     InterfaceCounts::new(50, 100),
+//!     InterfaceCounts::new(40, 100),
+//!     InterfaceCounts::new(25, 100),
+//! ];
+//! let est = forward_flux_rate_from_counts(1.0e9, 0.0, &counts)?;
+//! assert!((est.rate - 5.0e7).abs() < 1.0);
+//! let variance = 0.5 / 50.0 + 0.6 / 40.0 + 0.75 / 25.0;
+//! assert!((est.log_rate_variance - variance).abs() < 1e-15);
+//! assert!(est.lower < est.rate && est.rate < est.upper);
+//! # Ok::<(), rgflux::FluxError>(())
+//! ```
+//!
 //! ## Assumptions
 //!
 //! - Stochastic dynamics (`gamma > 0` under Langevin thermostatting) so that
@@ -218,6 +259,56 @@ pub struct FfsEstimate {
     pub rate: f64,
     /// Propagated standard error on [`Self::rate`].
     pub standard_error: f64,
+    /// Trials launched and trials that advanced at each stage, in the order
+    /// of [`Self::interface_probabilities`].
+    pub interface_counts: Vec<InterfaceCounts>,
+}
+
+/// Trials launched from one interface and those that reached the next one
+/// before returning to basin `A`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct InterfaceCounts {
+    /// Trials that reached the next interface, `S_i <= N_i`.
+    pub successes: u64,
+    /// Trials launched from this interface, `N_i >= 1`.
+    pub trials: u64,
+}
+
+impl InterfaceCounts {
+    /// Counts of one stage: `successes` of `trials` advanced.
+    #[must_use]
+    pub fn new(successes: u64, trials: u64) -> Self {
+        Self { successes, trials }
+    }
+}
+
+/// Normal quantile of the two-sided 95% bounds of
+/// [`forward_flux_rate_from_counts`].
+pub const LOG_NORMAL_95: f64 = 1.96;
+
+/// Forward flux rate from a flux and per-stage counts, with log-normal bounds.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct FfsCountsEstimate {
+    /// Flux `Phi_{A,0}` across the first interface, as given.
+    pub initial_flux: f64,
+    /// `p_i = S_i / N_i` for each stage.
+    pub interface_probabilities: Vec<f64>,
+    /// `k_{AB} = Phi_{A,0} prod_i p_i`.
+    pub rate: f64,
+    /// Variance of `ln k_{AB}`:
+    /// `(sigma_{Phi} / Phi_{A,0})^2 + sum_i (1 - p_i) / (p_i N_i)`. Infinite
+    /// when a stage has no success.
+    pub log_rate_variance: f64,
+    /// `k_{AB} sqrt(log_rate_variance)`, or infinity when the variance is.
+    pub standard_error: f64,
+    /// Lower bound `k_{AB} exp(-z s)` with `z =` [`LOG_NORMAL_95`], or `0`
+    /// when the rate is zero or the variance infinite.
+    pub lower: f64,
+    /// Upper bound `k_{AB} exp(+z s)`, or infinity when the rate is zero or
+    /// the variance infinite.
+    pub upper: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -325,7 +416,7 @@ fn stage_probability(clusters: &[TrialCluster]) -> Result<(f64, f64), FluxError>
         ));
     }
     let k = trials as f64;
-    let p = successes as f64 / k;
+    let p = success_fraction(successes, trials);
     let m = clusters.len() as f64;
     let spread = clusters
         .iter()
@@ -336,6 +427,130 @@ fn stage_probability(clusters: &[TrialCluster]) -> Result<(f64, f64), FluxError>
         .sum::<f64>();
     let se = (m / (m - 1.0) * spread).sqrt() / k;
     Ok((p, se))
+}
+
+/// `p = S / N`, the stage probability of both entry points.
+fn success_fraction(successes: u64, trials: u64) -> f64 {
+    successes as f64 / trials as f64
+}
+
+/// The rate and the variance of its logarithm from a flux and its stages.
+///
+/// Each stage is `(p_i, (sigma_{p_i} / p_i)^2)`. The rate is
+/// `Phi prod_i p_i` and the relative variance is the flux term plus the sum
+/// of the stage terms. Both entry points of this module end here; they
+/// differ only in the stage variance they pass.
+fn compose_rate(
+    initial_flux: f64,
+    flux_relative_variance: f64,
+    stages: impl IntoIterator<Item = (f64, f64)>,
+) -> (f64, f64) {
+    let mut rate = initial_flux;
+    let mut relative_variance = flux_relative_variance;
+    for (probability, stage_relative_variance) in stages {
+        rate *= probability;
+        relative_variance += stage_relative_variance;
+    }
+    (rate, relative_variance)
+}
+
+/// Forward flux rate from a measured flux and per-stage trial counts.
+///
+/// `initial_flux` is `Phi_{A,0}` in inverse time and
+/// `initial_flux_standard_error` its standard error, `0.0` for a flux taken
+/// as exact. `counts[i]` holds the trials launched from interface `i` and
+/// those that reached interface `i + 1`. The rate is
+/// `Phi_{A,0} prod_i S_i / N_i`, the product [`forward_flux_rate`] forms, and
+/// the stage error is binomial. See the module documentation for the
+/// equations and for how this error relates to the cluster error of the
+/// dynamics run.
+///
+/// # Errors
+///
+/// - [`FluxError::NonFinite`] when the flux or its standard error is NaN or
+///   infinite.
+/// - [`FluxError::InvalidConfig`] when the flux or its standard error is
+///   negative, `counts` is empty, a stage has no trials, or a stage has more
+///   successes than trials.
+pub fn forward_flux_rate_from_counts(
+    initial_flux: f64,
+    initial_flux_standard_error: f64,
+    counts: &[InterfaceCounts],
+) -> Result<FfsCountsEstimate, FluxError> {
+    if !initial_flux.is_finite() {
+        return Err(FluxError::NonFinite("FFS initial flux"));
+    }
+    if !initial_flux_standard_error.is_finite() {
+        return Err(FluxError::NonFinite("FFS initial flux standard error"));
+    }
+    if initial_flux < 0.0 || initial_flux_standard_error < 0.0 {
+        return Err(FluxError::InvalidConfig(
+            "FFS initial flux and its standard error must be non-negative",
+        ));
+    }
+    if counts.is_empty() {
+        return Err(FluxError::InvalidConfig(
+            "FFS counts must contain at least one stage",
+        ));
+    }
+    if counts.iter().any(|stage| stage.trials == 0) {
+        return Err(FluxError::InvalidConfig(
+            "FFS counts need at least one trial per stage",
+        ));
+    }
+    if counts.iter().any(|stage| stage.successes > stage.trials) {
+        return Err(FluxError::InvalidConfig(
+            "FFS counts cannot have more successes than trials",
+        ));
+    }
+    // An exact flux adds nothing, also when the flux itself is zero.
+    let flux_relative_variance = if initial_flux_standard_error == 0.0 {
+        0.0
+    } else {
+        (initial_flux_standard_error / initial_flux).powi(2)
+    };
+    let interface_probabilities: Vec<f64> = counts
+        .iter()
+        .map(|stage| success_fraction(stage.successes, stage.trials))
+        .collect();
+    let (rate, log_rate_variance) = compose_rate(
+        initial_flux,
+        flux_relative_variance,
+        interface_probabilities
+            .iter()
+            .zip(counts)
+            .map(|(&probability, stage)| {
+                let variance = if probability > 0.0 {
+                    (1.0 - probability) / (probability * stage.trials as f64)
+                } else {
+                    f64::INFINITY
+                };
+                (probability, variance)
+            }),
+    );
+    let (standard_error, lower, upper) = if log_rate_variance.is_finite() {
+        let spread = log_rate_variance.sqrt();
+        if rate > 0.0 {
+            (
+                rate * spread,
+                (rate.ln() - LOG_NORMAL_95 * spread).exp(),
+                (rate.ln() + LOG_NORMAL_95 * spread).exp(),
+            )
+        } else {
+            (rate * spread, 0.0, f64::INFINITY)
+        }
+    } else {
+        (f64::INFINITY, 0.0, f64::INFINITY)
+    };
+    Ok(FfsCountsEstimate {
+        initial_flux,
+        interface_probabilities,
+        rate,
+        log_rate_variance,
+        standard_error,
+        lower,
+        upper,
+    })
 }
 
 fn finalize_and_restore<E: DynamicsEngine + ?Sized>(
@@ -446,6 +661,7 @@ where
 
         let mut stage_probabilities = Vec::with_capacity(interfaces.len() - 1);
         let mut stage_ses = Vec::with_capacity(interfaces.len() - 1);
+        let mut stage_counts = Vec::with_capacity(interfaces.len() - 1);
         let mut stage_points = points;
 
         for stage in 0..(interfaces.len() - 1) {
@@ -500,24 +716,29 @@ where
             let (probability, se) = stage_probability(&clusters)?;
             stage_probabilities.push(probability);
             stage_ses.push(se);
+            stage_counts.push(InterfaceCounts::new(
+                clusters.iter().map(|c| c.successes).sum(),
+                clusters.iter().map(|c| c.trials).sum(),
+            ));
             stage_points = reached;
         }
 
-        let mut rate = initial_flux;
-        let mut relative_se_sq = (initial_flux_se / initial_flux).powi(2);
-        for i in 0..stage_probabilities.len() {
-            let p = stage_probabilities[i];
-            let se = stage_ses[i];
-            rate *= p;
-            relative_se_sq += (se / p).powi(2);
-        }
-        let standard_error = rate * relative_se_sq.sqrt();
+        let (rate, relative_variance) = compose_rate(
+            initial_flux,
+            (initial_flux_se / initial_flux).powi(2),
+            stage_probabilities
+                .iter()
+                .zip(&stage_ses)
+                .map(|(&p, &se)| (p, (se / p).powi(2))),
+        );
+        let standard_error = rate * relative_variance.sqrt();
 
         Ok(FfsEstimate {
             initial_flux,
             interface_probabilities: stage_probabilities,
             rate,
             standard_error,
+            interface_counts: stage_counts,
         })
     })();
 
@@ -526,7 +747,10 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{TrialCluster, flux_from_intervals, stage_probability};
+    use super::{
+        InterfaceCounts, LOG_NORMAL_95, TrialCluster, compose_rate, flux_from_intervals,
+        forward_flux_rate_from_counts, stage_probability,
+    };
     use crate::error::FluxError;
     use crate::stats::StatsConfig;
 
@@ -613,5 +837,127 @@ mod tests {
         assert!(
             matches!(err, FluxError::InvalidConfig(msg) if msg.contains("at least one successful trial"))
         );
+    }
+    fn counts(successes: u64, trials: u64) -> InterfaceCounts {
+        InterfaceCounts::new(successes, trials)
+    }
+
+    #[test]
+    fn counts_rate_is_the_flux_times_the_stage_probabilities() {
+        // 1e9 per second, then 0.5, 0.4 and 0.25: 1e9 * 0.05 = 5e7.
+        let est = forward_flux_rate_from_counts(
+            1.0e9,
+            0.0,
+            &[counts(50, 100), counts(40, 100), counts(25, 100)],
+        )
+        .expect("valid counts");
+        assert!((est.rate - 5.0e7).abs() < 1.0);
+        assert_eq!(est.interface_probabilities, vec![0.5, 0.4, 0.25]);
+        assert_eq!(est.initial_flux, 1.0e9);
+        // (1 - p) / (p N) summed over the three stages.
+        let variance = 0.5 / 50.0 + 0.6 / 40.0 + 0.75 / 25.0;
+        assert!((est.log_rate_variance - variance).abs() <= 2.0 * f64::EPSILON);
+        assert!((est.standard_error - est.rate * variance.sqrt()).abs() < 1e-6);
+        let spread = est.log_rate_variance.sqrt();
+        assert_eq!(est.lower, (est.rate.ln() - LOG_NORMAL_95 * spread).exp());
+        assert_eq!(est.upper, (est.rate.ln() + LOG_NORMAL_95 * spread).exp());
+    }
+
+    #[test]
+    fn counts_with_every_trial_advancing_return_the_flux() {
+        let est = forward_flux_rate_from_counts(7.0e11, 0.0, &[counts(100, 100), counts(100, 100)])
+            .expect("valid counts");
+        assert_eq!(est.rate, 7.0e11);
+        assert_eq!(est.log_rate_variance, 0.0);
+        assert_eq!(est.standard_error, 0.0);
+        assert!((est.lower - 7.0e11).abs() < 1.0e3);
+        assert!((est.upper - 7.0e11).abs() < 1.0e3);
+    }
+
+    #[test]
+    fn counts_bounds_bracket_the_rate_and_widen_with_fewer_trials() {
+        let good = forward_flux_rate_from_counts(1.0e9, 0.0, &[counts(500, 1000)]).expect("good");
+        let poor = forward_flux_rate_from_counts(1.0e9, 0.0, &[counts(5, 10)]).expect("poor");
+        assert_eq!(good.rate, poor.rate);
+        assert!(good.lower < good.rate && good.rate < good.upper);
+        assert!(poor.upper / poor.lower > good.upper / good.lower);
+    }
+
+    #[test]
+    fn counts_with_no_success_give_a_zero_rate_and_open_bounds() {
+        let est = forward_flux_rate_from_counts(1.0e9, 0.0, &[counts(0, 100), counts(3, 10)])
+            .expect("valid counts");
+        assert_eq!(est.rate, 0.0);
+        assert!(est.log_rate_variance.is_infinite());
+        assert!(est.standard_error.is_infinite());
+        assert_eq!(est.lower, 0.0);
+        assert!(est.upper.is_infinite());
+    }
+
+    #[test]
+    fn counts_reject_bad_input() {
+        let one = [counts(1, 2)];
+        for (flux, error) in [(-1.0, 0.0), (1.0, -1.0)] {
+            assert!(matches!(
+                forward_flux_rate_from_counts(flux, error, &one),
+                Err(FluxError::InvalidConfig(_))
+            ));
+        }
+        for (flux, error) in [(f64::NAN, 0.0), (f64::INFINITY, 0.0), (1.0, f64::NAN)] {
+            assert!(matches!(
+                forward_flux_rate_from_counts(flux, error, &one),
+                Err(FluxError::NonFinite(_))
+            ));
+        }
+        for bad in [&[][..], &[counts(1, 0)][..], &[counts(3, 2)][..]] {
+            assert!(matches!(
+                forward_flux_rate_from_counts(1.0e9, 0.0, bad),
+                Err(FluxError::InvalidConfig(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn a_flux_error_adds_its_relative_variance() {
+        let exact = forward_flux_rate_from_counts(2.0, 0.0, &[counts(5, 10)]).expect("exact");
+        let noisy = forward_flux_rate_from_counts(2.0, 0.2, &[counts(5, 10)]).expect("noisy");
+        assert_eq!(exact.rate, noisy.rate);
+        assert!((noisy.log_rate_variance - exact.log_rate_variance - 0.01).abs() < 1e-15);
+        // A zero flux taken as exact is a zero rate, not a 0 / 0.
+        let none = forward_flux_rate_from_counts(0.0, 0.0, &[counts(5, 10)]).expect("zero flux");
+        assert_eq!(none.rate, 0.0);
+        assert_eq!(none.standard_error, 0.0);
+        assert_eq!((none.lower, none.upper), (0.0, f64::INFINITY));
+    }
+
+    /// Ten trials from ten starting points, five of which advance. The
+    /// cluster error is `sqrt(p (1 - p) / (N - 1)) = 1 / 6` and the binomial
+    /// error of the counts is `sqrt(p (1 - p) / N) = 0.158...`: the same
+    /// counts, two error models, a variance ratio of `N / (N - 1) = 10 / 9`.
+    #[test]
+    fn singleton_clusters_and_counts_differ_by_the_documented_factor() {
+        let mut clusters = [TrialCluster {
+            trials: 1,
+            successes: 0,
+        }; 10];
+        for cluster in clusters.iter_mut().take(5) {
+            cluster.successes = 1;
+        }
+        let (p, cluster_se) = stage_probability(&clusters).expect("clusters");
+        assert_eq!(p, 0.5);
+        assert!((cluster_se - 1.0 / 6.0).abs() < 1e-15);
+        let est = forward_flux_rate_from_counts(1.0, 0.0, &[counts(5, 10)]).expect("counts");
+        assert_eq!(est.interface_probabilities[0], p);
+        let binomial_se = p * est.log_rate_variance.sqrt();
+        assert!((binomial_se - 0.025_f64.sqrt()).abs() < 1e-15);
+        let ratio = (cluster_se / binomial_se).powi(2);
+        assert!((ratio - 10.0 / 9.0).abs() < 1e-14, "{ratio}");
+    }
+
+    #[test]
+    fn compose_rate_multiplies_in_stage_order_and_sums_the_variances() {
+        let (rate, variance) = compose_rate(3.0, 0.25, [(0.5, 0.01), (0.2, 0.04)]);
+        assert_eq!(rate, 3.0 * 0.5 * 0.2);
+        assert_eq!(variance, 0.25 + 0.01 + 0.04);
     }
 }

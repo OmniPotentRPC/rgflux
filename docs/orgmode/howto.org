@@ -231,6 +231,28 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
+When the flux and the trial counts were measured elsewhere, pass them to =ffs::forward_flux_rate_from_counts=. It forms the same product, with the binomial error of the counts and log-normal 95% bounds; =0.0= is the standard error of a flux taken as exact:
+
+#+begin_src rust
+use rgflux::ffs::{InterfaceCounts, forward_flux_rate_from_counts};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    // 1e9 crossings per second, then 50, 40 and 25 successes of 100 trials.
+    let counts = [
+        InterfaceCounts::new(50, 100),
+        InterfaceCounts::new(40, 100),
+        InterfaceCounts::new(25, 100),
+    ];
+    let est = forward_flux_rate_from_counts(1.0e9, 0.0, &counts)?;
+    assert!((est.rate - 5.0e7).abs() < 1.0);
+    assert_eq!(est.interface_probabilities, vec![0.5, 0.4, 0.25]);
+    let variance = 0.5 / 50.0 + 0.6 / 40.0 + 0.75 / 25.0;
+    assert!((est.log_rate_variance - variance).abs() < 1e-15);
+    assert!(est.lower < est.rate && est.rate < est.upper);
+    Ok(())
+}
+#+end_src
+
 * Compute a free-energy profile, barrier and rate along a reaction path (PAFI workflow)
 :PROPERTIES:
 :CUSTOM_ID: howto-pafi-engine

@@ -632,6 +632,28 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 ```
 
+When the flux and the trial counts were measured elsewhere, pass them to `ffs::forward_flux_rate_from_counts`. It forms the same product, with the binomial error of the counts and log-normal 95% bounds; `0.0` is the standard error of a flux taken as exact:
+
+```rust
+use rgflux::ffs::{InterfaceCounts, forward_flux_rate_from_counts};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    // 1e9 crossings per second, then 50, 40 and 25 successes of 100 trials.
+    let counts = [
+        InterfaceCounts::new(50, 100),
+        InterfaceCounts::new(40, 100),
+        InterfaceCounts::new(25, 100),
+    ];
+    let est = forward_flux_rate_from_counts(1.0e9, 0.0, &counts)?;
+    assert!((est.rate - 5.0e7).abs() < 1.0);
+    assert_eq!(est.interface_probabilities, vec![0.5, 0.4, 0.25]);
+    let variance = 0.5 / 50.0 + 0.6 / 40.0 + 0.75 / 25.0;
+    assert!((est.log_rate_variance - variance).abs() < 1e-15);
+    assert!(est.lower < est.rate && est.rate < est.upper);
+    Ok(())
+}
+```
+
 ## Compute a free-energy profile, barrier and rate along a reaction path (PAFI workflow)
 
 Projected Average Force Integration (PAFI) cite:`goswamiEnhancedClimbingImage2026,goswamiReproducibleOrchestration2026,swinburneUnsupervisedCalculation2018` takes the images of a converged minimum-energy path, for example from a nudged elastic band, and returns the free-energy profile \(F(s)\), the barrier \(\Delta F\), the dividing plane, and the normalized rate \(k\) through `pafi::pafi_profile`. The method is described under /Projected Average Force Integration/ in the explanation page and the defaults in the reference page.
@@ -1828,6 +1850,22 @@ k_{AB} = \Phi_{A,0} \prod_{i=0}^{n-1} P(\lambda_{i+1} \mid \lambda_i).
    \sigma_{k_{AB}} = k_{AB}\sqrt{\left(\frac{\sigma_{\Phi_{A,0}}}{\Phi_{A,0}}\right)^2 + \sum_{i=0}^{n-1} \left(\frac{\sigma_{p_i}}{\hat{p}_i}\right)^2}.
    \]
 
+### Rate from counts
+
+`ffs::forward_flux_rate_from_counts` takes a flux \(\Phi_{A,0}\) with its standard error \(\sigma_{\Phi_{A,0}}\) and, for each stage, the \(N_i\) trials launched and the \(S_i\) that reached the next interface. It integrates nothing, so the counts may come from another program. With \(\hat{p}_i = S_i / N_i\) the rate is the product above, and both entry points evaluate it, and the quadrature sum of step 3, in one function. Counts carry no record of the starting point of each trial, so the stage error is the binomial one cite:`allenForwardFluxReview2009`:
+
+\[
+\sigma_{p_i}^2 = \frac{\hat{p}_i (1 - \hat{p}_i)}{N_i}, \qquad \left(\frac{\sigma_{p_i}}{\hat{p}_i}\right)^2 = \frac{1 - \hat{p}_i}{\hat{p}_i N_i}.
+\]
+
+The cluster error of step 2 reduces to \(\hat{p}_i (1 - \hat{p}_i) / (N_i - 1)\) when every trial has its own starting point, so the two variances differ by \(N_i / (N_i - 1)\) there, and by the spread between starting points otherwise. `FfsEstimate::interface_counts` holds the counts of a dynamics run, so both errors can be read for one run. The bounds are those of a log-normal rate with \(z = 1.96\) (`ffs::LOG_NORMAL_95`):
+
+\[
+s^2 = \left(\frac{\sigma_{\Phi_{A,0}}}{\Phi_{A,0}}\right)^2 + \sum_{i=0}^{n-1} \frac{1 - \hat{p}_i}{\hat{p}_i N_i}, \qquad k_{AB}\, e^{-z s} \le k \le k_{AB}\, e^{+z s}.
+\]
+
+A stage with no success gives a rate of zero, an infinite \(s^2\), and the bounds \(0\) and \(\infty\).
+
 ### Assumptions and units
 
 - Does *not* require detailed balance or knowledge of the stationary phase-space distribution, making it applicable to both equilibrium and driven non-equilibrium stochastic systems cite:`allenSimulatingRareEvents2006`.
@@ -2165,7 +2203,7 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `hyperplane` | Constrained hyperplane sampling (`sample_hyperplane`) and zero-variance control variates | Mean constraint force and configuration retention implemented; the in-plane virial, torque, and control variates are not yet implemented |
 | `pafi` | Projected Average Force Integration along reaction paths (`PafiConfig`, `FreeEnergyProfile`, `IntegralEstimate`, `MeanForceIntegral`, `HermiteIntegral`, `SimpsonIntegral`, `pafi_profile`, `pafi_profile_dyn`) and the fixed-cell two-group displacement scan (`group_displacement_scan`) | Implemented: mass-metric spline planes with not-a-knot ends, zero-temperature trapezoid path-force check, burn-in and batch-means sampling per plane, adaptive rounds to a target error, cubic Hermite free-energy profile, global interpolant maximum, doubled-trapezoid reactant partition, projected reactant frequency, barrier, and normalized rate with log-space propagated errors; the two-group scan reuses the hyperplane sampler and the Hermite rule; the engine is restored on return |
 | `ohtst` | Optimal hyperplanar TST: the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a `rgsaddle::PointSurface` | See doc:`OH-TST types <reference/ohtst>` and doc:`the OH-TST guide <howto/oh-tst>` |
-| `ffs` | Forward Flux Sampling across ordered interfaces (`forward_flux_rate`) | Implemented: flux collection, staged trials, and uncertainty propagation. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it |
+| `ffs` | Forward Flux Sampling across ordered interfaces (`forward_flux_rate`), and the same rate from a flux and trial counts (`forward_flux_rate_from_counts`) | Implemented: flux collection, staged trials, and uncertainty propagation; the counts entry point shares the rate product and uses the binomial stage error. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it |
 | `opes` | Multithermal OPES expanded-ensemble bias on the potential energy (`OpesMultithermal`, `OpesMultithermalConfig`), biased `ForceSurface` (`OpesMultithermalSurface`), `DynamicsEngine` driver (`run_opes_multithermal`), PLUMED-compatible state files, and per-frame temperature reweighting (`MultithermalReweighting`) | Implemented: PLUMED `OPES_EXPANDED` over `ECV_MULTITHERMAL` defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the `CALC_WORK` output are not implemented |
 | `network` | Symmetry-resolved rate networks and kinetic Monte Carlo rate tables (`NetworkConfig`, `RateTableConfig`, `RateEdge`, `build_rate_table`) | `RateEdge::new` and configuration types implemented; `build_rate_table` is not yet implemented |
 | `cu_reference` | Daw and Chandross Table II copper vacancy mobility record (`published_copper_mobility`, `published_mobility_a2_per_ps`, `mobility_a2_per_ps`) and refusing NPT campaign boundary (`run_npt_lattice`, `cu_vacancy_comparison`) | Table II record implemented; NPT campaign refuses until `rgpot-core` exports EAM table constructors |
@@ -2179,7 +2217,7 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `pafi` | This page, `PafiConfig`, `FreeEnergyProfile`, `GroupDisplacementProfile`, functions, generated inventory, and doc:`PAFI types <reference/pafi>` for `pafi::cartesian` | `howto.org`, /Compute a free-energy profile, barrier and rate along a reaction path/ and /Scan the displacement between two atom groups/; `explanation.org`, /Projected Average Force Integration (PAFI)/; doc:`howto/pafi <howto/pafi>` and doc:`tutorials/pafi <tutorials/pafi>` for `pafi::cartesian` |
 | `ohtst` | doc:`OH-TST types <reference/ohtst>` and the generated inventory | doc:`howto/oh-tst <howto/oh-tst>`, doc:`tutorials/oh-tst <tutorials/oh-tst>`, doc:`explanation/pafi-ohtst <explanation/pafi-ohtst>` |
 | `hyperplane` | This page, `HyperplaneConfig`, `HyperplaneSample`, and generated inventory | `howto.org`, /Sample holonomic hyperplane mean forces and configurations/; `explanation.org`, /Holonomic hyperplane sampling/ |
-| `ffs` | This page, `FfsConfig`, `FfsEstimate`, and generated inventory | `howto.org`, /Compute a transition rate with direct Forward Flux Sampling/; `explanation.org`, /Forward Flux Sampling (FFS)/ |
+| `ffs` | This page, `FfsConfig`, `FfsEstimate`, `InterfaceCounts`, `FfsCountsEstimate`, `LOG_NORMAL_95`, and generated inventory | `howto.org`, /Compute a transition rate with direct Forward Flux Sampling/; `explanation.org`, /Forward Flux Sampling (FFS)/ |
 | `opes` | This page, `OpesMultithermalConfig`, `OpesRunConfig`, output types, functions, and generated inventory | `howto.org`, /Sample a temperature range with multithermal OPES and reweight frames/; `explanation.org`, /Multithermal OPES (opes)/ |
 | `network` | This page, network configuration, edge and function entries, and generated inventory | `howto.org`, /Assemble a rate-network edge and kMC configuration/; `explanation.org`, /Kinetic rate networks (network)/ |
 | `kappa` | This page, `KappaConfig`, Bennett-Chandler types and functions, Kramers function, and generated inventory | `howto.org`, /Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers/; `explanation.org`, /Reactive-flux recrossing (kappa and kappa::bennett_chandler)/ |
@@ -2433,7 +2471,9 @@ Construct with `OpesMultithermalConfig::range(temp_min, temp_max)`, `OpesMultith
 | `kappa::bennett_chandler::Side::committed_from_signed_distance` | `(signed_distance) -> Option<Side>` | Classifies \(s < 0\) as `Some(Side::Reactant)`, \(s > 0\) as `Some(Side::Product)`, and \(s = 0\) on the dividing plane as `None` |
 | `kappa::bennett_chandler::BennettChandlerEstimate` | `kappa_t`, `plateau`, `standard_error`, `n_eff`, `plateau_window`, `stationarity`, `positive_flux_count` | Output of `estimate_bennett_chandler` and `shoot_bennett_chandler` |
 | `hyperplane::HyperplaneSample` | `plane`, `mean_force`, `standard_error`, `configurations` | Output of `hyperplane::sample_hyperplane(engine, plane, config)` |
-| `ffs::FfsEstimate` | `initial_flux`, `interface_probabilities`, `rate`, `standard_error` | Output of `ffs::forward_flux_rate(engine, order_param, config)` |
+| `ffs::FfsEstimate` | `initial_flux`, `interface_probabilities`, `rate`, `standard_error`, `interface_counts` | Output of `ffs::forward_flux_rate(engine, order_param, config)`. `interface_counts` holds the trials and successes of each stage as `ffs::InterfaceCounts` |
+| `ffs::InterfaceCounts` | `successes`, `trials` | One stage of `ffs::forward_flux_rate_from_counts`, built with `InterfaceCounts::new(successes, trials)`: \(S_i\) of \(N_i \ge 1\) trials reached the next interface |
+| `ffs::FfsCountsEstimate` | `initial_flux`, `interface_probabilities`, `rate`, `log_rate_variance`, `standard_error`, `lower`, `upper` | Output of `ffs::forward_flux_rate_from_counts`. `log_rate_variance` is \(s^2 = (\sigma_\Phi/\Phi)^2 + \sum_i (1-\hat{p}_i)/(\hat{p}_i N_i)\), `standard_error` is \(k_{AB}\, s\), and `lower` and `upper` are \(k_{AB}\, e^{\mp z s}\) with \(z\) = `ffs::LOG_NORMAL_95` = 1.96. A stage with no success gives `rate = 0`, an infinite variance and standard error, and the bounds 0 and infinity |
 | `pafi::FreeEnergyProfile` | `arc_lengths`, `free_energy`, `standard_error`, `barrier`, `barrier_error`, `dividing_index`, `dividing_arc`, `reactant_frequency`, `reactant_hessian_certified`, `reactant_partition`, `reactant_log_partition`, `normalized_rate`, `normalized_log_rate`, `normalized_rate_error`, `quadrature_residual` | Output of `pafi::pafi_profile(engine, path_images, config)` and `pafi::pafi_profile_dyn(engine, path_images, config)`; see the field table in the configuration section |
 | `pafi::IntegralEstimate` | `values`, `error` | Cumulative mean-force integral from the first node, with the per-node truncation taken from the integration rule; the first entry of each is 0 |
 | `pafi::MeanForceIntegral` | `cumulative(&self, arcs, gradients) -> Result<IntegralEstimate, FluxError>` | Trait for rules that integrate plane mean forces along strictly increasing arc lengths and report their own truncation |
@@ -2473,6 +2513,7 @@ Construct with `OpesMultithermalConfig::range(temp_min, temp_max)`, `OpesMultith
 | `stats::check_stationarity` | Sample slice and `StatsConfig` | `StationarityReport`; Geweke equation and runnable example in `howto.org` |
 | `hyperplane::sample_hyperplane` | Mutable engine, plane, and `HyperplaneConfig` | `HyperplaneSample`; constrained mean-force guide in `howto.org` |
 | `ffs::forward_flux_rate` | Mutable engine, order parameter, and `FfsConfig` | `FfsEstimate`; direct FFS guide in `howto.org` |
+| `ffs::forward_flux_rate_from_counts` | Flux \(\Phi_{A,0}\), its standard error (`0.0` when exact), and one `InterfaceCounts` per stage | `FfsCountsEstimate`. No dynamics: \(k_{AB} = \Phi_{A,0} \prod_i S_i/N_i\) through the product of `forward_flux_rate`, with the binomial stage error; equations in `explanation.org`, example in `howto.org` |
 | `pafi::group_displacement_scan` | Mutable engine, two 0-based atom-index slices, a 3-vector direction, strictly increasing windows of \(s\), rigid-group slices, and `HyperplaneConfig` | `GroupDisplacementProfile`. \(s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)\) for the mass-weighted centres of mass. The reported mean force is the plane multiplier divided by \(\lVert\nabla s\rVert_2\). Empty groups, overlapping groups, and a direction that splits a rigid group are rejected. The cell is held fixed and supplies the periodic reference |
 | `pafi::GroupDisplacementProfile` | `displacements`, `mean_forces`, `standard_errors`, `free_energy`, `free_energy_error` | Output of `pafi::group_displacement_scan`. `free_energy` is the cubic Hermite integral of `mean_forces`, starting at 0 |
 | `pafi::pafi_profile` | Mutable engine, path image matrix, and `PafiConfig` | `FreeEnergyProfile`; PAFI guide in `howto.org` |

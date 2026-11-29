@@ -117,6 +117,22 @@ k_{AB} = \Phi_{A,0} \prod_{i=0}^{n-1} P(\lambda_{i+1} \mid \lambda_i).
    \sigma_{k_{AB}} = k_{AB}\sqrt{\left(\frac{\sigma_{\Phi_{A,0}}}{\Phi_{A,0}}\right)^2 + \sum_{i=0}^{n-1} \left(\frac{\sigma_{p_i}}{\hat{p}_i}\right)^2}.
    \]
 
+** Rate from counts
+
+=ffs::forward_flux_rate_from_counts= takes a flux \(\Phi_{A,0}\) with its standard error \(\sigma_{\Phi_{A,0}}\) and, for each stage, the \(N_i\) trials launched and the \(S_i\) that reached the next interface. It integrates nothing, so the counts may come from another program. With \(\hat{p}_i = S_i / N_i\) the rate is the product above, and both entry points evaluate it, and the quadrature sum of step 3, in one function. Counts carry no record of the starting point of each trial, so the stage error is the binomial one @@rst::cite:`allenForwardFluxReview2009`@@:
+
+\[
+\sigma_{p_i}^2 = \frac{\hat{p}_i (1 - \hat{p}_i)}{N_i}, \qquad \left(\frac{\sigma_{p_i}}{\hat{p}_i}\right)^2 = \frac{1 - \hat{p}_i}{\hat{p}_i N_i}.
+\]
+
+The cluster error of step 2 reduces to \(\hat{p}_i (1 - \hat{p}_i) / (N_i - 1)\) when every trial has its own starting point, so the two variances differ by \(N_i / (N_i - 1)\) there, and by the spread between starting points otherwise. =FfsEstimate::interface_counts= holds the counts of a dynamics run, so both errors can be read for one run. The bounds are those of a log-normal rate with \(z = 1.96\) (=ffs::LOG_NORMAL_95=):
+
+\[
+s^2 = \left(\frac{\sigma_{\Phi_{A,0}}}{\Phi_{A,0}}\right)^2 + \sum_{i=0}^{n-1} \frac{1 - \hat{p}_i}{\hat{p}_i N_i}, \qquad k_{AB}\, e^{-z s} \le k \le k_{AB}\, e^{+z s}.
+\]
+
+A stage with no success gives a rate of zero, an infinite \(s^2\), and the bounds \(0\) and \(\infty\).
+
 ** Assumptions and units
 
 - Does *not* require detailed balance or knowledge of the stationary phase-space distribution, making it applicable to both equilibrium and driven non-equilibrium stochastic systems @@rst::cite:`allenSimulatingRareEvents2006`@@.

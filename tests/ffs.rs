@@ -10,7 +10,7 @@ use rgflux::FluxError;
 use rgflux::engine::lammpc::{LammpcConfig, LammpcEngine};
 use rgflux::engine::native::{NativeConfig, NativeEngine};
 use rgflux::engine::{DynamicsEngine, HyperplaneConstraint, StepReport, ThermostatConfig};
-use rgflux::ffs::{FfsConfig, forward_flux_rate};
+use rgflux::ffs::{FfsConfig, forward_flux_rate, forward_flux_rate_from_counts};
 
 struct QuarticDoubleWell1D;
 
@@ -475,6 +475,40 @@ fn forward_flux_sampling_is_reproducible_for_identical_seed() {
             .iter()
             .map(|v| v.to_bits())
             .collect::<Vec<_>>()
+    );
+}
+
+/// The counts of a dynamics run, passed to the counts entry point, give the
+/// same probabilities and the same rate to the last bit: both go through one
+/// product. The standard errors differ, because the run knows which starting
+/// point each trial used and the counts do not.
+#[test]
+fn counts_of_a_dynamics_run_reproduce_its_rate_bit_for_bit() {
+    let mut engine = make_engine(11);
+    let cfg = FfsConfig::default()
+        .with_interfaces(vec![-0.8, -0.4, -0.1, 0.2])
+        .with_points_per_interface(16)
+        .with_trials_per_interface(64)
+        .with_max_trial_steps(3_000)
+        .with_max_flux_steps(400_000)
+        .with_burn_in_steps(50)
+        .with_time_step(0.01)
+        .with_seed(11);
+    let run = forward_flux_rate(&mut engine, |x| x[0], &cfg).expect("dynamics run");
+    assert_eq!(run.interface_counts.len(), 3);
+    for stage in &run.interface_counts {
+        assert_eq!(stage.trials, 64);
+        assert!(stage.successes >= 1 && stage.successes <= 64);
+    }
+    let counted = forward_flux_rate_from_counts(run.initial_flux, 0.0, &run.interface_counts)
+        .expect("counts of the run");
+    assert_eq!(counted.interface_probabilities, run.interface_probabilities);
+    assert_eq!(counted.rate.to_bits(), run.rate.to_bits());
+    assert!(counted.lower < run.rate && run.rate < counted.upper);
+    assert!(counted.standard_error > 0.0 && counted.standard_error.is_finite());
+    println!(
+        "FFS one run: rate {:e}, cluster standard error {:e}, binomial standard error without the flux term {:e}",
+        run.rate, run.standard_error, counted.standard_error
     );
 }
 
