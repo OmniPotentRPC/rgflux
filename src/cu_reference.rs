@@ -19,8 +19,11 @@ use crate::error::FluxError;
 /// Cited Table II record packaged with the crate.
 const PUBLISHED_RECORD: &str = include_str!("data/daw_chandross_prm_5_043603.csv");
 
-/// Boltzmann constant in eV/K (CODATA 2018).
-const BOLTZMANN_EV_PER_K: f64 = 8.617333262145e-5;
+/// Boltzmann constant in eV/K: `k / e` from the exact SI values
+/// `k = 1.380649e-23 J/K` and `e = 1.602176634e-19 C`, rounded to the
+/// nearest double. It is the only definition in the crate; the tests and
+/// examples read this one.
+pub const BOLTZMANN_EV_PER_K: f64 = 8.617333262145177e-5;
 
 /// One row of the Daw and Chandross table, used only as the comparison column.
 #[derive(Clone, Debug, PartialEq)]

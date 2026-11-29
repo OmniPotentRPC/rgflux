@@ -20,7 +20,7 @@ use rgflux::engine::{DynamicsEngine, HyperplaneConstraint, ThermostatConfig};
 use rgflux::stats::{StatsConfig, batch_means};
 use rgpot_core::md_session::CAbiMdSession;
 
-const KB: f64 = 8.617_333_262e-5;
+const KB: f64 = rgflux::cu_reference::BOLTZMANN_EV_PER_K;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a: Vec<String> = std::env::args().collect();

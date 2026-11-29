@@ -13082,7 +13082,7 @@ fn defect_pair_diffusivity() {
         for temperature in [300.0_f64, 500.0, 700.0] {
             let mut x = positions.clone();
             let n = x.len() / 3;
-            let k_t = 8.617333262145e-5 * temperature;
+            let k_t = rgsaddle::BOLTZMANN_EV_PER_K * temperature;
             let sigma = (k_t * scale / mass).sqrt();
             let mut v = Array1::zeros(x.len());
             for value in v.iter_mut() {
@@ -13165,7 +13165,7 @@ fn defect_pair_diffusivity() {
                         kinetic += value * value;
                     }
                     kinetic *= 0.5 * mass / scale;
-                    temperature_sum += kinetic / (1.5 * n as f64 * 8.617333262145e-5);
+                    temperature_sum += kinetic / (1.5 * n as f64 * rgsaddle::BOLTZMANN_EV_PER_K);
                     temperature_n += 1.0;
                 }
                 if (step + 1) % 20 == 0 {

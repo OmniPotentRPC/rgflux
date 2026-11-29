@@ -26,7 +26,7 @@ use rgflux::engine::md_session::MdSessionEngine;
 use rgflux::engine::{DynamicsEngine, HyperplaneConstraint, ThermostatConfig};
 use rgpot_core::md_session::{CAbiMdSession, KJ_PER_EV, MdSession};
 
-const KB: f64 = 8.617_333_262e-5;
+const KB: f64 = rgflux::cu_reference::BOLTZMANN_EV_PER_K;
 const MASS: f64 = 39.948;
 const EPSILON_EV: f64 = 0.010_32;
 const SIGMA_A: f64 = 3.4;
