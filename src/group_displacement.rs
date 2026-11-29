@@ -153,8 +153,7 @@ pub fn group_displacement_scan<E: DynamicsEngine + ?Sized>(
 ) -> Result<GroupDisplacementProfile, FluxError> {
     let direction = unit_direction(direction)?;
     validate_windows(windows)?;
-    let cell = engine.cell().copied();
-    validate_cell(cell.as_ref())?;
+    let cell = validate_cell(engine.cell())?;
     let atom_mass = cartesian_masses(engine.masses())?;
     let coeff = coefficients(atom_mass.len(), &atom_mass, group_a, group_b, rigid_groups)?;
     let (gradient, norm) = collective_gradient(atom_mass.len(), &coeff, direction);
@@ -190,7 +189,7 @@ struct WindowScan<'a> {
     group_a: &'a [usize],
     group_b: &'a [usize],
     windows: &'a [f64],
-    cell: Option<[f64; 9]>,
+    cell: Option<minimage::Cell>,
     config: &'a HyperplaneConfig,
 }
 
@@ -382,9 +381,10 @@ fn validate_windows(windows: &[f64]) -> Result<(), FluxError> {
     Ok(())
 }
 
-fn validate_cell(cell: Option<&[f64; 9]>) -> Result<(), FluxError> {
+/// The periodic cell of the engine, checked, or `None` for an open system.
+fn validate_cell(cell: Option<&[f64; 9]>) -> Result<Option<minimage::Cell>, FluxError> {
     let Some(cell) = cell else {
-        return Ok(());
+        return Ok(None);
     };
     for entry in cell {
         if !entry.is_finite() {
@@ -396,7 +396,15 @@ fn validate_cell(cell: Option<&[f64; 9]>) -> Result<(), FluxError> {
             "group displacement cell lengths must be positive",
         ));
     }
-    Ok(())
+    // Rows are the lattice vectors. `minimage::Cell::displacement` is the
+    // wrap this module calls the minimum image.
+    minimage::Cell::from_ase([
+        [cell[0], cell[1], cell[2]],
+        [cell[3], cell[4], cell[5]],
+        [cell[6], cell[7], cell[8]],
+    ])
+    .map(Some)
+    .map_err(|_| FluxError::InvalidConfig("group displacement cell is singular"))
 }
 
 fn collective_gradient(n_atoms: usize, coeff: &[f64], direction: [f64; 3]) -> (Array1<f64>, f64) {
@@ -419,7 +427,7 @@ fn aligned_positions(
     group_b: &[usize],
     atom_mass: &[f64],
     window: f64,
-    cell: Option<&[f64; 9]>,
+    cell: Option<&minimage::Cell>,
 ) -> Array1<f64> {
     let mut positions = origin.clone();
     let Some(cell) = cell else {
@@ -432,7 +440,7 @@ fn aligned_positions(
         centre(&positions, atom_mass, group_a),
     );
     let reference = scale(direction, window);
-    let adjusted = add(reference, minimum_image(sub(delta, reference), cell));
+    let adjusted = add(reference, cell.displacement(reference, delta));
     let shift = sub(adjusted, delta);
     for &atom in group_b {
         for axis in 0..3 {
@@ -442,13 +450,13 @@ fn aligned_positions(
     positions
 }
 
-fn unwrap_group(positions: &mut Array1<f64>, group: &[usize], cell: &[f64; 9]) {
+fn unwrap_group(positions: &mut Array1<f64>, group: &[usize], cell: &minimage::Cell) {
     let Some(&first) = group.first() else {
         return;
     };
     let origin = atom_position(positions, first);
     for &atom in group.iter().skip(1) {
-        let image = minimum_image(sub(atom_position(positions, atom), origin), cell);
+        let image = cell.displacement(origin, atom_position(positions, atom));
         for axis in 0..3 {
             positions[3 * atom + axis] = origin[axis] + image[axis];
         }
@@ -474,20 +482,6 @@ fn atom_position(positions: &Array1<f64>, atom: usize) -> [f64; 3] {
         positions[3 * atom],
         positions[3 * atom + 1],
         positions[3 * atom + 2],
-    ]
-}
-
-fn minimum_image(delta: [f64; 3], cell: &[f64; 9]) -> [f64; 3] {
-    let (xx, xy, xz) = (cell[0], cell[3], cell[6]);
-    let (yy, yz, zz) = (cell[4], cell[7], cell[8]);
-    let fz = delta[2] / zz;
-    let fy = (delta[1] - yz * fz) / yy;
-    let fx = (delta[0] - xy * fy - xz * fz) / xx;
-    let (ix, iy, iz) = (fx.round(), fy.round(), fz.round());
-    [
-        delta[0] - (ix * xx + iy * xy + iz * xz),
-        delta[1] - (iy * yy + iz * yz),
-        delta[2] - iz * zz,
     ]
 }
 

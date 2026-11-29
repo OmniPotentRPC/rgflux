@@ -845,6 +845,7 @@ dependencies = [
  "capnp",
  "eindir-core",
  "flate2",
+ "minimage",
  "ndarray",
  "pkg-config",
  "proptest",

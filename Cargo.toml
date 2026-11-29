@@ -59,6 +59,9 @@ lammpc = ["dep:rgpot-core", "rgpot-core/profile", "rgpot-core/schema", "dep:capn
 # downstream crate that names the same revision builds one copy.
 rgsaddle = { version = "0.6.0", git = "https://github.com/OmniPotentRPC/rgsaddle", rev = "fa535a12186cd44af16df5286dded7e5d8705666", default-features = false, features = ["ohtst"] }
 rgmin = { version = "0.8.0", default-features = false }
+# The fractional wrap of the defect-pair and group-displacement modules.
+# rgsaddle and linkcell resolve the same release.
+minimage = "0.2.3"
 rgpot-core = { version = "3.8.0", optional = true }
 eindir-core = "0.6.0"
 ndarray = "0.17"

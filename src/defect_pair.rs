@@ -700,7 +700,7 @@ pub fn pair_separation(
     mobile: &[usize],
 ) -> Result<f64, SaddleError> {
     let center = mobile_center(positions, cell, mobile)?;
-    Ok(norm3(mic(sub3(center, fixed), cell)?))
+    Ok(norm3(periodic(cell)?.displacement(fixed, center)))
 }
 
 /// A dimer start. `mode` is the initial unstable direction, not a displacement
@@ -2767,20 +2767,14 @@ fn directed_gap(left: &Array1<f64>, right: &Array1<f64>, cell: M3) -> Result<f64
             "connectivity geometries must have the same number of atoms".into(),
         ));
     }
+    let cell = periodic(cell)?;
     let mut worst = 0.0;
     for i in 0..n {
         let origin = [left[3 * i], left[3 * i + 1], left[3 * i + 2]];
         let mut best = f64::MAX;
         for j in 0..m {
-            let delta = mic(
-                [
-                    right[3 * j] - origin[0],
-                    right[3 * j + 1] - origin[1],
-                    right[3 * j + 2] - origin[2],
-                ],
-                cell,
-            )?;
-            let r = norm3(delta);
+            let image = [right[3 * j], right[3 * j + 1], right[3 * j + 2]];
+            let r = norm3(cell.displacement(origin, image));
             if r < best {
                 best = r;
             }
@@ -3197,16 +3191,13 @@ fn mic_positions(
             "geometries in one hop must share a length".into(),
         ));
     }
+    let cell = periodic(cell)?;
     let mut out = Array1::zeros(start.len());
     for atom in 0..start.len() / 3 {
-        let delta = mic(
-            [
-                end[3 * atom] - start[3 * atom],
-                end[3 * atom + 1] - start[3 * atom + 1],
-                end[3 * atom + 2] - start[3 * atom + 2],
-            ],
-            cell,
-        )?;
+        let delta = cell.displacement(
+            [start[3 * atom], start[3 * atom + 1], start[3 * atom + 2]],
+            [end[3 * atom], end[3 * atom + 1], end[3 * atom + 2]],
+        );
         for c in 0..3 {
             out[3 * atom + c] = delta[c];
         }
@@ -3225,6 +3216,7 @@ fn mobile_center(
         positions[3 * origin + 1],
         positions[3 * origin + 2],
     ];
+    let cell = periodic(cell)?;
     let mut acc = [0.0; 3];
     for &atom in mobile {
         let point = [
@@ -3232,7 +3224,7 @@ fn mobile_center(
             positions[3 * atom + 1],
             positions[3 * atom + 2],
         ];
-        let delta = mic(sub3(point, base), cell)?;
+        let delta = cell.displacement(base, point);
         for c in 0..3 {
             acc[c] += base[c] + delta[c];
         }
@@ -3241,23 +3233,11 @@ fn mobile_center(
     Ok([acc[0] / scale, acc[1] / scale, acc[2] / scale])
 }
 
-#[allow(clippy::needless_range_loop)]
-fn mic(delta: [f64; 3], cell: M3) -> Result<[f64; 3], SaddleError> {
-    let inv = m3_inv(cell)?;
-    let mut s = [0.0; 3];
-    for i in 0..3 {
-        s[i] = delta[0] * inv[0][i] + delta[1] * inv[1][i] + delta[2] * inv[2][i];
-        s[i] -= s[i].round();
-    }
-    Ok([
-        s[0] * cell[0][0] + s[1] * cell[1][0] + s[2] * cell[2][0],
-        s[0] * cell[0][1] + s[1] * cell[1][1] + s[2] * cell[2][1],
-        s[0] * cell[0][2] + s[1] * cell[1][2] + s[2] * cell[2][2],
-    ])
-}
-
-fn sub3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+/// The periodic cell whose rows are the lattice vectors of `cell`. Its
+/// [`minimage::Cell::displacement`] is the fractional wrap every
+/// separation in this module uses.
+fn periodic(cell: M3) -> Result<minimage::Cell, SaddleError> {
+    minimage::Cell::from_ase(cell).map_err(|_| SaddleError::Shape("singular 3x3 cell".into()))
 }
 
 fn norm3(v: [f64; 3]) -> f64 {
