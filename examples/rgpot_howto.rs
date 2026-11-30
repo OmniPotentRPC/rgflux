@@ -1,8 +1,9 @@
 //! How-to: wrap an rgpot potential as a [`PointSurface`].
 //!
-//! `rgpot-pair` is the zero-dependency half of the rgpot project: plain
+//! `rgpot-pair` has no runtime dependencies: plain
 //! Rust functions over flat position arrays, no RPC server and no
-//! capnp. `lj_gradient` computes the energy and gradient of a whole
+//! capnp. Its build script compiles the C kernels with the `cc` crate.
+//! `lj_gradient` computes the energy and gradient of a whole
 //! Lennard-Jones cluster, in 3-D, for every pair inside `cutoff` (a
 //! non-positive cutoff keeps every pair).
 //!

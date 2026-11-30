@@ -6,13 +6,14 @@ Kinetics code is engine-agnostic: trajectory samplers drive the `engine::Dynamic
 
 ## Install
 
-`rgflux` is installed from this repository; it has no crates.io release.
+`cargo add rgflux` installs the crates.io release. A git install pins a commit with `--rev <commit>` so Cargo does not resolve the default branch.
 
 ```sh
-cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux
+cargo add rgflux
+cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 ```
 
-Optional Cargo features (for example `cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --features rgpot`):
+Optional Cargo features (for example `cargo add rgflux --features rgpot`, or `cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot`):
 
 - `rgpot`: enables `engine::rgpot::RgpotSurface` and `RgpotConfig` wrapping `rgpot-core` DLPack potential callbacks.
 - `rgpot-session`: enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`openmm`, `nblib`, `lammps`).

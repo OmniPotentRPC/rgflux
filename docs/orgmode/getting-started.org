@@ -3,13 +3,14 @@
 
 * Install
 
-=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. It is installed from its git repository; there is no crates.io release of =rgflux= itself @@rst::cite:`goswamiEfficientExploration2025`@@:
+=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. =cargo add rgflux= installs the crates.io release. A git install pins a commit with =--rev <commit>= so Cargo does not resolve the default branch @@rst::cite:`goswamiEfficientExploration2025`@@:
 
 #+begin_src console
-$ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux
+$ cargo add rgflux
+$ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 #+end_src
 
-=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 0.7.0, with default features off and =ohtst= on, and =rgmin= 0.9.0 with default features off). A downstream crate that names those same requirements builds one copy of each. The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
+=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 0.7.0, with default features off and =ohtst= on, and =rgmin= 0.9.0 with default features off). The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
 
 #+begin_src console
 $ cargo add ndarray@0.17
@@ -27,7 +28,8 @@ The optional engines are Cargo features:
 | =lammpc= | =engine::lammpc::LammpcEngine= over =liblammpc= | =liblammpc=, its LAMMPS runtime, and the =capnp= command-line tool |
 
 #+begin_src console
-$ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --features rgpot
+$ cargo add rgflux --features rgpot
+$ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot
 #+end_src
 
 The =lammpc= feature links =liblammpc= from =LAMMPC_LIB_DIR=, from =pkg-config= when available, or from =LAMMPC_DIR= (install prefix with =lib/= or =lib64/= and =include/=) when =pkg-config= is not configured. Include both =liblammpc= and its LAMMPS runtime on the loader path. Its build also needs the =capnp= command-line tool on =PATH=. =--all-features= therefore requires those libraries; builds with no features, or with =rgpot= or =rgpot-session=, do not.
