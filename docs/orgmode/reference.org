@@ -482,7 +482,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 1885 qualified public item paths.
+This inventory lists 1958 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -1488,6 +1488,53 @@ This inventory lists 1885 qualified public item paths.
 - =rgflux::network::RateTableConfig::with_seed=
 - =rgflux::network::build_rate_table=
 
+*** =npt=
+
+- =rgflux::npt=
+- =rgflux::npt::NptBarostat=
+- =rgflux::npt::NptBarostat::Berendsen=
+- =rgflux::npt::NptBarostat::StochasticCellRescaling=
+- =rgflux::npt::NptConfig=
+- =rgflux::npt::NptConfig::barostat=
+- =rgflux::npt::NptConfig::berendsen_tau_s=
+- =rgflux::npt::NptConfig::block_steps=
+- =rgflux::npt::NptConfig::compressibility_per_ev_a3=
+- =rgflux::npt::NptConfig::default=
+- =rgflux::npt::NptConfig::equilibration_steps=
+- =rgflux::npt::NptConfig::extension_steps=
+- =rgflux::npt::NptConfig::langevin_gamma_per_s=
+- =rgflux::npt::NptConfig::maximum_steps=
+- =rgflux::npt::NptConfig::repeats=
+- =rgflux::npt::NptConfig::seed=
+- =rgflux::npt::NptConfig::steps=
+- =rgflux::npt::NptConfig::target_pressure_ev_a3=
+- =rgflux::npt::NptConfig::timestep_s=
+- =rgflux::npt::NptConfig::with_barostat=
+- =rgflux::npt::NptConfig::with_berendsen_tau_s=
+- =rgflux::npt::NptConfig::with_block_steps=
+- =rgflux::npt::NptConfig::with_compressibility_per_ev_a3=
+- =rgflux::npt::NptConfig::with_equilibration_steps=
+- =rgflux::npt::NptConfig::with_extension_steps=
+- =rgflux::npt::NptConfig::with_langevin_gamma_per_s=
+- =rgflux::npt::NptConfig::with_maximum_steps=
+- =rgflux::npt::NptConfig::with_repeats=
+- =rgflux::npt::NptConfig::with_seed=
+- =rgflux::npt::NptConfig::with_steps=
+- =rgflux::npt::NptConfig::with_target_pressure_ev_a3=
+- =rgflux::npt::NptConfig::with_timestep_s=
+- =rgflux::npt::NptReport=
+- =rgflux::npt::NptReport::blocks=
+- =rgflux::npt::NptReport::ensemble_fluctuations=
+- =rgflux::npt::NptReport::lattice_error_resolved=
+- =rgflux::npt::NptReport::lattice_standard_error=
+- =rgflux::npt::NptReport::mean_lattice_a=
+- =rgflux::npt::NptReport::mean_pressure=
+- =rgflux::npt::NptReport::pressure_converged=
+- =rgflux::npt::NptReport::pressure_error_resolved=
+- =rgflux::npt::NptReport::pressure_standard_error=
+- =rgflux::npt::NptReport::steps=
+- =rgflux::npt::npt_lattice=
+
 *** =ohtst=
 
 - =rgflux::ohtst=
@@ -2395,6 +2442,38 @@ This inventory lists 1885 qualified public item paths.
 - =rgflux::pair_network::director=
 - =rgflux::pair_network::norm2=
 - =rgflux::pair_network::sensitivity_cover=
+
+*** =solid_prefactor=
+
+- =rgflux::solid_prefactor=
+- =rgflux::solid_prefactor::JointHessian=
+- =rgflux::solid_prefactor::JointHessian::matrix=
+- =rgflux::solid_prefactor::JointHessian::max_gradient=
+- =rgflux::solid_prefactor::JointHessianConfig=
+- =rgflux::solid_prefactor::JointHessianConfig::coordinate_step=
+- =rgflux::solid_prefactor::JointHessianConfig::default=
+- =rgflux::solid_prefactor::JointHessianConfig::new=
+- =rgflux::solid_prefactor::JointHessianConfig::stationary_tolerance=
+- =rgflux::solid_prefactor::JointHessianConfig::stress_step=
+- =rgflux::solid_prefactor::JointHessianConfig::with_coordinate_step=
+- =rgflux::solid_prefactor::JointHessianConfig::with_stationary_tolerance=
+- =rgflux::solid_prefactor::JointHessianConfig::with_stress_step=
+- =rgflux::solid_prefactor::JointVineyard=
+- =rgflux::solid_prefactor::JointVineyard::minimum_eigenvalues=
+- =rgflux::solid_prefactor::JointVineyard::minimum_zero_modes=
+- =rgflux::solid_prefactor::JointVineyard::prefactor_hz=
+- =rgflux::solid_prefactor::JointVineyard::saddle_eigenvalues=
+- =rgflux::solid_prefactor::JointVineyard::saddle_zero_modes=
+- =rgflux::solid_prefactor::JointVineyard::unstable_eigenvalue=
+- =rgflux::solid_prefactor::JointVineyardConfig=
+- =rgflux::solid_prefactor::JointVineyardConfig::default=
+- =rgflux::solid_prefactor::JointVineyardConfig::mass_amu=
+- =rgflux::solid_prefactor::JointVineyardConfig::mode_tolerance=
+- =rgflux::solid_prefactor::JointVineyardConfig::new=
+- =rgflux::solid_prefactor::JointVineyardConfig::with_mass_amu=
+- =rgflux::solid_prefactor::JointVineyardConfig::with_mode_tolerance=
+- =rgflux::solid_prefactor::joint_hessian=
+- =rgflux::solid_prefactor::joint_vineyard_prefactor=
 
 *** =stats=
 

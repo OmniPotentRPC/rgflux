@@ -3518,17 +3518,17 @@ fn cart_of(key: (i32, i32, i32), a: f64) -> [f64; 3] {
     ]
 }
 
-/// `rgsaddle::npt_lattice` on the 6x6x6 Mishin cell: Langevin dynamics
+/// `rgflux::npt::npt_lattice` on the 6x6x6 Mishin cell: Langevin dynamics
 /// plus the selected barostat. The stress this EAM returns is
 /// tension-positive, and the barostat adds the kinetic pressure.
 fn npt_lattice_run(
     copper: &FastCopper,
     temperature: f64,
-    config: rgsaddle::NptConfig,
-) -> rgsaddle::NptReport {
+    config: rgflux::npt::NptConfig,
+) -> rgflux::npt::NptReport {
     let (mut positions, cell) = fcc(6, 3.615);
     let mut cell = rgsaddle::Cell(cell);
-    let report = rgsaddle::npt_lattice(
+    let report = rgflux::npt::npt_lattice(
         &mut positions,
         &mut cell,
         temperature,
@@ -3556,7 +3556,7 @@ fn npt_lattice_run(
 /// Zero-pressure lattice parameter of the Mishin crystal at the default
 /// settings: the mean over the production half of a 4000 step run.
 fn npt_lattice(copper: &FastCopper, temperature: f64) -> f64 {
-    let config = rgsaddle::NptConfig::default()
+    let config = rgflux::npt::NptConfig::default()
         .with_seed((temperature as u64).wrapping_mul(17).wrapping_add(11));
     npt_lattice_run(copper, temperature, config).mean_lattice_a
 }
@@ -3604,7 +3604,7 @@ fn npt_lattice_run_length() {
                     let Some(&(seed, steps)) = jobs.get(job) else {
                         break;
                     };
-                    let config = rgsaddle::NptConfig::default()
+                    let config = rgflux::npt::NptConfig::default()
                         .with_steps(steps)
                         .with_maximum_steps(steps)
                         .with_seed(seed);
@@ -5202,7 +5202,7 @@ fn rotations_onto(from: [f64; 3], to: [f64; 3]) -> Vec<[[f64; 3]; 3]> {
 
 /// Zero-pressure lattice parameter of the Mishin crystal, in Angstrom.
 ///
-/// These come from `rgsaddle::npt_lattice` with the kinetic pressure
+/// These come from `rgflux::npt::npt_lattice` with the kinetic pressure
 /// included and the Berendsen barostat, one 4000 step run per temperature
 /// (2000 discarded), seed `17 T + 11`. That barostat is now
 /// `NptBarostat::Berendsen`. Regenerating with the default stochastic
@@ -5831,7 +5831,7 @@ fn defect_pair_science() {
         started.elapsed().as_secs_f64() / 60.0
     ));
     notes.push(format!(
-        "NPT lattice parameters from rgsaddle::npt_lattice with the kinetic pressure: {} A at 300 to 700 K. Earlier values 3.628311, 3.633713, 3.638666, 3.644160, 3.649788 A came from an integrator without the kinetic pressure and are stale.",
+        "NPT lattice parameters from rgflux::npt::npt_lattice with the kinetic pressure: {} A at 300 to 700 K. Earlier values 3.628311, 3.633713, 3.638666, 3.644160, 3.649788 A came from an integrator without the kinetic pressure and are stale.",
         [300.0, 400.0, 500.0, 600.0, 700.0]
             .iter()
             .map(|temperature| format!("{:.6}", measured_lattice(*temperature)))
