@@ -1,0 +1,8 @@
+# Copies of the release version (codemeta.json and .zenodo.json are
+# written by ci/version/sync_json_versions.py). ci/version/set_cargo_version.py sets
+# Cargo.toml; cogapp writes these from it (ci/version/rgflux_version.py).
+# Regenerate: uvx --from cogapp==3.6.0 cog -I ci/version -r @ci/version/files.txt
+# Check:      uvx --from cogapp==3.6.0 cog -I ci/version --check @ci/version/files.txt
+CITATION.cff
+meson.build
+docs/source/conf.py

@@ -55,6 +55,12 @@ jobs:
         run: python3 ci/check_links.py
       - name: Verify codemeta.json expands against CodeMeta 2.0 with absolute IRIs
         run: python3 ci/check_metadata.py
+      - name: Verify the version copies and the Markdown changelog
+        run: |
+          python -m pip install -q "cogapp==3.6.0"
+          python -m cogapp -I ci/version --check @ci/version/files.txt
+          python3 ci/version/sync_json_versions.py --check
+          python3 scripts/render_changelog_md.py --check
       - name: Export the guides and changelog from Org sources
         run: emacs --batch -l docs/export.el
       - run: python -m pip install -q -r docs/requirements.txt

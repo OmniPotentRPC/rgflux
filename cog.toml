@@ -1,0 +1,41 @@
+# Copyright (c) rgflux developers
+# Release bumps: cocogitto picks the version from the commits since the
+# last v* tag, these hooks write every copy and the changelogs, and
+# cocogitto then commits and tags. Nothing here is edited by hand.
+from_latest_tag = true
+ignore_merge_commits = true
+disable_changelog = true
+disable_bump_commit = false
+tag_prefix = "v"
+branch_whitelist = ["main"]
+
+pre_bump_hooks = [
+  "python3 ci/version/set_cargo_version.py {{version}}",
+  "cargo update --workspace --offline",
+  "RGFLUX_RELEASE_DATE=$(date +%F) uvx --from cogapp==3.6.0 cog -I ci/version -r @ci/version/files.txt",
+  "RGFLUX_RELEASE_DATE=$(date +%F) python3 ci/version/sync_json_versions.py",
+  "uvx --from towncrier==24.8.0 towncrier build --version {{version}} --date $(date +%F) --yes",
+  "python3 scripts/render_changelog_md.py",
+  "python3 scripts/generate_llms.py",
+  "python3 ci/check_dependency_pins.py",
+]
+post_bump_hooks = [
+  "uvx --from cogapp==3.6.0 cog -I ci/version --check @ci/version/files.txt",
+  "python3 ci/version/sync_json_versions.py --check",
+  "python3 scripts/render_changelog_md.py --check",
+  "python3 scripts/generate_llms.py --check",
+]
+
+[commit_types]
+feat = { changelog_title = "Added" }
+fix = { changelog_title = "Fixed" }
+perf = { changelog_title = "Changed" }
+refactor = { changelog_title = "Changed" }
+docs = { changelog_title = "Changed" }
+test = { changelog_title = "Changed" }
+build = { changelog_title = "Changed" }
+ci = { changelog_title = "Changed" }
+chore = { changelog_title = "Changed" }
+style = { changelog_title = "Changed" }
+revert = { changelog_title = "Changed" }
+release = { changelog_title = "Changed" }

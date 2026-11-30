@@ -1,0 +1,1 @@
+=cog bump= cuts a release: =cog.toml= hooks set the version in =Cargo.toml=, copy it with cogapp and =ci/version/sync_json_versions.py=, build the changelog with towncrier and render =CHANGELOG.md= from it, and CI checks every copy.

@@ -58,6 +58,28 @@ The =docs= workflow runs the same commands on every pull request, with the rustd
 
 Add a newsfragment under =docs/newsfragments= named =+<slug>.<type>.org= matching one of the sections in =towncrier.toml=.
 
+* Cutting a release
+
+A release is cut on =main= with cocogitto; nothing is versioned or written
+into a changelog by hand. =cog bump --auto --dry-run= prints the next tag
+from the commits since the last =v*= tag, and =cog bump --auto= runs the
+hooks in =cog.toml= and then commits and tags:
+
+1. =ci/version/set_cargo_version.py= sets =[package] version= in =Cargo.toml=,
+   the one source of the version, and =cargo update --workspace= updates
+   =Cargo.lock=.
+2. cogapp writes the version and date into the files listed in
+   =ci/version/files.txt=, and =ci/version/sync_json_versions.py= writes them
+   into =codemeta.json= and =.zenodo.json=.
+3. towncrier builds the new section of =docs/orgmode/changelog.org= from
+   =docs/newsfragments= and removes the fragments, and
+   =scripts/render_changelog_md.py= renders =CHANGELOG.md= from that file.
+4. The llms indexes are regenerated, and the dependency pins are checked.
+
+CI runs the same copies with =--check=, so a hand edit to a version string or
+to =CHANGELOG.md= fails the documentation workflow. Push =main= and the tag,
+then publish the crate from the tagged tree.
+
 * Contact
 
 Report issues at https://github.com/OmniPotentRPC/rgflux/issues. Maintainer: Rohit Goswami (rgoswami@ieee.org).

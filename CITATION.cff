@@ -9,8 +9,12 @@ authors:
     orcid: "https://orcid.org/0000-0002-2393-8056"
     affiliation: TurtleTech ehf
 repository-code: "https://github.com/OmniPotentRPC/rgflux"
+# [[[cog import rgflux_version as v; cog.outl(f'version: "{v.VERSION}"')]]]
 version: "0.2.1"
+# [[[end]]]
+# [[[cog import rgflux_version as v; cog.outl(f'date-released: {v.RELEASE_DATE}')]]]
 date-released: 2026-11-22
+# [[[end]]]
 license: MIT
 keywords:
   - kinetics
