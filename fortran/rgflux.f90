@@ -406,7 +406,6 @@ contains
     procedure(point_surface_proc), pointer, intent(in) :: callback
     type(c_ptr), intent(in), optional :: user
     type(callback_box), target :: box
-    box%surface => null()
     box%point => callback
     box%user = c_null_ptr
     if (present(user)) box%user = user
@@ -485,7 +484,6 @@ contains
     procedure(point_surface_proc), pointer, intent(in) :: callback
     type(c_ptr), intent(in), optional :: user
     type(callback_box), target :: box
-    box%surface => null()
     box%point => callback
     box%user = c_null_ptr
     if (present(user)) box%user = user
