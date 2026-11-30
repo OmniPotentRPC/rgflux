@@ -50,16 +50,14 @@ use rgsaddle::band::{BandConfig, BandStatus, CiConfig};
 use rgsaddle::cell_log::{M3, m3_det, m3_inv, m3_mul, m3_to_row9};
 use rgsaddle::eigensolve::exact_eigh;
 use rgsaddle::error::SaddleError;
+use rgsaddle::json::{Json, obj_get, parse_json, required_f64, required_matrix, required_str};
 use rgsaddle::minmode::{MinModeStatus, PointSurface};
 use rgsaddle::relax::{RelaxConfig, max_atom_force, relax_to_tolerance};
 use rgsaddle::solid_dimer::{
     CellMask, JointChart, SolidDimer, SolidDimerConfig, finite_difference_cauchy_stress,
 };
 use rgsaddle::ssneb::SolidNeb;
-use rgsaddle::strain_rate::{
-    self, ElasticDipole, Json, double_dot, obj_get, parse_json, required_f64, required_matrix,
-    required_str, split_translational_modes,
-};
+use rgsaddle::strain_rate::{self, ElasticDipole, double_dot, split_translational_modes};
 
 /// Which way the mobile defect moves relative to the fixed defect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
