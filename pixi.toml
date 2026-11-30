@@ -1,0 +1,27 @@
+[workspace]
+name = "rgflux"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
+
+# rust-toolchain.toml tracks stable; this pins a recent series that
+# satisfies edition 2024. cargo, clippy and rustfmt come from the rust
+# package. capnproto feeds the rgpot schema build, and the Fortran
+# compiler, meson and ninja build the Fortran bindings. python runs
+# the ci/ check scripts.
+[dependencies]
+rust = "1.97.*"
+c-compiler = "*"
+cxx-compiler = "*"
+fortran-compiler = "*"
+meson = "*"
+ninja = "*"
+pkg-config = "*"
+capnproto = "*"
+python = "3.12.*"
+
+[tasks]
+test = "cargo test --locked"
+clippy = "cargo clippy --locked --all-targets -- -D warnings"
+fmt-check = "cargo fmt --all -- --check"
+docs = "cargo doc --locked --no-deps --all-features --document-private-items"
+fortran-abi = "bash ci/fortran_abi.sh"
