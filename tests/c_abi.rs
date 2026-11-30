@@ -190,6 +190,20 @@ fn pafi_bit_identical_to_rgsaddle() {
             .collect::<Vec<_>>()
             .join("\n")
     };
+    // rgsaddle removed its PAFI sessions after 0.8.0, so a newer build
+    // has nothing to compare.
+    let probe = Command::new(&out)
+        .args(["dump", saddle.to_str().unwrap(), "rgsaddle", "1"])
+        .output()
+        .unwrap();
+    if String::from_utf8_lossy(&probe.stderr).contains("dlsym rgsaddle_") {
+        eprintln!(
+            "{} does not export rgsaddle_pafi_*; the parity check needs rgsaddle 0.8.0 or older",
+            saddle.display()
+        );
+        let _ = std::fs::remove_file(&out);
+        return;
+    }
     let a = dump(&saddle, "rgsaddle");
     let b = dump(&flux, "rgflux");
     assert_eq!(a, b, "{a}\n---\n{b}");
@@ -232,6 +246,20 @@ fn ohtst_bit_identical_to_rgsaddle() {
             .collect::<Vec<_>>()
             .join("\n")
     };
+    // rgsaddle removed its OH-TST sessions after 0.8.0, so a newer build
+    // has nothing to compare.
+    let probe = Command::new(&out)
+        .args(["dump", saddle.to_str().unwrap(), "rgsaddle", "1"])
+        .output()
+        .unwrap();
+    if String::from_utf8_lossy(&probe.stderr).contains("dlsym rgsaddle_") {
+        eprintln!(
+            "{} does not export rgsaddle_ohtst_*; the parity check needs rgsaddle 0.8.0 or older",
+            saddle.display()
+        );
+        let _ = std::fs::remove_file(&out);
+        return;
+    }
     let a = dump(&saddle, "rgsaddle");
     let b = dump(&flux, "rgflux");
     assert_eq!(a, b, "{a}\n---\n{b}");
