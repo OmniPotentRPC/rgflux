@@ -109,5 +109,5 @@ fn main() -> Result<(), SaddleError> {
 It prints the pressure of 125 non-interacting atoms against =(N - 1) k T / V=. Run it with =cargo run --release --example npt_lattice=.
 
 #+begin_export rst
-:cite:`flyvbjergErrorEstimatesAverages1989`
+:cite:`flyvbjergErrorEstimates1989`
 #+end_export
