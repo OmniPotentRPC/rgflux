@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `hyperplane::sample_hyperplane`, `ohtst::optimize_hyperplane`, and `pafi::pafi_profile` now return `FluxError::InvalidConfig` when the engine thermostat has `gamma = 0`. That setting is NVE dynamics, which samples an energy shell started at the anchor and not the canonical ensemble, so the constrained mean force, OH-TST curvature probe, and PAFI barrier it gave were biased with no error reported. The OH-TST reactant curvature is that same canonical average, and `optimize_hyperplane` refuses `gamma = 0` with the same error before it snapshots the engine or starts the reactant search. With `gamma > 0` the sampled mean force and the profile do not depend on the friction, the constraint scheme, or the thermostat temperature beyond the `k_B T` in the reference; the documentation now says so.
+- `hyperplane::sample_hyperplane`, `ohtst::optimize_hyperplane`, and `pafi::pafi_profile` now return `FluxError::InvalidConfig` when the engine thermostat does not provide canonical sampling. White noise with `gamma = 0` is NVE dynamics, which samples an energy shell started at the anchor and not the canonical ensemble, so the constrained mean force, OH-TST curvature probe, and PAFI barrier it gave were biased with no error reported. A supported colored-noise thermostat remains canonical at `gamma = 0`. The OH-TST reactant curvature is that same canonical average, and `optimize_hyperplane` refuses NVE with the same error before it snapshots the engine or starts the reactant search. In a canonical regime the sampled mean force and the profile do not depend on the friction, the constraint scheme, or the thermostat temperature beyond the `k_B T` in the reference; the documentation now says so.
 - `ohtst::optimize_hyperplane` and `ohtst::optimize_hyperplane_from_minimum` now compare the normal slope \(\lvert -\mathbf{n} \cdot \mathbf{F} \rvert\) at the seed plane against the physical force tolerance `OhtstConfig::reactant_fmax` instead of `stats::SERIES_FLAT_TOL`, so a seed plane placed on a relaxed saddle with force round-off keeps its offset directly.
 
 ## [0.2.0] - 2026-11-21
@@ -77,25 +77,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Workspace and CI scaffold mirroring `rgsaddle` (`edition = "2024"`, `rust-version = "1.88"`, optional `rgpot`, `rgpot-session`, and `lammpc` features, Org-mode + Shibuya Sphinx documentation, and `towncrier` newsfragments).
-- `engine::DynamicsEngine` object-safe trait, `ForceSurface` adapter for `rgsaddle::PointSurface` and `rgmin`/`eindir-core` objectives, `engine::native` BAOAB Langevin reference integrator with RATTLE and SHAKE hyperplane constraints, `engine::lammpc` direct LAMMPS backend over `lammpc_session_*`, `rgpot` static PES wrapper, and `rgpot-session` skeleton over `rgpot`'s MD session ABI (`openmm`, `nblib`, `lammps`).
-- `stats` batch-means standard error, Geyer initial-positive-sequence effective sample size (`n_eff`), and Geweke two-window stationarity diagnostics.
-- `kappa::bennett_chandler` reactive-flux transmission coefficient estimator over recorded trajectories and generic `DynamicsEngine` shooting driver, plus `kappa::kramers_transmission_coefficient`.
-- `hyperplane::sample_hyperplane` holonomic hyperplane mean constraint force (`<lambda> = dA/dc`) and dividing-surface configuration sampler.
-- `ohtst::optimize_hyperplane` fixed-normal dividing-surface placement and harmonic hyperplanar TST rate estimator with delta-method uncertainty propagation.
-- `ffs::forward_flux_rate` direct Forward Flux Sampling transition rate estimator across ordered reaction-coordinate interfaces with batch-means initial flux uncertainty and cluster-variance stage probabilities.
-- `pafi::pafi_profile` and `pafi::pafi_profile_dyn` free-energy profile, barrier, dividing plane, and normalized rate along a reaction path. Planes are orthogonal to a mass-metric spline through the images, with a zero-temperature path-force check, optional adaptive rounds to a target error, propagated standard errors, and engine restoration on return.
-- Public `#[non_exhaustive]` configuration types and documented module layouts for `hyperplane`, `pafi`, `ohtst`, `kappa`, `ffs`, and `network`.
+- `ffs::forward_flux_rate` computes direct Forward Flux Sampling transition rates across ordered reaction-coordinate interfaces over any `DynamicsEngine`, with batch-means initial escape flux uncertainty, cluster-variance conditional stage probabilities, and engine state restoration.
+- `hyperplane::sample_hyperplane` samples the mean holonomic constraint force and retained configurations of a plane, and `ohtst::optimize_hyperplane` places the offset of a fixed-normal plane on its stationary surface and returns the harmonic hyperplanar TST rate with a delta-method standard error.
+- `pafi::pafi_profile` and `pafi::pafi_profile_dyn` turn the images of a converged reaction path into a free-energy profile, barrier, dividing plane, and normalized rate with propagated standard errors. They sample hyperplanes orthogonal to a mass-metric spline through the images, check the path force against the zero-temperature energy change, add rounds of sampling until an optional target error is reached, and restore the engine on return.
+- Added an optional `lammpc` feature with `engine::lammpc::LammpcEngine`, a direct `DynamicsEngine` backend over `lammpc_session_*` for LAMMPS-driven trajectories.
+- Initial `rgflux` crate scaffold: the `DynamicsEngine` trait and native BAOAB/RATTLE reference backend, feature-gated `rgpot` static PES and `rgpot-session` MD session (`openmm`, `nblib`, `lammps`) adapters, batch-means and stationarity diagnostics in `stats`, the Bennett-Chandler reactive-flux estimator in `kappa::bennett_chandler`, and the `network` module layout.
+
+### Developer
+
+- The curved PAFI integration test now compares the last free-energy increment with the one from a path that continues past it, so natural spline endpoints fail the test. It runs 9 planes with the default time step and the default zero-temperature tolerance. `cargo test` builds with `opt-level = 2` through `[profile.test]`, and the curved test takes 0.7 s instead of 44 s.
 
 ### Changed
 
 - Depend on the crates.io releases of `rgsaddle` 0.5.0, `rgmin` 0.6.0, and `rgpot-core` 3.7.0 with caret requirements, so downstream builds can unify patch releases. Only the `lammpc` feature enables the `rgpot-core` `profile` and `schema` features, so `rgpot` and `rgpot-session` build without the `capnp` CLI.
-- The value stored by default in `PafiConfig::zero_temperature_tol` is about 2.6% instead of 1%. The check divides the path-force integral discrepancy by the larger of one engine energy unit and the endpoint energy change magnitude. While the field retains its default value, the effective tolerance scales as `2 (pi^2 / 12) / (planes - 1)^2`; an explicitly different value is used unchanged.
-- `cargo test` builds with `opt-level = 2` through `[profile.test]`, and the curved PAFI integration test compares the last free-energy increment with the one from a longer path, so natural spline endpoints fail it. It takes 0.7 s instead of 44 s.
+- The value stored by default in `PafiConfig::zero_temperature_tol` is now about 2.6% instead of 1%. The zero-temperature check compares the path-force integral discrepancy with this dimensionless tolerance after dividing by the larger of one engine energy unit and the endpoint energy change magnitude. While the field retains its default value, the effective tolerance scales as `2 (pi^2 / 12) / (planes - 1)^2`; an explicitly different value is used unchanged.
 
 ### Fixed
 
-- PAFI mass-metric projection, spline geometry, adaptive sampling, profile integration, uncertainty propagation, and engine-state restoration.
-- `ffs::forward_flux_rate` restores positions, velocities, the periodic cell, the thermostat, and the holonomic constraint on return via `EngineSnapshot`, leaving the stochastic stream where the flux and trial reseeds placed it. `ohtst::optimize_hyperplane` delegates the flux mass to `rgsaddle::flux_mass`, keeping length mismatches on `FluxError::Shape` and non-positive or non-finite masses on `FluxError::InvalidConfig`.
-- `stats::batch_means` returns the first sample as the mean of a series that is constant up to rounding (`SERIES_FLAT_TOL`), avoiding floating-point summation drift on repeated non-dyadic values.
+- `ffs::forward_flux_rate` restores positions, velocities, the periodic cell, the thermostat, and the holonomic constraint on return, and leaves the stochastic stream where the flux and trial reseeds put it. `ohtst::optimize_hyperplane` takes the flux mass from `rgsaddle::flux_mass`, keeps a length mismatch on `FluxError::Shape`, and keeps a non-positive mass on `FluxError::InvalidConfig`.
+- `stats::batch_means` returns the first sample as the mean of a series that is constant up to rounding, so identical non-dyadic samples are no longer averaged to a neighbouring float.
 - Compute the PAFI reactant partition in log space with shifted log-sum-exp trapezoid quadrature so deep free-energy wells no longer overflow the partition integral. Propagate `ln Z_R` through normalized rate evaluation and uncertainty propagation while retaining legacy linear-rate and partition fields for compatibility.
+- Correct PAFI mass-metric projection, spline geometry, adaptive sampling, profile integration, uncertainty propagation, and engine-state restoration.
