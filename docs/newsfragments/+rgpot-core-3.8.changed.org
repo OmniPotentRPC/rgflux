@@ -1,1 +1,0 @@
-Depend on =rgpot-core= 3.8.0, the first release with =md_session= and the plane metric that =MdSessionEngine= reads.

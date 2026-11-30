@@ -1,1 +1,0 @@
-Give the git install line in =README.md= and on the getting-started page. =cargo add rgflux= without =--git= fails, because the crate has no crates.io release.

@@ -1,1 +1,0 @@
-The session_pafi example now refuses fewer than seven arguments with a usage line before opening the engine.

@@ -5,6 +5,94 @@ All notable changes to `rgflux` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-29
+
+### Removed
+
+- `ohtst::optimize_hyperplane`, `ohtst::optimize_hyperplane_from_minimum`, `ohtst::relax_reactant`, `OhtstConfig`, `OhtstEstimate` and `ReactantMinimum` are removed. They held the seed normal fixed and returned \(\sqrt{\kappa/\mu}/(2\pi)\,\exp(-\Delta V/k_{\mathrm{B}}T)\) from the potential rise along that line and one sampled reactant curvature. That is a one-dimensional harmonic estimate and not the optimal hyperplanar rate of Jóhannesson and Jónsson, which maximizes the free energy of the plane. The `ohtst` module now holds that method.
+
+### Added
+
+- `StepReport` carries the plane metric of engines with rigid constraints, and
+  PAFI refuses a plane on which it varies, because the mean multiplier alone is
+  then not the free-energy gradient.
+- `ohtst` is optimal hyperplanar transition state theory, moved here from `rgsaddle`: `PlaneOptimizer` and `optimize_plane` climb the free energy of the dividing hyperplane in offset and orientation, `basin_density` and `reversible_work` give the two factors of the rate, `ohtst_rate` combines them, `transmission_coefficient` and `plane_transmission` give the recrossing factor, and `anharmonic_correction` and the thermodynamic integration samplers give the anharmonic terms. `adaptive_ohtst` places the sampling along a string of planes. Surfaces are `rgsaddle::PointSurface` values, and the functions return `rgsaddle::SaddleError`.
+- Add `CITATION.cff`, `codemeta.json`, and `.zenodo.json` with the author, version, licence, repository, and abstract of `rgflux`, and the Daw and Chandross (2021) mobility reference.
+- Add `ffs::forward_flux_rate_from_counts`, which returns the forward flux rate from a measured flux and the trials and successes of each stage, without running dynamics. It evaluates the same product and quadrature sum as `ffs::forward_flux_rate`, with the binomial error of the counts and log-normal 95% bounds, and returns `ffs::FfsCountsEstimate`. `ffs::FfsEstimate` gains `interface_counts`, the `ffs::InterfaceCounts` of each stage of a dynamics run.
+- Add Fortran 2008 bindings for the C ABI: the module `rgflux` in `fortran/rgflux.f90` with `pafi_handle` and `ohtst_handle`, built by meson with `-Dfortran=enabled`. The handles, the callback trampolines and their tests are the PAFI and OH-TST parts of the Fortran layer of `rgsaddle`, with the `rgflux_` prefix.
+- Add PafiConfig::translation_invariance and FluxError::AmbiguousTranslationMode so a rigid-translation probe that cannot be resolved from its finite-difference uncertainty is reported, or declared per axis, instead of being guessed.
+- Add a fixed-cell PAFI scan of the signed displacement between the mass-weighted centres of mass of two atom groups.
+- Add a smart-sampling generalized Langevin thermostat to the native engine through ThermostatConfig::noise, applied to the momenta tangent to a holonomic constraint.
+- Add adaptive PAFI plane placement with monitor equidistribution, spectral-tail refinement, and replicate pooling that removes the Jensen bias of averaged per-replicate rates.
+- Add the `cu_reference` module packaging the Daw and Chandross Table II copper vacancy mobility parameters (190 Angstrom^2/ps and 0.67 eV), `published_copper_mobility`, `published_mobility_a2_per_ps`, `mobility_a2_per_ps`, `run_npt_lattice`, and `cu_vacancy_comparison`, while refusing until `rgpot-core` exports EAM table constructors.
+- Add the `cu_vacancy_adaptive` example exercising `cu_reference::cu_vacancy_comparison` as an explicit diagnostic until `rgpot-core` exports `eam_table_from_file` and `eam_table_from_data`.
+- Add the `opes` module with multithermal OPES following PLUMED `OPES_EXPANDED` over `ECV_MULTITHERMAL`: `OpesMultithermal` with fixed, automatic, and listed temperature ladders and PLUMED-compatible state files that record \(T_0\), \(k_{\mathrm{B}}\), the temperature range, and the MD step and refuse a restart that changes them, `from_plumed_state` reading a PLUMED state only with the \(T_0\) and \(k_{\mathrm{B}}\) it was written at, `OpesMultithermalSurface` scaling any `ForceSurface` force by \(1 + dV/dU\), `run_opes_multithermal` on a `DynamicsEngine`, and `MultithermalReweighting` returning per-frame weights, averages, and \(\Delta F(T)\) for any temperature in the ladder.
+- Add the optional `capi` feature with a Cartesian PAFI C ABI (`include/rgflux.h`, `rgflux_pafi_*`) whose config, result, callback and status layouts match `rgsaddle`.
+- Added `engine::md_session::MdSessionEngine` (feature `rgpot-md-session`), a live
+  engine over `rgpot_core::md_session`. It scales masses so kinetic and thermal
+  energies are both in eV, starts a new random stream with every new state,
+  returns the hyperplane multiplier of every step, and refuses a hyperplane normal
+  that does not translate rigid groups as a whole. The `session_pafi` example
+  samples one plane of a straight solvent-translation path.
+- Ignored live nblib session tests check the shifted LJ multiplier, a harmonic-confined quadrature, and plane residual, temperature, and metric.
+- Publish the documentation site at https://rgflux.rgoswami.me/ from `main`, with the rustdoc pages of every feature under `rustdoc/`, a sitemap, canonical page links, `llms.txt` at the site root, a landing page that maps each quantity to its how-to and equations, and a page on citing the crate.
+- The C ABI of the `capi` feature gains OH-TST transmission at ABI minor 1: `rgflux_ohtst_create`, `rgflux_ohtst_set_config`, `rgflux_ohtst_run`, `rgflux_ohtst_result`, `rgflux_ohtst_curve`, `rgflux_ohtst_free` and `rgflux_ohtst_abi_stamp`, with `rgflux_ohtst_config_t` and `rgflux_ohtst_result_t` in `include/rgflux.h`. A run samples the plane and returns the Bennett-Chandler transmission coefficient. The layouts and the six session functions are those `rgsaddle.h` exported as `rgsaddle_ohtst_*`.
+- The path-based kinetics of `rgsaddle` live here now. `pafi::cartesian` is projected average force integration in the Cartesian metric over a `rgsaddle::PointSurface`, with the overdamped walk or a `HyperplaneSampler`, the projected-gradient estimator and trapezoid integration. `kappa::surface` is Bennett-Chandler shooting with uniform-mass BAOAB on a `PointSurface`. `defect_pair` is the defect-pair rate catalogue and `pair_network` the network built from it. The `pafi-repro` feature enables the reference replay test.
+
+### Developer
+
+- `cog bump` cuts a release: `cog.toml` hooks set the version in `Cargo.toml`, copy it with cogapp and `ci/version/sync_json_versions.py`, build the changelog with towncrier and render `CHANGELOG.md` from it, and CI checks every copy.
+- Development instructions now separate feature sets that work without
+  `liblammpc` from lammpc-enabled checks, and CI constructs the runtime library
+  path without adding the working directory.
+
+### Changed
+
+- `cu_reference::BOLTZMANN_EV_PER_K` is public and is the one Boltzmann constant of the crate, 8.617333262145177e-5 eV/K, the nearest double to \(k/e\) from the exact SI values. The module held 8.617333262145e-5 privately (2.1 parts in 10^{14} lower), and the nblib test and the `session_pafi` example wrote 8.617333262e-5 (1.7 parts in 10^{11} lower); they now read the constant. The copper test wrote the thirteen-digit literal twice and now reads `rgsaddle::BOLTZMANN_EV_PER_K` as the rest of that file does.
+- `defect_pair` and `pafi::group_displacement_scan` take their periodic wrap from `minimage::Cell::displacement` instead of two private fractional roundings. The method is the same fractional wrap, and two results change. `group_displacement_scan` read only the lower triangle of the cell (entries 0, 3, 4, 6, 7, 8) and took entries 1, 2 and 5 as zero; that was a bug for a cell whose lattice vectors are not in lower-triangular form, where group members were unwrapped and the centre displacement was wrapped along the wrong vectors. All nine entries are read now, a lower-triangular or orthorhombic cell gives the same images as before, and a singular cell is refused. At an exact half cell an orthorhombic cell now maps both \(+L/2\) and \(-L/2\) to \(-L/2\), where rounding half away from zero mapped \(-L/2\) to \(+L/2\).
+- `rgflux` now depends on `rgsaddle` 0.7.0, `rgmin` 0.9.0 and (for tests) `rgpot-pair` 3.8.0 from crates.io, with no git dependencies, so it can be published.
+- Depend on `rgpot-core` 3.8.0, the first release with `md_session` and the plane metric that `MdSessionEngine` reads.
+- Take `rgsaddle` 0.6.0 at the revision that moved `minimage`, `linkcell`, and `rgmin` onto crates.io, and `rgmin` 0.8.0 from crates.io instead of a git revision. A crate that depends on both `rgflux` and that `rgsaddle` revision now builds one copy of `rgsaddle`, `rgmin`, and `minimage`.
+
+### Fixed
+
+- `LammpcEngine` now rejects unsupported colored-noise thermostats instead of classifying them as canonical while running white-noise or NVE dynamics.
+- `OpesMultithermalSurface` returns `FluxError::NonFinite` instead of returning and recording an infinite biased energy when a finite \(U\) and \(V(U)\) sum past `f64::MAX`, and `MultithermalReweighting::average` returns `FluxError::NonFinite` when the weighted mean, a linearized deviation, or the standard error of finite observables overflows instead of reporting an infinite standard error. `OpesMultithermal::new` checks the thermostat temperature only when `OpesMultithermalConfig::temperature` does not replace it.
+- `pafi::FreeEnergyProfile::reactant_log_partition` is the log of the doubled-trapezoid reactant partition `2 * integral of exp(-(F(s) - F(s_0)) / kT) ds` up to the dividing segment, formed in log space, and `normalized_log_rate` is `0.5 * ln(kT / (2 pi)) - Delta F / kT - reactant_log_partition`. The normalized rate follows the sampled reactant well and no longer takes the Gaussian partition `sqrt(2 pi kT) / omega_0`; `reactant_frequency` stays on the profile as a diagnostic. `pafi::pafi_profile` accepts a reactant image that is not stationary when the mass-weighted Hessian off the zero modes is positive definite, and certifies it with a dense eigensolver for up to 128 coordinates.
+- A non-finite PAFI profile `standard_error` now returns `FluxError::NonFinite` instead of a profile with an infinite entry. The partial trapezoid sum behind the truncation term of `barrier_error` and `standard_error` rejects a NaN arc, no longer overflows for large gradients of opposite sign, and returns `FluxError::NonFinite` when its result is not finite. Results for ordinary input are unchanged to 1e-12.
+- Allow PAFI sampling above 128 coordinates by skipping dense reactant-Hessian certification while retaining finite-force and positive projected-curvature checks.
+- Give the git install line in `README.md` and on the getting-started page. `cargo add rgflux` without `--git` fails, because the crate has no crates.io release.
+- Lammpc configuration updates and failed steps preserve the last accepted
+  Rust-side state. A failed step restores that state. The session is
+  recreated only when the step error is a lammpc backend error. Another
+  step error, including an unavailable backend, does not recreate the
+  session. Timesteps are compared relatively. `pair_style`, `pair_coeffs`,
+  `boundary` and `suffix` reject non-ASCII text, NULs, newlines, carriage
+  returns, and semicolons. `extra_setup` omits empty lines and lines made
+  only of spaces and tabs. A line of only a newline, carriage return,
+  vertical tab, or form feed is rejected. Every other line must be ASCII.
+  Leading spaces and tabs are kept, and the first word must be `neighbor`,
+  `neigh_modify`, `comm_modify` or `pair_modify`. Non-ASCII text, a NUL,
+  a newline, a carriage return, and a semicolon are rejected before the
+  forbidden-word scan. The words `if`, `partition`, `shell`, `jump`,
+  `python`, `label` and `next` are rejected when the command-text
+  check has passed, as is `include` except as the `neigh_modify`
+  keyword followed by a group id. When the scan finds no forbidden
+  word, quotes, `$=, =&`, `#`, and ASCII controls other than tab are
+  rejected. An engine whose session cannot be recreated after a lammpc
+  error is poisoned. Later fallible methods and force evaluation return
+  an error. Infallible getters return the last accepted state.
+- Project RgpotSessionEngine positions and velocities onto an active hyperplane in the constructor, in set_positions, set_velocities, set_constraint, and shoot_velocities.
+- Quote the output that `examples/ohtst_tutorial.rs`, `examples/ohtst_tutorial.py`, and `examples/howto_convergence.rs` print. The plane turn, the BAR and MBAR work, and the two rates of the OH-TST tutorial and the effective sample count of the refused PAFI run had drifted from the programs.
+- Reject a missing or non-finite hyperplane constraint multiplier during burn-in, as production sampling already does.
+- Report RgpotSessionEngine kinetic energy in eV and draw Maxwell-Boltzmann velocities with the metal-unit mass factor.
+- The PAFI dividing-plane search finds the roots of each segment's cubic force by bracketing them between the critical points of the cubic, so a leading coefficient of any magnitude, including values between `1e-15` and `1e-8` of the others, no longer loses the interior maximum to cancellation.
+- The PAFI dividing-plane search scales each derivative weight by the segment width before multiplying it by a plane mean, so the interpolant slopes no longer underflow to zero for a plane spacing near `1e155` or overflow for a spacing near `1e-150`, which had moved the dividing plane and the barrier or ended in an unrelated reactant-partition error. The segment endpoints use the integrated plane values, so the barrier is never below the highest sampled plane, and a slope or interior value that is not finite returns `FluxError::NonFinite` instead of dropping that segment from the search.
+- The PAFI quadrature no longer overflows `h * h` for a plane spacing above the square root of the `f64` range, and the sensitivity of the reactant log partition to each plane free energy divides the bounded node fraction by `kbt` last, so a tiny `kbt` times a tiny partition no longer underflows to an infinite sensitivity.
+- The PAFI reactant Hessian is symmetrized in mass-weighted coordinates before the eigensolver, so the central-difference truncation of each column no longer leaves an asymmetric matrix on an anharmonic surface with unequal masses.
+- The lammpc CI job checks out a lammpc commit that is on main. The previous pin is absent from every lammpc branch, so a normal clone stopped with "reference is not a tree" and the job could not build liblammpc. The job now reads the LAMMPS release tag with scripts/build_lammps.sh --print-tag, which is the tag that script builds.
+- The session_pafi example now refuses fewer than seven arguments with a usage line before opening the engine.
+
 ## [0.2.1] - 2026-11-22
 
 ### Developer

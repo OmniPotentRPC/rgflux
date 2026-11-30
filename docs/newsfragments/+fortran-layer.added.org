@@ -1,1 +1,0 @@
-Add Fortran 2008 bindings for the C ABI: the module =rgflux= in =fortran/rgflux.f90= with =pafi_handle= and =ohtst_handle=, built by meson with =-Dfortran=enabled=. The handles, the callback trampolines and their tests are the PAFI and OH-TST parts of the Fortran layer of =rgsaddle=, with the =rgflux_= prefix.
