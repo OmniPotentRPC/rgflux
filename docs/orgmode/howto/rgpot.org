@@ -4,14 +4,14 @@
 =rgsaddle= and =rgflux= never ask what kind of potential a =PointSurface= wraps. This how-to wraps a real one from [[https://github.com/OmniPotentRPC/rgpot][rgpot]], the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
 
 * Which half of rgpot
-rgpot splits into two crates. =rgpot-core= is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. =rgpot-pair= is the other half: plain, zero-dependency Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair. This how-to uses =rgpot-pair=, pinned by the 40-hex revision of the release tag:
+rgpot splits into two crates. =rgpot-core= is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. =rgpot-pair= is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. This how-to uses =rgpot-pair= from crates.io with a caret requirement:
 
 #+begin_src toml
 [dev-dependencies]
-rgpot-pair = { version = "=3.6.0", git = "https://github.com/OmniPotentRPC/rgpot", rev = "20c58fe5a2859cd0a79a3e06d64d567f96d0ccbe" }
+rgpot-pair = "3.8.0"
 #+end_src
 
-=rgpot-pair= has no dependencies of its own, so it adds no second copy of =eindir-core=, =dlpk= or =rgmin=, the crates =ci/check_dependency_pins.py= watches for.
+=rgpot-pair= has no library dependencies of its own, so it adds no second copy of =eindir-core=, =dlpk= or =rgmin=, the crates =ci/check_dependency_pins.py= watches for. Its build script compiles the C kernels with the =cc= crate.
 
 * The system
 =lj_gradient(epsilon, sigma, cutoff, positions, gradient)= takes the whole configuration, a flat array of 3-D atoms, and returns the total energy while filling =gradient= in place; a non-positive cutoff keeps every pair. The system here is one migrating atom =B= between two fixed walls =A= and =C= at =(-1.5, 0, 0)= and =(1.5, 0, 0)=, unit epsilon and sigma. The walls sit past the pair minimum, \(r_\text{min} = 2^{1/6}\), so =B= prefers to sit near one wall or the other: the line between them is a double well with the saddle at the midpoint by symmetry. Wrapping that in =PointSurface= only needs to pick =B='s three coordinates back out of the gradient =rgpot-pair= wrote for all three atoms:

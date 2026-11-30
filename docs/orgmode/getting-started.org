@@ -3,17 +3,18 @@
 
 * Install
 
-=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. It is installed from its git repository, which is also where its =rgsaddle= and =rgmin= dependencies are pinned; there is no crates.io release @@rst::cite:`goswamiEfficientExploration2025`@@:
+=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. It is installed from its git repository; there is no crates.io release of =rgflux= itself @@rst::cite:`goswamiEfficientExploration2025`@@:
 
 #+begin_src console
 $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux
 #+end_src
 
-Cargo records the commit it resolved in =Cargo.lock=. Pass =--rev <commit>= to name the commit in =Cargo.toml= as well. The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements. Take =rgsaddle= at the revision =rgflux= pins in its own =Cargo.toml=, so that Cargo builds one copy of it:
+=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 0.7.0, with default features off and =ohtst= on, and =rgmin= 0.9.0 with default features off). A downstream crate that names those same requirements builds one copy of each. The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
 
 #+begin_src console
 $ cargo add ndarray@0.17
-$ cargo add rgsaddle --git https://github.com/OmniPotentRPC/rgsaddle --rev <rev from the rgflux Cargo.toml>
+$ cargo add rgsaddle@0.7.0 --no-default-features --features ohtst
+$ cargo add rgmin@0.9.0 --no-default-features
 #+end_src
 
 The optional engines are Cargo features:

@@ -73,7 +73,8 @@ capnp = { version = "0.20.6", optional = true }
 approx = "0.5"
 flate2 = "1"
 sha2 = "0.10"
-# The copper tests evaluate its pair kernels.
+# The how-to example calls lj_gradient. The Mishin copper tests sum
+# that potential in the test itself.
 rgpot-pair = "3.8.0"
 proptest = "1.6"
 
