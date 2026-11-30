@@ -861,9 +861,9 @@ dependencies = [
 
 [[package]]
 name = "rgmin"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9c33e611e3432e5197023efea571fd6cfc8c55aeaf930f57153e10cbda4b35e"
+checksum = "a2b3bcbc35f4cec66fd17b56bdec0e44de49f1abd652e7c0e87f3bf56aed88d1"
 dependencies = [
  "dlpk",
  "eindir-core",
@@ -890,13 +890,18 @@ dependencies = [
 
 [[package]]
 name = "rgpot-pair"
-version = "3.6.0"
-source = "git+https://github.com/OmniPotentRPC/rgpot?rev=20c58fe5a2859cd0a79a3e06d64d567f96d0ccbe#20c58fe5a2859cd0a79a3e06d64d567f96d0ccbe"
+version = "3.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01a2c15ee1589a5f0b095626fd98ea87bde883c1983936d23da97b5342f40596"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "rgsaddle"
-version = "0.6.0"
-source = "git+https://github.com/OmniPotentRPC/rgsaddle?rev=fa535a12186cd44af16df5286dded7e5d8705666#fa535a12186cd44af16df5286dded7e5d8705666"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1f1a4543f460924f39f344ddb82e99e0a008ca9c3e11ae464da1a0fcfaad68c"
 dependencies = [
  "dlpk",
  "eindir-core",

@@ -1,0 +1,1 @@
+=rgflux= now depends on =rgsaddle= 0.7.0, =rgmin= 0.9.0 and (for tests) =rgpot-pair= 3.8.0 from crates.io, with no git dependencies, so it can be published.
