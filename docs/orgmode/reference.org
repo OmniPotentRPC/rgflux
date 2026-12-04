@@ -482,7 +482,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 1833 qualified public item paths.
+This inventory lists 1958 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -676,10 +676,47 @@ This inventory lists 1833 qualified public item paths.
 - =rgflux::capi::RgfluxPointSurfaceFn=
 - =rgflux::capi::RgfluxVersion::major=
 - =rgflux::capi::RgfluxVersion::minor=
+- =rgflux::capi::ohtst=
+- =rgflux::capi::ohtst::RgfluxOhtst=
+- =rgflux::capi::ohtst::RgfluxOhtstAbiStamp::major=
+- =rgflux::capi::ohtst::RgfluxOhtstAbiStamp::minor=
+- =rgflux::capi::ohtst::RgfluxOhtstAbiStamp::sizeof_ohtst_config=
+- =rgflux::capi::ohtst::RgfluxOhtstAbiStamp::sizeof_ohtst_result=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::counting=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::flags=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_blocks=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_burn_in=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_friction=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_integrator=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_records=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_retain=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_seed=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_stride=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::sample_time_step=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_blocks=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_check_every=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_commit=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_friction=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_seed=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_shots=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_steps=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::shooting_time_step=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::thermal=
+- =rgflux::capi::ohtst::RgfluxOhtstConfig::version=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::error=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::evaluations=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::flags=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::kappa=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::reactive=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::recrossed=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::shots=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::unassigned=
+- =rgflux::capi::ohtst::RgfluxOhtstResult::version=
 
 *** =cu_reference=
 
 - =rgflux::cu_reference=
+- =rgflux::cu_reference::BOLTZMANN_EV_PER_K=
 - =rgflux::cu_reference::CAMPAIGN_UNAVAILABLE=
 - =rgflux::cu_reference::MobilityComparison=
 - =rgflux::cu_reference::MobilityComparison::lattice_angstrom=
@@ -1247,12 +1284,27 @@ This inventory lists 1833 qualified public item paths.
 - =rgflux::ffs::FfsConfig::with_stats=
 - =rgflux::ffs::FfsConfig::with_time_step=
 - =rgflux::ffs::FfsConfig::with_trials_per_interface=
+- =rgflux::ffs::FfsCountsEstimate=
+- =rgflux::ffs::FfsCountsEstimate::initial_flux=
+- =rgflux::ffs::FfsCountsEstimate::interface_probabilities=
+- =rgflux::ffs::FfsCountsEstimate::log_rate_variance=
+- =rgflux::ffs::FfsCountsEstimate::lower=
+- =rgflux::ffs::FfsCountsEstimate::rate=
+- =rgflux::ffs::FfsCountsEstimate::standard_error=
+- =rgflux::ffs::FfsCountsEstimate::upper=
 - =rgflux::ffs::FfsEstimate=
 - =rgflux::ffs::FfsEstimate::initial_flux=
+- =rgflux::ffs::FfsEstimate::interface_counts=
 - =rgflux::ffs::FfsEstimate::interface_probabilities=
 - =rgflux::ffs::FfsEstimate::rate=
 - =rgflux::ffs::FfsEstimate::standard_error=
+- =rgflux::ffs::InterfaceCounts=
+- =rgflux::ffs::InterfaceCounts::new=
+- =rgflux::ffs::InterfaceCounts::successes=
+- =rgflux::ffs::InterfaceCounts::trials=
+- =rgflux::ffs::LOG_NORMAL_95=
 - =rgflux::ffs::forward_flux_rate=
+- =rgflux::ffs::forward_flux_rate_from_counts=
 
 *** =hyperplane=
 
@@ -1435,6 +1487,53 @@ This inventory lists 1833 qualified public item paths.
 - =rgflux::network::RateTableConfig::with_max_steps=
 - =rgflux::network::RateTableConfig::with_seed=
 - =rgflux::network::build_rate_table=
+
+*** =npt=
+
+- =rgflux::npt=
+- =rgflux::npt::NptBarostat=
+- =rgflux::npt::NptBarostat::Berendsen=
+- =rgflux::npt::NptBarostat::StochasticCellRescaling=
+- =rgflux::npt::NptConfig=
+- =rgflux::npt::NptConfig::barostat=
+- =rgflux::npt::NptConfig::berendsen_tau_s=
+- =rgflux::npt::NptConfig::block_steps=
+- =rgflux::npt::NptConfig::compressibility_per_ev_a3=
+- =rgflux::npt::NptConfig::default=
+- =rgflux::npt::NptConfig::equilibration_steps=
+- =rgflux::npt::NptConfig::extension_steps=
+- =rgflux::npt::NptConfig::langevin_gamma_per_s=
+- =rgflux::npt::NptConfig::maximum_steps=
+- =rgflux::npt::NptConfig::repeats=
+- =rgflux::npt::NptConfig::seed=
+- =rgflux::npt::NptConfig::steps=
+- =rgflux::npt::NptConfig::target_pressure_ev_a3=
+- =rgflux::npt::NptConfig::timestep_s=
+- =rgflux::npt::NptConfig::with_barostat=
+- =rgflux::npt::NptConfig::with_berendsen_tau_s=
+- =rgflux::npt::NptConfig::with_block_steps=
+- =rgflux::npt::NptConfig::with_compressibility_per_ev_a3=
+- =rgflux::npt::NptConfig::with_equilibration_steps=
+- =rgflux::npt::NptConfig::with_extension_steps=
+- =rgflux::npt::NptConfig::with_langevin_gamma_per_s=
+- =rgflux::npt::NptConfig::with_maximum_steps=
+- =rgflux::npt::NptConfig::with_repeats=
+- =rgflux::npt::NptConfig::with_seed=
+- =rgflux::npt::NptConfig::with_steps=
+- =rgflux::npt::NptConfig::with_target_pressure_ev_a3=
+- =rgflux::npt::NptConfig::with_timestep_s=
+- =rgflux::npt::NptReport=
+- =rgflux::npt::NptReport::blocks=
+- =rgflux::npt::NptReport::ensemble_fluctuations=
+- =rgflux::npt::NptReport::lattice_error_resolved=
+- =rgflux::npt::NptReport::lattice_standard_error=
+- =rgflux::npt::NptReport::mean_lattice_a=
+- =rgflux::npt::NptReport::mean_pressure=
+- =rgflux::npt::NptReport::pressure_converged=
+- =rgflux::npt::NptReport::pressure_error_resolved=
+- =rgflux::npt::NptReport::pressure_standard_error=
+- =rgflux::npt::NptReport::steps=
+- =rgflux::npt::npt_lattice=
 
 *** =ohtst=
 
@@ -2343,6 +2442,38 @@ This inventory lists 1833 qualified public item paths.
 - =rgflux::pair_network::director=
 - =rgflux::pair_network::norm2=
 - =rgflux::pair_network::sensitivity_cover=
+
+*** =solid_prefactor=
+
+- =rgflux::solid_prefactor=
+- =rgflux::solid_prefactor::JointHessian=
+- =rgflux::solid_prefactor::JointHessian::matrix=
+- =rgflux::solid_prefactor::JointHessian::max_gradient=
+- =rgflux::solid_prefactor::JointHessianConfig=
+- =rgflux::solid_prefactor::JointHessianConfig::coordinate_step=
+- =rgflux::solid_prefactor::JointHessianConfig::default=
+- =rgflux::solid_prefactor::JointHessianConfig::new=
+- =rgflux::solid_prefactor::JointHessianConfig::stationary_tolerance=
+- =rgflux::solid_prefactor::JointHessianConfig::stress_step=
+- =rgflux::solid_prefactor::JointHessianConfig::with_coordinate_step=
+- =rgflux::solid_prefactor::JointHessianConfig::with_stationary_tolerance=
+- =rgflux::solid_prefactor::JointHessianConfig::with_stress_step=
+- =rgflux::solid_prefactor::JointVineyard=
+- =rgflux::solid_prefactor::JointVineyard::minimum_eigenvalues=
+- =rgflux::solid_prefactor::JointVineyard::minimum_zero_modes=
+- =rgflux::solid_prefactor::JointVineyard::prefactor_hz=
+- =rgflux::solid_prefactor::JointVineyard::saddle_eigenvalues=
+- =rgflux::solid_prefactor::JointVineyard::saddle_zero_modes=
+- =rgflux::solid_prefactor::JointVineyard::unstable_eigenvalue=
+- =rgflux::solid_prefactor::JointVineyardConfig=
+- =rgflux::solid_prefactor::JointVineyardConfig::default=
+- =rgflux::solid_prefactor::JointVineyardConfig::mass_amu=
+- =rgflux::solid_prefactor::JointVineyardConfig::mode_tolerance=
+- =rgflux::solid_prefactor::JointVineyardConfig::new=
+- =rgflux::solid_prefactor::JointVineyardConfig::with_mass_amu=
+- =rgflux::solid_prefactor::JointVineyardConfig::with_mode_tolerance=
+- =rgflux::solid_prefactor::joint_hessian=
+- =rgflux::solid_prefactor::joint_vineyard_prefactor=
 
 *** =stats=
 

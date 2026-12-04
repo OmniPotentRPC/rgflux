@@ -106,10 +106,12 @@ pub mod ffs;
 pub mod hyperplane;
 pub mod kappa;
 pub mod network;
+pub mod npt;
 pub mod ohtst;
 pub mod opes;
 pub mod pafi;
 pub mod pair_network;
+pub mod solid_prefactor;
 pub mod stats;
 
 #[cfg(feature = "capi")]

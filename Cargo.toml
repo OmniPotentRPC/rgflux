@@ -56,8 +56,8 @@ lammpc = ["dep:rgpot-core", "rgpot-core/profile", "rgpot-core/schema", "dep:capn
 # patch releases. There is no `[patch.crates-io]` table.
 # `ci/check_dependency_pins.py` enforces this. rgmin follows the release
 # rgsaddle builds against, so the two share one copy of its types.
-rgsaddle = { version = "0.7.0", default-features = false, features = ["ohtst"] }
-rgmin = { version = "0.9.0", default-features = false }
+rgsaddle = { version = "1.0.0", default-features = false, features = ["ohtst"] }
+rgmin = { version = "1.0.0", default-features = false }
 # The fractional wrap of the defect-pair and group-displacement modules.
 # rgsaddle and linkcell resolve the same release.
 minimage = "0.2.3"
@@ -73,7 +73,8 @@ capnp = { version = "0.20.6", optional = true }
 approx = "0.5"
 flate2 = "1"
 sha2 = "0.10"
-# The copper tests evaluate its pair kernels.
+# The how-to example calls lj_gradient. The Mishin copper tests sum
+# that potential in the test itself.
 rgpot-pair = "3.8.0"
 proptest = "1.6"
 
