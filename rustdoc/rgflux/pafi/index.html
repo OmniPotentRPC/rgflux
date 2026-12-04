@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Projected Average Force Integration (PAFI) along minimum-energy paths."><title>rgflux::pafi - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module pafi</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module pafi</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#theory" title="Theory">Theory</a></li><li><a href="#what-the-code-does" title="What the code does">What the code does</a></li><li><a href="#assumptions" title="Assumptions">Assumptions</a></li><li><a href="#units" title="Units">Units</a></li><li><a href="#engine-wiring" title="Engine wiring">Engine wiring</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#traits" title="Traits">Traits</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>pafi</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/pafi.rs.html#1-7447">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Projected Average Force Integration (PAFI) along minimum-energy paths.</p>
+<p><a href="fn.pafi_profile.html" title="fn rgflux::pafi::pafi_profile"><code>pafi_profile</code></a> turns a converged reaction path, such as a nudged elastic
+band, into a finite-temperature free-energy profile <code>F(s)</code>, a barrier
+<code>Delta F</code>, and a normalized rate, without a predefined collective variable.
+It samples the constrained dynamics on hyperplanes orthogonal to a spline
+through the path images and integrates the mean constraint force along the
+path (Swinburne and Marinica, 2018).
+<a href="fn.group_displacement_scan.html" title="fn rgflux::pafi::group_displacement_scan"><code>group_displacement_scan</code></a> fixes the signed displacement between the
+mass-weighted centres of mass of two atom groups.</p>
+<h3 id="theory"><a class="doc-anchor" href="#theory">§</a>Theory</h3>
+<p>Let <code>X(s)</code> be the path, <code>M = diag(m_i)</code> the mass matrix of the engine, and
+<code>s</code> the arc length in the mass-weighted metric, <code>ds^2 = dX^T M dX</code>. The
+plane at <code>s</code> has the unit normal <code>n(s) = M X'(s) / |M X'(s)|</code> and the
+equation <code>sigma(x, s) = n(s) . (x - X(s)) = 0</code>, so the planes are
+orthogonal to the path in the metric <code>M</code>. With <code>lambda</code> the Lagrange
+multiplier of the holonomic constraint on that plane, the free-energy
+gradient along the path is the constrained mean force with a correction for
+the tilt of neighbouring planes:</p>
+<p><code>dF/ds = &lt; lambda (n . X' - (x - X) . n') &gt;_{plane at s}</code></p>
+<p>where <code>n' = dn/ds</code> is the curvature of the normal. On a straight path
+<code>n' = 0</code> and this is the Sprik and Ciccotti (1998) mean constraint force,
+which <a href="../hyperplane/fn.sample_hyperplane.html" title="fn rgflux::hyperplane::sample_hyperplane"><code>crate::hyperplane::sample_hyperplane</code></a> samples for a single plane.
+The term <code>(x - X) . n'</code> is the Jacobian of the plane foliation. Omitting it
+on a curved path gives a wrong profile. A Cartesian translation that
+<a href="struct.PafiConfig.html#structfield.translation_invariance" title="field rgflux::pafi::PafiConfig::translation_invariance"><code>PafiConfig::translation_invariance</code></a> declares, or that the reactant
+Hessian-image test accepts, is removed from <code>x - X</code> before that dot. A
+tether that the same test rejects stays in the Jacobian.</p>
+<p>The plane means <code>g(s) = dF/ds</code> are integrated with a cubic Hermite rule.
+With two planes the derivative correction cancels and the rule is the
+trapezoid rule, exact for linear <code>g</code>. With three planes the derivative
+window is quadratic, so the rule is exact for quadratic <code>g</code>. With four or
+more planes the window has at least four nodes, the rule is exact for
+cubic <code>g</code>, and the global error is <code>O(h^4)</code> for smoother <code>g</code>. The dividing
+plane <code>s*</code> is the global maximum of that interpolant, not the highest
+sampled plane: on each segment the derivative is a cubic, whose roots in
+the segment are bracketed between its critical points and refined by
+bisection, and the barrier is the largest value at those roots and the
+sampled endpoints. The endpoint slopes are formed from derivative weights
+already scaled by the segment width, so a very wide or very narrow plane
+spacing neither underflows nor overflows them, and a slope or interpolant
+value that is still not finite returns <a href="../error/enum.FluxError.html#variant.NonFinite" title="variant rgflux::error::FluxError::NonFinite"><code>FluxError::NonFinite</code></a>. The
+barrier is <code>Delta F = F(s*) - F(s_0)</code>.</p>
+<p>The reactant partition is the doubled trapezoid of the Boltzmann weight up
+to <code>s_div</code>, the right endpoint <code>s_{k+1}</code> of the segment <code>[s_k, s_{k+1}]</code>
+when <code>s*</code> lies in <code>(s_k, s_{k+1}]</code> (or <code>s_k</code> when <code>s* = s_k</code>),</p>
+<p><code>Z_R = 2 * \int_0^{s_div} exp(-F(s) / k_B T) ds</code>,
+<code>k = sqrt(k_B T / (2 pi)) exp(-Delta F / k_B T) / Z_R</code>.</p>
+<p>The integral is formed in log space.
+<a href="struct.FreeEnergyProfile.html#structfield.reactant_log_partition" title="field rgflux::pafi::FreeEnergyProfile::reactant_log_partition"><code>FreeEnergyProfile::reactant_log_partition</code></a> and
+<a href="struct.FreeEnergyProfile.html#structfield.normalized_log_rate" title="field rgflux::pafi::FreeEnergyProfile::normalized_log_rate"><code>FreeEnergyProfile::normalized_log_rate</code></a> are authoritative for every
+finite value, while <a href="struct.FreeEnergyProfile.html#structfield.reactant_partition" title="field rgflux::pafi::FreeEnergyProfile::reactant_partition"><code>FreeEnergyProfile::reactant_partition</code></a> and
+<a href="struct.FreeEnergyProfile.html#structfield.normalized_rate" title="field rgflux::pafi::FreeEnergyProfile::normalized_rate"><code>FreeEnergyProfile::normalized_rate</code></a> are <code>None</code> when the exponential of
+that finite logarithm overflows or underflows. A non-finite per-plane
+exponent <code>-F(s_k) / k_B T</code> returns <a href="../error/enum.FluxError.html#variant.NonFinite" title="variant rgflux::error::FluxError::NonFinite"><code>FluxError::NonFinite</code></a>. The Hermite
+derivative weights are products of node gaps and are formed in log space
+for the same reason. The projected frequency <code>omega_0</code> of the
+mass-weighted reactant Hessian is reported separately in
+<a href="struct.FreeEnergyProfile.html#structfield.reactant_frequency" title="field rgflux::pafi::FreeEnergyProfile::reactant_frequency"><code>FreeEnergyProfile::reactant_frequency</code></a> and is not this normalization.</p>
+<p>What <code>k</code> is. It is the transition-state rate of the one-dimensional
+reduction along the path, <code>sqrt(k_B T / 2 pi) exp(-Delta F / k_B T)</code> over
+the reactant partition function, with the dividing plane at the maximum
+of the profile and <code>Z_R</code> the doubled trapezoid integral above. It assumes
+a canonical reactant population, no recrossing (transmission coefficient
+<code>1</code>), and a reactant partition function that the sampled planes between
+the first image and the dividing plane resolve. <code>omega_0</code> plays no part in
+<code>k</code>; for a reactant well that is harmonic along the path normal over the
+thermal range <code>k</code> approaches the Vineyard rate <code>(omega_0 / 2 pi) exp(-Delta F / k_B T)</code>.</p>
+<p>What <code>k</code> is not. It is not a dynamical rate: recrossing, which lowers the
+rate, is not estimated here. It is not the Gaussian-reactant rate either.
+On an anharmonic reactant well the integrated <code>Z_R</code> differs from the
+Gaussian <code>sqrt(2 pi k_B T) / omega_0</code>, and <code>k</code> follows the integral.
+<code>Delta F</code> is the Hermite integral of the sampled plane means and
+approaches <code>F(s*) - F(s_0)</code> of the path foliation as the sampling and the
+plane spacing are refined.</p>
+<h3 id="what-the-code-does"><a class="doc-anchor" href="#what-the-code-does">§</a>What the code does</h3>
+<ol>
+<li>The images become a cubic spline in the chord-length parameter
+<code>sqrt(sum_j m_j dx_j^2)</code> between neighbours. The end second derivatives
+come from linear extrapolation of the second derivative (the not-a-knot
+condition), so the first and last planes keep the curvature of the path.
+Three images give one parabola and two images a straight line.</li>
+<li><code>planes</code> planes sit at equally spaced values of that parameter, from
+the first to the last image. Each carries its anchor <code>X(s_k)</code>, the
+normal, and the curvature <code>n'</code>.</li>
+<li>A zero-temperature check integrates <code>dV/ds</code> over the anchors with the
+trapezoid rule. It divides the absolute disagreement with the end-to-end
+energy change <code>Delta E_0</code> by <code>max(E_unit, |Delta E_0|)</code>, where <code>E_unit</code>
+is one energy unit of the engine, and compares that dimensionless value
+with the effective tolerance from <a href="struct.PafiConfig.html#structfield.zero_temperature_tol" title="field rgflux::pafi::PafiConfig::zero_temperature_tol"><code>PafiConfig::zero_temperature_tol</code></a>.
+A mismatch returns <a href="../error/enum.FluxError.html#variant.InvalidConfig" title="variant rgflux::error::FluxError::InvalidConfig"><code>FluxError::InvalidConfig</code></a> before any sampling.</li>
+<li>The first image is checked as a reactant minimum before any sampling.
+Its forces must be finite. At <code>dof &lt;= 128</code>, the mass-weighted Hessian
+must also be positive definite once eigenvalues on the zero-mode floor
+are set aside; above that limit dense certification is skipped and
+<a href="struct.FreeEnergyProfile.html#structfield.reactant_hessian_certified" title="field rgflux::pafi::FreeEnergyProfile::reactant_hessian_certified"><code>FreeEnergyProfile::reactant_hessian_certified</code></a> is <code>false</code>. The
+projected curvature must remain positive at every size. Hessian products
+are central differences whose step is a fixed fraction of the
+displacement, so a translation of every coordinate leaves the Hessian
+unchanged. <code>omega_0</code> is then solved by conjugate gradients on those
+products.</li>
+<li>On each plane the engine is constrained, placed at the anchor, given
+Maxwell-Boltzmann velocities, run for <code>burn_in_steps</code>, and then run for
+<code>sample_steps</code> steps that each record
+<code>lambda (n . X' - (x - X) . n')</code>. Batch means over the samples give the
+mean force and its standard error on each plane.</li>
+<li>The profile, barrier and rate follow from the plane means. The
+standard errors of the planes are independent and propagate in log space
+through the Hermite weights, then combine by <code>hypot</code> with the absolute
+difference between the Hermite integral and the trapezoid rule on the
+same nodes (or at <code>s*</code> for the barrier), and propagate in log space
+through both the barrier and <code>Z_R</code> for the rate by the delta method.</li>
+<li>With <code>target_error</code> set, steps 5 and 6 repeat for up to <code>max_rounds</code>
+rounds, each adding <code>sample_steps</code> fresh samples to every plane, until
+the standard error of the barrier is at most <code>target_error</code>. Without
+it there is one round. The returned profile uses all samples so far.
+Missing the target after <code>max_rounds</code> rounds is not an error: compare
+<a href="struct.FreeEnergyProfile.html#structfield.barrier_error" title="field rgflux::pafi::FreeEnergyProfile::barrier_error"><code>FreeEnergyProfile::barrier_error</code></a> with the target.</li>
+</ol>
+<p>The engine is restored on return, including on errors. Positions,
+velocities, the periodic cell, the thermostat and the constraint go back to
+their old values. The stochastic stream does not: each plane reseeds it
+with <code>seed + 4099 * plane + 1000003 * round</code> (wrapping), so the stream is
+left where the last plane put it.</p>
+<h3 id="assumptions"><a class="doc-anchor" href="#assumptions">§</a>Assumptions</h3>
+<ul>
+<li>The images form a smooth path of at least two images, distinct in the
+mass-weighted metric, with one coordinate per degree of freedom of the
+engine.</li>
+<li>Thermal excursions in a plane stay inside the tube where neighbouring
+planes do not intersect, so <code>n . X' - (x - X) . n'</code>, the speed at which
+the planes sweep through space, stays positive.</li>
+<li>Each plane equilibrates within <code>burn_in_steps</code>. The samples start at the
+anchor, so a plane whose thermal centre lies far from its anchor needs a
+long burn-in.</li>
+<li>The first image is the reactant minimum. The call checks that its forces
+are finite and, at <code>dof &lt;= 128</code>, that the mass-weighted Hessian is positive
+definite there after excluding zero modes. Above that limit the dense
+check is skipped. At every size, a non-positive curvature along the path
+normal makes the projected frequency undefined and the call fails. A
+profile whose maximum is the first sample has an empty reactant interval,
+so <code>Z_R</code> is undefined and the call fails.</li>
+</ul>
+<h3 id="units"><a class="doc-anchor" href="#units">§</a>Units</h3>
+<ul>
+<li>Positions, path images and masses use the units of the engine. Arc
+lengths <code>s</code> are mass-weighted, <code>sqrt(mass) * length</code>, and equal lengths
+for unit masses.</li>
+<li>Energies, <code>free_energy</code>, <code>standard_error</code>, <code>barrier</code>, <code>barrier_error</code>,
+<code>target_error</code> and the energy part of the tolerance are in engine energy
+units. <code>time_step</code> is in engine time units.</li>
+<li><a href="struct.FreeEnergyProfile.html#structfield.normalized_rate" title="field rgflux::pafi::FreeEnergyProfile::normalized_rate"><code>FreeEnergyProfile::normalized_rate</code></a> and
+<a href="struct.FreeEnergyProfile.html#structfield.reactant_frequency" title="field rgflux::pafi::FreeEnergyProfile::reactant_frequency"><code>FreeEnergyProfile::reactant_frequency</code></a> have units of inverse engine
+time. <a href="struct.FreeEnergyProfile.html#structfield.reactant_partition" title="field rgflux::pafi::FreeEnergyProfile::reactant_partition"><code>FreeEnergyProfile::reactant_partition</code></a> and
+<a href="struct.FreeEnergyProfile.html#structfield.dividing_arc" title="field rgflux::pafi::FreeEnergyProfile::dividing_arc"><code>FreeEnergyProfile::dividing_arc</code></a> have the units of <code>s</code>.
+<a href="struct.FreeEnergyProfile.html#structfield.quadrature_residual" title="field rgflux::pafi::FreeEnergyProfile::quadrature_residual"><code>FreeEnergyProfile::quadrature_residual</code></a> is in engine energy units.</li>
+<li><code>k_B T</code> comes from <a href="../engine/struct.ThermostatConfig.html#method.thermal_energy" title="method rgflux::engine::ThermostatConfig::thermal_energy"><code>crate::engine::ThermostatConfig::thermal_energy</code></a> of
+the engine and must be positive.</li>
+</ul>
+<h3 id="engine-wiring"><a class="doc-anchor" href="#engine-wiring">§</a>Engine wiring</h3>
+<p><a href="fn.pafi_profile.html" title="fn rgflux::pafi::pafi_profile"><code>pafi_profile</code></a> accepts any <code>E: DynamicsEngine + ?Sized</code>: the native
+engine over a [<code>rgsaddle::PointSurface</code>], an <a href="../engine/struct.EindirSurface.html" title="struct rgflux::engine::EindirSurface"><code>crate::EindirSurface</code></a> or an
+<code>rgpot</code> surface, a session engine, or <code>LammpcEngine</code>. <a href="fn.pafi_profile_dyn.html" title="fn rgflux::pafi::pafi_profile_dyn"><code>pafi_profile_dyn</code></a>
+takes <code>&amp;mut dyn DynamicsEngine</code>. The engine has to report
+<a href="../engine/struct.StepReport.html#structfield.constraint_force" title="field rgflux::engine::StepReport::constraint_force"><code>crate::StepReport::constraint_force</code></a> on constrained steps, and provide
+<a href="../engine/trait.DynamicsEngine.html#tymethod.energy_and_forces" title="method rgflux::engine::DynamicsEngine::energy_and_forces"><code>crate::DynamicsEngine::energy_and_forces</code></a> for the zero-temperature
+check and for the reactant Hessian.</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<p>A straight path through the widening double well
+<code>V(x, y) = (1 - x^2)^2 + 0.5 (1.5 + 0.5 x) y^2</code> with <code>k_B T = 0.2</code>. The
+exact barrier from <code>x = -1</code> to the saddle at <code>x = 0</code> is
+<code>1 + 0.5 k_B T ln(1.5) = 1.04</code>. This run is far too short for that
+accuracy, so the example only checks the shape of the result.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, Array2, ArrayView1};
+<span class="kw">use </span>rgflux::engine::ThermostatConfig;
+<span class="kw">use </span>rgflux::engine::native::{NativeConfig, NativeEngine};
+<span class="kw">use </span>rgflux::pafi::{PafiConfig, pafi_profile};
+<span class="kw">use </span>rgflux::stats::StatsConfig;
+
+<span class="kw">struct </span>WideningWell;
+<span class="kw">impl </span>rgsaddle::PointSurface <span class="kw">for </span>WideningWell {
+    <span class="kw">fn </span>eval(
+        <span class="kw-2">&amp;</span><span class="self">self</span>,
+        r: ArrayView1&lt;<span class="lifetime">'_</span>, f64&gt;,
+    ) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), rgsaddle::SaddleError&gt; {
+        <span class="kw">let </span>(x, y) = (r[<span class="number">0</span>], r[<span class="number">1</span>]);
+        <span class="kw">let </span>well = <span class="number">1.0 </span>- x * x;
+        <span class="kw">let </span>k = <span class="number">1.5 </span>+ <span class="number">0.5 </span>* x;
+        <span class="prelude-val">Ok</span>((
+            well * well + <span class="number">0.5 </span>* k * y * y,
+            Array1::from_vec(<span class="macro">vec!</span>[-<span class="number">4.0 </span>* x * well + <span class="number">0.25 </span>* y * y, k * y]),
+        ))
+    }
+}
+
+<span class="kw">let </span>config = PafiConfig::default()
+    .with_burn_in_steps(<span class="number">200</span>)
+    .with_sample_steps(<span class="number">400</span>)
+    .with_stats(StatsConfig::default().with_min_batches(<span class="number">4</span>));
+<span class="kw">let </span><span class="kw-2">mut </span>engine = NativeEngine::new(
+    WideningWell,
+    NativeConfig::default()
+        .with_masses(Array1::from_vec(<span class="macro">vec!</span>[<span class="number">1.0</span>, <span class="number">1.0</span>]))
+        .with_thermostat(
+            ThermostatConfig::default()
+                .with_gamma(<span class="number">1.5</span>)
+                .with_temperature(<span class="number">0.2</span>),
+        ),
+)<span class="question-mark">?</span>;
+
+<span class="kw">let </span><span class="kw-2">mut </span>path = Array2::&lt;f64&gt;::zeros((config.planes, <span class="number">2</span>));
+<span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..config.planes {
+    path[[k, <span class="number">0</span>]] = -<span class="number">1.0 </span>+ (k <span class="kw">as </span>f64) / ((config.planes - <span class="number">1</span>) <span class="kw">as </span>f64);
+}
+<span class="kw">let </span>profile = pafi_profile(<span class="kw-2">&amp;mut </span>engine, path.view(), <span class="kw-2">&amp;</span>config)<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(profile.free_energy.len(), config.planes);
+<span class="macro">assert_eq!</span>(profile.free_energy[<span class="number">0</span>], <span class="number">0.0</span>);
+<span class="macro">assert!</span>(profile.barrier.is_finite() &amp;&amp; profile.barrier_error &gt; <span class="number">0.0</span>);
+<span class="macro">assert!</span>(profile.normalized_rate.is_some_and(|rate| rate &gt; <span class="number">0.0</span>));</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
+arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
+<li>Goswami, R., Gunde, M., and Jónsson, H. (2026). <em>Enhanced climbing image
+nudged elastic band method with Hessian eigenmode alignment</em>. Frontiers
+in Chemistry, 14, 1807063. <a href="https://doi.org/10.3389/fchem.2026.1807063">https://doi.org/10.3389/fchem.2026.1807063</a></li>
+<li>Goswami, R. (2026). <em>Reproducible orchestration of best practices for
+reaction path optimization with the nudged elastic band</em>. MethodsX, 16,
+103899. <a href="https://doi.org/10.1016/j.mex.2026.103899">https://doi.org/10.1016/j.mex.2026.103899</a></li>
+<li>Swinburne, T. D., and Marinica, M.-C. (2018). <em>Unsupervised Calculation
+of Free Energy Barriers in Large Crystalline Systems</em>. Physical Review
+Letters, 120, 135503. <a href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a></li>
+<li>Sprik, M., and Ciccotti, G. (1998). <em>Free energy from constrained
+molecular dynamics</em>. The Journal of Chemical Physics, 109, 7737 to 7744.
+<a href="https://doi.org/10.1063/1.477419">https://doi.org/10.1063/1.477419</a></li>
+</ul>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="cartesian/index.html" title="mod rgflux::pafi::cartesian">cartesian</a></dt><dd>Projected average force integration along a path.</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.AdaptiveFreeEnergyProfile.html" title="struct rgflux::pafi::AdaptiveFreeEnergyProfile">Adaptive<wbr>Free<wbr>Energy<wbr>Profile</a></dt><dd>Result of <a href="fn.pafi_profile_adaptive.html" title="fn rgflux::pafi::pafi_profile_adaptive"><code>pafi_profile_adaptive</code></a>, pairing the converged <a href="struct.FreeEnergyProfile.html" title="struct rgflux::pafi::FreeEnergyProfile"><code>FreeEnergyProfile</code></a>
+with its <a href="struct.SpectralTailReport.html" title="struct rgflux::pafi::SpectralTailReport"><code>SpectralTailReport</code></a>, <a href="struct.EquidistributionMap.html" title="struct rgflux::pafi::EquidistributionMap"><code>EquidistributionMap</code></a>, refinement count, and force calls.</dd><dt><a class="struct" href="struct.AdaptivePafiConfig.html" title="struct rgflux::pafi::AdaptivePafiConfig">Adaptive<wbr>Pafi<wbr>Config</a></dt><dd>Configuration for adaptive Projected Average Force Integration with
+monitor equidistribution and spectral-tail refinement.</dd><dt><a class="struct" href="struct.EquidistributionMap.html" title="struct rgflux::pafi::EquidistributionMap">Equidistribution<wbr>Map</a></dt><dd>Monotone arc-length reparametrization <code>s -&gt; sigma(s)</code> in <code>[0, 1]</code> that
+equidistributes a regularized positive monitor function.</dd><dt><a class="struct" href="struct.FreeEnergyProfile.html" title="struct rgflux::pafi::FreeEnergyProfile">Free<wbr>Energy<wbr>Profile</a></dt><dd>Integrated free-energy profile along a discretized reaction path.</dd><dt><a class="struct" href="struct.GroupDisplacementProfile.html" title="struct rgflux::pafi::GroupDisplacementProfile">Group<wbr>Displacement<wbr>Profile</a></dt><dd>Free-energy scan along the displacement between two atom groups.</dd><dt><a class="struct" href="struct.HermiteIntegral.html" title="struct rgflux::pafi::HermiteIntegral">Hermite<wbr>Integral</a></dt><dd>Cubic Hermite integral of the mean force.</dd><dt><a class="struct" href="struct.IntegralEstimate.html" title="struct rgflux::pafi::IntegralEstimate">Integral<wbr>Estimate</a></dt><dd>Cumulative integral of a mean force, with the truncation the rule itself
+can see.</dd><dt><a class="struct" href="struct.MonitorInputs.html" title="struct rgflux::pafi::MonitorInputs">Monitor<wbr>Inputs</a></dt><dd>Per-knot observable series from which <a href="enum.MonitorKind.html" title="enum rgflux::pafi::MonitorKind"><code>MonitorKind</code></a> builds a non-negative monitor.</dd><dt><a class="struct" href="struct.PafiConfig.html" title="struct rgflux::pafi::PafiConfig">Pafi<wbr>Config</a></dt><dd>Configuration for Projected Average Force Integration (PAFI).</dd><dt><a class="struct" href="struct.SimpsonIntegral.html" title="struct rgflux::pafi::SimpsonIntegral">Simpson<wbr>Integral</a></dt><dd>Composite Simpson integral of the mean force.</dd><dt><a class="struct" href="struct.SpectralTailReport.html" title="struct rgflux::pafi::SpectralTailReport">Spectral<wbr>Tail<wbr>Report</a></dt><dd>Chebyshev / cosine spectral expansion and heuristic resolution indicator.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.MonitorKind.html" title="enum rgflux::pafi::MonitorKind">Monitor<wbr>Kind</a></dt><dd>Monitor observable driving <a href="struct.EquidistributionMap.html" title="struct rgflux::pafi::EquidistributionMap"><code>EquidistributionMap</code></a> plane placement.</dd></dl><h2 id="traits" class="section-header">Traits<a href="#traits" class="anchor">§</a></h2><dl class="item-table"><dt><a class="trait" href="trait.MeanForceIntegral.html" title="trait rgflux::pafi::MeanForceIntegral">Mean<wbr>Force<wbr>Integral</a></dt><dd>Integrates plane mean forces and reports a truncation taken from the rule.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.estimate_spectral_tail.html" title="fn rgflux::pafi::estimate_spectral_tail">estimate_<wbr>spectral_<wbr>tail</a></dt><dd>Fit the mean constraint force and free energy with a Chebyshev / cosine expansion
+on <code>arc_lengths</code>, compute a heuristic resolution indicator for <code>F*</code>, and flag intervals
+whose local error exceeds the uniform share when <code>tail_indicator &gt; target_se</code>.</dd><dt><a class="fn" href="fn.estimate_spectral_tail_with_errors.html" title="fn rgflux::pafi::estimate_spectral_tail_with_errors">estimate_<wbr>spectral_<wbr>tail_<wbr>with_<wbr>errors</a></dt><dd>Fit the mean constraint force and free energy with a Chebyshev / cosine expansion
+on <code>arc_lengths</code> while attenuating finite-difference slope noise by the Wiener
+signal-to-noise factor of <code>gradient_errors</code>.</dd><dt><a class="fn" href="fn.group_displacement_scan.html" title="fn rgflux::pafi::group_displacement_scan">group_<wbr>displacement_<wbr>scan</a></dt><dd>Sample <code>dF/ds</code> on each window and integrate it with the cubic Hermite rule.</dd><dt><a class="fn" href="fn.pafi_profile.html" title="fn rgflux::pafi::pafi_profile">pafi_<wbr>profile</a></dt><dd>Integrate the PAFI free-energy profile and normalized rate along <code>path_images</code>.</dd><dt><a class="fn" href="fn.pafi_profile_adaptive.html" title="fn rgflux::pafi::pafi_profile_adaptive">pafi_<wbr>profile_<wbr>adaptive</a></dt><dd>Integrate the PAFI free-energy profile with monitor equidistribution and
+iterative spectral-tail plane refinement.</dd><dt><a class="fn" href="fn.pafi_profile_adaptive_dyn.html" title="fn rgflux::pafi::pafi_profile_adaptive_dyn">pafi_<wbr>profile_<wbr>adaptive_<wbr>dyn</a></dt><dd>Trait-object entry point for <a href="fn.pafi_profile_adaptive.html" title="fn rgflux::pafi::pafi_profile_adaptive"><code>pafi_profile_adaptive</code></a> over <a href="../engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a>.</dd><dt><a class="fn" href="fn.pafi_profile_dyn.html" title="fn rgflux::pafi::pafi_profile_dyn">pafi_<wbr>profile_<wbr>dyn</a></dt><dd>Trait-object entry point for <a href="fn.pafi_profile.html" title="fn rgflux::pafi::pafi_profile"><code>pafi_profile</code></a> over <a href="../engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a>.</dd><dt><a class="fn" href="fn.pool_pafi_replicates.html" title="fn rgflux::pafi::pool_pafi_replicates">pool_<wbr>pafi_<wbr>replicates</a></dt><dd>Pool <code>replicates</code> (<code>&gt;= 2</code>) <a href="struct.FreeEnergyProfile.html" title="struct rgflux::pafi::FreeEnergyProfile"><code>FreeEnergyProfile</code></a> estimates at thermal energy
+<code>kbt</code> by averaging per-plane mean constraint forces across replicates before
+integrating <code>F(s)</code> and evaluating <code>exp(-F(s*) / k_B T) / Z_R</code>.</dd><dt><a class="fn" href="fn.size_window_from_tau_int.html" title="fn rgflux::pafi::size_window_from_tau_int">size_<wbr>window_<wbr>from_<wbr>tau_<wbr>int</a></dt><dd>Size per-plane <code>(burn_in_steps, sample_steps)</code> from a measured integrated
+autocorrelation time <code>tau_int</code> (in steps) and <a href="../stats/struct.StatsConfig.html" title="struct rgflux::stats::StatsConfig"><code>StatsConfig</code></a>.</dd></dl></section></div></main></body></html>

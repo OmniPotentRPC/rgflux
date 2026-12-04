@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["build_rate_table"],"struct":["NetworkConfig","RateEdge","RateTableConfig"]};

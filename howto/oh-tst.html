@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Optimal hyperplanar transition state theory - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Defect-pair hop rates" href="defect-pair-rates.html" /><link rel="prev" title="Free-energy profile along a path (PAFI)" href="pafi.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/oh-tst.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/oh-tst.html"/>
+  <meta property="og:title" content="Optimal hyperplanar transition state theory"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-is-computed">What is computed</a></li>
+<li><a class="reference internal" href="#a-rate-in-five-calls">A rate in five calls</a></li>
+<li><a class="reference internal" href="#the-pieces">The pieces</a></li>
+<li><a class="reference internal" href="#fixed-volume-per-temperature">Fixed volume per temperature</a></li>
+<li><a class="reference internal" href="#what-the-tests-check">What the tests check</a></li>
+<li><a class="reference internal" href="#limits">Limits</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/oh-tst.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Optimal hyperplanar transition state theory</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="optimal-hyperplanar-transition-state-theory">
+<h1>Optimal hyperplanar transition state theory<a class="headerlink" href="#optimal-hyperplanar-transition-state-theory" title="Link to this heading">#</a></h1>
+<section id="what-is-computed">
+<h2>What is computed<a class="headerlink" href="#what-is-computed" title="Link to this heading">#</a></h2>
+<p>OH-TST takes the dividing surface to be a hyperplane and moves it to the maximum of its free energy. By the variational principle of transition state theory that plane gives the smallest hyperplanar TST rate. Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001), <a class="reference external" href="https://doi.org/10.1063/1.1415499">https://doi.org/10.1063/1.1415499</a>, introduced the method; Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005), <a class="reference external" href="https://doi.org/10.1016/j.cpc.2005.03.064">https://doi.org/10.1016/j.cpc.2005.03.064</a>, follow the same optimum on two-dimensional surfaces where the free energy of a line is a single integral.</p>
+<p><span class="bibtex-citation" id="id1">[<a class="reference internal" href="../reference/bibliography.html#id49" title="P.-A. Absil, C. G. Baker, and K. A. Gallivan. Trust-region methods on Riemannian manifolds. Foundations of Computational Mathematics, 7(3):303–330, 2007. doi:10.1007/s10208-005-0179-9.">ABG07</a>, <a class="reference internal" href="../reference/bibliography.html#id14" title="James B. Anderson. Statistical theories of chemical reactions. distributions in the transition region. The Journal of Chemical Physics, 58:4684–4692, 1973. doi:10.1063/1.1679032.">And73</a>, <a class="reference internal" href="../reference/bibliography.html#id31" title="Roland Assaraf and Michel Caffarel. Zero-Variance principle for Monte Carlo algorithms. Physical Review Letters, 83:4682–4685, 1999. doi:10.1103/PhysRevLett.83.4682.">AC99</a>, <a class="reference internal" href="../reference/bibliography.html#id32" title="Charles H. Bennett. Efficient estimation of free energy differences from Monte Carlo data. Journal of Computational Physics, 22:245–268, 1976. doi:10.1016/0021-9991(76)90078-4.">Ben76</a>, <a class="reference internal" href="../reference/bibliography.html#id11" title="Charles H. Bennett. Molecular dynamics and transition state theory: the simulation of infrequent events. In Algorithms for Chemical Computations, volume 46 of ACS Symposium Series, pages 63–97. 1977. doi:10.1021/bk-1977-0046.ch004.">Ben77</a>, <a class="reference internal" href="../reference/bibliography.html#id21" title="Thomas Bligaard and Hannes Jónsson. Optimization of hyperplanar transition states: application to 2D test problems. Computer Physics Communications, 169:284–288, 2005. doi:10.1016/j.cpc.2005.03.064.">BJonsson05</a>, <a class="reference internal" href="../reference/bibliography.html#id50" title="Richard H. Byrd, Gillian M. Chin, Jorge Nocedal, and Yuchen Wu. Sample size selection in optimization methods for machine learning. Mathematical Programming, 134(1):127–155, 2012. doi:10.1007/s10107-012-0572-5.">BCNW12</a>, <a class="reference internal" href="../reference/bibliography.html#id12" title="David Chandler. Statistical mechanics of isomerization dynamics in liquids and the transition state approximation. The Journal of Chemical Physics, 68:2959–2970, 1978. doi:10.1063/1.436049.">Cha78</a>, <a class="reference internal" href="../reference/bibliography.html#id4" title="Rohit Goswami and Hannes Jónsson. Adaptive pruning for increased robustness and reduced computational overhead in Gaussian process accelerated saddle point searches. ChemPhysChem, 27(4):e202500730, 2026. doi:10.1002/cphc.202500730.">GJonsson26</a>, <a class="reference internal" href="../reference/bibliography.html#id51" title="W. James and Charles Stein. Estimation with quadratic loss. In Proceedings of the Fourth Berkeley Symposium on Mathematical Statistics and Probability, volume 1, 361–379. University of California Press, 1961.">JS61</a>, <a class="reference internal" href="../reference/bibliography.html#id52" title="C. Jarzynski. Targeted free energy perturbation. Physical Review E, 65(4):046122, 2002. doi:10.1103/PhysRevE.65.046122.">Jar02</a>, <a class="reference internal" href="../reference/bibliography.html#id20" title="Gísli H. Jóhannesson and Hannes Jónsson. Optimization of hyperplanar transition states. The Journal of Chemical Physics, 115:9644–9656, 2001. doi:10.1063/1.1415499.">JohannessonJonsson01</a>, <a class="reference internal" href="../reference/bibliography.html#id53" title="Pavel V. Klimovich, Michael R. Shirts, and David L. Mobley. Guidelines for the analysis of free energy calculations. Journal of Computer-Aided Molecular Design, 29(5):397–411, 2015. doi:10.1007/s10822-015-9840-9.">KSM15</a>, <a class="reference internal" href="../reference/bibliography.html#id13" title="H. A. Kramers. Brownian motion in a field of force and the diffusion model of chemical reactions. Physica, 7:284–304, 1940. doi:10.1016/S0031-8914(40)90098-2.">Kra40</a>, <a class="reference internal" href="../reference/bibliography.html#id54" title="Benedict Leimkuhler and Charles Matthews. Rational construction of stochastic numerical methods for molecular sampling. Applied Mathematics Research eXpress, 2013:34–56, 2013. doi:10.1093/amrx/abs010.">LM13</a>, <a class="reference internal" href="../reference/bibliography.html#id55" title="Antonietta Mira, Reza Solgi, and Daniele Imparato. Zero variance Markov chain Monte Carlo for Bayesian estimators. Statistics and Computing, 23(5):653–662, 2013. doi:10.1007/s11222-012-9344-6.">MSI13</a>, <a class="reference internal" href="../reference/bibliography.html#id56" title="I. Olkin and F. Pukelsheim. The distance between two random vectors with given dispersion matrices. Linear Algebra and its Applications, 48:257–263, 1982. doi:10.1016/0024-3795(82)90112-4.">OP82</a>, <a class="reference internal" href="../reference/bibliography.html#id57" title="Andrea Rizzi, Paolo Carloni, and Michele Parrinello. Targeted free energy perturbation revisited: accurate free energies from mapped reference potentials. The Journal of Physical Chemistry Letters, 12(39):9449–9454, 2021. doi:10.1021/acs.jpclett.1c02135.">RCP21</a>, <a class="reference internal" href="../reference/bibliography.html#id33" title="Michael R. Shirts and John D. Chodera. Statistically optimal analysis of samples from multiple equilibrium states. The Journal of Chemical Physics, 129:124105, 2008. doi:10.1063/1.2978177.">SC08</a>, <a class="reference internal" href="../reference/bibliography.html#id10" title="Thomas D. Swinburne and Mihai-Cosmin Marinica. Unsupervised calculation of free energy barriers in large crystalline systems. Physical Review Letters, 120:135503, 2018. doi:10.1103/PhysRevLett.120.135503.">SM18</a>, <a class="reference internal" href="../reference/bibliography.html#id15" title="Titus S. van Erp, Daniele Moroni, and Peter G. Bolhuis. A novel path sampling method for the calculation of rate constants. The Journal of Chemical Physics, 118:7762–7774, 2003. doi:10.1063/1.1562614.">vEMB03</a>]</span></p>
+<p>The module <code class="docutils literal notranslate"><span class="pre">rgflux::ohtst</span></code> takes any <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code>. It does not know what a vacancy or a molecule is. Coordinates are mass-weighted, <code class="docutils literal notranslate"><span class="pre">q</span> <span class="pre">=</span> <span class="pre">M^{1/2}</span> <span class="pre">x</span></code>; <code class="docutils literal notranslate"><span class="pre">MassWeighted</span></code> wraps a Cartesian surface with a checked <code class="docutils literal notranslate"><span class="pre">MassMetric</span></code>. A plane is a point <code class="docutils literal notranslate"><span class="pre">p</span></code> and a unit normal <code class="docutils literal notranslate"><span class="pre">ν</span></code> pointing from the reactant to the product, and its free energy is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">A(p, ν) = -kT ln ∫ δ(ν · (q - p)) exp(-V(q) / kT) dq
+</span></pre></div>
+</div>
+<p>The rate is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">k = sqrt(kT / 2π) (Z_H / Z_R) exp(-(A‡ - A_H) / kT)
+</span></pre></div>
+</div>
+<p>with unit mass in mass-weighted coordinates. In Cartesian coordinates the flux mass along a normal <code class="docutils literal notranslate"><span class="pre">n</span></code> is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">Σ</span> <span class="pre">nᵢ²/mᵢ</span></code> (<code class="docutils literal notranslate"><span class="pre">flux_mass</span></code>). The paper’s Eq. 24, <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">=</span> <span class="pre">Σ</span> <span class="pre">mᵢ</span> <span class="pre">nᵢ²</span></code>, agrees with it only for equal masses, which is one reason everything here is mass-weighted.</p>
+</section>
+<section id="a-rate-in-five-calls">
+<h2>A rate in five calls<a class="headerlink" href="#a-rate-in-five-calls" title="Link to this heading">#</a></h2>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hyperplane</span><span class="p">::</span><span class="n">from_min_mode</span><span class="p">(</span><span class="o">&amp;</span><span class="n">dimer</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">oriented_toward</span><span class="p">(</span><span class="n">product</span><span class="p">.</span><span class="n">view</span><span class="p">());</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">optimum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlaneOptimizer</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">seed</span><span class="p">,</span><span class="w"> </span><span class="n">PlaneOptimizerConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="3"><span class="w">    </span><span class="p">.</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">()))</span><span class="o">?</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="4"><span class="kd">let</span><span class="w"> </span><span class="n">basin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">basin_density</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="n">minimum</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span><span class="w"> </span><span class="n">normal</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span>
+</span><span data-line="5"><span class="w">    </span><span class="o">&amp;</span><span class="n">BasinConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">()))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="6"><span class="kd">let</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reversible_work</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[</span><span class="n">basin</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">clone</span><span class="p">(),</span><span class="w"> </span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">clone</span><span class="p">()],</span>
+</span><span data-line="7"><span class="w">    </span><span class="nb">Some</span><span class="p">(</span><span class="n">minimum</span><span class="p">.</span><span class="n">view</span><span class="p">()),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ReversibleWorkConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="8"><span class="kd">let</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ohtst_rate</span><span class="p">(</span><span class="o">&amp;</span><span class="n">basin</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">work</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">examples/ohtst_skewed_well.rs</span></code> runs this on a two-dimensional double well whose valley stiffens toward the product, and prints the control-variate errors, the BAR check and the first-order correction beside the rate.</p>
+<p>To integrate along the planes of a minimum energy path and then along the optimizer’s own iterates, take points <code class="docutils literal notranslate"><span class="pre">mep</span></code> from the minimum to the seed’s pivot and the soft mode at the minimum as the basin normal:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlanePath</span><span class="p">::</span><span class="n">curve</span><span class="p">(</span><span class="o">&amp;</span><span class="n">mep</span><span class="p">,</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">soft_mode</span><span class="p">.</span><span class="n">view</span><span class="p">()),</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">seed</span><span class="p">.</span><span class="n">normal</span><span class="p">()))</span><span class="o">?</span>
+</span><span data-line="2"><span class="w">    </span><span class="p">.</span><span class="n">then</span><span class="p">(</span><span class="n">PlanePath</span><span class="p">::</span><span class="n">trace</span><span class="p">(</span><span class="o">&amp;</span><span class="n">optimum</span><span class="p">.</span><span class="n">trace</span><span class="p">)</span><span class="o">?</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reversible_work_along</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">minimum</span><span class="p">.</span><span class="n">view</span><span class="p">()),</span>
+</span><span data-line="4"><span class="w">    </span><span class="o">&amp;</span><span class="n">ReversibleWorkConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">        </span><span class="p">.</span><span class="n">with_transport</span><span class="p">(</span><span class="n">GaussianTransport</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">into</span><span class="p">())</span>
+</span><span data-line="6"><span class="w">        </span><span class="p">.</span><span class="n">with_mbar</span><span class="p">(</span><span class="kc">true</span><span class="p">).</span><span class="n">with_estimate</span><span class="p">(</span><span class="n">WorkEstimate</span><span class="p">::</span><span class="n">Mbar</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p>The optimizer moves the plane on rgmin’s product manifold <code class="docutils literal notranslate"><span class="pre">S(U)</span> <span class="pre">×</span> <span class="pre">R</span></code>: the normal on the unit sphere of the directions the sampler leaves free, <code class="docutils literal notranslate"><span class="pre">ManifoldKind::sphere_excluding</span></code> of the held modes or <code class="docutils literal notranslate"><span class="pre">sphere_within</span></code> the span of <code class="docutils literal notranslate"><span class="pre">PlaneOptimizerConfig::rotation_basis</span></code>, and the offset along the normal on a Euclidean factor of weight one. rgmin derives the weighted product metric, the projection, the retraction and the transport; neither rgsaddle nor rgflux has a manifold of its own. The pivot is a gauge, since moving it within the plane leaves the plane where it is, and the gauge hook of <code class="docutils literal notranslate"><span class="pre">rgmin::rtr::minimize_rtr_gauged</span></code> moves it to the centroid of each accepted plane’s sample. <code class="docutils literal notranslate"><span class="pre">PlaneMetric::Blocks</span></code>, the default, weights the sphere by <code class="docutils literal notranslate"><span class="pre">ℓ²</span></code> with <code class="docutils literal notranslate"><span class="pre">ℓ</span> <span class="pre">=</span> <span class="pre">max_translation</span> <span class="pre">/</span> <span class="pre">max_rotation</span></code>. <code class="docutils literal notranslate"><span class="pre">PlaneMetric::Harmonic</span></code> makes the harmonic Hessian at a reference point, usually the saddle, the sphere’s <code class="docutils literal notranslate"><span class="pre">TangentMetric</span></code>, <code class="docutils literal notranslate"><span class="pre">(kT/|λ₁|)(I</span> <span class="pre">+</span> <span class="pre">|λ₁|</span> <span class="pre">H∥⁺)</span></code> with <code class="docutils literal notranslate"><span class="pre">H∥</span></code> from <code class="docutils literal notranslate"><span class="pre">metric_rank</span></code> Lanczos steps of Hessian actions, so that every step on a quadratic saddle is a Newton step:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlaneOptimizerConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">())</span>
+</span><span data-line="2"><span class="w">    </span><span class="p">.</span><span class="n">with_metric</span><span class="p">(</span><span class="n">PlaneMetric</span><span class="p">::</span><span class="n">Harmonic</span><span class="p">(</span><span class="n">HarmonicReference</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">saddle</span><span class="p">.</span><span class="n">clone</span><span class="p">())));</span>
+</span></pre></div>
+</div>
+</section>
+<section id="the-pieces">
+<h2>The pieces<a class="headerlink" href="#the-pieces" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Plane sampler.</strong> <code class="docutils literal notranslate"><span class="pre">sample_plane</span></code> runs Langevin dynamics restricted to the plane and to fixed values of the excluded modes. The default integrator is projected BAOAB (Leimkuhler and Matthews, Appl. Math. Res. Express (2012), <a class="reference external" href="https://doi.org/10.1093/amrx/abs010">https://doi.org/10.1093/amrx/abs010</a>): it samples a harmonic plane exactly for any stable step, <code class="docutils literal notranslate"><span class="pre">ω</span> <span class="pre">h</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>, and its error is <code class="docutils literal notranslate"><span class="pre">O(h²)</span></code> otherwise. <code class="docutils literal notranslate"><span class="pre">PlaneIntegrator::Ghmc</span></code> is generalized hybrid Monte Carlo, exact for any step, and the check on the BAOAB bias. A seed fixes the stream.</p></li>
+<li><p><strong>Force and torque.</strong> Each sample returns the Euclidean gradient blocks <code class="docutils literal notranslate"><span class="pre">∂A/∂p</span> <span class="pre">=</span> <span class="pre">⟨ν</span> <span class="pre">·</span> <span class="pre">∇V⟩</span> <span class="pre">ν</span></code> and <code class="docutils literal notranslate"><span class="pre">∂A/∂ν</span> <span class="pre">=</span> <span class="pre">-⟨(ν</span> <span class="pre">·</span> <span class="pre">∇V)(q</span> <span class="pre">-</span> <span class="pre">p)⟩</span></code>, the torque about the sample centroid <code class="docutils literal notranslate"><span class="pre">-Cov(ν</span> <span class="pre">·</span> <span class="pre">∇V,</span> <span class="pre">q)</span></code>, and the in-plane virial <code class="docutils literal notranslate"><span class="pre">⟨P∇V</span> <span class="pre">·</span> <span class="pre">(q</span> <span class="pre">-</span> <span class="pre">p)⟩</span></code>, which is <code class="docutils literal notranslate"><span class="pre">(n</span> <span class="pre">-</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">held)</span> <span class="pre">kT</span></code> on any plane without walls. Errors are block standard errors, with the block width at least twice the integrated autocorrelation time.</p></li>
+<li><p><strong>Control variates.</strong> <code class="docutils literal notranslate"><span class="pre">LangevinConfig::with_control(HarmonicReference::new(saddle))</span></code> adds the zero-variance control variates of Assaraf and Caffarel, Phys. Rev. Lett. 83, 4682 (1999), <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.83.4682">https://doi.org/10.1103/PhysRevLett.83.4682</a>, as carried over to Markov chains by Mira, Solgi and Imparato, Stat. Comput. 23, 653 (2013), <a class="reference external" href="https://doi.org/10.1007/s11222-012-9344-6">https://doi.org/10.1007/s11222-012-9344-6</a>, built from the Hessian at the saddle by conjugate gradients on Hessian actions. They are unbiased for any reference. They remove the part of the fluctuations linear in the in-plane coordinates, so they pay on planes turned away from the saddle mode and not on the saddle plane itself, where <code class="docutils literal notranslate"><span class="pre">P</span> <span class="pre">H₀</span> <span class="pre">ν</span></code> vanishes. The raw estimates stay in <code class="docutils literal notranslate"><span class="pre">PlaneSample::uncontrolled</span></code>.</p></li>
+<li><p><strong>Optimizer.</strong> <code class="docutils literal notranslate"><span class="pre">PlaneOptimizer</span></code> climbs <code class="docutils literal notranslate"><span class="pre">A</span></code> by the Riemannian trust region of Absil, Baker and Gallivan, Found. Comput. Math. 7, 303 (2007), <a class="reference external" href="https://doi.org/10.1007/s10208-005-0179-9">https://doi.org/10.1007/s10208-005-0179-9</a>, as rgmin runs it on <code class="docutils literal notranslate"><span class="pre">S(U)</span> <span class="pre">×</span> <span class="pre">R</span></code>. Every plane is sampled from the start plane’s point with one seed and burn-in, so nearby planes share their noise, and the change of <code class="docutils literal notranslate"><span class="pre">A</span></code> from the current plane to a trial is the trapezoid of their sampled gradients along the chord between them, exact when <code class="docutils literal notranslate"><span class="pre">A</span></code> is quadratic. The trust region compares that change with its model to accept the trial and to size the radius, which is at most <code class="docutils literal notranslate"><span class="pre">max_translation</span></code>, a length along the normal. The model Hessian is one curvature per factor measured along the trial steps, or the harmonic one of <code class="docutils literal notranslate"><span class="pre">PlaneMetric::Harmonic</span></code>. The sample grows by the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127 (2012), <a class="reference external" href="https://doi.org/10.1007/s10107-012-0572-5">https://doi.org/10.1007/s10107-012-0572-5</a>, and the run stops when both gradient blocks have been within a confidence band of zero for <code class="docutils literal notranslate"><span class="pre">patience</span></code> accepted planes in a row. <code class="docutils literal notranslate"><span class="pre">PlaneOptimum</span></code> reports the outer and inner (truncated conjugate gradient) iterations, the accepted planes, the planes sampled and the force calls, Hessian actions included.</p></li>
+<li><p><strong>Reactant normalization.</strong> <code class="docutils literal notranslate"><span class="pre">basin_density</span></code> samples planes parallel to a given normal around the minimum, spaced by the harmonic standard deviation <code class="docutils literal notranslate"><span class="pre">σ_ξ²</span> <span class="pre">=</span> <span class="pre">kT</span> <span class="pre">nᵀ</span> <span class="pre">H_R⁻¹</span> <span class="pre">n</span></code> from conjugate gradients on Hessian actions, and returns <code class="docutils literal notranslate"><span class="pre">Z_H(0)/Z_R</span> <span class="pre">=</span> <span class="pre">[∫</span> <span class="pre">exp(-ΔA(ξ)/kT)</span> <span class="pre">dξ]⁻¹</span></code>. The planes are sampled from the minimum outward, each from the last configuration of the plane inside it, and each side keeps its own window: it ends where the rise of <code class="docutils literal notranslate"><span class="pre">A</span></code> passes <code class="docutils literal notranslate"><span class="pre">BasinConfig::cap</span></code> (10 kT by default), where <code class="docutils literal notranslate"><span class="pre">A</span></code> turns over at the edge of the basin, or at <code class="docutils literal notranslate"><span class="pre">BasinConfig::width</span></code> standard deviations, so a wall behind the minimum and a shoulder before the barrier take as many planes as they need. A not-a-knot cubic spline through the mean forces integrates to <code class="docutils literal notranslate"><span class="pre">A</span></code>. Leaving out each interior plane in turn estimates the interpolation error, and planes are added where it is largest until it falls below <code class="docutils literal notranslate"><span class="pre">BasinConfig::refine</span></code> statistical errors. The spline is linear in the mean forces, so the delta method gives the error of <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">ρ</span></code> exactly to first order, and Stein control variates from the Hessian at the minimum (<code class="docutils literal notranslate"><span class="pre">BasinConfig::control</span></code>) remove the harmonic part of each mean force’s fluctuations. The crossing estimator of the 2001 paper, Eq. 22, kept as <code class="docutils literal notranslate"><span class="pre">ReactantDensity::crossing_density</span></code>, has infinite variance.</p></li>
+<li><p><strong>Work.</strong> <code class="docutils literal notranslate"><span class="pre">reversible_work_along</span></code> integrates <code class="docutils literal notranslate"><span class="pre">dA</span></code> along a <code class="docutils literal notranslate"><span class="pre">PlanePath</span></code> by Simpson’s rule (or the trapezoid rule); <code class="docutils literal notranslate"><span class="pre">reversible_work</span></code> is the same along straight legs. <code class="docutils literal notranslate"><span class="pre">PlanePath::curve</span></code> gives the planes of projected average force integration (PAFI; Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>): through each point of a curve, such as a minimum energy path from the reactant minimum to the saddle, normal to its tangent, with a chord-length cubic spline whose end tangents can be clamped to the soft mode at the minimum and the unstable mode at the saddle. <code class="docutils literal notranslate"><span class="pre">PlanePath::trace</span></code> gives the optimizer’s own iterates, <code class="docutils literal notranslate"><span class="pre">PlanePath::legs</span></code> straight legs, and <code class="docutils literal notranslate"><span class="pre">PlanePath::then</span></code> joins paths that share a plane. <code class="docutils literal notranslate"><span class="pre">A</span></code> is a function of the plane, so every path between two planes gives the same work. The same nodes give the work without quadrature error by Bennett’s acceptance ratio, J. Comput. Phys. 22, 245 (1976), <a class="reference external" href="https://doi.org/10.1016/0021-9991(76)90078-4">https://doi.org/10.1016/0021-9991(76)90078-4</a>, between neighbours, and with <code class="docutils literal notranslate"><span class="pre">with_mbar(true)</span></code> by MBAR across all nodes (Shirts and Chodera, J. Chem. Phys. 129, 124105 (2008), <a class="reference external" href="https://doi.org/10.1063/1.2978177">https://doi.org/10.1063/1.2978177</a>). <code class="docutils literal notranslate"><span class="pre">Transport::Rigid</span></code> carries one plane onto the next by the minimal rotation; <code class="docutils literal notranslate"><span class="pre">Transport::Gaussian</span></code> first applies, within the plane, the optimal transport map between Gaussians with the two planes’ fitted moments (Olkin and Pukelsheim, Linear Algebra Appl. 48, 257 (1982), <a class="reference external" href="https://doi.org/10.1016/0024-3795(82)90112-4">https://doi.org/10.1016/0024-3795(82)90112-4</a>), as targeted free-energy perturbation (Jarzynski, Phys. Rev. E 65, 046122 (2002), <a class="reference external" href="https://doi.org/10.1103/PhysRevE.65.046122">https://doi.org/10.1103/PhysRevE.65.046122</a>). The map is fitted to configurations interleaved with, and never the same as, the ones it is applied to, since a map fitted to its own evaluation samples biases the estimate (Rizzi, Carloni and Parrinello, J. Phys. Chem. Lett. 12, 9449 (2021), <a class="reference external" href="https://doi.org/10.1021/acs.jpclett.1c02135">https://doi.org/10.1021/acs.jpclett.1c02135</a>). The fitted change is shrunk toward the rigid map by the positive-part James–Stein factor (James and Stein, Proc. Fourth Berkeley Symp. 1, 361 (1961)) of its size against the change between two halves of one plane’s samples, so in many dimensions with few samples the map does not add noise. Each neighbouring pair reports its two-state overlap (Klimovich, Shirts and Mobley, J. Comput.-Aided Mol. Des. 29, 397 (2015), <a class="reference external" href="https://doi.org/10.1007/s10822-015-9840-9">https://doi.org/10.1007/s10822-015-9840-9</a>), and pairs below <code class="docutils literal notranslate"><span class="pre">ReversibleWorkConfig::min_overlap</span></code> (0.03) are named in <code class="docutils literal notranslate"><span class="pre">ReversibleWork::warnings</span></code>. <code class="docutils literal notranslate"><span class="pre">WorkEstimate</span></code> picks the integrated, BAR or MBAR value that the rate uses.</p></li>
+<li><p><strong>Recrossing.</strong> <code class="docutils literal notranslate"><span class="pre">transmission_coefficient</span></code> and <code class="docutils literal notranslate"><span class="pre">plane_transmission</span></code> shoot trajectories from the configurations a sample retained, forward and backward from flux-weighted velocities, with a mass for every coordinate and Langevin friction or none; the friction must be that of the dynamics <code class="docutils literal notranslate"><span class="pre">κ</span></code> corrects, since <code class="docutils literal notranslate"><span class="pre">κ</span></code> depends on it (Kramers, Physica 7, 284 (1940), <a class="reference external" href="https://doi.org/10.1016/S0031-8914(40)90098-2">https://doi.org/10.1016/S0031-8914(40)90098-2</a>). <code class="docutils literal notranslate"><span class="pre">Counting::Final</span></code> is the reactive flux of Bennett (1977) and Chandler, J. Chem. Phys. 68, 2959 (1978), <a class="reference external" href="https://doi.org/10.1063/1.436049">https://doi.org/10.1063/1.436049</a>, and <code class="docutils literal notranslate"><span class="pre">Counting::FirstCrossing</span></code> the effective positive flux of van Erp, Moroni and Bolhuis, J. Chem. Phys. 118, 7762 (2003), <a class="reference external" href="https://doi.org/10.1063/1.1562614">https://doi.org/10.1063/1.1562614</a>, after Anderson, J. Chem. Phys. 58, 4684 (1973), <a class="reference external" href="https://doi.org/10.1063/1.1679032">https://doi.org/10.1063/1.1679032</a>, which counts a reactive trajectory once and keeps the variance down when trajectories recross. The end state is the side of the plane (<code class="docutils literal notranslate"><span class="pre">EndState::Side</span></code>) or the basin a steepest-descent quench reaches (<code class="docutils literal notranslate"><span class="pre">EndState::Quench</span></code>), assigned to the nearest reference minimum by the Euclidean distance or the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), <a class="reference external" href="https://doi.org/10.1002/cphc.202500730">https://doi.org/10.1002/cphc.202500730</a> (<code class="docutils literal notranslate"><span class="pre">PermutationDistance</span></code>), so that relabelled like atoms are one state. <code class="docutils literal notranslate"><span class="pre">TransmissionConfig::commit</span></code> ends a half once that many checkpoints in a row agree on a state.</p></li>
+<li><p><strong>Harmonic limit.</strong> <code class="docutils literal notranslate"><span class="pre">anharmonic_correction</span></code> gives the first-order correction to harmonic TST, <code class="docutils literal notranslate"><span class="pre">ln(k</span> <span class="pre">/</span> <span class="pre">k_HTST)</span> <span class="pre">=</span> <span class="pre">c₁</span> <span class="pre">kT</span> <span class="pre">+</span> <span class="pre">O(kT²)</span></code>, and the first-order offset of the optimal plane, from Hessian actions and third and fourth directional derivatives at Gaussian probes. No full Hessian is formed.</p></li>
+<li><p><strong>Restricted thermodynamic integration.</strong> On a fixed plane, lambda thermodynamic integration estimates the anharmonic factor <code class="docutils literal notranslate"><span class="pre">F_full</span> <span class="pre">-</span> <span class="pre">F_harm</span></code> from the ensemble average <code class="docutils literal notranslate"><span class="pre">⟨V_full</span> <span class="pre">-</span> <span class="pre">V_harm⟩_λ</span></code>. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: <code class="docutils literal notranslate"><span class="pre">V_λ</span> <span class="pre">=</span> <span class="pre">(1-λ)</span> <span class="pre">V_harm</span> <span class="pre">+</span> <span class="pre">λ</span> <span class="pre">V_full</span></code>. The stable scalar observable is <code class="docutils literal notranslate"><span class="pre">THERMODYNAMIC_DERIVATIVE</span></code> (`potential.full<sub>minus</sub><sub>harmonic</sub>\`). <code class="docutils literal notranslate"><span class="pre">ThermodynamicDerivative</span></code> evaluates it on any sampled configuration; <code class="docutils literal notranslate"><span class="pre">ThermodynamicSurfaceSampler</span></code> runs projected BAOAB on <code class="docutils literal notranslate"><span class="pre">V_λ</span></code> for analytic surfaces; <code class="docutils literal notranslate"><span class="pre">ThermodynamicSampler</span></code> attaches the observable to any <code class="docutils literal notranslate"><span class="pre">HyperplaneSampler</span></code> that returns positions; <code class="docutils literal notranslate"><span class="pre">thermodynamic_integration</span></code> and <code class="docutils literal notranslate"><span class="pre">restricted_thermodynamic_integration</span></code> integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, <code class="docutils literal notranslate"><span class="pre">LammpsSamplerConfig::with_thermodynamic_reference</span></code> stores the Taylor model in the sampler coordinates. <code class="docutils literal notranslate"><span class="pre">lammpc_session_md_set_thermodynamic_coupling</span></code> receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. <code class="docutils literal notranslate"><span class="pre">lammpc_session_md_potential_energy</span></code> supplies the unmixed <code class="docutils literal notranslate"><span class="pre">V_full</span></code>.</p></li>
+</ul>
+</section>
+<section id="fixed-volume-per-temperature">
+<h2>Fixed volume per temperature<a class="headerlink" href="#fixed-volume-per-temperature" title="Link to this heading">#</a></h2>
+<p>A crystal at a fixed volume or lattice parameter for each temperature is a surface evaluated in that cell. Wrap it in <code class="docutils literal notranslate"><span class="pre">FixedCell</span></code> with the cell for the temperature, then in <code class="docutils literal notranslate"><span class="pre">MassWeighted</span></code>, and run the same five calls at each temperature. Nothing in the module reads a lattice constant.</p>
+</section>
+<section id="what-the-tests-check">
+<h2>What the tests check<a class="headerlink" href="#what-the-tests-check" title="Link to this heading">#</a></h2>
+<p>Every reference is computed independently of the sampler: closed forms, quadrature of line or product integrals, or exact draws.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Test file</p></th>
+<th class="head"><p>Reference</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_estimators.rs</span></code></p></td>
+<td><p>closed forms on a Gaussian, line quadrature on LEPS</p></td>
+<td><p>force, torque and centroid torque within errors; control variates exact on the Gaussian</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_transmission.rs</span></code></p></td>
+<td><p>Kramers’ <code class="docutils literal notranslate"><span class="pre">κ_K</span></code> and its value on a turned plane</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">κ_K</span> <span class="pre">=</span> <span class="pre">0.5</span></code> at <code class="docutils literal notranslate"><span class="pre">γ</span> <span class="pre">=</span> <span class="pre">1.5</span></code>: 0.48975 ± 0.01139 (Bennett–Chandler), 0.50415 ± 0.00681 (first crossing); turned 25°, 0.88133 without friction: 0.88647 ± 0.00623 and 0.88696 ± 0.00469; with masses, 0.81404: 0.81079 ± 0.00624 and 0.81445 ± 0.00597</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_bligaard_jonsson.rs</span></code></p></td>
+<td><p>the 2005 paper’s Eckart model, line quadrature</p></td>
+<td><p>the paper’s angles 1.16°, 43° at 0.1182, 1.33° and 71.2° at 0.2266, 1.43° and 75.6° at 0.3 against quadrature; its 1.24° at 0.01 is 1.170°; <code class="docutils literal notranslate"><span class="pre">κ(1.405°)/κ(75.6°)</span></code> 0.63679 ± 0.01465 against 0.62660 from the quadrature <code class="docutils literal notranslate"><span class="pre">k_TST</span></code> ratio</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_skewed_well.rs</span></code></p></td>
+<td><p>two-dimensional quadrature</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Z_H/Z_R</span></code> 1.3966 ± 0.0017 against 1.396348 at <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.1</span></code>; <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">κ</span> <span class="pre">k_TST</span></code> -12.11548 and -12.13886 on lines whose <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">k_TST</span></code> are -11.78081 and -10.32538; work along the PAFI planes of the minimum energy path at <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.4</span></code>, 0.87431 ± 0.00679 (Simpson), 0.87673 ± 0.00545 (MBAR) against 0.87272; along the optimizer’s trace 0.06295 ± 0.00392 against 0.06199</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_coupled_modes.rs</span></code></p></td>
+<td><p>product quadrature, 48 dimensions</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Z_H/Z_R</span></code> 3.4669 ± 0.0035 against 3.466707; the optimizer from the saddle plane turned 0.3 rad ends 0.0022 rad off the axis at the offset 0.068867 ± 0.000224 against 0.068873; <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">κ</span> <span class="pre">+</span> <span class="pre">ln</span> <span class="pre">Z</span></code> -47.57538 ± 0.00853 and -47.63150 ± 0.02744 on two planes; work to the saddle plane 2.60477 ± 0.00192 (Simpson), 2.60107 ± 0.00431 (MBAR, rigid) and 2.60063 ± 0.00519 (MBAR, Gaussian) against 2.60354</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_leps.rs</span></code></p></td>
+<td><p>line quadrature, harmonic TST</p></td>
+<td><p>the dimer seed, the climb from it, <code class="docutils literal notranslate"><span class="pre">Z_H/Z_R</span></code> 0.6516 ± 0.0007 against 0.6509, the rate against quadrature, the approach to harmonic TST; <code class="docutils literal notranslate"><span class="pre">κ</span> <span class="pre">k_TST</span></code> 2.9441e-5 and 2.9078e-5 on two lines; work along the PAFI planes 2.92179 ± 0.03840 (Simpson), 2.92919 ± 0.00290 (MBAR) against 2.92859, with the smallest neighbour overlap 0.346 under the rigid map and 0.471 under the Gaussian one</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<p>The optimizer’s trust region tests the change of <code class="docutils literal notranslate"><span class="pre">A</span></code> by trapezoids of sampled gradients under common random numbers, not by a BAR difference with its error, and an averaged stochastic-gradient variant is not here. One reaction channel is assumed: a plane that cuts a second channel is not detected. The Gaussian transport map is affine, so it gains little on a plane whose in-plane distribution has more than one mode. Integration along a curve of planes needs nodes dense enough to follow the turn of the planes; BAR and MBAR do not, but their errors assume that the retained configurations are independent.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="pafi.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Free-energy profile along a path (PAFI)</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="defect-pair-rates.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Defect-pair hop rates</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

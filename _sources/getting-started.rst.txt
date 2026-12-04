@@ -1,0 +1,131 @@
+===============
+Getting started
+===============
+
+
+
+Install
+-------
+
+``rgflux`` is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. ``cargo add rgflux`` installs the crates.io release. A git install pins a commit with ``--rev <commit>`` so Cargo does not resolve the default branch :cite:`goswamiEfficientExploration2025`:
+
+.. code:: console
+
+    $ cargo add rgflux
+    $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
+
+``rgsaddle`` and ``rgmin`` are required from crates.io with the caret requirements in this repository's ``Cargo.toml`` (``rgsaddle`` 1.0.0, with default features off and ``ohtst`` on, and ``rgmin`` 1.0.0 with default features off). The examples on this site also use ``ndarray``, and ``rgsaddle`` for the ``PointSurface`` trait that a custom potential implements:
+
+.. code:: console
+
+    $ cargo add ndarray@0.17
+    $ cargo add rgsaddle@1.0.0 --no-default-features --features ohtst
+    $ cargo add rgmin@1.0.0 --no-default-features
+
+The optional engines are Cargo features:
+
+.. table::
+
+    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | Feature           | Enables                                                                         | Needs outside Cargo                                                    |
+    +===================+=================================================================================+========================================================================+
+    | none              | ``engine::native``, every estimator and sampler                                 | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``rgpot``         | ``engine::rgpot::RgpotSurface`` over ``rgpot-core`` potential callbacks         | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``rgpot-session`` | ``engine::rgpot_session::RgpotSessionEngine`` over the ``rgpot`` MD session ABI | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``lammpc``        | ``engine::lammpc::LammpcEngine`` over ``liblammpc``                             | ``liblammpc``, its LAMMPS runtime, and the ``capnp`` command-line tool |
+    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
+
+.. code:: console
+
+    $ cargo add rgflux --features rgpot
+    $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot
+
+The ``lammpc`` feature links ``liblammpc`` from ``LAMMPC_LIB_DIR``, from ``pkg-config`` when available, or from ``LAMMPC_DIR`` (install prefix with ``lib/`` or ``lib64/`` and ``include/``) when ``pkg-config`` is not configured. Include both ``liblammpc`` and its LAMMPS runtime on the loader path. Its build also needs the ``capnp`` command-line tool on ``PATH``. ``--all-features`` therefore requires those libraries; builds with no features, or with ``rgpot`` or ``rgpot-session``, do not.
+
+1. Engine-free Bennett-Chandler recrossing
+------------------------------------------
+
+``kappa::bennett_chandler::estimate_bennett_chandler`` estimates the time-dependent transmission coefficient :math:`\kappa(t)` and its stationary plateau mean with a block-averaged standard error from ``stats`` :cite:`bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,flegalMcmcThirdSignificantFigure2008` directly from recorded dividing-surface velocity and side histories:
+
+.. code:: rust
+
+    use rgflux::kappa::bennett_chandler::{
+        BennettChandlerConfig, ReactiveTrajectory, Side, estimate_bennett_chandler,
+    };
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let trajectories = vec![
+            ReactiveTrajectory::new(1.2, vec![Side::Product; 16])?,
+            ReactiveTrajectory::new(-0.9, vec![Side::Reactant; 16])?,
+            ReactiveTrajectory::new(0.8, vec![Side::Product; 16])?,
+        ];
+        let estimate = estimate_bennett_chandler(&trajectories, &BennettChandlerConfig::default())?;
+        assert_eq!(estimate.plateau, 1.0);
+        assert_eq!(estimate.standard_error, 0.0);
+        assert!(estimate.stationarity.is_stationary);
+        Ok(())
+    }
+
+2. Climb the free energy of a dividing hyperplane (OH-TST)
+----------------------------------------------------------
+
+Optimal hyperplanar transition state theory takes the dividing surface to be a hyperplane and moves it until its free energy is a maximum :cite:`johannessonOptimizationHyperplanar2001`. A converged dimer from ``rgsaddle`` seeds the plane, and ``ohtst::PlaneOptimizer`` climbs the plane free energy with short constrained Langevin samples. The surface is the skewed double well :math:`V = (x^2 - 1)^2 + \tfrac12 k(x)(y - x)^2` with :math:`k(x) = 4(1 + 0.8 \tanh 2x)`, already in mass-weighted coordinates.
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1, array};
+    use rgflux::ohtst::{Hyperplane, LangevinConfig, PlaneOptimizer, PlaneOptimizerConfig};
+    use rgsaddle::{MinModeConfig, MinModeSession, MinModeStatus, PointSurface, SaddleError};
+
+    struct SkewedWell;
+
+    impl PointSurface for SkewedWell {
+        fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+            let (x, y) = (q[0], q[1]);
+            let (well, tanh, valley) = (x * x - 1.0, (2.0 * x).tanh(), y - x);
+            let k = 4.0 * (1.0 + 0.8 * tanh);
+            let energy = well * well + 0.5 * k * valley * valley;
+            let gx = 4.0 * x * well + 3.2 * (1.0 - tanh * tanh) * valley * valley - k * valley;
+            Ok((energy, array![gx, k * valley]))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let search = MinModeConfig::default().with_force_tol(1e-8);
+        let mut dimer = MinModeSession::new(search, array![0.1, -0.05], array![1.0, 0.3])?;
+        assert_eq!(dimer.run(&SkewedWell, 2000)?.status, MinModeStatus::Converged);
+        let seed = Hyperplane::from_min_mode(&dimer)?.oriented_toward(array![1.0, 1.0].view());
+
+        let sampler = LangevinConfig::default()
+            .with_thermal(0.1)
+            .with_time_step(0.1)
+            .with_burn_in(200)
+            .with_records(400)
+            .with_seed(9);
+        let config = PlaneOptimizerConfig::default()
+            .with_sampler(sampler)
+            .with_max_records(400)
+            .with_max_iterations(10);
+        let optimum = PlaneOptimizer::new(&seed, config)?.run(&SkewedWell)?;
+
+        let normal = optimum.plane.normal();
+        assert!((normal.dot(&normal) - 1.0).abs() < 1e-12);
+        assert!(normal[0] > 0.0 && normal[1] > 0.0);
+        Ok(())
+    }
+
+Next steps
+----------
+
+- :doc:`How-to guides <howto>`: worked examples for constrained hyperplane sampling, Forward Flux Sampling, PAFI, and engine-coupled Bennett-Chandler shooting; the OH-TST, surface-PAFI and defect-pair guides are listed under *Rate-method guides* on the front page.
+
+- :doc:`Reference <reference>`: complete module, type, configuration field, error variant, and C ABI session reference.
+
+- :doc:`Explanation <explanation>`: mathematical formulation, assumptions, unit conventions, and engine backend wiring.
+
+- :doc:`Rust API <reference/rust-api>`: the rustdoc pages of every public module.
+
+- :doc:`Citing rgflux <citing>`: the software record and the method papers.

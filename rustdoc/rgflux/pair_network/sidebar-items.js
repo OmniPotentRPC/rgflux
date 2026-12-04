@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PairTarget"],"fn":["calibrate_surrogate","cubic_group","director","norm2","sensitivity_cover"],"struct":["PairConfig","PairEdge","PairExit","PairHop","PairMove","PairNetwork","PairStateClass","SensitivityCover","SurrogateCalibration"],"type":["Mat3i","Vec3i"]};

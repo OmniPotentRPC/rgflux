@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="./">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Changelog - rgflux</title><link rel="shortcut icon" href="_static/favicon.svg"/><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="prev" title="Contributing" href="contributing/index.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/changelog.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/changelog.html"/>
+  <meta property="og:title" content="Changelog"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="index.html">
+      <img class="light-logo" src="_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started.html">Get started</a></li><li class="link"><a href="howto.html">How-to</a></li><li class="link"><a href="reference.html">Reference</a></li><li class="link"><a href="explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="contributing/index.html">Contributing</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#id1">1.0.0 (2026-12-04)</a><ul>
+<li><a class="reference internal" href="#added">Added</a></li>
+<li><a class="reference internal" href="#changed">Changed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id2">0.3.0 (2026-11-29)</a><ul>
+<li><a class="reference internal" href="#removed">Removed</a></li>
+<li><a class="reference internal" href="#id3">Added</a></li>
+<li><a class="reference internal" href="#developer">Developer</a></li>
+<li><a class="reference internal" href="#id4">Changed</a></li>
+<li><a class="reference internal" href="#fixed">Fixed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id5">0.2.1 (2026-11-22)</a><ul>
+<li><a class="reference internal" href="#id6">Developer</a></li>
+<li><a class="reference internal" href="#id7">Changed</a></li>
+<li><a class="reference internal" href="#id8">Fixed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id9">0.2.0 (2026-11-21)</a><ul>
+<li><a class="reference internal" href="#breaking">Breaking</a></li>
+<li><a class="reference internal" href="#id10">Added</a></li>
+<li><a class="reference internal" href="#id11">Developer</a></li>
+<li><a class="reference internal" href="#id12">Fixed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id13">0.1.0 (2026-11-19)</a><ul>
+<li><a class="reference internal" href="#id14">Added</a></li>
+<li><a class="reference internal" href="#id15">Developer</a></li>
+<li><a class="reference internal" href="#id16">Changed</a></li>
+<li><a class="reference internal" href="#id17">Fixed</a></li>
+</ul>
+</li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/changelog.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Changelog</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="changelog">
+<h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
+<section id="id1">
+<h2>1.0.0 (2026-12-04)<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<section id="added">
+<h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::npt</span></code> (<code class="docutils literal notranslate"><span class="pre">NptConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">NptBarostat</span></code>, <code class="docutils literal notranslate"><span class="pre">NptReport</span></code>, <code class="docutils literal notranslate"><span class="pre">npt_lattice</span></code>) samples the zero-pressure lattice of a cubic crystal, and <code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor</span></code> (<code class="docutils literal notranslate"><span class="pre">JointHessianConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">JointHessian</span></code>, <code class="docutils literal notranslate"><span class="pre">joint_hessian</span></code>, <code class="docutils literal notranslate"><span class="pre">JointVineyardConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">JointVineyard</span></code>, <code class="docutils literal notranslate"><span class="pre">joint_vineyard_prefactor</span></code>) gives the Vineyard prefactor on the atom-strain coordinate of the solid-state searches. Both come unchanged from <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code>, which keeps saddle and path searches, together with <code class="docutils literal notranslate"><span class="pre">tests/npt_lattice.rs</span></code>, <code class="docutils literal notranslate"><span class="pre">examples/npt_lattice.rs</span></code> and the NPT how-to. <code class="docutils literal notranslate"><span class="pre">tests/mishin_cu.rs</span></code> calls <code class="docutils literal notranslate"><span class="pre">rgflux::npt::npt_lattice</span></code>.</p></li>
+</ul>
+</section>
+<section id="changed">
+<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>rgflux requires rgsaddle 1.0 and rgmin 1.0. The energy-weighted spring of the defect-pair band keeps the higher endpoint as its reference energy, so its results do not change.</p></li>
+</ul>
+</section>
+</section>
+<section id="id2">
+<h2>0.3.0 (2026-11-29)<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<section id="removed">
+<h3>Removed<a class="headerlink" href="#removed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane</span></code>, <code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane_from_minimum</span></code>, <code class="docutils literal notranslate"><span class="pre">ohtst::relax_reactant</span></code>, <code class="docutils literal notranslate"><span class="pre">OhtstConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">OhtstEstimate</span></code> and <code class="docutils literal notranslate"><span class="pre">ReactantMinimum</span></code> are removed. They held the seed normal fixed and returned <span class="math notranslate nohighlight">\(\sqrt{\kappa/\mu}/(2\pi)\,\exp(-\Delta V/k_{\mathrm{B}}T)\)</span> from the potential rise along that line and one sampled reactant curvature. That is a one-dimensional harmonic estimate and not the optimal hyperplanar rate of Jóhannesson and Jónsson, which maximizes the free energy of the plane. The <code class="docutils literal notranslate"><span class="pre">ohtst</span></code> module now holds that method.</p></li>
+</ul>
+</section>
+<section id="id3">
+<h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">StepReport</span></code> carries the plane metric of engines with rigid constraints, and
+PAFI refuses a plane on which it varies, because the mean multiplier alone is
+then not the free-energy gradient.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ohtst</span></code> is optimal hyperplanar transition state theory, moved here from <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code>: <code class="docutils literal notranslate"><span class="pre">PlaneOptimizer</span></code> and <code class="docutils literal notranslate"><span class="pre">optimize_plane</span></code> climb the free energy of the dividing hyperplane in offset and orientation, <code class="docutils literal notranslate"><span class="pre">basin_density</span></code> and <code class="docutils literal notranslate"><span class="pre">reversible_work</span></code> give the two factors of the rate, <code class="docutils literal notranslate"><span class="pre">ohtst_rate</span></code> combines them, <code class="docutils literal notranslate"><span class="pre">transmission_coefficient</span></code> and <code class="docutils literal notranslate"><span class="pre">plane_transmission</span></code> give the recrossing factor, and <code class="docutils literal notranslate"><span class="pre">anharmonic_correction</span></code> and the thermodynamic integration samplers give the anharmonic terms. <code class="docutils literal notranslate"><span class="pre">adaptive_ohtst</span></code> places the sampling along a string of planes. Surfaces are <code class="docutils literal notranslate"><span class="pre">rgsaddle::PointSurface</span></code> values, and the functions return <code class="docutils literal notranslate"><span class="pre">rgsaddle::SaddleError</span></code>.</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">CITATION.cff</span></code>, <code class="docutils literal notranslate"><span class="pre">codemeta.json</span></code>, and <code class="docutils literal notranslate"><span class="pre">.zenodo.json</span></code> with the author, version, licence, repository, and abstract of <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>, and the Daw and Chandross (2021) mobility reference.</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate_from_counts</span></code>, which returns the forward flux rate from a measured flux and the trials and successes of each stage, without running dynamics. It evaluates the same product and quadrature sum as <code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate</span></code>, with the binomial error of the counts and log-normal 95% bounds, and returns <code class="docutils literal notranslate"><span class="pre">ffs::FfsCountsEstimate</span></code>. <code class="docutils literal notranslate"><span class="pre">ffs::FfsEstimate</span></code> gains <code class="docutils literal notranslate"><span class="pre">interface_counts</span></code>, the <code class="docutils literal notranslate"><span class="pre">ffs::InterfaceCounts</span></code> of each stage of a dynamics run.</p></li>
+<li><p>Add Fortran 2008 bindings for the C ABI: the module <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> in <code class="docutils literal notranslate"><span class="pre">fortran/rgflux.f90</span></code> with <code class="docutils literal notranslate"><span class="pre">pafi_handle</span></code> and <code class="docutils literal notranslate"><span class="pre">ohtst_handle</span></code>, built by meson with <code class="docutils literal notranslate"><span class="pre">-Dfortran=enabled</span></code>. The handles, the callback trampolines and their tests are the PAFI and OH-TST parts of the Fortran layer of <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code>, with the <code class="docutils literal notranslate"><span class="pre">rgflux_</span></code> prefix.</p></li>
+<li><p>Add PafiConfig::translation<sub>invariance</sub>and FluxError::AmbiguousTranslationMode so a rigid-translation probe that cannot be resolved from its finite-difference uncertainty is reported, or declared per axis, instead of being guessed.</p></li>
+<li><p>Add a fixed-cell PAFI scan of the signed displacement between the mass-weighted centres of mass of two atom groups.</p></li>
+<li><p>Add a smart-sampling generalized Langevin thermostat to the native engine through ThermostatConfig::noise, applied to the momenta tangent to a holonomic constraint.</p></li>
+<li><p>Add adaptive PAFI plane placement with monitor equidistribution, spectral-tail refinement, and replicate pooling that removes the Jensen bias of averaged per-replicate rates.</p></li>
+<li><p>Add the <code class="docutils literal notranslate"><span class="pre">cu_reference</span></code> module packaging the Daw and Chandross Table II copper vacancy mobility parameters (190 Angstrom<sup>2</sup>/ps and 0.67 eV), <code class="docutils literal notranslate"><span class="pre">published_copper_mobility</span></code>, <code class="docutils literal notranslate"><span class="pre">published_mobility_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">mobility_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">run_npt_lattice</span></code>, and <code class="docutils literal notranslate"><span class="pre">cu_vacancy_comparison</span></code>, while refusing until <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> exports EAM table constructors.</p></li>
+<li><p>Add the <code class="docutils literal notranslate"><span class="pre">cu_vacancy_adaptive</span></code> example exercising <code class="docutils literal notranslate"><span class="pre">cu_reference::cu_vacancy_comparison</span></code> as an explicit diagnostic until <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> exports <code class="docutils literal notranslate"><span class="pre">eam_table_from_file</span></code> and <code class="docutils literal notranslate"><span class="pre">eam_table_from_data</span></code>.</p></li>
+<li><p>Add the <code class="docutils literal notranslate"><span class="pre">opes</span></code> module with multithermal OPES following PLUMED <code class="docutils literal notranslate"><span class="pre">OPES_EXPANDED</span></code> over <code class="docutils literal notranslate"><span class="pre">ECV_MULTITHERMAL</span></code>: <code class="docutils literal notranslate"><span class="pre">OpesMultithermal</span></code> with fixed, automatic, and listed temperature ladders and PLUMED-compatible state files that record <span class="math notranslate nohighlight">\(T_0\)</span>, <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span>, the temperature range, and the MD step and refuse a restart that changes them, <code class="docutils literal notranslate"><span class="pre">from_plumed_state</span></code> reading a PLUMED state only with the <span class="math notranslate nohighlight">\(T_0\)</span> and <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span> it was written at, <code class="docutils literal notranslate"><span class="pre">OpesMultithermalSurface</span></code> scaling any <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> force by <span class="math notranslate nohighlight">\(1 + dV/dU\)</span>, <code class="docutils literal notranslate"><span class="pre">run_opes_multithermal</span></code> on a <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code>, and <code class="docutils literal notranslate"><span class="pre">MultithermalReweighting</span></code> returning per-frame weights, averages, and <span class="math notranslate nohighlight">\(\Delta F(T)\)</span> for any temperature in the ladder.</p></li>
+<li><p>Add the optional <code class="docutils literal notranslate"><span class="pre">capi</span></code> feature with a Cartesian PAFI C ABI (<code class="docutils literal notranslate"><span class="pre">include/rgflux.h</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_pafi_*</span></code>) whose config, result, callback and status layouts match <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code>.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-md-session</span></code>), a live
+engine over <code class="docutils literal notranslate"><span class="pre">rgpot_core::md_session</span></code>. It scales masses so kinetic and thermal
+energies are both in eV, starts a new random stream with every new state,
+returns the hyperplane multiplier of every step, and refuses a hyperplane normal
+that does not translate rigid groups as a whole. The <code class="docutils literal notranslate"><span class="pre">session_pafi</span></code> example
+samples one plane of a straight solvent-translation path.</p></li>
+<li><p>Ignored live nblib session tests check the shifted LJ multiplier, a harmonic-confined quadrature, and plane residual, temperature, and metric.</p></li>
+<li><p>Publish the documentation site at <a class="reference external" href="https://rgflux.rgoswami.me/">https://rgflux.rgoswami.me/</a> from <code class="docutils literal notranslate"><span class="pre">main</span></code>, with the rustdoc pages of every feature under <code class="docutils literal notranslate"><span class="pre">rustdoc/</span></code>, a sitemap, canonical page links, <code class="docutils literal notranslate"><span class="pre">llms.txt</span></code> at the site root, a landing page that maps each quantity to its how-to and equations, and a page on citing the crate.</p></li>
+<li><p>The C ABI of the <code class="docutils literal notranslate"><span class="pre">capi</span></code> feature gains OH-TST transmission at ABI minor 1: <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_create</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_set_config</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_run</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_result</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_curve</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_free</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_abi_stamp</span></code>, with <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_config_t</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_result_t</span></code> in <code class="docutils literal notranslate"><span class="pre">include/rgflux.h</span></code>. A run samples the plane and returns the Bennett-Chandler transmission coefficient. The layouts and the six session functions are those <code class="docutils literal notranslate"><span class="pre">rgsaddle.h</span></code> exported as <code class="docutils literal notranslate"><span class="pre">rgsaddle_ohtst_*</span></code>.</p></li>
+<li><p>The path-based kinetics of <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> live here now. <code class="docutils literal notranslate"><span class="pre">pafi::cartesian</span></code> is projected average force integration in the Cartesian metric over a <code class="docutils literal notranslate"><span class="pre">rgsaddle::PointSurface</span></code>, with the overdamped walk or a <code class="docutils literal notranslate"><span class="pre">HyperplaneSampler</span></code>, the projected-gradient estimator and trapezoid integration. <code class="docutils literal notranslate"><span class="pre">kappa::surface</span></code> is Bennett-Chandler shooting with uniform-mass BAOAB on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code>. <code class="docutils literal notranslate"><span class="pre">defect_pair</span></code> is the defect-pair rate catalogue and <code class="docutils literal notranslate"><span class="pre">pair_network</span></code> the network built from it. The <code class="docutils literal notranslate"><span class="pre">pafi-repro</span></code> feature enables the reference replay test.</p></li>
+</ul>
+</section>
+<section id="developer">
+<h3>Developer<a class="headerlink" href="#developer" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cog</span> <span class="pre">bump</span></code> cuts a release: <code class="docutils literal notranslate"><span class="pre">cog.toml</span></code> hooks set the version in <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code>, copy it with cogapp and <code class="docutils literal notranslate"><span class="pre">ci/version/sync_json_versions.py</span></code>, build the changelog with towncrier and render <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> from it, and CI checks every copy.</p></li>
+<li><p>Development instructions now separate feature sets that work without
+<code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> from lammpc-enabled checks, and CI constructs the runtime library
+path without adding the working directory.</p></li>
+</ul>
+</section>
+<section id="id4">
+<h3>Changed<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cu_reference::BOLTZMANN_EV_PER_K</span></code> is public and is the one Boltzmann constant of the crate, 8.617333262145177e-5 eV/K, the nearest double to <span class="math notranslate nohighlight">\(k/e\)</span> from the exact SI values. The module held 8.617333262145e-5 privately (2.1 parts in 10<sup>14</sup>lower), and the nblib test and the <code class="docutils literal notranslate"><span class="pre">session_pafi</span></code> example wrote 8.617333262e-5 (1.7 parts in 10<sup>11</sup>lower); they now read the constant. The copper test wrote the thirteen-digit literal twice and now reads <code class="docutils literal notranslate"><span class="pre">rgsaddle::BOLTZMANN_EV_PER_K</span></code> as the rest of that file does.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">defect_pair</span></code> and <code class="docutils literal notranslate"><span class="pre">pafi::group_displacement_scan</span></code> take their periodic wrap from <code class="docutils literal notranslate"><span class="pre">minimage::Cell::displacement</span></code> instead of two private fractional roundings. The method is the same fractional wrap, and two results change. <code class="docutils literal notranslate"><span class="pre">group_displacement_scan</span></code> read only the lower triangle of the cell (entries 0, 3, 4, 6, 7, 8) and took entries 1, 2 and 5 as zero; that was a bug for a cell whose lattice vectors are not in lower-triangular form, where group members were unwrapped and the centre displacement was wrapped along the wrong vectors. All nine entries are read now, a lower-triangular or orthorhombic cell gives the same images as before, and a singular cell is refused. At an exact half cell an orthorhombic cell now maps both <span class="math notranslate nohighlight">\(+L/2\)</span> and <span class="math notranslate nohighlight">\(-L/2\)</span> to <span class="math notranslate nohighlight">\(-L/2\)</span>, where rounding half away from zero mapped <span class="math notranslate nohighlight">\(-L/2\)</span> to <span class="math notranslate nohighlight">\(+L/2\)</span>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux</span></code> now depends on <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> 0.7.0, <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> 0.9.0 and (for tests) <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> 3.8.0 from crates.io, with no git dependencies, so it can be published.</p></li>
+<li><p>Depend on <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> 3.8.0, the first release with <code class="docutils literal notranslate"><span class="pre">md_session</span></code> and the plane metric that <code class="docutils literal notranslate"><span class="pre">MdSessionEngine</span></code> reads.</p></li>
+<li><p>Take <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> 0.6.0 at the revision that moved <code class="docutils literal notranslate"><span class="pre">minimage</span></code>, <code class="docutils literal notranslate"><span class="pre">linkcell</span></code>, and <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> onto crates.io, and <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> 0.8.0 from crates.io instead of a git revision. A crate that depends on both <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> and that <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> revision now builds one copy of <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code>, <code class="docutils literal notranslate"><span class="pre">rgmin</span></code>, and <code class="docutils literal notranslate"><span class="pre">minimage</span></code>.</p></li>
+</ul>
+</section>
+<section id="fixed">
+<h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">LammpcEngine</span></code> now rejects unsupported colored-noise thermostats instead of classifying them as canonical while running white-noise or NVE dynamics.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">OpesMultithermalSurface</span></code> returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> instead of returning and recording an infinite biased energy when a finite <span class="math notranslate nohighlight">\(U\)</span> and <span class="math notranslate nohighlight">\(V(U)\)</span> sum past <code class="docutils literal notranslate"><span class="pre">f64::MAX</span></code>, and <code class="docutils literal notranslate"><span class="pre">MultithermalReweighting::average</span></code> returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> when the weighted mean, a linearized deviation, or the standard error of finite observables overflows instead of reporting an infinite standard error. <code class="docutils literal notranslate"><span class="pre">OpesMultithermal::new</span></code> checks the thermostat temperature only when <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig::temperature</span></code> does not replace it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pafi::FreeEnergyProfile::reactant_log_partition</span></code> is the log of the doubled-trapezoid reactant partition <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">integral</span> <span class="pre">of</span> <span class="pre">exp(-(F(s)</span> <span class="pre">-</span> <span class="pre">F(s_0))</span> <span class="pre">/</span> <span class="pre">kT)</span> <span class="pre">ds</span></code> up to the dividing segment, formed in log space, and <code class="docutils literal notranslate"><span class="pre">normalized_log_rate</span></code> is <code class="docutils literal notranslate"><span class="pre">0.5</span> <span class="pre">*</span> <span class="pre">ln(kT</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">pi))</span> <span class="pre">-</span> <span class="pre">Delta</span> <span class="pre">F</span> <span class="pre">/</span> <span class="pre">kT</span> <span class="pre">-</span> <span class="pre">reactant_log_partition</span></code>. The normalized rate follows the sampled reactant well and no longer takes the Gaussian partition <code class="docutils literal notranslate"><span class="pre">sqrt(2</span> <span class="pre">pi</span> <span class="pre">kT)</span> <span class="pre">/</span> <span class="pre">omega_0</span></code>; <code class="docutils literal notranslate"><span class="pre">reactant_frequency</span></code> stays on the profile as a diagnostic. <code class="docutils literal notranslate"><span class="pre">pafi::pafi_profile</span></code> accepts a reactant image that is not stationary when the mass-weighted Hessian off the zero modes is positive definite, and certifies it with a dense eigensolver for up to 128 coordinates.</p></li>
+<li><p>A non-finite PAFI profile <code class="docutils literal notranslate"><span class="pre">standard_error</span></code> now returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> instead of a profile with an infinite entry. The partial trapezoid sum behind the truncation term of <code class="docutils literal notranslate"><span class="pre">barrier_error</span></code> and <code class="docutils literal notranslate"><span class="pre">standard_error</span></code> rejects a NaN arc, no longer overflows for large gradients of opposite sign, and returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> when its result is not finite. Results for ordinary input are unchanged to 1e-12.</p></li>
+<li><p>Allow PAFI sampling above 128 coordinates by skipping dense reactant-Hessian certification while retaining finite-force and positive projected-curvature checks.</p></li>
+<li><p>Give the git install line in <code class="docutils literal notranslate"><span class="pre">README.md</span></code> and on the getting-started page. <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">add</span> <span class="pre">rgflux</span></code> without <code class="docutils literal notranslate"><span class="pre">--git</span></code> fails, because the crate has no crates.io release.</p></li>
+<li><p>Lammpc configuration updates and failed steps preserve the last accepted
+Rust-side state. A failed step restores that state. The session is
+recreated only when the step error is a lammpc backend error. Another
+step error, including an unavailable backend, does not recreate the
+session. Timesteps are compared relatively. <code class="docutils literal notranslate"><span class="pre">pair_style</span></code>, <code class="docutils literal notranslate"><span class="pre">pair_coeffs</span></code>,
+<code class="docutils literal notranslate"><span class="pre">boundary</span></code> and <code class="docutils literal notranslate"><span class="pre">suffix</span></code> reject non-ASCII text, NULs, newlines, carriage
+returns, and semicolons. <code class="docutils literal notranslate"><span class="pre">extra_setup</span></code> omits empty lines and lines made
+only of spaces and tabs. A line of only a newline, carriage return,
+vertical tab, or form feed is rejected. Every other line must be ASCII.
+Leading spaces and tabs are kept, and the first word must be <code class="docutils literal notranslate"><span class="pre">neighbor</span></code>,
+<code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code>, <code class="docutils literal notranslate"><span class="pre">comm_modify</span></code> or <code class="docutils literal notranslate"><span class="pre">pair_modify</span></code>. Non-ASCII text, a NUL,
+a newline, a carriage return, and a semicolon are rejected before the
+forbidden-word scan. The words <code class="docutils literal notranslate"><span class="pre">if</span></code>, <code class="docutils literal notranslate"><span class="pre">partition</span></code>, <code class="docutils literal notranslate"><span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">jump</span></code>,
+<code class="docutils literal notranslate"><span class="pre">python</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code> and <code class="docutils literal notranslate"><span class="pre">next</span></code> are rejected when the command-text
+check has passed, as is <code class="docutils literal notranslate"><span class="pre">include</span></code> except as the <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code>
+keyword followed by a group id. When the scan finds no forbidden
+word, quotes, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, and ASCII controls other than tab are
+rejected. An engine whose session cannot be recreated after a lammpc
+error is poisoned. Later fallible methods and force evaluation return
+an error. Infallible getters return the last accepted state.</p></li>
+<li><p>Project RgpotSessionEngine positions and velocities onto an active hyperplane in the constructor, in set<sub>positions</sub>, set<sub>velocities</sub>, set<sub>constraint</sub>, and shoot<sub>velocities</sub>.</p></li>
+<li><p>Quote the output that <code class="docutils literal notranslate"><span class="pre">examples/ohtst_tutorial.rs</span></code>, <code class="docutils literal notranslate"><span class="pre">examples/ohtst_tutorial.py</span></code>, and <code class="docutils literal notranslate"><span class="pre">examples/howto_convergence.rs</span></code> print. The plane turn, the BAR and MBAR work, and the two rates of the OH-TST tutorial and the effective sample count of the refused PAFI run had drifted from the programs.</p></li>
+<li><p>Reject a missing or non-finite hyperplane constraint multiplier during burn-in, as production sampling already does.</p></li>
+<li><p>Report RgpotSessionEngine kinetic energy in eV and draw Maxwell-Boltzmann velocities with the metal-unit mass factor.</p></li>
+<li><p>The PAFI dividing-plane search finds the roots of each segment’s cubic force by bracketing them between the critical points of the cubic, so a leading coefficient of any magnitude, including values between <code class="docutils literal notranslate"><span class="pre">1e-15</span></code> and <code class="docutils literal notranslate"><span class="pre">1e-8</span></code> of the others, no longer loses the interior maximum to cancellation.</p></li>
+<li><p>The PAFI dividing-plane search scales each derivative weight by the segment width before multiplying it by a plane mean, so the interpolant slopes no longer underflow to zero for a plane spacing near <code class="docutils literal notranslate"><span class="pre">1e155</span></code> or overflow for a spacing near <code class="docutils literal notranslate"><span class="pre">1e-150</span></code>, which had moved the dividing plane and the barrier or ended in an unrelated reactant-partition error. The segment endpoints use the integrated plane values, so the barrier is never below the highest sampled plane, and a slope or interior value that is not finite returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> instead of dropping that segment from the search.</p></li>
+<li><p>The PAFI quadrature no longer overflows <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">*</span> <span class="pre">h</span></code> for a plane spacing above the square root of the <code class="docutils literal notranslate"><span class="pre">f64</span></code> range, and the sensitivity of the reactant log partition to each plane free energy divides the bounded node fraction by <code class="docutils literal notranslate"><span class="pre">kbt</span></code> last, so a tiny <code class="docutils literal notranslate"><span class="pre">kbt</span></code> times a tiny partition no longer underflows to an infinite sensitivity.</p></li>
+<li><p>The PAFI reactant Hessian is symmetrized in mass-weighted coordinates before the eigensolver, so the central-difference truncation of each column no longer leaves an asymmetric matrix on an anharmonic surface with unequal masses.</p></li>
+<li><p>The lammpc CI job checks out a lammpc commit that is on main. The previous pin is absent from every lammpc branch, so a normal clone stopped with “reference is not a tree” and the job could not build liblammpc. The job now reads the LAMMPS release tag with scripts/build<sub>lammps.sh</sub>–print-tag, which is the tag that script builds.</p></li>
+<li><p>The session<sub>pafi</sub>example now refuses fewer than seven arguments with a usage line before opening the engine.</p></li>
+</ul>
+</section>
+</section>
+<section id="id5">
+<h2>0.2.1 (2026-11-22)<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
+<section id="id6">
+<h3>Developer<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>The end-plane standard-error cap sweep now draws its two trial profiles from
+independent random streams. The cap sums the two profile variances, so profiles
+that share a seed can agree on every common plane and understate the
+disagreement budget. Tests now verify that the two streams share no plane seed
+and that the trial differences have the variance the cap assumes.</p></li>
+<li><p>The native-engine integration tests now check constrained forces, kinetic temperature, PAFI barriers, and normalized rates across friction values and both RATTLE and SHAKE, including negative controls at an incorrect temperature.</p></li>
+</ul>
+</section>
+<section id="id7">
+<h3>Changed<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">KappaConfig::default().commit_checkpoints</span></code> is <code class="docutils literal notranslate"><span class="pre">0</span></code>.
+<code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler::shoot_reactive_trajectories</span></code> and
+<code class="docutils literal notranslate"><span class="pre">shoot_bennett_chandler</span></code> integrate each half-trajectory for
+<code class="docutils literal notranslate"><span class="pre">ShootingConfig::steps</span></code>. Early commitment stays opt-in through
+<code class="docutils literal notranslate"><span class="pre">ShootingConfig::kappa</span></code> and requires a positive checkpoint count together
+with a strictly positive <code class="docutils literal notranslate"><span class="pre">commitment_distance</span></code>. Invalid criteria return a
+typed configuration error.</p></li>
+</ul>
+</section>
+<section id="id8">
+<h3>Fixed<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">hyperplane::sample_hyperplane</span></code>, <code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane</span></code>, and <code class="docutils literal notranslate"><span class="pre">pafi::pafi_profile</span></code> now return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> when the engine thermostat does not provide canonical sampling. White noise with <code class="docutils literal notranslate"><span class="pre">gamma</span> <span class="pre">=</span> <span class="pre">0</span></code> is NVE dynamics, which samples an energy shell started at the anchor and not the canonical ensemble, so the constrained mean force, OH-TST curvature probe, and PAFI barrier it gave were biased with no error reported. A supported colored-noise thermostat remains canonical at <code class="docutils literal notranslate"><span class="pre">gamma</span> <span class="pre">=</span> <span class="pre">0</span></code>. The OH-TST reactant curvature is that same canonical average, and <code class="docutils literal notranslate"><span class="pre">optimize_hyperplane</span></code> refuses NVE with the same error before it snapshots the engine or starts the reactant search. In a canonical regime the sampled mean force and the profile do not depend on the friction, the constraint scheme, or the thermostat temperature beyond the <code class="docutils literal notranslate"><span class="pre">k_B</span> <span class="pre">T</span></code> in the reference; the documentation now says so.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane</span></code> and <code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane_from_minimum</span></code> now compare the normal slope <span class="math notranslate nohighlight">\(\lvert -\mathbf{n} \cdot \mathbf{F} \rvert\)</span> at the seed plane against the physical force tolerance <code class="docutils literal notranslate"><span class="pre">OhtstConfig::reactant_fmax</span></code> instead of <code class="docutils literal notranslate"><span class="pre">stats::SERIES_FLAT_TOL</span></code>, so a seed plane placed on a relaxed saddle with force round-off keeps its offset directly.</p></li>
+</ul>
+</section>
+</section>
+<section id="id9">
+<h2>0.2.0 (2026-11-21)<a class="headerlink" href="#id9" title="Link to this heading">#</a></h2>
+<section id="breaking">
+<h3>Breaking<a class="headerlink" href="#breaking" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile::reactant_partition</span></code>, <code class="docutils literal notranslate"><span class="pre">normalized_rate</span></code> and
+<code class="docutils literal notranslate"><span class="pre">normalized_rate_error</span></code> are <code class="docutils literal notranslate"><span class="pre">Option&lt;f64&gt;</span></code> instead of <code class="docutils literal notranslate"><span class="pre">f64</span></code>.
+<code class="docutils literal notranslate"><span class="pre">reactant_log_partition</span></code> and <code class="docutils literal notranslate"><span class="pre">normalized_log_rate</span></code> stay authoritative for every
+finite value, and a finite log stays on the profile.
+<code class="docutils literal notranslate"><span class="pre">reactant_partition</span></code> and <code class="docutils literal notranslate"><span class="pre">normalized_rate</span></code> are <code class="docutils literal notranslate"><span class="pre">None</span></code> when the exponential of
+that finite log overflows or underflows.
+<code class="docutils literal notranslate"><span class="pre">normalized_rate_error</span></code> holds <code class="docutils literal notranslate"><span class="pre">exp(normalized_log_rate</span> <span class="pre">+</span> <span class="pre">ln(sigma))</span></code>, where
+sigma is <code class="docutils literal notranslate"><span class="pre">barrier_error</span></code> divided by k<sub>B</sub>T; it is <code class="docutils literal notranslate"><span class="pre">Some(0.0)</span></code> when sigma is zero
+and <code class="docutils literal notranslate"><span class="pre">None</span></code> only when that exponential overflows, underflows, or is not finite.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PafiConfig::zero_temperature_tol</span></code> is <code class="docutils literal notranslate"><span class="pre">Option&lt;f64&gt;</span></code> instead of <code class="docutils literal notranslate"><span class="pre">f64</span></code>.
+<code class="docutils literal notranslate"><span class="pre">None</span></code>, the default, scales the tolerance with <code class="docutils literal notranslate"><span class="pre">planes</span></code>.
+An explicit value is used at every plane count, including a value equal to the
+tolerance at the default plane count.</p></li>
+</ul>
+</section>
+<section id="id10">
+<h3>Added<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler::shoot_reactive_trajectories</span></code> and <code class="docutils literal notranslate"><span class="pre">shoot_bennett_chandler</span></code> support opt-in early commitment through <code class="docutils literal notranslate"><span class="pre">ShootingConfig::kappa</span></code>. Fixed-length shooting remains the default. Enabling the optimization requires an explicit positive checkpoint count and signed-distance threshold; invalid criteria return a typed configuration error.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">OhtstConfig::reactant_fmax</span></code> sets the largest force component accepted at the OH-TST reactant minimum, default <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>, so a reactant relaxed to the rounding floor of its forces gives a rate instead of stalling. The reactant is relaxed with the <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> L-BFGS solver, and a relaxation that ends above the tolerance returns <code class="docutils literal notranslate"><span class="pre">FluxError::ReactantNotRelaxed</span></code>. <code class="docutils literal notranslate"><span class="pre">ohtst::relax_reactant</span></code> relaxes a reactant once, and <code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane_from_minimum</span></code> evaluates an exit from a supplied <code class="docutils literal notranslate"><span class="pre">ReactantMinimum</span></code> after checking its force against the tolerance.</p></li>
+</ul>
+</section>
+<section id="id11">
+<h3>Developer<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>The PAFI rate standard-error cap now bounds only the lower tail of the
+Hermite barrier estimate, with a one sided normal quantile in place of the
+two sided one, so the cap meets its stated failure budget. The standard-error
+caps have opt-in fixed-seed sweeps that require the observed failure rate to
+stay within the per-assertion budget. Run
+<code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span> <span class="pre">--features</span> <span class="pre">rgpot</span> <span class="pre">--</span> <span class="pre">--ignored</span> <span class="pre">sweep</span></code> to execute all six: five
+native sweep tests and one rgpot sweep test.</p></li>
+</ul>
+</section>
+<section id="id12">
+<h3>Fixed<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Hermite mean-force integration now rejects non-finite gradients with <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code>, matching <code class="docutils literal notranslate"><span class="pre">SimpsonIntegral</span></code> and preventing NaN or infinity values from producing a successful cumulative profile.</p></li>
+<li><p>PAFI integrates the plane means with the cubic Hermite rule and takes the barrier from the global maximum of that interpolant, including a maximum that is not next to the highest sample. Two planes reduce the rule to the trapezoid rule, three planes are exact for a quadratic gradient, and four or more planes are exact for a cubic gradient. <code class="docutils literal notranslate"><span class="pre">reactant_log_partition</span></code> and <code class="docutils literal notranslate"><span class="pre">normalized_log_rate</span></code> stay the log of the reactant partition and of the normalized rate, now <code class="docutils literal notranslate"><span class="pre">ln(sqrt(2</span> <span class="pre">π</span> <span class="pre">kT)</span> <span class="pre">/</span> <span class="pre">ω_0)</span></code> and <code class="docutils literal notranslate"><span class="pre">ln(ω_0)</span> <span class="pre">-</span> <span class="pre">ln(2π)</span> <span class="pre">-</span> <span class="pre">ΔF</span> <span class="pre">/</span> <span class="pre">kT</span></code> from the reactant Hessian at the first image. <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile</span></code> also reports <code class="docutils literal notranslate"><span class="pre">dividing_arc</span></code>, <code class="docutils literal notranslate"><span class="pre">reactant_frequency</span></code>, and <code class="docutils literal notranslate"><span class="pre">quadrature_residual</span></code>. The zero-temperature check remains the trapezoid comparison and keeps its default tolerance.</p></li>
+<li><p>Report the PAFI truncation instead of a silent zero. <code class="docutils literal notranslate"><span class="pre">standard_error</span></code> and <code class="docutils literal notranslate"><span class="pre">barrier_error</span></code> combine the batch-means plane-force error with the absolute difference between the cubic Hermite integral and the trapezoid rule on the same nodes. <code class="docutils literal notranslate"><span class="pre">MeanForceIntegral</span></code> is the seam for another deterministic rule; <code class="docutils literal notranslate"><span class="pre">SimpsonIntegral</span></code> is composite Simpson and rejects an even plane count rather than falling back. There is no in-crate Gaussian process.</p></li>
+<li><p>The free-energy <code class="docutils literal notranslate"><span class="pre">standard_error</span></code> and <code class="docutils literal notranslate"><span class="pre">barrier_error</span></code> are a scaled
+Euclidean norm of the weighted plane uncertainties. A finite uncertainty
+whose square overflows stays finite.</p></li>
+</ul>
+</section>
+</section>
+<section id="id13">
+<h2>0.1.0 (2026-11-19)<a class="headerlink" href="#id13" title="Link to this heading">#</a></h2>
+<section id="id14">
+<h3>Added<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate</span></code> computes direct Forward Flux Sampling transition rates across ordered reaction-coordinate interfaces over any <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code>, with batch-means initial escape flux uncertainty, cluster-variance conditional stage probabilities, and engine state restoration.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hyperplane::sample_hyperplane</span></code> samples the mean holonomic constraint force and retained configurations of a plane, and <code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane</span></code> places the offset of a fixed-normal plane on its stationary surface and returns the harmonic hyperplanar TST rate with a delta-method standard error.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pafi::pafi_profile</span></code> and <code class="docutils literal notranslate"><span class="pre">pafi::pafi_profile_dyn</span></code> turn the images of a converged reaction path into a free-energy profile, barrier, dividing plane, and normalized rate with propagated standard errors. They sample hyperplanes orthogonal to a mass-metric spline through the images, check the path force against the zero-temperature energy change, add rounds of sampling until an optional target error is reached, and restore the engine on return.</p></li>
+<li><p>Added an optional <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature with <code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcEngine</span></code>, a direct <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> backend over <code class="docutils literal notranslate"><span class="pre">lammpc_session_*</span></code> for LAMMPS-driven trajectories.</p></li>
+<li><p>Initial <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> crate scaffold: the <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trait and native BAOAB/RATTLE reference backend, feature-gated <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> static PES and <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> MD session (<code class="docutils literal notranslate"><span class="pre">openmm</span></code>, <code class="docutils literal notranslate"><span class="pre">nblib</span></code>, <code class="docutils literal notranslate"><span class="pre">lammps</span></code>) adapters, batch-means and stationarity diagnostics in <code class="docutils literal notranslate"><span class="pre">stats</span></code>, the Bennett-Chandler reactive-flux estimator in <code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler</span></code>, and the <code class="docutils literal notranslate"><span class="pre">network</span></code> module layout.</p></li>
+</ul>
+</section>
+<section id="id15">
+<h3>Developer<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>The curved PAFI integration test now compares the last free-energy increment with the one from a path that continues past it, so natural spline endpoints fail the test. It runs 9 planes with the default time step and the default zero-temperature tolerance. <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span></code> builds with <code class="docutils literal notranslate"><span class="pre">opt-level</span> <span class="pre">=</span> <span class="pre">2</span></code> through <code class="docutils literal notranslate"><span class="pre">[profile.test]</span></code>, and the curved test takes 0.7 s instead of 44 s.</p></li>
+</ul>
+</section>
+<section id="id16">
+<h3>Changed<a class="headerlink" href="#id16" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Depend on the crates.io releases of <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> 0.5.0, <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> 0.6.0, and <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> 3.7.0 with caret requirements, so downstream builds can unify patch releases. Only the <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature enables the <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> <code class="docutils literal notranslate"><span class="pre">profile</span></code> and <code class="docutils literal notranslate"><span class="pre">schema</span></code> features, so <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> and <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> build without the <code class="docutils literal notranslate"><span class="pre">capnp</span></code> CLI.</p></li>
+<li><p>The value stored by default in <code class="docutils literal notranslate"><span class="pre">PafiConfig::zero_temperature_tol</span></code> is now about 2.6% instead of 1%. The zero-temperature check compares the path-force integral discrepancy with this dimensionless tolerance after dividing by the larger of one engine energy unit and the endpoint energy change magnitude. While the field retains its default value, the effective tolerance scales as <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">(pi^2</span> <span class="pre">/</span> <span class="pre">12)</span> <span class="pre">/</span> <span class="pre">(planes</span> <span class="pre">-</span> <span class="pre">1)^2</span></code>; an explicitly different value is used unchanged.</p></li>
+</ul>
+</section>
+<section id="id17">
+<h3>Fixed<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate</span></code> restores positions, velocities, the periodic cell, the thermostat, and the holonomic constraint on return, and leaves the stochastic stream where the flux and trial reseeds put it. <code class="docutils literal notranslate"><span class="pre">ohtst::optimize_hyperplane</span></code> takes the flux mass from <code class="docutils literal notranslate"><span class="pre">rgsaddle::flux_mass</span></code>, keeps a length mismatch on <code class="docutils literal notranslate"><span class="pre">FluxError::Shape</span></code>, and keeps a non-positive mass on <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stats::batch_means</span></code> returns the first sample as the mean of a series that is constant up to rounding, so identical non-dyadic samples are no longer averaged to a neighbouring float.</p></li>
+<li><p>Compute the PAFI reactant partition in log space with shifted log-sum-exp trapezoid quadrature so deep free-energy wells no longer overflow the partition integral. Propagate <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">Z_R</span></code> through normalized rate evaluation and uncertainty propagation while retaining legacy linear-rate and partition fields for compatibility.</p></li>
+<li><p>Correct PAFI mass-metric projection, spline geometry, adaptive sampling, profile integration, uncertainty propagation, and engine-state restoration.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="contributing/index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Contributing</div></div>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>

@@ -1,0 +1,68 @@
+==================
+Rust API (rustdoc)
+==================
+
+
+The site carries the ``rustdoc`` output of the crate, built from the same commit as these pages with every Cargo feature enabled. It is the complete declaration-level reference: every public module, trait, type, field, variant, method, and constant with its signature and doc comment, including items that a module re-exports from a private submodule. The pages under :doc:`Reference <../reference>` give the defaults, validation rules, units, and error conditions in tables; the rustdoc pages give the signatures.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Module
+     - Contents
+   * - `rgflux <../rustdoc/rgflux/index.html>`_
+     - Crate root, ``FluxError``, and the re-exported engine traits
+   * - `rgflux::engine <../rustdoc/rgflux/engine/index.html>`_
+     - ``DynamicsEngine``, ``ForceSurface``, ``EindirSurface``, ``HyperplaneConstraint``, ``ThermostatConfig``
+   * - `rgflux::engine::native <../rustdoc/rgflux/engine/native/index.html>`_
+     - In-process BAOAB Langevin integrator with RATTLE and SHAKE projection
+   * - `rgflux::engine::gle <../rustdoc/rgflux/engine/gle/index.html>`_
+     - Colored-noise generalized Langevin thermostat
+   * - `rgflux::engine::rgpot <../rustdoc/rgflux/engine/rgpot/index.html>`_
+     - ``RgpotSurface`` over ``rgpot-core`` callbacks (feature ``rgpot``)
+   * - `rgflux::engine::rgpot_session <../rustdoc/rgflux/engine/rgpot_session/index.html>`_
+     - ``RgpotSessionEngine`` over the ``rgpot`` MD session ABI (feature ``rgpot-session``)
+   * - `rgflux::engine::lammpc <../rustdoc/rgflux/engine/lammpc/index.html>`_
+     - ``LammpcEngine`` over ``liblammpc`` (feature ``lammpc``)
+   * - `rgflux::pafi <../rustdoc/rgflux/pafi/index.html>`_
+     - Projected average force integration on a ``DynamicsEngine`` and the two-group displacement scan
+   * - `rgflux::pafi::cartesian <../rustdoc/rgflux/pafi/cartesian/index.html>`_
+     - Projected average force integration on a ``PointSurface`` along an ``ArcPath``
+   * - `rgflux::ohtst <../rustdoc/rgflux/ohtst/index.html>`_
+     - Plane optimizer, basin density, reversible work, rate, transmission, and thermodynamic integration
+   * - `rgflux::adaptive_ohtst <../rustdoc/rgflux/adaptive_ohtst/index.html>`_
+     - Finite-temperature strings of optimal hyperplanes
+   * - `rgflux::hyperplane <../rustdoc/rgflux/hyperplane/index.html>`_
+     - Constrained hyperplane sampling and the mean constraint force
+   * - `rgflux::kappa <../rustdoc/rgflux/kappa/index.html>`_
+     - ``KappaConfig`` and the Kramers transmission factor
+   * - `rgflux::kappa::bennett_chandler <../rustdoc/rgflux/kappa/bennett_chandler/index.html>`_
+     - Bennett-Chandler estimator and trajectory shooting
+   * - `rgflux::kappa::surface <../rustdoc/rgflux/kappa/surface/index.html>`_
+     - Bennett-Chandler transmission coefficient on a ``PointSurface``
+   * - `rgflux::ffs <../rustdoc/rgflux/ffs/index.html>`_
+     - Direct forward flux sampling
+   * - `rgflux::opes <../rustdoc/rgflux/opes/index.html>`_
+     - Multithermal OPES bias, driver, state files, and reweighting
+   * - `rgflux::stats <../rustdoc/rgflux/stats/index.html>`_
+     - Batch means, effective sample size, and stationarity checks
+   * - `rgflux::defect_pair <../rustdoc/rgflux/defect_pair/index.html>`_
+     - Saddles and finite-temperature rates of a defect pair
+   * - `rgflux::pair_network <../rustdoc/rgflux/pair_network/index.html>`_
+     - Symmetry-resolved kinetic network of a mobile defect next to a fixed one
+   * - `rgflux::network <../rustdoc/rgflux/network/index.html>`_
+     - Rate-network edges and kinetic Monte Carlo table configuration
+   * - `rgflux::cu_reference <../rustdoc/rgflux/cu_reference/index.html>`_
+     - Published copper vacancy mobility record
+   * - `rgflux::error <../rustdoc/rgflux/error/index.html>`_
+     - ``FluxError`` variants
+
+Build it from a checkout
+------------------------
+
+.. code:: console
+
+    $ cargo doc --locked --no-deps --features rgpot,rgpot-session --open
+
+The ``lammpc`` feature runs a build script that looks for ``liblammpc``, so ``--all-features`` needs that library, or ``LAMMPC_LIB_DIR`` set to any existing directory when only the documentation is built. ``sphinx-build`` copies ``target/doc`` into the site as ``rustdoc/`` when that directory exists.

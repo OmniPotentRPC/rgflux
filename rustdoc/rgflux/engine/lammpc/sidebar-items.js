@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MASS_VELOCITY_TO_EV"],"struct":["LammpcConfig","LammpcEngine"]};

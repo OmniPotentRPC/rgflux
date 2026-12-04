@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PAFI: a free-energy profile and a rate - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="OH-TST: plane optimisation to a rate" href="oh-tst.html" /><link rel="prev" title="Getting started" href="../getting-started.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/tutorials/pafi.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/tutorials/pafi.html"/>
+  <meta property="og:title" content="PAFI: a free-energy profile and a rate"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-you-need">What you need</a></li>
+<li><a class="reference internal" href="#the-surface">The surface</a></li>
+<li><a class="reference internal" href="#the-path-and-the-planes">The path and the planes</a></li>
+<li><a class="reference internal" href="#sample-the-planes">Sample the planes</a></li>
+<li><a class="reference internal" href="#run-it">Run it</a></li>
+<li><a class="reference internal" href="#the-rate">The rate</a></li>
+<li><a class="reference internal" href="#from-python">From Python</a></li>
+<li><a class="reference internal" href="#next">Next</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/tutorials/pafi.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">PAFI: a free-energy profile and a rate</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="pafi-a-free-energy-profile-and-a-rate">
+<h1>PAFI: a free-energy profile and a rate<a class="headerlink" href="#pafi-a-free-energy-profile-and-a-rate" title="Link to this heading">#</a></h1>
+<p>This tutorial takes a newcomer from a checkout to a PAFI free-energy profile and a rate, on an analytic surface, in Rust and in Python. Projected average force integration (PAFI) is Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>: average the force projected onto a hyperplane normal to a reference path, at fixed arc length, and integrate that average along the path to the potential of mean force. <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> covers the closely related optimal-hyperplane method, and <code class="docutils literal notranslate"><span class="pre">explanation/pafi-ohtst</span></code> compares the two and gives the equations this tutorial uses without deriving them.</p>
+<p><span class="bibtex-citation" id="id1">[<a class="reference internal" href="../reference/bibliography.html#id10" title="Thomas D. Swinburne and Mihai-Cosmin Marinica. Unsupervised calculation of free energy barriers in large crystalline systems. Physical Review Letters, 120:135503, 2018. doi:10.1103/PhysRevLett.120.135503.">SM18</a>]</span></p>
+<section id="what-you-need">
+<h2>What you need<a class="headerlink" href="#what-you-need" title="Link to this heading">#</a></h2>
+<p>A checkout of this repository and Rust 1.88 or newer. <code class="docutils literal notranslate"><span class="pre">python3</span></code> with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (<code class="docutils literal notranslate"><span class="pre">howto/python</span></code> covers what does).</p>
+</section>
+<section id="the-surface">
+<h2>The surface<a class="headerlink" href="#the-surface" title="Link to this heading">#</a></h2>
+<p>The surface is an analytic double well with a transverse mode whose stiffness varies along the reaction coordinate:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2, \qquad k(x) = 2.5 + 1.5 x.\]</div>
+</div>
+<p>At fixed <span class="math notranslate nohighlight">\(x\)</span> the energy is smallest at <span class="math notranslate nohighlight">\(y = 0\)</span>, where <span class="math notranslate nohighlight">\(V = (x^2 - 1)^2\)</span>, the plain double well: minima at <span class="math notranslate nohighlight">\(x = \mp 1\)</span>, both <span class="math notranslate nohighlight">\(V = 0\)</span>, and a saddle at the origin, <span class="math notranslate nohighlight">\(V = 1\)</span>. The valley floor is the straight line <span class="math notranslate nohighlight">\(y = 0\)</span>, so a path along it has the path tangent and the hyperplane normal both along <span class="math notranslate nohighlight">\(x\)</span> everywhere, with no curvature correction to track. The transverse stiffness is <span class="math notranslate nohighlight">\(k(-1) = 1\)</span> at the reactant, <span class="math notranslate nohighlight">\(k(0) = 2.5\)</span> at the saddle, and <span class="math notranslate nohighlight">\(k(+1) = 4\)</span> at the product: stiffer toward the product, softer toward the reactant. Implementing <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> needs the energy and its Cartesian gradient:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="sd">/// `k(x) = 2.5 + 1.5 x`.</span>
+</span><span data-line="2"><span class="k">fn</span><span class="w"> </span><span class="nf">stiffness</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="mf">2.5</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span>
+</span><span data-line="4"><span class="p">}</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="k">struct</span><span class="w"> </span><span class="nc">CurvedWell</span><span class="p">;</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="k">impl</span><span class="w"> </span><span class="n">PointSurface</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">CurvedWell</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="9"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="10"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span data-line="11"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stiffness</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+</span><span data-line="12"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">energy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">dk_dx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.5</span><span class="p">;</span>
+</span><span data-line="15"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">dvdx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dk_dx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="16"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">dvdy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="17"><span class="w">        </span><span class="nb">Ok</span><span class="p">((</span><span class="n">energy</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="n">dvdx</span><span class="p">,</span><span class="w"> </span><span class="n">dvdy</span><span class="p">]))</span>
+</span><span data-line="18"><span class="w">    </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>Because <span class="math notranslate nohighlight">\(k\)</span> varies with <span class="math notranslate nohighlight">\(x\)</span> but not with <span class="math notranslate nohighlight">\(y\)</span>, the transverse coordinate can be integrated out of the Boltzmann weight analytically at any fixed <span class="math notranslate nohighlight">\(x\)</span>: it is a Gaussian of variance <span class="math notranslate nohighlight">\(kT / k(x)\)</span>. That gives a closed form for the finite-temperature free energy along the path,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[F(x) = (x^2 - 1)^2 - \frac{1}{2} kT \ln\!\frac{2\pi kT}{k(x)},\]</div>
+</div>
+<p>and so a closed form for the barrier this tutorial checks the sampled one against:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\Delta F = F(0) - F(-1) = 1 + \frac{1}{2} kT \ln\frac{k(0)}{k(-1)}.\]</div>
+</div>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="sd">/// Barrier of the exact transverse-Gaussian free energy at `kt`, used only</span>
+</span><span data-line="2"><span class="sd">/// to check the sampled profile: with `y` integrated out analytically,</span>
+</span><span data-line="3"><span class="sd">/// `F(x) = (x² - 1)² - ½ kt ln(2π kt / k(x))`, so</span>
+</span><span data-line="4"><span class="sd">/// `ΔF = F(0) - F(-1) = 1 + ½ kt ln(k(0) / k(-1))`.</span>
+</span><span data-line="5"><span class="k">fn</span><span class="w"> </span><span class="nf">closed_form_barrier</span><span class="p">(</span><span class="n">kt</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="6"><span class="w">    </span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kt</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">stiffness</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">stiffness</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">)).</span><span class="n">ln</span><span class="p">()</span>
+</span></pre></div>
+</div>
+<p>This closed form exists only because the model is this simple. It is not part of PAFI and <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code> does not compute it; it is here only so the tutorial has a number to check the sampled barrier against without trusting the sampler to check itself.</p>
+</section>
+<section id="the-path-and-the-planes">
+<h2>The path and the planes<a class="headerlink" href="#the-path-and-the-planes" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ArcPath::from_positions</span></code> interpolates the given points with a not-a-knot cubic spline over their summed chord lengths, and <code class="docutils literal notranslate"><span class="pre">ArcPath::geometry</span></code> returns the position, tangent, curvature and jerk at any arc length. Points on a straight line give that line, with zero curvature. 21 points evenly spaced in <span class="math notranslate nohighlight">\(x\)</span> from <span class="math notranslate nohighlight">\(-1\)</span> to <span class="math notranslate nohighlight">\(1\)</span> at <span class="math notranslate nohighlight">\(y = 0\)</span> sit exactly on the valley floor:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">valley_path</span><span class="p">(</span><span class="n">x0</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">x1</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">n_images</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="p">(</span><span class="mi">0</span><span class="o">..</span><span class="n">n_images</span><span class="p">)</span>
+</span><span data-line="3"><span class="w">        </span><span class="p">.</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="n">i</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">            </span><span class="kd">let</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">n_images</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="p">;</span>
+</span><span data-line="5"><span class="w">            </span><span class="kd">let</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">x1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x0</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span data-line="6"><span class="w">            </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">]</span>
+</span><span data-line="7"><span class="w">        </span><span class="p">})</span>
+</span><span data-line="8"><span class="w">        </span><span class="p">.</span><span class="n">collect</span><span class="p">()</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> integrates the potential’s own gradient along the path with no sampling, a check of the path itself before spending any sampling budget on it:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">zero</span><span class="o">-</span><span class="n">temperature</span> <span class="n">barrier</span> <span class="n">along</span> <span class="n">the</span> <span class="n">path</span><span class="p">:</span> <span class="mf">0.999998</span> <span class="p">(</span><span class="n">potential</span> <span class="n">barrier</span> <span class="ow">is</span> <span class="mi">1</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>0.999998 against the potential barrier of 1: the 21-point spline already tracks the valley floor closely.</p>
+</section>
+<section id="sample-the-planes">
+<h2>Sample the planes<a class="headerlink" href="#sample-the-planes" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PafiConfig</span></code> is non-exhaustive; chain <code class="docutils literal notranslate"><span class="pre">with_*</span></code> setters from <code class="docutils literal notranslate"><span class="pre">default</span></code>:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">impl</span><span class="w"> </span><span class="nb">Default</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">TutorialConfig</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">default</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">Self</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">kt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.1</span><span class="p">;</span>
+</span><span data-line="4"><span class="w">        </span><span class="bp">Self</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">            </span><span class="n">kt</span><span class="p">,</span>
+</span><span data-line="6"><span class="w">            </span><span class="n">n_images</span><span class="p">:</span><span class="w"> </span><span class="mi">21</span><span class="p">,</span>
+</span><span data-line="7"><span class="w">            </span><span class="n">n_planes</span><span class="p">:</span><span class="w"> </span><span class="mi">49</span><span class="p">,</span>
+</span><span data-line="8"><span class="w">            </span><span class="n">pafi</span><span class="p">:</span><span class="w"> </span><span class="nc">PafiConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="9"><span class="w">                </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="n">kt</span><span class="p">)</span>
+</span><span data-line="10"><span class="w">                </span><span class="p">.</span><span class="n">with_mobility</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="11"><span class="w">                </span><span class="p">.</span><span class="n">with_time_step</span><span class="p">(</span><span class="mf">2.0e-3</span><span class="p">)</span>
+</span><span data-line="12"><span class="w">                </span><span class="p">.</span><span class="n">with_thermalize</span><span class="p">(</span><span class="mi">2_000</span><span class="p">)</span>
+</span><span data-line="13"><span class="w">                </span><span class="p">.</span><span class="n">with_stride</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+</span><span data-line="14"><span class="w">                </span><span class="p">.</span><span class="n">with_samples</span><span class="p">(</span><span class="mi">30_000</span><span class="p">)</span>
+</span><span data-line="15"><span class="w">                </span><span class="p">.</span><span class="n">with_blocks</span><span class="p">(</span><span class="mi">24</span><span class="p">)</span>
+</span><span data-line="16"><span class="w">                </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+</span><span data-line="17"><span class="w">                </span><span class="p">.</span><span class="n">with_fix_com</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+</span><span data-line="18"><span class="w">                </span><span class="p">.</span><span class="n">with_retain</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span>
+</span><span data-line="19"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="20"><span class="w">    </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">pafi_profile</span></code> takes 49 evenly spaced arc lengths, samples each of their hyperplanes by overdamped Langevin dynamics, and integrates the mean forces to the profile:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">profile</span><span class="p">,</span><span class="w"> </span><span class="n">planes</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pafi_profile</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">arcs</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">config</span><span class="p">.</span><span class="n">pafi</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p>It samples every plane in parallel on rayon’s global pool; <code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-parallel-sampling</span></code> times that. The planes are independent of each other: nothing here needs the center-of-mass projection (<code class="docutils literal notranslate"><span class="pre">with_fix_com(false)</span></code>, since the coordinates are a single 2D point, not 3D atoms), and <code class="docutils literal notranslate"><span class="pre">with_retain(0)</span></code> keeps no configurations (while <code class="docutils literal notranslate"><span class="pre">target_error</span></code> stays <code class="docutils literal notranslate"><span class="pre">None</span></code> by default so only one sampling pass runs; <code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-restarting</span></code> covers automatic extra rounds and retaining configurations).</p>
+</section>
+<section id="run-it">
+<h2>Run it<a class="headerlink" href="#run-it" title="Link to this heading">#</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>pafi_tutorial
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">zero</span><span class="o">-</span><span class="n">temperature</span> <span class="n">barrier</span> <span class="n">along</span> <span class="n">the</span> <span class="n">path</span><span class="p">:</span> <span class="mf">0.999998</span> <span class="p">(</span><span class="n">potential</span> <span class="n">barrier</span> <span class="ow">is</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">PAFI</span> <span class="n">barrier</span> <span class="n">at</span> <span class="n">kT</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">:</span> <span class="mf">1.04418</span> <span class="o">+/-</span> <span class="mf">0.00068</span>
+</span><span data-line="3"><span class="n">closed</span><span class="o">-</span><span class="n">form</span> <span class="n">transverse</span><span class="o">-</span><span class="n">Gaussian</span> <span class="n">barrier</span> <span class="n">at</span> <span class="n">this</span> <span class="n">kT</span><span class="p">:</span> <span class="mf">1.04581</span>
+</span><span data-line="4"><span class="n">reactant</span> <span class="n">attempt</span> <span class="n">frequency</span> <span class="p">(</span><span class="n">unit</span> <span class="n">mass</span><span class="p">):</span> <span class="mf">0.45016</span>
+</span><span data-line="5"><span class="n">rate</span> <span class="n">k</span> <span class="o">=</span> <span class="n">nu</span> <span class="o">*</span> <span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">barrier</span> <span class="o">/</span> <span class="n">kT</span><span class="p">):</span> <span class="mf">1.313827e-5</span>
+</span><span data-line="6"><span class="n">largest</span> <span class="n">plane</span> <span class="n">autocorrelation</span> <span class="n">time</span><span class="p">:</span> <span class="mf">62.00</span> <span class="n">samples</span><span class="p">;</span> <span class="n">smallest</span> <span class="n">n_eff</span><span class="p">:</span> <span class="mf">241.9</span>
+</span></pre></div>
+</div>
+<p>The sampled barrier, 1.04418 ± 0.00068, is 2.4 standard errors below the closed form, 1.04581, a difference of 0.0016 or 0.16 percent of the barrier. The worst plane’s autocorrelation time is 62 samples and its effective sample count, <code class="docutils literal notranslate"><span class="pre">samples</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">tau)</span></code>, is 242 out of 30000 recorded: comfortably above the handful that would make the block error untrustworthy (<code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code> shows what that looks like when it is not comfortable).</p>
+</section>
+<section id="the-rate">
+<h2>The rate<a class="headerlink" href="#the-rate" title="Link to this heading">#</a></h2>
+<p>A rate needs a prefactor on top of the barrier. <code class="docutils literal notranslate"><span class="pre">attempt_frequency</span></code> turns a curvature into a frequency, <span class="math notranslate nohighlight">\(\nu = \omega / 2\pi\)</span> with <span class="math notranslate nohighlight">\(\omega = \sqrt{\lambda / m}\)</span>; here <span class="math notranslate nohighlight">\(\lambda\)</span> is the curvature of the energy along the path tangent at the reactant, from the exact Hessian of the energy, and the mass is 1 since the surface is already in mass-weighted-like units:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="sd">/// The reactant's attempt frequency along the path tangent at `arc = 0`,</span>
+</span><span data-line="2"><span class="sd">/// from the exact Hessian of the energy, unit mass.</span>
+</span><span data-line="3"><span class="k">fn</span><span class="w"> </span><span class="nf">reactant_attempt_frequency</span><span class="p">(</span><span class="n">path</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">ArcPath</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">geometry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="n">geometry</span><span class="p">(</span><span class="n">path</span><span class="p">.</span><span class="n">bounds</span><span class="p">().</span><span class="mi">0</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="5"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">tangent_norm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">geometry</span><span class="p">.</span><span class="n">tangent</span><span class="p">.</span><span class="n">dot</span><span class="p">(</span><span class="o">&amp;</span><span class="n">geometry</span><span class="p">.</span><span class="n">tangent</span><span class="p">).</span><span class="n">sqrt</span><span class="p">();</span>
+</span><span data-line="6"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">direction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">geometry</span><span class="p">.</span><span class="n">tangent</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">tangent_norm</span><span class="p">;</span>
+</span><span data-line="7"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">geometry</span><span class="p">.</span><span class="n">positions</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">geometry</span><span class="p">.</span><span class="n">positions</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span data-line="8"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">dx</span><span class="p">,</span><span class="w"> </span><span class="n">dy</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">direction</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">direction</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span data-line="9"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">hxx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">12.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">4.0</span><span class="p">;</span>
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">hxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">hyy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stiffness</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+</span><span data-line="12"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">lambda</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hxx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dx</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">hxy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dy</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">hyy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dy</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">    </span><span class="n">attempt_frequency</span><span class="p">(</span><span class="n">lambda</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>Arrhenius’s law then gives the rate directly, with no unit conversion since both the barrier and <span class="math notranslate nohighlight">\(kT\)</span> are already in the surface’s own energy unit (<code class="docutils literal notranslate"><span class="pre">rgsaddle::arrhenius</span></code> instead fixes eV and kelvin, and is the wrong call here):</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nu</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="o">-</span><span class="n">profile</span><span class="p">.</span><span class="n">barrier</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">config</span><span class="p">.</span><span class="n">kt</span><span class="p">).</span><span class="n">exp</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p>Reactant attempt frequency 0.45016 and barrier 1.04418 at <span class="math notranslate nohighlight">\(kT = 0.1\)</span> give rate 1.313827e-5, printed above. <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> computes the same kind of rate with an additional, independent dynamical correction, the transmission coefficient; <code class="docutils literal notranslate"><span class="pre">tutorials/oh-tst</span></code> compares the two numbers on this exact surface.</p>
+</section>
+<section id="from-python">
+<h2>From Python<a class="headerlink" href="#from-python" title="Link to this heading">#</a></h2>
+<p>PAFI is Rust-only: rgflux has no Python bindings. The Python side of this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run’s settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">def</span><span class="w"> </span><span class="nf">run_pafi</span><span class="p">(</span><span class="n">repo_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="2"><span class="w">    </span><span class="sd">"""Run the compiled PAFI example on ``config`` and return its result."""</span>
+</span><span data-line="3">    <span class="n">binary</span> <span class="o">=</span> <span class="n">find_binary</span><span class="p">(</span><span class="n">repo_root</span><span class="p">)</span>
+</span><span data-line="4">    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">workdir</span><span class="p">:</span>
+</span><span data-line="5">        <span class="n">config_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"config.json"</span>
+</span><span data-line="6">        <span class="n">result_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"result.json"</span>
+</span><span data-line="7">        <span class="n">config_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+</span><span data-line="8">        <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="9">            <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">binary</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">config_path</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">result_path</span><span class="p">)],</span>
+</span><span data-line="10">            <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="11">        <span class="p">)</span>
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>pafi_tutorial
+</span><span data-line="2"><span class="gp">$ </span>python3<span class="w"> </span>examples/pafi_tutorial.py
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">zero</span><span class="o">-</span><span class="n">temperature</span> <span class="n">barrier</span> <span class="n">along</span> <span class="n">the</span> <span class="n">path</span><span class="p">:</span> <span class="mf">0.999998</span>
+</span><span data-line="2"><span class="n">PAFI</span> <span class="n">barrier</span> <span class="n">at</span> <span class="n">kT</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">:</span> <span class="mf">1.04418</span> <span class="o">+/-</span> <span class="mf">0.00068</span>
+</span><span data-line="3"><span class="n">closed</span><span class="o">-</span><span class="n">form</span> <span class="n">transverse</span><span class="o">-</span><span class="n">Gaussian</span> <span class="n">barrier</span><span class="p">:</span> <span class="mf">1.04581</span>
+</span><span data-line="4"><span class="n">reactant</span> <span class="n">attempt</span> <span class="n">frequency</span> <span class="p">(</span><span class="n">unit</span> <span class="n">mass</span><span class="p">):</span> <span class="mf">0.45016</span>
+</span><span data-line="5"><span class="n">rate</span> <span class="n">k</span> <span class="o">=</span> <span class="n">nu</span> <span class="o">*</span> <span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">barrier</span> <span class="o">/</span> <span class="n">kT</span><span class="p">):</span> <span class="mf">1.313827e-05</span>
+</span><span data-line="6"><span class="n">measured</span> <span class="n">barrier</span> <span class="ow">is</span> <span class="mf">2.39</span> <span class="n">standard</span> <span class="n">errors</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">closed</span> <span class="n">form</span>
+</span></pre></div>
+</div>
+<p>The two runs agree to the last printed digit: the JSON path sets exactly the same <code class="docutils literal notranslate"><span class="pre">PafiConfig</span></code> fields the Rust walkthrough does, down to the time step, so it draws the same chain from the same seed.</p>
+</section>
+<section id="next">
+<h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> runs the companion method on this same surface and compares its rate against this one. <a class="reference internal" href="../howto/pafi-ohtst-restarting.html"><span class="doc">Restart a PAFI or OH-TST run</span></a>, <a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html"><span class="doc">Parallel sampling for PAFI and OH-TST</span></a> and <a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html"><span class="doc">Check convergence of a PAFI or OH-TST run</span></a> cover the three sampling how-tos this tutorial only touches on. <a class="reference internal" href="../howto/rgpot.html"><span class="doc">Use an rgpot potential</span></a> wires a real pairwise potential, instead of an analytic one, into the same <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> trait.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="../getting-started.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Getting started</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="oh-tst.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">OH-TST: plane optimisation to a rate</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>

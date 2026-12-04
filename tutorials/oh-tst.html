@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>OH-TST: plane optimisation to a rate - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="How-to guides" href="../howto.html" /><link rel="prev" title="PAFI: a free-energy profile and a rate" href="pafi.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/tutorials/oh-tst.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/tutorials/oh-tst.html"/>
+  <meta property="og:title" content="OH-TST: plane optimisation to a rate"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-you-need">What you need</a></li>
+<li><a class="reference internal" href="#the-surface">The surface</a></li>
+<li><a class="reference internal" href="#seed-a-plane-from-a-dimer">Seed a plane from a dimer</a></li>
+<li><a class="reference internal" href="#plane-optimisation">Plane optimisation</a></li>
+<li><a class="reference internal" href="#sample-the-optimal-plane">Sample the optimal plane</a></li>
+<li><a class="reference internal" href="#the-reactant-normalization">The reactant normalization</a></li>
+<li><a class="reference internal" href="#the-reversible-work-with-mbar">The reversible work, with MBAR</a></li>
+<li><a class="reference internal" href="#the-rate-then-the-transmission-correction">The rate, then the transmission correction</a></li>
+<li><a class="reference internal" href="#run-it">Run it</a></li>
+<li><a class="reference internal" href="#against-the-pafi-tutorial">Against the PAFI tutorial</a></li>
+<li><a class="reference internal" href="#from-python">From Python</a></li>
+<li><a class="reference internal" href="#next">Next</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/tutorials/oh-tst.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">OH-TST: plane optimisation to a rate</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="oh-tst-plane-optimisation-to-a-rate">
+<h1>OH-TST: plane optimisation to a rate<a class="headerlink" href="#oh-tst-plane-optimisation-to-a-rate" title="Link to this heading">#</a></h1>
+<p>This tutorial takes a newcomer through optimal hyperplanar transition state theory (OH-TST) end to end, in Rust and in Python: seed a plane from a dimer, climb it to the maximum of its free energy, sample it, compute the reactant normalization, get the reversible work to the optimal plane with MBAR, correct for recrossing with a transmission coefficient, and compute a rate. It runs on the same analytic surface as <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code>, so the two tutorials’ rates can be checked against each other at the end. <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> is the condensed reference for every piece this tutorial uses; <code class="docutils literal notranslate"><span class="pre">explanation/pafi-ohtst</span></code> has the theory.</p>
+<p><span class="bibtex-citation" id="id1">[<a class="reference internal" href="../reference/bibliography.html#id21" title="Thomas Bligaard and Hannes Jónsson. Optimization of hyperplanar transition states: application to 2D test problems. Computer Physics Communications, 169:284–288, 2005. doi:10.1016/j.cpc.2005.03.064.">BJonsson05</a>, <a class="reference internal" href="../reference/bibliography.html#id20" title="Gísli H. Jóhannesson and Hannes Jónsson. Optimization of hyperplanar transition states. The Journal of Chemical Physics, 115:9644–9656, 2001. doi:10.1063/1.1415499.">JohannessonJonsson01</a>]</span></p>
+<section id="what-you-need">
+<h2>What you need<a class="headerlink" href="#what-you-need" title="Link to this heading">#</a></h2>
+<p>A checkout of this repository and Rust 1.88 or newer. <code class="docutils literal notranslate"><span class="pre">python3</span></code> with no extra packages: OH-TST has no Python session either (<code class="docutils literal notranslate"><span class="pre">howto/python</span></code> covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code> uses.</p>
+</section>
+<section id="the-surface">
+<h2>The surface<a class="headerlink" href="#the-surface" title="Link to this heading">#</a></h2>
+<p><span class="math notranslate nohighlight">\(V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2\)</span>, <span class="math notranslate nohighlight">\(k(x) = 2.5 + 1.5 x\)</span>: the same double well as <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code>, minima at <span class="math notranslate nohighlight">\(x = \mp 1\)</span>, saddle at the origin, barrier 1.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">struct</span><span class="w"> </span><span class="nc">CurvedWell</span><span class="p">;</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="sd">/// `k(x) = 2.5 + 1.5 x`, matching `examples/pafi_tutorial.rs`.</span>
+</span><span data-line="4"><span class="k">fn</span><span class="w"> </span><span class="nf">stiffness</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">    </span><span class="mf">2.5</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span>
+</span><span data-line="6"><span class="p">}</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="k">impl</span><span class="w"> </span><span class="n">PointSurface</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">CurvedWell</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="9"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="10"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span data-line="11"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stiffness</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+</span><span data-line="12"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">energy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">dk_dx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.5</span><span class="p">;</span>
+</span><span data-line="15"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">dvdx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dk_dx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="16"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">dvdy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span data-line="17"><span class="w">        </span><span class="nb">Ok</span><span class="p">((</span><span class="n">energy</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="n">dvdx</span><span class="p">,</span><span class="w"> </span><span class="n">dvdy</span><span class="p">]))</span>
+</span><span data-line="18"><span class="w">    </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>The potential is symmetric under <span class="math notranslate nohighlight">\(y \to -y\)</span>: the Hessian at <span class="math notranslate nohighlight">\(y = 0\)</span> has no <span class="math notranslate nohighlight">\(x\)</span>-<span class="math notranslate nohighlight">\(y\)</span> coupling, and on any plane <span class="math notranslate nohighlight">\(x = \text{const}\)</span> the torque vanishes by symmetry. That makes this surface a clean first case, since the plane the dimer seeds is already the optimal hyperplane and there is no rotation to go looking for; <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> has a surface where the optimizer does turn the plane.</p>
+</section>
+<section id="seed-a-plane-from-a-dimer">
+<h2>Seed a plane from a dimer<a class="headerlink" href="#seed-a-plane-from-a-dimer" title="Link to this heading">#</a></h2>
+<p>A minimum-mode (dimer) search finds the saddle and its unstable mode. <code class="docutils literal notranslate"><span class="pre">Hyperplane::from_min_mode</span></code> turns that into a plane: a point and a unit normal, oriented toward the product so the sign convention downstream is fixed.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MinModeConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_force_tol</span><span class="p">(</span><span class="mf">1.0e-8</span><span class="p">);</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">session</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MinModeSession</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">config</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">0.05</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.2</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">converged</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+</span><span data-line="4"><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="mi">2000</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="5"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">session</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MinModeStatus</span><span class="p">::</span><span class="n">Converged</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="6"><span class="w">        </span><span class="n">converged</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+</span><span data-line="7"><span class="w">        </span><span class="k">break</span><span class="p">;</span>
+</span><span data-line="8"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="9"><span class="p">}</span>
+</span><span data-line="10"><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">converged</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="11"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">SaddleError</span><span class="p">::</span><span class="n">Solver</span><span class="p">(</span><span class="s">"the dimer did not converge"</span><span class="p">.</span><span class="n">into</span><span class="p">()));</span>
+</span><span data-line="12"><span class="p">}</span>
+</span></pre></div>
+</div>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hyperplane</span><span class="p">::</span><span class="n">from_min_mode</span><span class="p">(</span><span class="o">&amp;</span><span class="n">session</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">oriented_toward</span><span class="p">(</span><span class="n">product</span><span class="p">.</span><span class="n">view</span><span class="p">());</span>
+</span></pre></div>
+</div>
+</section>
+<section id="plane-optimisation">
+<h2>Plane optimisation<a class="headerlink" href="#plane-optimisation" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PlaneOptimizer</span></code> climbs the plane’s free energy by a Riemannian trust region over the sphere of normals and the offset along the normal. Each trial plane is sampled by Langevin dynamics restricted to the plane:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">sampler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LangevinConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="2"><span class="w">    </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="n">kt</span><span class="p">)</span>
+</span><span data-line="3"><span class="w">    </span><span class="p">.</span><span class="n">with_time_step</span><span class="p">(</span><span class="mf">0.02</span><span class="p">)</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">.</span><span class="n">with_friction</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">    </span><span class="p">.</span><span class="n">with_burn_in</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">    </span><span class="p">.</span><span class="n">with_stride</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">    </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">11</span><span class="p">);</span>
+</span><span data-line="8"><span class="kd">let</span><span class="w"> </span><span class="n">optimizer_config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlaneOptimizerConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="9"><span class="w">    </span><span class="p">.</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">with_records</span><span class="p">(</span><span class="mi">2000</span><span class="p">))</span>
+</span><span data-line="10"><span class="w">    </span><span class="p">.</span><span class="n">with_max_iterations</span><span class="p">(</span><span class="mi">50</span><span class="p">);</span>
+</span><span data-line="11"><span class="kd">let</span><span class="w"> </span><span class="n">optimum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlaneOptimizer</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">seed</span><span class="p">,</span><span class="w"> </span><span class="n">optimizer_config</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="12"><span class="kd">let</span><span class="w"> </span><span class="n">turn_degrees</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">normal</span><span class="p">()[</span><span class="mi">1</span><span class="p">].</span><span class="n">atan2</span><span class="p">(</span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">normal</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="13"><span class="w">    </span><span class="o">-</span><span class="w"> </span><span class="n">seed</span><span class="p">.</span><span class="n">normal</span><span class="p">()[</span><span class="mi">1</span><span class="p">].</span><span class="n">atan2</span><span class="p">(</span><span class="n">seed</span><span class="p">.</span><span class="n">normal</span><span class="p">()[</span><span class="mi">0</span><span class="p">]))</span>
+</span></pre></div>
+</div>
+<p>On this surface the optimizer has nothing to do: the seed from the dimer is already at the variational optimum, so the run below reports a turn of under a hundredth of a degree, noise from the stochastic gradient estimates rather than a real rotation. That is worth seeing once on a first run, since most surfaces are not this clean; <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> runs the optimizer on one that is not symmetric in the transverse direction, where it does turn the plane by a measurable amount.</p>
+</section>
+<section id="sample-the-optimal-plane">
+<h2>Sample the optimal plane<a class="headerlink" href="#sample-the-optimal-plane" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">sample_plane</span></code> runs the same restricted Langevin dynamics once more at the optimum, with more records and some configurations retained for the transmission coefficient later:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">sampled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample_plane</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">    </span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">    </span><span class="o">&amp;</span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">,</span>
+</span><span data-line="4"><span class="w">    </span><span class="nb">None</span><span class="p">,</span>
+</span><span data-line="5"><span class="w">    </span><span class="o">&amp;</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">with_records</span><span class="p">(</span><span class="mi">8000</span><span class="p">).</span><span class="n">with_retain</span><span class="p">(</span><span class="mi">256</span><span class="p">),</span>
+</span></pre></div>
+</div>
+</section>
+<section id="the-reactant-normalization">
+<h2>The reactant normalization<a class="headerlink" href="#the-reactant-normalization" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">basin_density</span></code> integrates the mean force on planes parallel to the product direction, spreading out from the reactant minimum, to get <span class="math notranslate nohighlight">\(Z_H / Z_R\)</span>: the plane through the minimum against the reactant basin as a whole.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">basin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">basin_density</span><span class="p">(</span>
+</span><span data-line="2"><span class="w">    </span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">    </span><span class="n">reactant</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span>
+</span><span data-line="4"><span class="w">    </span><span class="n">product</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span>
+</span><span data-line="5"><span class="w">    </span><span class="o">&amp;</span><span class="n">BasinConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">with_records</span><span class="p">(</span><span class="mi">4000</span><span class="p">)),</span>
+</span></pre></div>
+</div>
+</section>
+<section id="the-reversible-work-with-mbar">
+<h2>The reversible work, with MBAR<a class="headerlink" href="#the-reversible-work-with-mbar" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PlanePath::legs</span></code> is the straight path between the reactant plane <code class="docutils literal notranslate"><span class="pre">basin_density</span></code> returns and the optimal plane. <code class="docutils literal notranslate"><span class="pre">reversible_work_along</span></code> integrates the plane free energy’s gradient along it; with <code class="docutils literal notranslate"><span class="pre">with_mbar(true)</span></code> and a Gaussian transport map it also solves MBAR across every node’s retained configurations for a second, lower-variance estimate of the same work:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlanePath</span><span class="p">::</span><span class="n">legs</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">basin</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">clone</span><span class="p">(),</span><span class="w"> </span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">clone</span><span class="p">()])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">work_config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ReversibleWorkConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="3"><span class="w">    </span><span class="p">.</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">with_records</span><span class="p">(</span><span class="mi">2000</span><span class="p">))</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">.</span><span class="n">with_nodes</span><span class="p">(</span><span class="mi">9</span><span class="p">);</span>
+</span><span data-line="5"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">integrator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AnalyticSurfaceSampler</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span><span class="w"> </span><span class="n">work_config</span><span class="p">.</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">())</span>
+</span><span data-line="6"><span class="w">    </span><span class="p">.</span><span class="n">with_start</span><span class="p">(</span><span class="n">reactant</span><span class="p">.</span><span class="n">clone</span><span class="p">());</span>
+</span><span data-line="7"><span class="kd">let</span><span class="w"> </span><span class="n">integrated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reversible_work_along</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">integrator</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">work_config</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="8"><span class="kd">let</span><span class="w"> </span><span class="n">mbar_config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">work_config</span>
+</span><span data-line="9"><span class="w">    </span><span class="p">.</span><span class="n">with_transport</span><span class="p">(</span><span class="n">GaussianTransport</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">into</span><span class="p">())</span>
+</span><span data-line="10"><span class="w">    </span><span class="p">.</span><span class="n">with_mbar</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+</span><span data-line="11"><span class="w">    </span><span class="p">.</span><span class="n">with_estimate</span><span class="p">(</span><span class="n">WorkEstimate</span><span class="p">::</span><span class="n">Mbar</span><span class="p">);</span>
+</span><span data-line="12"><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">mapped</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AnalyticSurfaceSampler</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span><span class="w"> </span><span class="n">mbar_config</span><span class="p">.</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">())</span>
+</span><span data-line="13"><span class="w">    </span><span class="p">.</span><span class="n">with_start</span><span class="p">(</span><span class="n">reactant</span><span class="p">.</span><span class="n">clone</span><span class="p">());</span>
+</span><span data-line="14"><span class="kd">let</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reversible_work_along</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">mapped</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mbar_config</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</section>
+<section id="the-rate-then-the-transmission-correction">
+<h2>The rate, then the transmission correction<a class="headerlink" href="#the-rate-then-the-transmission-correction" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ohtst_rate</span></code> turns the reactant normalization and the reversible work into <code class="docutils literal notranslate"><span class="pre">sqrt(kT</span> <span class="pre">/</span> <span class="pre">2pi)</span> <span class="pre">(Z_H/Z_R)</span> <span class="pre">exp(-DeltaA/kT)</span></code>, the rate before any dynamical correction. <code class="docutils literal notranslate"><span class="pre">transmission_coefficient</span></code> then shoots trajectories from the plane’s retained configurations, forward and backward, to measure how many of the crossings are real: <code class="docutils literal notranslate"><span class="pre">kappa</span></code> below 1 means some trajectories that cross the plane return to where they started instead of committing to the product.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ohtst_rate</span><span class="p">(</span><span class="o">&amp;</span><span class="n">basin</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">work</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">transmission_config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TransmissionConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="n">kt</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">    </span><span class="p">.</span><span class="n">with_friction</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">    </span><span class="p">.</span><span class="n">with_time_step</span><span class="p">(</span><span class="mf">0.02</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">    </span><span class="p">.</span><span class="n">with_steps</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">    </span><span class="p">.</span><span class="n">with_check_every</span><span class="p">(</span><span class="mi">40</span><span class="p">)</span>
+</span><span data-line="9"><span class="w">    </span><span class="p">.</span><span class="n">with_shots</span><span class="p">(</span><span class="n">sampled</span><span class="p">.</span><span class="n">retained</span><span class="p">.</span><span class="n">len</span><span class="p">().</span><span class="n">min</span><span class="p">(</span><span class="mi">4096</span><span class="p">))</span>
+</span><span data-line="10"><span class="w">    </span><span class="p">.</span><span class="n">with_blocks</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+</span><span data-line="11"><span class="w">    </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">23</span><span class="p">);</span>
+</span><span data-line="12"><span class="kd">let</span><span class="w"> </span><span class="n">transmission</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">transmission_coefficient</span><span class="p">(</span>
+</span><span data-line="13"><span class="w">    </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">AnalyticSurfaceDynamics</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">),</span>
+</span><span data-line="14"><span class="w">    </span><span class="o">&amp;</span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">,</span>
+</span><span data-line="15"><span class="w">    </span><span class="o">&amp;</span><span class="n">sampled</span><span class="p">.</span><span class="n">retained</span><span class="p">,</span>
+</span><span data-line="16"><span class="w">    </span><span class="o">&amp;</span><span class="n">transmission_config</span><span class="p">,</span>
+</span><span data-line="17"><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">final_rate</span><span class="p">,</span><span class="w"> </span><span class="n">final_error</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rate</span><span class="p">.</span><span class="n">transmitted</span><span class="p">(</span><span class="o">&amp;</span><span class="n">transmission</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</section>
+<section id="run-it">
+<h2>Run it<a class="headerlink" href="#run-it" title="Link to this heading">#</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>ohtst_tutorial
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">optimal plane turned -0.0039° from the dimer's seed
+</span><span data-line="2">Z_H / Z_R = 3.5112 ± 0.0082
+</span><span data-line="3">reversible work reactant plane -&gt; optimum: integration 1.04801 ± 0.00220, BAR 1.04442 ± 0.00216, MBAR 1.04561 ± 0.00082; closed form 1.04581
+</span><span data-line="4">k_OH (no transmission correction) = 1.274454e-5 ± 1.1e-7
+</span><span data-line="5">kappa = 0.75781 ± 0.02729 (194 reactive, 39 recrossed of 256 shots, 0 unassigned)
+</span><span data-line="6">k = kappa * k_OH = 9.657971e-6 ± 3.6e-7
+</span></pre></div>
+</div>
+<p>The closed form, 1.04581, is the same analytic barrier <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code> checks its sampled profile against: the reversible work here is the same quantity under a different name, the free energy difference between two planes instead of two points of a potential of mean force. MBAR lands 0.25 standard errors from it, closer than the plain integration (1.0 standard errors) or BAR alone (0.64 standard errors, and with a bigger error bar); <code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code> looks at why MBAR usually wins here.</p>
+<p>All 256 shots reached a state (194 reactive), and 39 backward halves recrossed the plane within the window this run checks, giving <code class="docutils literal notranslate"><span class="pre">kappa</span> <span class="pre">=</span> <span class="pre">0.75781</span> <span class="pre">±</span> <span class="pre">0.02729</span></code>: about a quarter of naive transition-state-theory crossings at this plane do not reach the product on the first try. The corrected rate, 9.658e-6, is <code class="docutils literal notranslate"><span class="pre">kappa</span></code> times the bare one, 1.2745e-5.</p>
+</section>
+<section id="against-the-pafi-tutorial">
+<h2>Against the PAFI tutorial<a class="headerlink" href="#against-the-pafi-tutorial" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code> computes a rate on this same surface with no transmission correction, 1.313827e-5, using the reactant’s harmonic attempt frequency instead of the sampled reactant normalization <code class="docutils literal notranslate"><span class="pre">Z_H</span> <span class="pre">/</span> <span class="pre">Z_R</span></code>. That number and <code class="docutils literal notranslate"><span class="pre">k_OH</span></code> here, 1.274454e-5, agree to within 4%: both are transition-state-theory estimates of the same barrier crossing without recrossing, one from a PAFI barrier and a harmonic attempt frequency and the other from a sampled reactant normalization and MBAR work. Neither one knows about recrossing; only the OH-TST side measures it, with <code class="docutils literal notranslate"><span class="pre">kappa</span></code>, and only by paying for the extra shooting.</p>
+</section>
+<section id="from-python">
+<h2>From Python<a class="headerlink" href="#from-python" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">def</span><span class="w"> </span><span class="nf">run_ohtst</span><span class="p">(</span><span class="n">repo_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="2"><span class="w">    </span><span class="sd">"""Run the compiled OH-TST example and return its JSON result."""</span>
+</span><span data-line="3">    <span class="n">binary</span> <span class="o">=</span> <span class="n">find_binary</span><span class="p">(</span><span class="n">repo_root</span><span class="p">)</span>
+</span><span data-line="4">    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">workdir</span><span class="p">:</span>
+</span><span data-line="5">        <span class="n">result_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">workdir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"result.json"</span>
+</span><span data-line="6">        <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">binary</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">result_path</span><span class="p">)],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>ohtst_tutorial
+</span><span data-line="2"><span class="gp">$ </span>python3<span class="w"> </span>examples/ohtst_tutorial.py
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">optimal</span> <span class="n">plane</span> <span class="n">turned</span> <span class="o">-</span><span class="mf">0.0039</span> <span class="n">degrees</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">dimer</span><span class="s1">'s seed</span>
+</span><span data-line="2"><span class="n">Z_H</span> <span class="o">/</span> <span class="n">Z_R</span> <span class="o">=</span> <span class="mf">3.5112</span> <span class="o">+/-</span> <span class="mf">0.0082</span>
+</span><span data-line="3"><span class="n">reversible</span> <span class="n">work</span> <span class="n">reactant</span> <span class="n">plane</span> <span class="o">-&gt;</span> <span class="n">optimum</span><span class="p">:</span> <span class="n">MBAR</span> <span class="mf">1.04561</span> <span class="o">+/-</span> <span class="mf">0.00082</span><span class="p">,</span> <span class="n">closed</span> <span class="n">form</span> <span class="mf">1.04581</span>
+</span><span data-line="4"><span class="n">k_OH</span> <span class="p">(</span><span class="n">no</span> <span class="n">transmission</span> <span class="n">correction</span><span class="p">)</span> <span class="o">=</span> <span class="mf">1.274454e-05</span> <span class="o">+/-</span> <span class="mf">1.1e-07</span>
+</span><span data-line="5"><span class="n">kappa</span> <span class="o">=</span> <span class="mf">0.75781</span> <span class="o">+/-</span> <span class="mf">0.02729</span>
+</span><span data-line="6"><span class="n">k</span> <span class="o">=</span> <span class="n">kappa</span> <span class="o">*</span> <span class="n">k_OH</span> <span class="o">=</span> <span class="mf">9.657971e-06</span> <span class="o">+/-</span> <span class="mf">3.6e-07</span>
+</span><span data-line="7"><span class="n">MBAR</span> <span class="n">work</span> <span class="ow">is</span> <span class="mf">0.25</span> <span class="n">standard</span> <span class="n">errors</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">closed</span> <span class="n">form</span>
+</span></pre></div>
+</div>
+<p>The Rust example’s settings are fixed, not read from a config file: there is less to vary here than in the PAFI walkthrough, since a plane optimisation, a basin integration and a transmission run are each already several stages long.</p>
+</section>
+<section id="next">
+<h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="pafi.html"><span class="doc">PAFI: a free-energy profile and a rate</span></a> is the companion method and the surface this page reuses. <a class="reference internal" href="../howto/oh-tst.html"><span class="doc">Optimal hyperplanar transition state theory</span></a> is the full reference for every piece used here, including a surface where the plane optimizer actually turns the plane. <a class="reference internal" href="../howto/pafi-ohtst-restarting.html"><span class="doc">Restart a PAFI or OH-TST run</span></a>, <a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html"><span class="doc">Parallel sampling for PAFI and OH-TST</span></a> and <a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html"><span class="doc">Check convergence of a PAFI or OH-TST run</span></a> cover the sampling how-tos common to both methods. <a class="reference internal" href="../explanation/pafi-ohtst.html"><span class="doc">PAFI, OH-TST and harmonic TST</span></a> has the theory and when to reach for OH-TST instead of PAFI or harmonic TST.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="pafi.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">PAFI: a free-energy profile and a rate</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../howto.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">How-to guides</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>

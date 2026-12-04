@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_FIRST_FRACTION","DEFAULT_LAST_FRACTION","DEFAULT_MAX_Z_SCORE","DEFAULT_MIN_BATCHES","MIN_STATIONARITY_SAMPLES","SERIES_FLAT_TOL","VARIANCE_REL_FLOOR"],"fn":["batch_means","check_stationarity","effective_sample_size"],"struct":["BatchEstimate","StationarityReport","StatsConfig"]};

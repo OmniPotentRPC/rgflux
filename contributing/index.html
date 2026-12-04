@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Contributing - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Changelog" href="../changelog.html" /><link rel="prev" title="Citing rgflux" href="../citing.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/contributing/" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/contributing/"/>
+  <meta property="og:title" content="Contributing"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#system-prerequisites">System prerequisites</a></li>
+<li><a class="reference internal" href="#build-and-test">Build and test</a></li>
+<li><a class="reference internal" href="#documentation-site">Documentation site</a></li>
+<li><a class="reference internal" href="#dependency-pins">Dependency pins</a></li>
+<li><a class="reference internal" href="#changelog-fragments">Changelog fragments</a></li>
+<li><a class="reference internal" href="#cutting-a-release">Cutting a release</a></li>
+<li><a class="reference internal" href="#contact">Contact</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/contributing/index.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Contributing</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="contributing">
+<h1>Contributing<a class="headerlink" href="#contributing" title="Link to this heading">#</a></h1>
+<section id="system-prerequisites">
+<h2>System prerequisites<a class="headerlink" href="#system-prerequisites" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Current stable Rust with <code class="docutils literal notranslate"><span class="pre">clippy</span></code> and <code class="docutils literal notranslate"><span class="pre">rustfmt</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">jq</span></code> and <code class="docutils literal notranslate"><span class="pre">rustup</span></code> for minimum supported Rust version (<code class="docutils literal notranslate"><span class="pre">rust-version</span> <span class="pre">=</span> <span class="pre">&quot;1.88&quot;</span></code>) checks.</p></li>
+<li><p>Python 3.12+ and Emacs 29+ (<code class="docutils literal notranslate"><span class="pre">emacs-nox</span></code>) when building the Sphinx documentation from <code class="docutils literal notranslate"><span class="pre">docs/orgmode</span></code>.</p></li>
+<li><p>An installed <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> and its LAMMPS runtime when checking the <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>
+feature or <code class="docutils literal notranslate"><span class="pre">--all-features</span></code>.</p></li>
+</ul>
+</section>
+<section id="build-and-test">
+<h2>Build and test<a class="headerlink" href="#build-and-test" title="Link to this heading">#</a></h2>
+<p>The default, <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>, and <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> feature sets need no external MD
+library:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">cargo<span class="w"> </span>fmt<span class="w"> </span>--all<span class="w"> </span>--<span class="w"> </span>--check
+</span><span data-line="2">cargo<span class="w"> </span>clippy<span class="w"> </span>--locked<span class="w"> </span>--all-targets<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
+</span><span data-line="3">cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--locked
+</span><span data-line="4">cargo<span class="w"> </span>clippy<span class="w"> </span>--locked<span class="w"> </span>--all-targets<span class="w"> </span>--features<span class="w"> </span>rgpot,rgpot-session<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
+</span><span data-line="5">cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--locked<span class="w"> </span>--features<span class="w"> </span>rgpot,rgpot-session
+</span><span data-line="6">cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--locked<span class="w"> </span>--doc<span class="w"> </span>--features<span class="w"> </span>rgpot,rgpot-session
+</span><span data-line="7">ci/check_rustdoc.sh
+</span><span data-line="8">python3<span class="w"> </span>ci/check_dependency_pins.py
+</span><span data-line="9">python3<span class="w"> </span>docs/check_paths.py
+</span><span data-line="10">python3<span class="w"> </span>ci/check_links.py
+</span><span data-line="11">emacs<span class="w"> </span>--batch<span class="w"> </span>-l<span class="w"> </span>docs/export.el
+</span><span data-line="12">sphinx-build<span class="w"> </span>-b<span class="w"> </span>linkcheck<span class="w"> </span>-n<span class="w"> </span>-W<span class="w"> </span>--keep-going<span class="w"> </span>docs/source<span class="w"> </span>target/docs-linkcheck
+</span><span data-line="13">cargo<span class="w"> </span>doc<span class="w"> </span>--locked<span class="w"> </span>--no-deps<span class="w"> </span>--features<span class="w"> </span>rgpot,rgpot-session
+</span><span data-line="14">sphinx-build<span class="w"> </span>-b<span class="w"> </span>html<span class="w"> </span>-n<span class="w"> </span>-W<span class="w"> </span>--keep-going<span class="w"> </span>docs/source<span class="w"> </span>docs/build
+</span></pre></div>
+</div>
+<p>Install <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> before enabling <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>. Expose it through pkg-config,
+<code class="docutils literal notranslate"><span class="pre">LAMMPC_DIR</span></code>, or <code class="docutils literal notranslate"><span class="pre">LAMMPC_LIB_DIR</span></code>, and include both <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> and LAMMPS on
+the runtime loader path. Then <code class="docutils literal notranslate"><span class="pre">--features</span> <span class="pre">lammpc</span></code> or <code class="docutils literal notranslate"><span class="pre">--all-features</span></code> works:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">export</span><span class="w"> </span><span class="nv">LAMMPC_LIB_DIR</span><span class="o">=</span>/path/to/lammpc/lib
+</span><span data-line="2"><span class="nb">export</span><span class="w"> </span><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span><span class="s2">"/path/to/lammpc/lib:/path/to/lammps/lib</span><span class="si">${</span><span class="nv">LD_LIBRARY_PATH</span><span class="p">:+:</span><span class="nv">$LD_LIBRARY_PATH</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="3">cargo<span class="w"> </span>clippy<span class="w"> </span>--locked<span class="w"> </span>--all-targets<span class="w"> </span>--all-features<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
+</span><span data-line="4">cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--locked<span class="w"> </span>--all-features
+</span><span data-line="5">cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--locked<span class="w"> </span>--doc<span class="w"> </span>--all-features
+</span><span data-line="6"><span class="nv">RUSTDOCFLAGS</span><span class="o">=</span><span class="s2">"-D warnings"</span><span class="w"> </span>cargo<span class="w"> </span>doc<span class="w"> </span>--locked<span class="w"> </span>--no-deps<span class="w"> </span>--all-features<span class="w"> </span>--document-private-items
+</span></pre></div>
+</div>
+</section>
+<section id="documentation-site">
+<h2>Documentation site<a class="headerlink" href="#documentation-site" title="Link to this heading">#</a></h2>
+<p>The pages are Org files under <code class="docutils literal notranslate"><span class="pre">docs/orgmode</span></code>. <code class="docutils literal notranslate"><span class="pre">docs/export.el</span></code> writes them to reStructuredText under <code class="docutils literal notranslate"><span class="pre">docs/source</span></code>, and Sphinx builds <code class="docutils literal notranslate"><span class="pre">docs/build</span></code> from there with nitpicky mode on and warnings as errors. <code class="docutils literal notranslate"><span class="pre">sphinx-build</span></code> copies <code class="docutils literal notranslate"><span class="pre">target/doc</span></code> into the output as <code class="docutils literal notranslate"><span class="pre">rustdoc/</span></code> when it exists, so run <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">doc</span></code> before it. Every page must be listed in a toctree of <code class="docutils literal notranslate"><span class="pre">docs/orgmode/index.org</span></code>; <code class="docutils literal notranslate"><span class="pre">ci/check_links.py</span></code> fails otherwise.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">docs</span></code> workflow runs the same commands on every pull request, with the rustdoc built for every feature. On a push to <code class="docutils literal notranslate"><span class="pre">main</span></code> it publishes <code class="docutils literal notranslate"><span class="pre">docs/build</span></code> to the <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code> branch, which GitHub Pages serves at <a class="reference external" href="https://rgflux.rgoswami.me/">https://rgflux.rgoswami.me/</a>. <code class="docutils literal notranslate"><span class="pre">llms.txt</span></code> and <code class="docutils literal notranslate"><span class="pre">llms-full.txt</span></code> are generated by <code class="docutils literal notranslate"><span class="pre">scripts/generate_llms.py</span></code> and served from the site root.</p>
+</section>
+<section id="dependency-pins">
+<h2>Dependency pins<a class="headerlink" href="#dependency-pins" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> 1.0.0, <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> 1.0.0, <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> 3.8.0, and the <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> 3.8.0 dev-dependency are required from crates.io with caret requirements (<code class="docutils literal notranslate"><span class="pre">version</span> <span class="pre">=</span> <span class="pre">&quot;1.0.0&quot;</span></code> and the matching requirements for the others), so downstream builds can unify patch releases. <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> resolves every package from crates.io, and the manifest has no git dependency and no <code class="docutils literal notranslate"><span class="pre">[patch.crates-io]</span></code> table. A git source that does appear must pin a full 40-hex commit <code class="docutils literal notranslate"><span class="pre">rev</span></code>, never a branch or tag name. <code class="docutils literal notranslate"><span class="pre">ci/check_dependency_pins.py</span></code> enforces those rules, checks that each locked version satisfies its requirement, and verifies that <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> and <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">tree</span> <span class="pre">-d</span> <span class="pre">--features</span> <span class="pre">rgpot,rgpot-session</span></code> resolve a single copy of <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>, <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code>, <code class="docutils literal notranslate"><span class="pre">rgmin</span></code>, <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code>, <code class="docutils literal notranslate"><span class="pre">eindir-core</span></code>, <code class="docutils literal notranslate"><span class="pre">dlpk</span></code>, <code class="docutils literal notranslate"><span class="pre">linkcell</span></code> and <code class="docutils literal notranslate"><span class="pre">minimage</span></code>. The <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature is left out because it links <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code>.</p>
+</section>
+<section id="changelog-fragments">
+<h2>Changelog fragments<a class="headerlink" href="#changelog-fragments" title="Link to this heading">#</a></h2>
+<p>Add a newsfragment under <code class="docutils literal notranslate"><span class="pre">docs/newsfragments</span></code> named <code class="docutils literal notranslate"><span class="pre">+&lt;slug&gt;.&lt;type&gt;.org</span></code> matching one of the sections in <code class="docutils literal notranslate"><span class="pre">towncrier.toml</span></code>.</p>
+</section>
+<section id="cutting-a-release">
+<h2>Cutting a release<a class="headerlink" href="#cutting-a-release" title="Link to this heading">#</a></h2>
+<p>A release is cut on <code class="docutils literal notranslate"><span class="pre">main</span></code> with cocogitto; nothing is versioned or written
+into a changelog by hand. <code class="docutils literal notranslate"><span class="pre">cog</span> <span class="pre">bump</span> <span class="pre">--auto</span> <span class="pre">--dry-run</span></code> prints the next tag
+from the commits since the last <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag, and <code class="docutils literal notranslate"><span class="pre">cog</span> <span class="pre">bump</span> <span class="pre">--auto</span></code> runs the
+hooks in <code class="docutils literal notranslate"><span class="pre">cog.toml</span></code> and then commits and tags:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ci/version/set_cargo_version.py</span></code> sets <code class="docutils literal notranslate"><span class="pre">[package]</span> <span class="pre">version</span></code> in <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code>,
+the one source of the version, and <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">update</span> <span class="pre">--workspace</span></code> updates
+<code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code>.</p></li>
+<li><p>cogapp writes the version and date into the files listed in
+<code class="docutils literal notranslate"><span class="pre">ci/version/files.txt</span></code>, and <code class="docutils literal notranslate"><span class="pre">ci/version/sync_json_versions.py</span></code> writes them
+into <code class="docutils literal notranslate"><span class="pre">codemeta.json</span></code> and <code class="docutils literal notranslate"><span class="pre">.zenodo.json</span></code>.</p></li>
+<li><p>towncrier builds the new section of <code class="docutils literal notranslate"><span class="pre">docs/orgmode/changelog.org</span></code> from
+<code class="docutils literal notranslate"><span class="pre">docs/newsfragments</span></code> and removes the fragments, and
+<code class="docutils literal notranslate"><span class="pre">scripts/render_changelog_md.py</span></code> renders <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> from that file.</p></li>
+<li><p>The llms indexes are regenerated, and the dependency pins are checked.</p></li>
+</ol>
+<p>CI runs the same copies with <code class="docutils literal notranslate"><span class="pre">--check</span></code>, so a hand edit to a version string or
+to <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> fails the documentation workflow. Push <code class="docutils literal notranslate"><span class="pre">main</span></code> and the tag,
+then publish the crate from the tagged tree.</p>
+</section>
+<section id="contact">
+<h2>Contact<a class="headerlink" href="#contact" title="Link to this heading">#</a></h2>
+<p>Report issues at <a class="reference external" href="https://github.com/OmniPotentRPC/rgflux/issues">https://github.com/OmniPotentRPC/rgflux/issues</a>. Maintainer: Rohit Goswami (<a class="reference external" href="mailto:rgoswami&#37;&#52;&#48;ieee&#46;org">rgoswami<span>&#64;</span>ieee<span>&#46;</span>org</a>).</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="../citing.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Citing rgflux</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../changelog.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Changelog</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

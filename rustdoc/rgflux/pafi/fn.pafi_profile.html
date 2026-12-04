@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Integrate the PAFI free-energy profile and normalized rate along `path_images`."><title>pafi_profile in rgflux::pafi - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">pafi_profile</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">pafi_<wbr>profile</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#errors" title="Errors">Errors</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In rgflux::<wbr>pafi</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a>::<wbr><a href="index.html">pafi</a></div><h1>Function <span class="fn">pafi_<wbr>profile</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/pafi.rs.html#2464-2603">Source</a> </span></div><pre class="rust item-decl"><code>pub fn pafi_profile&lt;E: <a class="trait" href="../engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine">DynamicsEngine</a> + ?<a class="trait" href="https://doc.rust-lang.org/1.100.1/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>&gt;(
+    engine: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.reference.html">&amp;mut E</a>,
+    path_images: <a class="type" href="https://docs.rs/ndarray/0.15/ndarray/aliases/type.ArrayView2.html" title="type ndarray::aliases::ArrayView2">ArrayView2</a>&lt;'_, <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>&gt;,
+    config: &amp;<a class="struct" href="struct.PafiConfig.html" title="struct rgflux::pafi::PafiConfig">PafiConfig</a>,
+) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="struct" href="struct.FreeEnergyProfile.html" title="struct rgflux::pafi::FreeEnergyProfile">FreeEnergyProfile</a>, <a class="enum" href="../error/enum.FluxError.html" title="enum rgflux::error::FluxError">FluxError</a>&gt;</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Integrate the PAFI free-energy profile and normalized rate along <code>path_images</code>.</p>
+<p><code>path_images</code> has shape <code>(images, dof)</code>, one row per image, in the length
+units of the engine, and <code>dof</code> must equal the number of degrees of freedom
+of <code>engine</code>. The module documentation describes the method, the units and
+the restoration of the engine on return.</p>
+<h2 id="errors"><a class="doc-anchor" href="#errors">§</a>Errors</h2>
+<p>Returns <a href="../error/enum.FluxError.html#variant.InvalidConfig" title="variant rgflux::error::FluxError::InvalidConfig"><code>FluxError::InvalidConfig</code></a> when</p>
+<ul>
+<li><code>time_step</code> is not finite and positive, <code>burn_in_steps</code> is <code>0</code>,
+<code>sample_steps</code> is below <code>2</code>, <code>max_rounds</code> is <code>0</code>, <code>planes</code> is below <code>2</code>,
+<code>zero_temperature_tol</code> is <code>Some</code> of a negative or non-finite value, or
+<code>target_error</code> is negative or not finite,</li>
+<li><code>path_images</code> has fewer than two rows, or two neighbouring images
+coincide in the mass-weighted metric,</li>
+<li>the thermal energy <code>k_B T</code> of the engine is not positive,</li>
+<li>the thermostat does not provide canonical sampling; white noise with
+zero friction is NVE, while a supported colored-noise thermostat may
+remain canonical at zero friction,</li>
+<li>the zero-temperature check of <a href="struct.PafiConfig.html#structfield.zero_temperature_tol" title="field rgflux::pafi::PafiConfig::zero_temperature_tol"><code>PafiConfig::zero_temperature_tol</code></a> fails,</li>
+<li>a plane normal degenerates, the mass-weighted Hessian at the first image
+is not positive definite once zero modes are excluded when <code>dof &lt;= 128</code>,
+the reactant curvature along the first path normal is not finite and
+positive, or the dividing segment has zero width.</li>
+</ul>
+<p><a href="struct.FreeEnergyProfile.html#structfield.normalized_log_rate" title="field rgflux::pafi::FreeEnergyProfile::normalized_log_rate"><code>FreeEnergyProfile::normalized_log_rate</code></a> and
+<a href="struct.FreeEnergyProfile.html#structfield.reactant_log_partition" title="field rgflux::pafi::FreeEnergyProfile::reactant_log_partition"><code>FreeEnergyProfile::reactant_log_partition</code></a> are authoritative for every
+finite value. A finite log whose exponential overflows or underflows does
+not reject the profile: <a href="struct.FreeEnergyProfile.html#structfield.normalized_rate" title="field rgflux::pafi::FreeEnergyProfile::normalized_rate"><code>FreeEnergyProfile::normalized_rate</code></a> and
+<a href="struct.FreeEnergyProfile.html#structfield.reactant_partition" title="field rgflux::pafi::FreeEnergyProfile::reactant_partition"><code>FreeEnergyProfile::reactant_partition</code></a> are then <code>None</code>, and
+<a href="struct.FreeEnergyProfile.html#structfield.normalized_rate_error" title="field rgflux::pafi::FreeEnergyProfile::normalized_rate_error"><code>FreeEnergyProfile::normalized_rate_error</code></a> is <code>None</code> only when
+<code>exp(normalized_log_rate + ln(sigma_ln))</code> is not finite.</p>
+<p>Returns <a href="../error/enum.FluxError.html#variant.EmptyInput" title="variant rgflux::error::FluxError::EmptyInput"><code>FluxError::EmptyInput</code></a> for an empty coordinate axis and
+<a href="../error/enum.FluxError.html#variant.Shape" title="variant rgflux::error::FluxError::Shape"><code>FluxError::Shape</code></a> when the engine masses do not match the path
+coordinates. <a href="../error/enum.FluxError.html#variant.NonFinite" title="variant rgflux::error::FluxError::NonFinite"><code>FluxError::NonFinite</code></a> reports non-finite path coordinates,
+constraint forces, force samples, profile values, plane means, Lagrange
+weights, dividing-plane interpolant slopes or values, or reactant
+partition exponents <code>-F(s_k) / k_B T</code>. Errors
+from the engine and from the batch-means estimator are passed through, for
+example an invalid <a href="../stats/struct.StatsConfig.html" title="struct rgflux::stats::StatsConfig"><code>StatsConfig</code></a> or an engine that does not report the
+constraint force on a constrained step.</p>
+</div></details></section></div></main></body></html>

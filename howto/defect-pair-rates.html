@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Defect-pair hop rates - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="NPT lattice sampling" href="npt-lattice.html" /><link rel="prev" title="Optimal hyperplanar transition state theory" href="oh-tst.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/defect-pair-rates.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/defect-pair-rates.html"/>
+  <meta property="og:title" content="Defect-pair hop rates"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-is-computed">What is computed</a></li>
+<li><a class="reference internal" href="#the-rate">The rate</a></li>
+<li><a class="reference internal" href="#pafi">PAFI</a></li>
+<li><a class="reference internal" href="#bennettchandler">Bennett&#8211;Chandler</a></li>
+<li><a class="reference internal" href="#the-catalogue">The catalogue</a></li>
+<li><a class="reference internal" href="#placements">Placements</a></li>
+<li><a class="reference internal" href="#relaxed-states">Relaxed states</a></li>
+<li><a class="reference internal" href="#pair-networks">Pair networks</a></li>
+<li><a class="reference internal" href="#assumptions">Assumptions</a></li>
+<li><a class="reference internal" href="#copper">Copper</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/defect-pair-rates.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Defect-pair hop rates</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="defect-pair-hop-rates">
+<h1>Defect-pair hop rates<a class="headerlink" href="#defect-pair-hop-rates" title="Link to this heading">#</a></h1>
+<section id="what-is-computed">
+<h2>What is computed<a class="headerlink" href="#what-is-computed" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">defect_pair_rates</span></code> takes any <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code>, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name. The library does not know what a vacancy or a dumbbell is. The caller names the fixed point, the atoms whose centroid is the mobile defect, and a shell label.</p>
+<p>For each hop the search</p>
+<ol class="arabic simple">
+<li><p>minimizes the reactant and the product,</p></li>
+<li><p>climbs from the reactant side of the hop with <code class="docutils literal notranslate"><span class="pre">SolidDimer</span></code>, on a frozen cell or on the joint chart,</p></li>
+<li><p>keeps the saddle only when <code class="docutils literal notranslate"><span class="pre">IndexCheck</span></code> reports exactly one negative projected eigenvalue,</p></li>
+<li><p>pushes off both sides of the unstable mode by a largest-atomic displacement of <code class="docutils literal notranslate"><span class="pre">push</span></code>, minimizes, and accepts the hop when the two clouds of atoms match the reactant and the product (Hausdorff distance, so a permutation of identical atoms still matches),</p></li>
+<li><p>builds an image-dependent-pair-potential path through that saddle, relaxes it with climbing off, then climbs. The climb uses the caller’s band method. If that climb runs away, it is repeated with FIRE, or with ODE12r when the caller was already on FIRE,</p></li>
+<li><p>integrates the projected average force along that path and shoots the Bennett–Chandler factor from the free-energy maximum.</p></li>
+</ol>
+<p>AutoNEB, zoom, and image freezing are not used. The band has a fixed number of images.</p>
+<p>A hop is <code class="docutils literal notranslate"><span class="pre">toward</span></code> when the mobile centroid moves closer to the fixed defect by more than the tolerance, <code class="docutils literal notranslate"><span class="pre">away</span></code> when it moves farther, and <code class="docutils literal notranslate"><span class="pre">tangential</span></code> otherwise. <code class="docutils literal notranslate"><span class="pre">classify_separation</span></code> is that test.</p>
+</section>
+<section id="the-rate">
+<h2>The rate<a class="headerlink" href="#the-rate" title="Link to this heading">#</a></h2>
+<p>The finite-temperature rate is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">k</span><span class="p">(</span><span class="n">T</span><span class="p">)</span> <span class="o">=</span> <span class="n">κ</span> <span class="n">ν</span> <span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">ΔF</span> <span class="o">/</span> <span class="n">kT</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ΔF</span></code> is the potential of mean force from the reactant hyperplane to the dividing surface, the maximum of the PAFI profile. <code class="docutils literal notranslate"><span class="pre">ν</span></code> is the reactant attempt frequency along the path tangent only,</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">ν = (1 / 2π) sqrt( (τ · H τ) / m )
+</span></pre></div>
+</div>
+<p>with <code class="docutils literal notranslate"><span class="pre">τ</span></code> the unit tangent at the reactant and <code class="docutils literal notranslate"><span class="pre">H</span></code> the Cartesian Hessian. <code class="docutils literal notranslate"><span class="pre">κ</span></code> is the Bennett–Chandler transmission coefficient. In the harmonic limit <code class="docutils literal notranslate"><span class="pre">ΔF</span></code> holds the transverse vibrational entropy, and this expression agrees with Vineyard’s rate when <code class="docutils literal notranslate"><span class="pre">κ</span> <span class="pre">=</span> <span class="pre">1</span></code>. Vineyard, J. Phys. Chem. Solids 3, 121 (1957), <a class="reference external" href="https://doi.org/10.1016/0022-3697(57)90059-8">https://doi.org/10.1016/0022-3697(57)90059-8</a>.</p>
+<p>The comparison rate is the full Vineyard prefactor,</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">k_h(T) = ν_h exp(-ΔE0 / kT),    ν_h = (∏ ν_min) / (∏ ν_sad),
+</span></pre></div>
+</div>
+<p>translations removed when the Hessian is the whole cell, the unstable eigenvalue left out of the saddle product. <code class="docutils literal notranslate"><span class="pre">ΔE0</span></code> is the potential difference, or the enthalpy difference when an external stress is set. The harmonic free-energy barrier implied by the same split is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ΔF_h</span> <span class="o">=</span> <span class="n">ΔE0</span> <span class="o">-</span> <span class="n">kT</span> <span class="n">ln</span><span class="p">(</span><span class="n">ν_h</span> <span class="o">/</span> <span class="n">ν</span><span class="p">)</span><span class="o">.</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ΔF</span> <span class="pre">-</span> <span class="pre">ΔF_h</span></code> is the anharmonic excess. At equal mass, energy in eV and length in Å, <code class="docutils literal notranslate"><span class="pre">angular_scale_rad_s</span></code> turns <code class="docutils literal notranslate"><span class="pre">sqrt(λ</span> <span class="pre">/</span> <span class="pre">m)</span></code> into rad/s and the rates are in Hz. A caller in another unit system sets <code class="docutils literal notranslate"><span class="pre">boltzmann</span></code>, <code class="docutils literal notranslate"><span class="pre">mass</span></code> and <code class="docutils literal notranslate"><span class="pre">angular_scale</span></code>.</p>
+<p>A caller that computes the Vineyard prefactor from its own minimum and saddle first calls <code class="docutils literal notranslate"><span class="pre">certify_vineyard_pair</span></code>, which refuses a point that is not stationary, a minimum with a projected negative mode and a saddle that does not have exactly one (<code class="docutils literal notranslate"><span class="pre">howto/solid-dimer</span></code>).</p>
+</section>
+<section id="pafi">
+<h2>PAFI<a class="headerlink" href="#pafi" title="Link to this heading">#</a></h2>
+<p>Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>, give the free-energy gradient along a path without a collective variable. The path <code class="docutils literal notranslate"><span class="pre">X(s)</span></code> is <code class="docutils literal notranslate"><span class="pre">ArcPath</span></code>, the not-a-knot cubic spline of every coordinate through the images: the paper’s “spline interpolation for each atomic coordinate” of NEB images (p. 135503-2) and the default end condition of scipy’s <code class="docutils literal notranslate"><span class="pre">CubicSpline</span></code>, which their reference code uses. Two images give the chord and three the parabola. The hyperplane at <code class="docutils literal notranslate"><span class="pre">s</span></code> is <code class="docutils literal notranslate"><span class="pre">(x</span> <span class="pre">-</span> <span class="pre">X)</span> <span class="pre">·</span> <span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code>, with <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">X'</span></code> less its center-of-mass part when the center of mass is held. With <code class="docutils literal notranslate"><span class="pre">ψ</span> <span class="pre">=</span> <span class="pre">(x</span> <span class="pre">-</span> <span class="pre">X)</span> <span class="pre">·</span> <span class="pre">X''</span> <span class="pre">/</span> <span class="pre">|t|²</span></code>,</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">dF/ds = ⟨ (∇E · t) (1 - ψ) ⟩.
+</span></pre></div>
+</div>
+<p>The paper’s <code class="docutils literal notranslate"><span class="pre">ψ</span></code>, its Eq. (5), is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span></code> here. <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::ReferenceCode</span></code>, the default, averages the first term of its Eq. (8), as LAMMPS <code class="docutils literal notranslate"><span class="pre">fix</span> <span class="pre">pafi</span></code> and Swinburne’s public driver do. This force-only estimator integrates to the free energy of the flat hyperplanes, <code class="docutils literal notranslate"><span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">∫</span> <span class="pre">δ((x</span> <span class="pre">-</span> <span class="pre">X)</span> <span class="pre">·</span> <span class="pre">t</span> <span class="pre">/</span> <span class="pre">|t|)</span> <span class="pre">exp(-E</span> <span class="pre">/</span> <span class="pre">kT)</span> <span class="pre">dx</span></code>. <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::PublishedEquation8</span></code> adds the paper’s second term, <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">d/ds</span> <span class="pre">ln(|1</span> <span class="pre">-</span> <span class="pre">ψ|</span> <span class="pre">/</span> <span class="pre">|X'|)</span></code>, evaluated analytically from <code class="docutils literal notranslate"><span class="pre">X'</span></code>, <code class="docutils literal notranslate"><span class="pre">X''</span></code>, and the one-sided <code class="docutils literal notranslate"><span class="pre">X'''</span></code> of the cubic spline; it refuses a sample when the Eq. (6) locality condition <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> fails. <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::psi</span></code> is the mean of <code class="docutils literal notranslate"><span class="pre">ψ</span></code>. Sampling is overdamped Langevin (Brownian) dynamics in that plane, Eq. (9), stepped as in Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), <a class="reference external" href="https://doi.org/10.1093/amrx/abs010">https://doi.org/10.1093/amrx/abs010</a>, Eq. (3), the high-friction limit of their BAOAB step: the noise of a step is the sum of a new Gaussian draw and the draw of the step before. <code class="docutils literal notranslate"><span class="pre">PafiIntegrator::EulerMaruyama</span></code> is the paper’s direct Eq. (9) discretization and the reference-code protocol. A step is still one force call. The parallel piece of the drift and of the noise is removed, the plane is restored after every step, and the center of mass can be held. A plane can hold more than one basin, and the walk can cross into another one. With <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> set, 0.4 Å by default, the production run is cut into <code class="docutils literal notranslate"><span class="pre">blocks</span></code> stretches; the thermalized configuration and the end of every stretch are quenched in the plane, along the steepest-descent flow unless <code class="docutils literal notranslate"><span class="pre">quench</span></code> says otherwise, and compared with the plane minimum quenched from the path. One atom farther than <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> from it means the walk has left the basin of the path, and that stretch is sampled again from the end of the last kept one; <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::rejected</span></code> counts them, and more than <code class="docutils literal notranslate"><span class="pre">blocks</span></code> is an error, since the plane then does not hold the walk in the basin. Swinburne and Marinica’s reference code drops a trajectory whose minimum after sampling has moved more than its <code class="docutils literal notranslate"><span class="pre">MaxJumpThresh</span></code> of 0.4 Å the same way. Dropping stretches conditions the walk on staying in the basin for a whole stretch, which takes a little weight from near the ridge. The integral is the trapezoid rule. The standard error comes from block means whose block is at least twice the integrated autocorrelation time of the recorded series, propagated through the trapezoid weights. When <code class="docutils literal notranslate"><span class="pre">target_error</span></code> is set, planes are resampled and inverse-variance combined until the barrier error is at or below that target or <code class="docutils literal notranslate"><span class="pre">max_rounds</span></code> is spent. The dividing surface is the plane of maximum <code class="docutils literal notranslate"><span class="pre">ΔF</span></code>. <code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> integrates <code class="docutils literal notranslate"><span class="pre">∇E</span> <span class="pre">·</span> <span class="pre">X'</span></code> along the spline, which is the energy along it and passes through the image energies; on a converged path that is the zero-temperature limit of the same integral. A finite-temperature rate is stored only when that limit reproduces <code class="docutils literal notranslate"><span class="pre">ΔE0</span></code> within <code class="docutils literal notranslate"><span class="pre">zero_t_tol</span></code> and the band force is under tolerance. The attempt frequency and the Bennett–Chandler normal take the same spline tangent.</p>
+<p>Hyperplanes normal to the chords between images do not form one family: the normal jumps at every image, so the planes on the two sides of an image differ and the curvature term is lost. Their average is the mean force on planes that no single free energy is the integral over.</p>
+<p>On a straight path <code class="docutils literal notranslate"><span class="pre">ψ</span></code> is zero and the estimator is the mean force. A one-dimensional barrier <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span></code> integrates to 1. A two-dimensional well <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">k(x)</span> <span class="pre">y²</span></code> with <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">1.5</span> <span class="pre">+</span> <span class="pre">0.5</span> <span class="pre">x</span></code> has the exact classical shift <code class="docutils literal notranslate"><span class="pre">(kT</span> <span class="pre">/</span> <span class="pre">2)</span> <span class="pre">ln(k(0)</span> <span class="pre">/</span> <span class="pre">k(-1))</span></code>. On its plane <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">0</span></code> the walk is the harmonic mode <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">1.5</span></code> in <code class="docutils literal notranslate"><span class="pre">y</span></code>, and <code class="docutils literal notranslate"><span class="pre">dF/ds</span> <span class="pre">=</span> <span class="pre">⟨y²⟩</span> <span class="pre">/</span> <span class="pre">4</span> <span class="pre">=</span> <span class="pre">kT</span> <span class="pre">/</span> <span class="pre">(4</span> <span class="pre">k)</span></code>; at <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">k</span> <span class="pre">dt</span> <span class="pre">=</span> <span class="pre">1.2</span></code>, where the Euler–Maruyama step samples <code class="docutils literal notranslate"><span class="pre">⟨y²⟩</span></code> 2.5 times too wide, the sampled gradient is within four standard errors of it. A bent valley <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">k</span> <span class="pre">(y</span> <span class="pre">-</span> <span class="pre">a</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²))²</span></code> with <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">=</span> <span class="pre">0.5</span></code> and <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">4</span></code>, at <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.1</span></code> on five images, has curved hyperplanes: on each of nine planes the sampled gradient matches the derivative of <code class="docutils literal notranslate"><span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">Z</span></code> of the spline hyperplanes by quadrature, which chord hyperplanes miss by up to 0.18. On the plane <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">0</span></code> of <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">(y²</span> <span class="pre">-</span> <span class="pre">1)²</span> <span class="pre">-</span> <span class="pre">b</span> <span class="pre">y</span> <span class="pre">+</span> <span class="pre">c</span> <span class="pre">x</span> <span class="pre">y</span></code> with <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">=</span> <span class="pre">0.4</span></code>, <code class="docutils literal notranslate"><span class="pre">b</span> <span class="pre">=</span> <span class="pre">0.1</span></code> and <code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">=</span> <span class="pre">0.5</span></code>, at <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.1</span></code>, the path sits in the upper of two wells, <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">kT</span></code> above the lower behind a ridge <code class="docutils literal notranslate"><span class="pre">3</span> <span class="pre">kT</span></code> high, and <code class="docutils literal notranslate"><span class="pre">∂E/∂x</span> <span class="pre">=</span> <span class="pre">c</span> <span class="pre">y</span></code> tells them apart: with the basin test the gradient is <code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">⟨y⟩</span></code> over the basin of the path by quadrature, and without it the walk falls into the lower well. Tilted to <code class="docutils literal notranslate"><span class="pre">b</span> <span class="pre">=</span> <span class="pre">0.55</span></code>, the upper well does not hold the walk for a stretch and the plane is refused. <code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code> checks all six, and that the spline reproduces a cubic and its reversal.</p>
+</section>
+<section id="bennettchandler">
+<h2>Bennett–Chandler<a class="headerlink" href="#bennettchandler" title="Link to this heading">#</a></h2>
+<p>Bennett, in Algorithms for Chemical Computations, ACS Symposium Series 46, 63 (1977), <a class="reference external" href="https://doi.org/10.1021/bk-1977-0046.ch004">https://doi.org/10.1021/bk-1977-0046.ch004</a>, and Chandler, J. Chem. Phys. 68, 2959 (1978), <a class="reference external" href="https://doi.org/10.1063/1.436049">https://doi.org/10.1063/1.436049</a>, write the recrossing factor as the plateau of the flux correlation. Configurations are the PAFI samples on the dividing surface. Velocities are Maxwell–Boltzmann. The trajectories are inertial Langevin (BAOAB); zero friction is Newtonian.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">κ(t) = ⟨ v_τ(0) θ(s(t)) ⟩ / ⟨ v_τ(0) θ(v_τ(0)) ⟩
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">s(t)</span> <span class="pre">=</span> <span class="pre">(x(t)</span> <span class="pre">-</span> <span class="pre">x_surface)</span> <span class="pre">·</span> <span class="pre">τ</span></code> and <code class="docutils literal notranslate"><span class="pre">θ(s)</span></code> is 1 on the product side of the surface. The numerator keeps the sign of the initial velocity. <code class="docutils literal notranslate"><span class="pre">τ</span></code> is the path tangent from the reactant toward the product, the direction of increasing arc length on a reactant-first path. A tangent that points the other way is reversed before the shot. The opposite normal is not tried, and a negative <code class="docutils literal notranslate"><span class="pre">κ</span></code> is not clamped into <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>. The reported <code class="docutils literal notranslate"><span class="pre">κ</span></code> is <code class="docutils literal notranslate"><span class="pre">κ(t)</span></code> at the requested plateau record, with a block standard error. A rate is formed only when <code class="docutils literal notranslate"><span class="pre">κ</span></code> lies in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>.</p>
+<p>On the quartic <code class="docutils literal notranslate"><span class="pre">V</span> <span class="pre">=</span> <span class="pre">(x²</span> <span class="pre">-</span> <span class="pre">1)²</span></code> the barrier curvature gives <code class="docutils literal notranslate"><span class="pre">ω_b</span> <span class="pre">=</span> <span class="pre">2</span></code> at unit mass. Newtonian trajectories that start at the top with <code class="docutils literal notranslate"><span class="pre">v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> are still on the product side a short time later, so <code class="docutils literal notranslate"><span class="pre">κ</span> <span class="pre">=</span> <span class="pre">1</span></code>. With friction <code class="docutils literal notranslate"><span class="pre">γ</span> <span class="pre">=</span> <span class="pre">2</span></code>, Kramers, Physica 7, 284 (1940), <a class="reference external" href="https://doi.org/10.1016/S0031-8914(40)90098-2">https://doi.org/10.1016/S0031-8914(40)90098-2</a>, gives</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">κ = sqrt(1 + α²) - α,    α = γ / (2 ω_b) = 1/2,
+</span></pre></div>
+</div>
+<p>which is <code class="docutils literal notranslate"><span class="pre">sqrt(5)/2</span> <span class="pre">-</span> <span class="pre">1/2</span> <span class="pre">≈</span> <span class="pre">0.618</span></code>. <code class="docutils literal notranslate"><span class="pre">tests/bennett_kramers.rs</span></code> compares the plateau of <code class="docutils literal notranslate"><span class="pre">κ(t)</span></code> with that value.</p>
+</section>
+<section id="the-catalogue">
+<h2>The catalogue<a class="headerlink" href="#the-catalogue" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">RateCatalogue::to_json</span></code> writes <code class="docutils literal notranslate"><span class="pre">rgsaddle.defect_pair_rates</span></code> version 1. <code class="docutils literal notranslate"><span class="pre">from_json</span></code> reads it back. Each entry is one exit channel. The key is <code class="docutils literal notranslate"><span class="pre">(shell,</span> <span class="pre">direction,</span> <span class="pre">hop,</span> <span class="pre">temperature,</span> <span class="pre">cell_repeats)</span></code>. <code class="docutils literal notranslate"><span class="pre">rate_Hz</span></code> is <code class="docutils literal notranslate"><span class="pre">k(T)</span></code> in the caller’s frequency unit (Hz when the angular scale is <code class="docutils literal notranslate"><span class="pre">angular_scale_rad_s</span></code>).</p>
+<p>amsel is the absorbing-Markov selector for superbasin exit distributions. It does not parse this file itself. A loader groups entries that share a shell, a cell and a temperature, and passes <code class="docutils literal notranslate"><span class="pre">rate_Hz</span></code> to the FPTA or MRM kernel as the first-order exit rate of that channel. <code class="docutils literal notranslate"><span class="pre">hop</span></code> and <code class="docutils literal notranslate"><span class="pre">direction</span></code> are the channel name. <code class="docutils literal notranslate"><span class="pre">dE0</span></code>, <code class="docutils literal notranslate"><span class="pre">dF</span></code>, <code class="docutils literal notranslate"><span class="pre">dF_error</span></code>, <code class="docutils literal notranslate"><span class="pre">dF_harmonic</span></code>, <code class="docutils literal notranslate"><span class="pre">nu</span></code>, <code class="docutils literal notranslate"><span class="pre">vineyard</span></code>, <code class="docutils literal notranslate"><span class="pre">kappa</span></code>, the saddle Cauchy stress and the elastic dipole <code class="docutils literal notranslate"><span class="pre">P</span> <span class="pre">=</span> <span class="pre">-V</span> <span class="pre">(σ</span> <span class="pre">-</span> <span class="pre">σ_bulk)</span></code> are stored beside the rate so a later run can see what entered <code class="docutils literal notranslate"><span class="pre">k(T)</span></code>.</p>
+</section>
+<section id="placements">
+<h2>Placements<a class="headerlink" href="#placements" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">translate_onto_sites</span></code> and <code class="docutils literal notranslate"><span class="pre">push_past</span></code> build the starting geometries of a relaxation. <code class="docutils literal notranslate"><span class="pre">translate_onto_sites</span></code> pairs the atoms you name with a list of sites, nearest pair first under the minimum image, and puts each atom on its site by the short displacement. Atoms with no site and sites with no atom are left alone. A tie goes to the earlier atom, then the lower site. Relax the result before using it as a minimum. A vacancy centroid and the atoms of a self-interstitial are one use, and an adatom and a hollow are another.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">cell</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[[</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">]];</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">filled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgsaddle</span><span class="p">::</span><span class="n">translate_onto_sites</span><span class="p">(</span><span class="n">atoms</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span><span class="w"> </span><span class="n">cell</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">dumbbell</span><span class="p">,</span><span class="w"> </span><span class="n">vacancy</span><span class="p">.</span><span class="n">view</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">filled</span><span class="p">.</span><span class="n">positions</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">push_past</span></code> returns <code class="docutils literal notranslate"><span class="pre">saddle</span> <span class="pre">+</span> <span class="pre">f</span> <span class="pre">(saddle</span> <span class="pre">-</span> <span class="pre">reactant)</span></code> with each atom’s displacement folded first. Relax the result to leave a saddle on the product side. <code class="docutils literal notranslate"><span class="pre">f</span></code> of 0 returns the saddle and a negative <code class="docutils literal notranslate"><span class="pre">f</span></code> pulls back toward the reactant. Both functions fold the axes named by the <code class="docutils literal notranslate"><span class="pre">periodic</span></code> mask. An axis that is not periodic still needs a vector that makes the cell invertible, and its length is never used. The fold is the shortest image under whole periodic lattice vectors. In an orthogonal cell it rounds each fraction, and a displacement of exactly half a cell keeps its sign. In a sheared, hexagonal or other skewed cell rounding the fractions can miss the nearest image, so the neighbouring images are searched.</p>
+</section>
+<section id="relaxed-states">
+<h2>Relaxed states<a class="headerlink" href="#relaxed-states" title="Link to this heading">#</a></h2>
+<p>A placement is a starting geometry, not a state. Whether it is a bound pair or has recombined is a property of the minimum it relaxes to, so that minimum has to be reached. <code class="docutils literal notranslate"><span class="pre">relax_to_tolerance</span></code> minimizes in a fixed cell until the largest per-atom force norm, <code class="docutils literal notranslate"><span class="pre">max_i</span> <span class="pre">|F_i|</span></code>, is below <code class="docutils literal notranslate"><span class="pre">RelaxConfig::force_tol</span></code> (<code class="docutils literal notranslate"><span class="pre">DEFAULT_FORCE_TOL</span></code>, 1e-3 in the surface’s force unit, eV/Å for eV and Å). <code class="docutils literal notranslate"><span class="pre">RelaxConfig::max_steps</span></code> (<code class="docutils literal notranslate"><span class="pre">DEFAULT_MAX_STEPS</span></code>, 10000) is a guard. Reaching it returns <code class="docutils literal notranslate"><span class="pre">SaddleError::Solver</span></code> with the step count and the force reached, never a geometry. The minimizer is any <code class="docutils literal notranslate"><span class="pre">rgmin::Method</span></code>, FIRE 2.0 by default.</p>
+<p>Convergence fixes the end state as a minimum, not which minimum. From a start near a basin boundary FIRE, which carries momentum, and L-BFGS, which extrapolates, can each settle below the tolerance in different basins. When the basin is the answer, as it is for recombination, follow the steepest-descent flow with <code class="docutils literal notranslate"><span class="pre">Method::Ode12r</span></code> and check it with a second integration of the same flow, <code class="docutils literal notranslate"><span class="pre">Method::Steepest</span></code> under a smaller per-atom cap.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">relax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgsaddle</span><span class="p">::</span><span class="n">RelaxConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="2"><span class="w">    </span><span class="p">.</span><span class="n">with_method</span><span class="p">(</span><span class="n">rgmin</span><span class="p">::</span><span class="n">Method</span><span class="p">::</span><span class="n">Ode12r</span><span class="p">)</span>
+</span><span data-line="3"><span class="w">    </span><span class="p">.</span><span class="n">with_force_tol</span><span class="p">(</span><span class="mf">1.0e-3</span><span class="p">)</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">.</span><span class="n">with_max_atom_move</span><span class="p">(</span><span class="mf">0.08</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">    </span><span class="p">.</span><span class="n">with_initial_step</span><span class="p">(</span><span class="mf">0.08</span><span class="p">);</span>
+</span><span data-line="6"><span class="kd">let</span><span class="w"> </span><span class="n">done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgsaddle</span><span class="p">::</span><span class="n">relax_to_tolerance</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">cell</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">relax</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="7"><span class="kd">let</span><span class="w"> </span><span class="n">occupancy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgsaddle</span><span class="p">::</span><span class="n">site_occupancy</span><span class="p">(</span><span class="n">sites</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span><span class="w"> </span><span class="n">done</span><span class="p">.</span><span class="n">positions</span><span class="p">.</span><span class="n">view</span><span class="p">(),</span><span class="w"> </span><span class="n">cell</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="8"><span class="kd">let</span><span class="w"> </span><span class="n">recombined</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">occupancy</span><span class="p">.</span><span class="n">is_perfect</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">site_occupancy</span></code> is the Wigner–Seitz test (Nordlund et al., Phys. Rev. B 57, 7556 (1998), <a class="reference external" href="https://doi.org/10.1103/PhysRevB.57.7556">https://doi.org/10.1103/PhysRevB.57.7556</a>): each atom belongs to the nearest reference site under the minimum image, an empty site is a vacancy and a site with <code class="docutils literal notranslate"><span class="pre">n</span></code> atoms carries <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code> interstitials. A Frenkel pair relaxed to a configuration with every site singly occupied has recombined, whatever its local distortion. Neither function knows what the defect is; the caller supplies the surface and the sites.</p>
+</section>
+<section id="pair-networks">
+<h2>Pair networks<a class="headerlink" href="#pair-networks" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PairNetwork</span></code> is the kinetic network of a mobile defect next to a fixed one. A configuration is an integer relative vector and an orientation director, in a unit the caller picks (<code class="docutils literal notranslate"><span class="pre">a/2</span></code> for an fcc lattice), and a point group of integer matrices acts on both. A state is one orbit of configurations, so every symmetry-distinct relative vector and orientation is its own state; nothing is lumped by radius or by axis. Moves carry a kind, a displacement, the orientation before and after, and a saddle director <code class="docutils literal notranslate"><span class="pre">via</span></code> that tells apart two paths between the same configurations. A hop class is one orbit of the unordered pair of configurations with its <code class="docutils literal notranslate"><span class="pre">via</span></code>, so one saddle serves a hop and its reverse and detailed balance holds when rates come from saddle and state energies. <code class="docutils literal notranslate"><span class="pre">PairNetwork::sites</span></code> asks a closure for the rate of each edge, with the hop class, its direction and the source state, and returns <code class="docutils literal notranslate"><span class="pre">VolumeSite</span></code> rows and the hops that leave the radius.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">group</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">cubic_group</span><span class="p">();</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">moves</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">PairMove</span><span class="p">::</span><span class="n">orbit</span><span class="p">(</span>
+</span><span data-line="3"><span class="w">    </span><span class="o">&amp;</span><span class="p">[</span>
+</span><span data-line="4"><span class="w">        </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">PairMove</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"translate"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">]),</span>
+</span><span data-line="5"><span class="w">        </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">PairMove</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"rotate"</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">]),</span>
+</span><span data-line="6"><span class="w">    </span><span class="p">],</span>
+</span><span data-line="7"><span class="w">    </span><span class="o">&amp;</span><span class="n">group</span><span class="p">,</span>
+</span><span data-line="8"><span class="p">);</span>
+</span><span data-line="9"><span class="kd">let</span><span class="w"> </span><span class="n">network</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">PairNetwork</span><span class="p">::</span><span class="n">build</span><span class="p">(</span><span class="o">&amp;</span><span class="n">group</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">]],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">moves</span><span class="p">,</span><span class="w"> </span><span class="n">offsets</span><span class="p">,</span><span class="w"> </span><span class="mi">272</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="10"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">sites</span><span class="p">,</span><span class="w"> </span><span class="n">exits</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">network</span><span class="p">.</span><span class="n">sites</span><span class="p">(</span><span class="o">&amp;</span><span class="n">spontaneous</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rate</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">matched_capture_radius</span></code> closes such a chain at its cutoff. Outside the region the capture probability of a field-free crystal is <code class="docutils literal notranslate"><span class="pre">R/r</span></code>, so a hop out to <code class="docutils literal notranslate"><span class="pre">d</span></code> is captured with probability <code class="docutils literal notranslate"><span class="pre">R/d</span></code>, and <code class="docutils literal notranslate"><span class="pre">R</span></code> is fixed by asking the weighted mean of <code class="docutils literal notranslate"><span class="pre">P</span> <span class="pre">r</span></code> over the outermost sites to equal it. Capture probabilities are affine in <code class="docutils literal notranslate"><span class="pre">R</span></code>, so two solves give it. On uniform fcc hops with the nearest shells absorbing, <code class="docutils literal notranslate"><span class="pre">P</span> <span class="pre">r</span></code> is flat from the second shell out and <code class="docutils literal notranslate"><span class="pre">R</span></code> moves by under 0.3 % between cutoffs of 10 and 16.5 <code class="docutils literal notranslate"><span class="pre">a/2</span></code>. <code class="docutils literal notranslate"><span class="pre">embed_sphere_return</span></code> on the same chain sends a hop that lands just past the sphere back with probability close to 1, and its <code class="docutils literal notranslate"><span class="pre">P</span> <span class="pre">r</span></code> rises toward the cutoff.</p>
+<p>Which hop classes deserve a free-energy calculation follows from the network itself. Perturb <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">k</span></code> of one class at a time in the rate closure, take <code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">V</span> <span class="pre">/</span> <span class="pre">d</span> <span class="pre">ln</span> <span class="pre">k</span></code> by central differences, and hand the values to <code class="docutils literal notranslate"><span class="pre">sensitivity_cover</span></code> with the spread of the rate model and the tolerance of the result. It ranks the classes by <code class="docutils literal notranslate"><span class="pre">abs(d</span> <span class="pre">V</span> <span class="pre">/</span> <span class="pre">d</span> <span class="pre">ln</span> <span class="pre">k)</span></code> and returns how many leading ones to compute so that the rest, all moved by that spread together, shift the result by less than the tolerance. One PAFI path through a class’s saddle that ends in the product minimum gives both directions: <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile::barrier</span></code> from the reactant and <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile::reverse_barrier</span></code> from the last plane, each with its own error. Their difference is the free-energy difference of the two ends plus whatever the integral drifts along the path, and the errors of the plane averages need not cover that drift. When the difference of the ends is known, for two minima from their zero-temperature energies, <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile::balanced</span></code> (or <code class="docutils literal notranslate"><span class="pre">balanced_barriers</span></code> on the numbers) takes the forward barrier and the reverse one plus that gap as two estimates of one barrier. It returns their inverse-variance mean, the reverse barrier the gap below it, and the drift, with half the drift added to the error. A path between two equivalent states is balanced against no gap. The two directions then obey detailed balance with the end energies they were balanced on.</p>
+<p>The two barriers need not be equally good. The forward one integrates the profile up to the dividing surface and the reverse one past it to the last plane, so each carries the drift of its own stretch. A path integrated again from its other end shows which: the barrier above each end is then read once from the start of an integration and once from its end. When the readings from the start agree and those from the end do not, the drift lies past the dividing surface, and <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile::anchored</span></code> (or <code class="docutils literal notranslate"><span class="pre">anchored_barriers</span></code>) keeps the forward barrier and its error and puts the reverse barrier the gap below it. Its <code class="docutils literal notranslate"><span class="pre">drift</span></code> is still what the barrier from the last plane adds to the gap, a check on the paths it was not taken from. Rate the isolated reference the same way as the classes it anchors, or the ratio of their rates keeps the drift.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">cover</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">sensitivity_cover</span><span class="p">(</span><span class="o">&amp;</span><span class="n">sensitivity</span><span class="p">,</span><span class="w"> </span><span class="n">model_spread</span><span class="p">,</span><span class="w"> </span><span class="n">tolerance</span><span class="p">);</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">compute</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="kt">usize</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cover</span><span class="p">.</span><span class="n">order</span><span class="p">[</span><span class="o">..</span><span class="n">cover</span><span class="p">.</span><span class="n">covered</span><span class="p">].</span><span class="n">to_vec</span><span class="p">();</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">profile</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pafi</span><span class="p">::</span><span class="n">cartesian_profile</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">.</span><span class="n">arcs</span><span class="p">(),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">pafi</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="4"><span class="kd">let</span><span class="w"> </span><span class="n">both</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">profile</span><span class="p">.</span><span class="n">anchored</span><span class="p">(</span><span class="n">product_energy</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">reactant_energy</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="5"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">forward</span><span class="p">,</span><span class="w"> </span><span class="n">backward</span><span class="p">,</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">both</span><span class="p">.</span><span class="n">forward</span><span class="p">,</span><span class="w"> </span><span class="n">both</span><span class="p">.</span><span class="n">reverse</span><span class="p">,</span><span class="w"> </span><span class="n">both</span><span class="p">.</span><span class="n">error</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>The classes left on the rate model should not inherit its bias. Each computed class gives a residual <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">k_computed</span> <span class="pre">-</span> <span class="pre">ln</span> <span class="pre">k_model</span></code>, its error and a row of features; the two directions of a class rated from one path share one error, so they enter as one residual, their mean. <code class="docutils literal notranslate"><span class="pre">calibrate_surrogate</span></code> fits <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">·</span> <span class="pre">β</span></code> to the residuals by weighted least squares with weights <code class="docutils literal notranslate"><span class="pre">1/(σ²</span> <span class="pre">+</span> <span class="pre">τ²)</span></code>. The scatter <code class="docutils literal notranslate"><span class="pre">τ</span></code> is the Paule–Mandel value: zero when the errors already explain the residuals, otherwise the one that brings the weighted sum of squares to its degrees of freedom. A direction still on the model then takes <code class="docutils literal notranslate"><span class="pre">SurrogateCalibration::shift</span></code>, and <code class="docutils literal notranslate"><span class="pre">SurrogateCalibration::spread</span></code> is its error as one more draw from the same population, the spread to hand back to <code class="docutils literal notranslate"><span class="pre">sensitivity_cover</span></code>. <code class="docutils literal notranslate"><span class="pre">SurrogateCalibration::draw</span></code> moves the coefficients within their covariance for error draws. A column of ones fits a common bias. A feature that differs between the two directions of one hop class changes their ratio, so it keeps detailed balance only when that difference is a difference of a function of the state.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">fit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">calibrate_surrogate</span><span class="p">(</span><span class="o">&amp;</span><span class="n">features</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">residuals</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">errors</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">shift</span><span class="p">,</span><span class="w"> </span><span class="n">spread</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">fit</span><span class="p">.</span><span class="n">shift</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="mf">1.0</span><span class="p">]),</span><span class="w"> </span><span class="n">fit</span><span class="p">.</span><span class="n">spread</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="mf">1.0</span><span class="p">]));</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">cover</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">pair_network</span><span class="p">::</span><span class="n">sensitivity_cover</span><span class="p">(</span><span class="o">&amp;</span><span class="n">on_model</span><span class="p">,</span><span class="w"> </span><span class="n">spread</span><span class="p">,</span><span class="w"> </span><span class="n">tolerance</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</section>
+<section id="assumptions">
+<h2>Assumptions<a class="headerlink" href="#assumptions" title="Link to this heading">#</a></h2>
+<p>The dividing surface is a hyperplane normal to the path, not a variationally optimized surface. The harmonic prefactor uses a caller-chosen block of atoms when the whole-cell Hessian is too large; modes below <code class="docutils literal notranslate"><span class="pre">10⁻⁴</span></code> in the surface’s curvature unit are left out of the product. Overdamped sampling assumes the constrained ensemble has been reached after <code class="docutils literal notranslate"><span class="pre">thermalize</span></code> steps. The basin of the path on a plane is the one its in-plane quench from the path reaches, tested at the ends of stretches; a crossing that comes back within a stretch stays in the average. The Bennett–Chandler plateau is whatever record the caller names; a negative <code class="docutils literal notranslate"><span class="pre">κ</span></code> means that record is not a transmission coefficient and no rate is stored. The cell of a frozen search is the cell bound into the surface.</p>
+</section>
+<section id="copper">
+<h2>Copper<a class="headerlink" href="#copper" title="Link to this heading">#</a></h2>
+<p>The Mishin EAM1 numbers are a validation, not part of the library. The potential is the analytic form already in <code class="docutils literal notranslate"><span class="pre">tests/mishin_cu.rs</span></code> (Mishin, Mehl, Papaconstantopoulos, Voter, and Kress, Phys. Rev. B 63, 224106 (2001), <a class="reference external" href="https://doi.org/10.1103/PhysRevB.63.224106">https://doi.org/10.1103/PhysRevB.63.224106</a>, Table I). The question is the one posed by Mwungeli, Liu, and Demkowicz, Phys. Rev. Materials 9, 023601 (2025), <a class="reference external" href="https://doi.org/10.1103/PhysRevMaterials.9.023601">https://doi.org/10.1103/PhysRevMaterials.9.023601</a>: whether the vacancy / self-interstitial recombination volume in Cu falls from about 290 Ω at 300 K to about 160 Ω at 500 K and above because the hop rates toward, away from, and tangential to the vacancy are anharmonic. Crossref records the paper as published 11 February 2025, Phys. Rev. Materials 9, 023601. Their Table 1 gives the zero-pressure lattice parameters 3.631, 3.637, 3.643, 3.649 and 3.655 Å at 300, 400, 500, 600 and 700 K, and cells of 10, 11, 12, 13 and 16 cubic repeats (4000, 5324, 6912, 8788 and 16384 atoms).</p>
+<p>The lattice parameter in the table is from a zero-pressure Langevin run with the Berendsen barostat on a 6×6×6 cell of this potential, 2 fs steps, the average of the second 4 ps of an 8 ps trajectory. That barostat is now the equilibration option <code class="docutils literal notranslate"><span class="pre">NptBarostat::Berendsen</span></code>. The default barostat is stochastic cell rescaling, so regenerating the table with the default does not repeat these Berendsen runs. The barostat pressure is the kinetic pressure <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">K</span> <span class="pre">/</span> <span class="pre">(3</span> <span class="pre">V)</span></code>, which averages <code class="docutils literal notranslate"><span class="pre">(N</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">k_B</span> <span class="pre">T</span> <span class="pre">/</span> <span class="pre">V</span></code> because the thermostat removes the centre-of-mass momentum, minus a third of the trace of the tension-positive configurational stress. It is not taken from Table 1.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>T / K</p></th>
+<th class="head"><p>a / Å, this work</p></th>
+<th class="head"><p>a / Å, Table 1</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>300</p></td>
+<td><p>3.63195</p></td>
+<td><p>3.631</p></td>
+</tr>
+<tr class="row-odd"><td><p>400</p></td>
+<td><p>3.63817</p></td>
+<td><p>3.637</p></td>
+</tr>
+<tr class="row-even"><td><p>500</p></td>
+<td><p>3.64349</p></td>
+<td><p>3.643</p></td>
+</tr>
+<tr class="row-odd"><td><p>600</p></td>
+<td><p>3.65095</p></td>
+<td><p>3.649</p></td>
+</tr>
+<tr class="row-even"><td><p>700</p></td>
+<td><p>3.65747</p></td>
+<td><p>3.655</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The slope matches Table 1 and the offset is 0.0005 to 0.0025 Å. Each entry is one 4000 step run (2000 discarded) with seed <code class="docutils literal notranslate"><span class="pre">17</span> <span class="pre">T</span> <span class="pre">+</span> <span class="pre">11</span></code>, so it carries the scatter of a short run. At 600 K, eight seeds of that length (1 to 8) gave a spread of 0.0006 Å in the lattice parameter. That spread is smaller than the offsets at 300, 400, 600 and 700 K (0.00095, 0.00117, 0.00195 and 0.00247 Å, the differences of the two columns above) and larger only than the 500 K offset (0.00049 Å), so it does not show that the offsets are unresolved. The standard errors that <code class="docutils literal notranslate"><span class="pre">npt_lattice</span></code> reports for those runs, 0.00004 to 0.00013 Å, are smaller than that spread because the blocking estimate had not reached a plateau (<code class="docutils literal notranslate"><span class="pre">lattice_error_resolved</span></code> is false); they are lower bounds. Only the 500 K run passes the pressure screen at 4000 steps (see the rgsaddle NPT lattice guide, <a class="reference external" href="https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org">https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org</a>).</p>
+<p>To see what the run length leaves in <code class="docutils literal notranslate"><span class="pre">a</span></code>, the 600 K system was run with eight seeds at 4000 steps and four seeds at 40000 steps, 2000 discarded in both, with the settings above. The means are 3.650662 Å (spread 0.000606 Å, standard error 0.000214 Å) and 3.650629 Å (spread 0.000161 Å, standard error 0.000081 Å). They differ by 0.00003 ± 0.00023 Å, so the run length leaves no bias that this comparison can resolve, and none of the four 40000 step runs misses the pressure screen. <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span> <span class="pre">--release</span> <span class="pre">--test</span> <span class="pre">mishin_cu</span> <span class="pre">npt_lattice_run_length</span> <span class="pre">--</span> <span class="pre">--ignored</span> <span class="pre">--nocapture</span></code> repeats it.</p>
+<p>The table before this one read 3.62831, 3.63371, 3.63867, 3.64416 and 3.64979 Å. Those runs left the kinetic pressure out of the barostat, which accounts for most of the 0.004 Å offset it showed. Benchmark files and figures produced with the older lattice constants are stale until they are rerun. <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span> <span class="pre">--release</span> <span class="pre">--test</span> <span class="pre">mishin_cu</span> <span class="pre">npt_lattice_table</span> <span class="pre">--</span> <span class="pre">--ignored</span> <span class="pre">--nocapture</span></code> regenerates the table.</p>
+<p>Climbing L-BFGS follows the highest image. On the copper band that image was a collision left by the initial path, and the step ran up the wall; the NEB guards drop such a step and do not make it the saddle. The band used here relaxes with FIRE and climbing off, then climbs. A path is kept only when the force is at most 0.01 eV/Å and the zero-temperature integral of the path force reproduces ΔE0.</p>
+<p>The path integral is the line integral of ∇E along the polyline through the images. A cubic spline between those images cut the corner off a curved saddle, and the rotation integral came out 14 meV low. On the polyline, ΔE0 and the zero-temperature integral differ by at most 0.0053 eV over 122 rated translation hops on the 8×8×8 cell. The free dumbbell’s rotation was not found by the seeds used here, so its ΔF is still not stored.</p>
+<p>The free dumbbell translation on the 8×8×8 cell has ΔE0 = 0.090966 eV at the 500 K lattice and 0.094614 eV at the 300 K lattice. The zero-temperature integrals are 0.089934 eV and 0.093511 eV. PAFI gives ΔF(500 K) = 0.094013 ± 0.009186 eV, rate 1.442×10<sup>11</sup>Hz, and ΔF(300 K) = 0.092507 ± 0.005543 eV, rate 3.383×10<sup>10</sup>Hz. The rotation seeded from the ⟨110⟩ guess has ΔE0 = 0.233710 eV at 500 K (integral 0.226944 eV, 6.8 meV low, inside the gate) and ΔE0 = 0.236061 eV at 300 K (integral 0.231614 eV). ΔF(300 K) = 0.201437 ± 0.008689 eV, rate 4.597×10<sup>8</sup>Hz. ΔF(500 K) = 0.164418 ± 0.016586 eV; that error is above 0.01 eV, so the 500 K rotation rate is not within the requested tolerance.</p>
+<p>Away from the vacancy, same cell:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>shell / Å</p></th>
+<th class="head"><p>orientation</p></th>
+<th class="head"><p>T / K</p></th>
+<th class="head"><p>ΔE0 / eV</p></th>
+<th class="head"><p>zero-T / eV</p></th>
+<th class="head"><p>ΔF / eV</p></th>
+<th class="head"><p>rate / Hz</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>3.639</p></td>
+<td><p>010</p></td>
+<td><p>500</p></td>
+<td><p>0.135159</p></td>
+<td><p>0.135251</p></td>
+<td><p>0.167277 ± 0.008010</p></td>
+<td><p>1.257×10<sup>10</sup></p></td>
+</tr>
+<tr class="row-odd"><td><p>3.639</p></td>
+<td><p>010</p></td>
+<td><p>300</p></td>
+<td><p>0.152723</p></td>
+<td><p>band 0.022 eV/Å</p></td>
+<td><p>not converged</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>4.456</p></td>
+<td><p>100</p></td>
+<td><p>500</p></td>
+<td><p>0.097864</p></td>
+<td><p>0.097406</p></td>
+<td><p>0.103069 ± 0.006027</p></td>
+<td><p>not stored</p></td>
+</tr>
+<tr class="row-odd"><td><p>4.456</p></td>
+<td><p>100</p></td>
+<td><p>300</p></td>
+<td><p>0.102482</p></td>
+<td><p>0.101183</p></td>
+<td><p>0.096599 ± 0.004190</p></td>
+<td><p>not stored</p></td>
+</tr>
+<tr class="row-even"><td><p>5.146</p></td>
+<td><p>001</p></td>
+<td><p>500</p></td>
+<td><p>0.095942</p></td>
+<td><p>0.094687</p></td>
+<td><p>0.100562 ± 0.007883</p></td>
+<td><p>9.066×10<sup>10</sup></p></td>
+</tr>
+<tr class="row-odd"><td><p>5.146</p></td>
+<td><p>001</p></td>
+<td><p>300</p></td>
+<td><p>0.099501</p></td>
+<td><p>0.098056</p></td>
+<td><p>0.098318 ± 0.004404</p></td>
+<td><p>1.405×10<sup>10</sup></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The 4.456 Å attempt frequency is stored (2.132×10<sup>12</sup>Hz at 500 K, 2.150×10<sup>12</sup>Hz at 300 K). The transmission coefficient was not accepted, so <code class="docutils literal notranslate"><span class="pre">rate_Hz</span></code> is empty. A second away channel at 4.456 Å, ΔE0 = 0.0861 eV, was not sampled.</p>
+<p>Seeded dimers from the bound pair, at least 32 per orientation, find the short capture saddles. The earlier 0.41 eV and 0.49 eV figures were maxima on a band stretched across the whole 4 eV drop; they are not these saddles. At 2.573 Å, orientations 100 and 010 recombine on relaxation. Orientation 001 has index-1 saddles from −0.188 eV to +0.013 eV. The band on the +0.001178 eV saddle reaches 0.00193 eV/Å, the path integral is 0.000000 eV, and PAFI gives ΔF(500 K) = 0.020074 ± 0.006302 eV, κ = 0.396, rate 1.202×10<sup>11</sup>Hz. ΔF(300 K) = 0.011323 ± 0.003939 eV, κ = 0.402; the attempt frequency was not obtained, so that rate is empty. At 3.639 Å, orientation 010, one index-1 saddle is 0.124824 eV, the segment integral is 0.145100 eV, and the band force is 0.00857 eV/Å, above the 0.002 eV/Å target. Orientations 100 and 001 produced no recombination saddle in 32 seeds. At 4.456 Å, orientation 100, the index-1 saddles are 0.004516, 0.007719 and 0.016627 eV. The band on the lowest has integral 0.000041 eV and force 0.00809 eV/Å, so it is not converged. Orientation 010 produced no index-1 saddle. At 5.146 Å, orientation 100 recombines on relaxation. Orientation 001 has a converged saddle, ΔE0 = 0.071269 eV, integral 0.064164 eV, force 0.00155 eV/Å. PAFI gives ΔF(500 K) = 0.053000 ± 0.008588 eV, κ = 0.441, rate 2.809×10<sup>11</sup>Hz, and ΔF(300 K) = 0.054596 ± 0.005527 eV, κ = 0.441, rate 1.184×10<sup>11</sup>Hz. Against the stored away rates those ratios are 3.098 at 500 K and 8.430 at 300 K. The 3.639 Å away hop at 300 K is still not converged (ΔE0 = 0.152015 eV, band force 0.02909 eV/Å). Rows are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_local.csv</span></code>.</p>
+<p>The 4.456 Å away channels now have rates. At 500 K the 0.097864 eV barrier has ΔF = 0.105967 ± 0.009985 eV, κ = 0.318, rate 5.707×10<sup>10</sup>Hz, and a second copy of the same barrier has ΔF = 0.105276 ± 0.008774 eV, κ = 0.081, rate 1.482×10<sup>10</sup>Hz. The 0.086099 eV barrier has ΔF = 0.089060 ± 0.009150 eV, κ = 0.0146, rate 3.636×10<sup>9</sup>Hz, and a second copy has ΔF = 0.086222 ± 0.006931 eV, κ = 0.579, rate 1.542×10<sup>11</sup>Hz. The rotation at 500 K is ΔF = 0.186186 ± 0.010313 eV, rate 1.435×10<sup>10</sup>Hz. That error is 0.3 meV over the 0.01 eV target. The 3.639 Å away hop at 300 K did not converge: ΔE0 = 0.152723 eV and the band force is 0.02997 eV/Å. No capture rate was stored, so no capture-to-away ratio is reported. The rows are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_finish.csv</span></code>.</p>
+<p>Table 1 of the accepted manuscript, volumes in Ω, α-method then β-bar method. The prose of that manuscript says 5312 and 6924 atoms where the table says 5324 and 6912; 4n³ is 5324 and 6912.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>T / K</p></th>
+<th class="head"><p>cell</p></th>
+<th class="head"><p>α</p></th>
+<th class="head"><p>β-bar</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>300</p></td>
+<td><p>8788</p></td>
+<td><p>254±21</p></td>
+<td><p>286±28</p></td>
+</tr>
+<tr class="row-odd"><td><p>400</p></td>
+<td><p>8788</p></td>
+<td><p>212±12</p></td>
+<td><p>210±20</p></td>
+</tr>
+<tr class="row-even"><td><p>500</p></td>
+<td><p>4000</p></td>
+<td><p>309±18</p></td>
+<td><p>287±34</p></td>
+</tr>
+<tr class="row-odd"><td><p>500</p></td>
+<td><p>5324</p></td>
+<td><p>169±17</p></td>
+<td><p>180±20</p></td>
+</tr>
+<tr class="row-even"><td><p>500</p></td>
+<td><p>6912</p></td>
+<td><p>188±11</p></td>
+<td><p>191±19</p></td>
+</tr>
+<tr class="row-odd"><td><p>500</p></td>
+<td><p>8788</p></td>
+<td><p>185±23</p></td>
+<td><p>161±15</p></td>
+</tr>
+<tr class="row-even"><td><p>500</p></td>
+<td><p>16384</p></td>
+<td><p>202±13</p></td>
+<td><p>206±22</p></td>
+</tr>
+<tr class="row-odd"><td><p>600</p></td>
+<td><p>4000</p></td>
+<td><p>218±13</p></td>
+<td><p>238±22</p></td>
+</tr>
+<tr class="row-even"><td><p>600</p></td>
+<td><p>5324</p></td>
+<td><p>170±8</p></td>
+<td><p>177±15</p></td>
+</tr>
+<tr class="row-odd"><td><p>600</p></td>
+<td><p>6912</p></td>
+<td><p>198±10</p></td>
+<td><p>203±20</p></td>
+</tr>
+<tr class="row-even"><td><p>600</p></td>
+<td><p>8788</p></td>
+<td><p>186±14</p></td>
+<td><p>191±18</p></td>
+</tr>
+<tr class="row-odd"><td><p>600</p></td>
+<td><p>16384</p></td>
+<td><p>183±9</p></td>
+<td><p>194±18</p></td>
+</tr>
+<tr class="row-even"><td><p>700</p></td>
+<td><p>8788</p></td>
+<td><p>203±10</p></td>
+<td><p>210±21</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Spontaneous recombination was scanned for every placement out to 10.6 Å on 8×8×8 (2048 sites) and 10×10×10 (4000 sites), at each of the five lattice parameters, with the dumbbell along x. A shell splits into orbits under the dumbbell’s symmetry; the Miller column of <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_shells.csv</span></code> is the orbit’s representative with the first index along the dumbbell axis. Each placement is followed down the steepest-descent flow by ODE12r to 1e-3 eV/Å and counts as recombined when <code class="docutils literal notranslate"><span class="pre">site_occupancy</span></code> finds every site singly occupied. Steepest descent under a 0.02 Å cap repeats every placement: the two agree on all 440, with end states within 4.6×10⁻⁴ Å in gap and 1.9×10⁻³ Å in separation (stated tolerance 0.02 Å). ODE12r took at most 389 steps and steepest descent at most 1047; the scan took 21.5 min on 8 threads. The two cells agree at every temperature. The recombining orbits are 8 of the 12 first neighbors (1 1 0), the 2 sites of 3.63–3.65 Å along the axis (2 0 0), 16 of the 24 sites near 4.45 Å (1 2 1), 8 of the 12 near 5.14 Å (2 2 0) and 8 of the 36 near 7.70 Å (3 3 0), 42 sites. At 300 and 400 K the 4 sites of 3.63 Å perpendicular to the axis (0 2 0) recombine too, 46 sites; at 500–700 K the flow from them ends in a bound pair 3.55–3.58 Å from the vacancy with a 2.20 Å gap. That orbit sits near a basin boundary. Converged FIRE and L-BFGS each disagree with the flow on some lattices: FIRE gives 42 sites everywhere except 46 on 10×10×10 at 300 and 400 K, and L-BFGS gives 42 everywhere except 46 on 8×8×8 at 500 K. Their count is a property of the minimizer, so neither is used. The earlier counts stopped each placement after 60 FIRE steps and read a dumbbell gap outside 1.2–2.5 Å as recombination: 24 sites at 300–600 K and 30 at 700 K with rgmin 0.5.2, and 54 at 300 K and 30 at 400–700 K with rgmin 0.6.0. Truncation left placements in transit; the 7.70 Å orbit takes 213–251 ODE12r steps to recombine. 12×12×12 and 14×14×14 were not run. 46 or 42 sites is the orientation-resolved spontaneous count. It is not Table 1. The isolated rates are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_cu.csv</span></code>.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="oh-tst.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Optimal hyperplanar transition state theory</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="npt-lattice.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">NPT lattice sampling</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

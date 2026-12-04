@@ -1,0 +1,120 @@
+======
+rgflux
+======
+
+
+.. raw:: html
+
+     <div class="vi-hero">
+       <div class="vi-hero-brand">
+         <img class="vi-hero-mark" src="_static/mark.svg" width="64" height="64" alt="" />
+         <div>
+           <p class="vi-hero-name">rgflux</p>
+           <p class="vi-hero-tag">Rare-event kinetics over rgsaddle and rgmin</p>
+         </div>
+       </div>
+       <p class="vi-hero-tagline">Engine-agnostic reactive flux, hyperplane free energies, PAFI, OH-TST, FFS and rate networks.</p>
+       <div class="vi-hero-pills">
+         <span>DynamicsEngine trait</span>
+         <span>Bennett-Chandler recrossing</span>
+         <span>BAOAB + RATTLE reference</span>
+       </div>
+       <div class="vi-hero-actions">
+         <a class="vi-btn vi-btn-gold" href="getting-started.html">Get started</a>
+         <a class="vi-btn vi-btn-ghost" href="reference.html">Reference</a>
+       </div>
+     </div>
+
+``rgflux`` is a Rust library that computes rates of thermally activated events: a free-energy barrier along a path, the rate through an optimized dividing plane, the recrossing correction to that rate, and direct estimates from forward flux sampling. Every sampler drives the ``DynamicsEngine`` trait, so the same estimator runs on the built-in BAOAB integrator, on a potential from ``rgpot``, or on a LAMMPS session, while recorded-trajectory estimators such as ``kappa::bennett_chandler`` need no engine at all.
+
+Start with :doc:`Getting started <getting-started>` for the install line and two programs that run as written.
+
+What it computes
+----------------
+
+.. table::
+
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Quantity                                                       | Method                             | How-to                                                                                                      | Equations                                                                                   |
+    +================================================================+====================================+=============================================================================================================+=============================================================================================+
+    | Free-energy profile, barrier, and rate along a path            | PAFI                               | :doc:`Tutorial <tutorials/pafi>`, :doc:`on a surface <howto/pafi>`, :ref:`on an engine <howto-pafi-engine>` | :ref:`PAFI <explain-pafi>`                                                                  |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Smallest hyperplanar TST rate                                  | OH-TST                             | :doc:`Tutorial <tutorials/oh-tst>`, :doc:`guide <howto/oh-tst>`                                             | :ref:`OH-TST <explain-ohtst>`, :doc:`comparison with harmonic TST <explanation/pafi-ohtst>` |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Transmission coefficient :math:`\kappa`                        | Bennett-Chandler reactive flux     | :ref:`Shooting and the Kramers check <howto-kappa>`                                                         | :ref:`Reactive flux <explain-kappa>`                                                        |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Mean force :math:`\partial A / \partial c` on a dividing plane | Constrained hyperplane sampling    | :ref:`Sample a hyperplane <howto-hyperplane>`                                                               | :ref:`Hyperplane sampling <explain-hyperplane>`                                             |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Rate without an equilibrium assumption                         | Forward flux sampling              | :ref:`Direct FFS <howto-ffs>`                                                                               | :ref:`FFS <explain-ffs>`                                                                    |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Averages over a temperature range from one run                 | Multithermal OPES                  | :ref:`OPES and reweighting <howto-opes>`                                                                    | :ref:`OPES <explain-opes>`                                                                  |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Hop rates of a defect pair                                     | PAFI with Bennett-Chandler         | :doc:`Defect-pair rates <howto/defect-pair-rates>`                                                          | :ref:`PAFI <explain-pafi>`                                                                  |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+    | Standard errors of correlated series                           | Batch means, effective sample size | :ref:`Diagnose a series <howto-stats>`                                                                      | :ref:`Diagnostics <explain-stats>`                                                          |
+    +----------------------------------------------------------------+------------------------------------+-------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------+
+
+Potentials enter as an ``rgsaddle::PointSurface``, an ``eindir-core`` objective (:ref:`how-to <howto-eindir>`), or an ``rgpot`` potential (:doc:`how-to <howto/rgpot>`). The unit conventions that hold across all of them are in :ref:`Units <explain-units>`.
+
+Sampled estimates carry a standard error from batch means over the correlated series. A TST rate from ``pafi`` or ``ohtst`` is not corrected for recrossing until it is multiplied by a transmission coefficient, and the statistics are classical throughout: no zero-point or tunnelling correction is applied.
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Start
+   :hidden:
+
+   getting-started
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Tutorials
+   :hidden:
+
+   tutorials/pafi
+   tutorials/oh-tst
+
+.. toctree::
+   :maxdepth: 1
+   :caption: How-to guides
+   :hidden:
+
+   howto
+   howto/pafi
+   howto/oh-tst
+   howto/defect-pair-rates
+   howto/npt-lattice
+   howto/rgpot
+   howto/c-abi
+   howto/fortran
+   howto/pafi-ohtst-restarting
+   howto/pafi-ohtst-parallel-sampling
+   howto/pafi-ohtst-checking-convergence
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Explanation
+   :hidden:
+
+   explanation
+   explanation/pafi-ohtst
+   explanation/ohtst-pafi-exact
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Reference
+   :hidden:
+
+   reference
+   reference/pafi
+   reference/ohtst
+   reference/rust-api
+   reference/bibliography
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Project
+   :hidden:
+
+   citing
+   contributing/index
+   changelog

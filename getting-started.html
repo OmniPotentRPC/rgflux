@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="./">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Getting started - rgflux</title><link rel="shortcut icon" href="_static/favicon.svg"/><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="PAFI: a free-energy profile and a rate" href="tutorials/pafi.html" /><link rel="prev" title="rgflux" href="index.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/getting-started.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/getting-started.html"/>
+  <meta property="og:title" content="Getting started"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="index.html">
+      <img class="light-logo" src="_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="#">Get started</a></li><li class="link"><a href="howto.html">How-to</a></li><li class="link"><a href="reference.html">Reference</a></li><li class="link"><a href="explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#install">Install</a></li>
+<li><a class="reference internal" href="#engine-free-bennett-chandler-recrossing">1. Engine-free Bennett-Chandler recrossing</a></li>
+<li><a class="reference internal" href="#climb-the-free-energy-of-a-dividing-hyperplane-oh-tst">2. Climb the free energy of a dividing hyperplane (OH-TST)</a></li>
+<li><a class="reference internal" href="#next-steps">Next steps</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/getting-started.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Getting started</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="getting-started">
+<h1>Getting started<a class="headerlink" href="#getting-started" title="Link to this heading">#</a></h1>
+<section id="install">
+<h2>Install<a class="headerlink" href="#install" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">rgflux</span></code> is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">add</span> <span class="pre">rgflux</span></code> installs the crates.io release. A git install pins a commit with <code class="docutils literal notranslate"><span class="pre">--rev</span> <span class="pre">&lt;commit&gt;</span></code> so Cargo does not resolve the default branch <span class="bibtex-citation" id="id1">[<a class="reference internal" href="reference/bibliography.html#id2" title="Rohit Goswami. Efficient exploration of chemical kinetics. 2025. arXiv:2510.21368, doi:10.48550/arXiv.2510.21368.">Gos25b</a>]</span>:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>rgflux
+</span><span data-line="2"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>rgflux<span class="w"> </span>--git<span class="w"> </span>https://github.com/OmniPotentRPC/rgflux<span class="w"> </span>--rev<span class="w"> </span>&lt;commit&gt;
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> are required from crates.io with the caret requirements in this repository’s <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code> (<code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> 1.0.0, with default features off and <code class="docutils literal notranslate"><span class="pre">ohtst</span></code> on, and <code class="docutils literal notranslate"><span class="pre">rgmin</span></code> 1.0.0 with default features off). The examples on this site also use <code class="docutils literal notranslate"><span class="pre">ndarray</span></code>, and <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> for the <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> trait that a custom potential implements:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>ndarray@0.17
+</span><span data-line="2"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>rgsaddle@1.0.0<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span>ohtst
+</span><span data-line="3"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>rgmin@1.0.0<span class="w"> </span>--no-default-features
+</span></pre></div>
+</div>
+<p>The optional engines are Cargo features:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Feature</p></th>
+<th class="head"><p>Enables</p></th>
+<th class="head"><p>Needs outside Cargo</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>none</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">engine::native</span></code>, every estimator and sampler</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rgpot</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotSurface</span></code> over <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> potential callbacks</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">engine::rgpot_session::RgpotSessionEngine</span></code> over the <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> MD session ABI</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lammpc</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcEngine</span></code> over <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">liblammpc</span></code>, its LAMMPS runtime, and the <code class="docutils literal notranslate"><span class="pre">capnp</span></code> command-line tool</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>rgflux<span class="w"> </span>--features<span class="w"> </span>rgpot
+</span><span data-line="2"><span class="gp">$ </span>cargo<span class="w"> </span>add<span class="w"> </span>rgflux<span class="w"> </span>--git<span class="w"> </span>https://github.com/OmniPotentRPC/rgflux<span class="w"> </span>--rev<span class="w"> </span>&lt;commit&gt;<span class="w"> </span>--features<span class="w"> </span>rgpot
+</span></pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature links <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> from <code class="docutils literal notranslate"><span class="pre">LAMMPC_LIB_DIR</span></code>, from <code class="docutils literal notranslate"><span class="pre">pkg-config</span></code> when available, or from <code class="docutils literal notranslate"><span class="pre">LAMMPC_DIR</span></code> (install prefix with <code class="docutils literal notranslate"><span class="pre">lib/</span></code> or <code class="docutils literal notranslate"><span class="pre">lib64/</span></code> and <code class="docutils literal notranslate"><span class="pre">include/</span></code>) when <code class="docutils literal notranslate"><span class="pre">pkg-config</span></code> is not configured. Include both <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> and its LAMMPS runtime on the loader path. Its build also needs the <code class="docutils literal notranslate"><span class="pre">capnp</span></code> command-line tool on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>. <code class="docutils literal notranslate"><span class="pre">--all-features</span></code> therefore requires those libraries; builds with no features, or with <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> or <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>, do not.</p>
+</section>
+<section id="engine-free-bennett-chandler-recrossing">
+<h2>1. Engine-free Bennett-Chandler recrossing<a class="headerlink" href="#engine-free-bennett-chandler-recrossing" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler::estimate_bennett_chandler</span></code> estimates the time-dependent transmission coefficient <span class="math notranslate nohighlight">\(\kappa(t)\)</span> and its stationary plateau mean with a block-averaged standard error from <code class="docutils literal notranslate"><span class="pre">stats</span></code> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="reference/bibliography.html#id11" title="Charles H. Bennett. Molecular dynamics and transition state theory: the simulation of infrequent events. In Algorithms for Chemical Computations, volume 46 of ACS Symposium Series, pages 63–97. 1977. doi:10.1021/bk-1977-0046.ch004.">Ben77</a>, <a class="reference internal" href="reference/bibliography.html#id12" title="David Chandler. Statistical mechanics of isomerization dynamics in liquids and the transition state approximation. The Journal of Chemical Physics, 68:2959–2970, 1978. doi:10.1063/1.436049.">Cha78</a>, <a class="reference internal" href="reference/bibliography.html#id41" title="James M. Flegal, Murali Haran, and Galin L. Jones. Markov chain Monte Carlo: can we trust the third significant figure? Statistical Science, 23:250–260, 2008. doi:10.1214/08-STS257.">FHJ08</a>]</span> directly from recorded dividing-surface velocity and side histories:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">kappa</span><span class="p">::</span><span class="n">bennett_chandler</span><span class="p">::{</span>
+</span><span data-line="2"><span class="w">    </span><span class="n">BennettChandlerConfig</span><span class="p">,</span><span class="w"> </span><span class="n">ReactiveTrajectory</span><span class="p">,</span><span class="w"> </span><span class="n">Side</span><span class="p">,</span><span class="w"> </span><span class="n">estimate_bennett_chandler</span><span class="p">,</span>
+</span><span data-line="3"><span class="p">};</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">FluxError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="6"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">trajectories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span>
+</span><span data-line="7"><span class="w">        </span><span class="n">ReactiveTrajectory</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="mf">1.2</span><span class="p">,</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">Side</span><span class="p">::</span><span class="n">Product</span><span class="p">;</span><span class="w"> </span><span class="mi">16</span><span class="p">])</span><span class="o">?</span><span class="p">,</span>
+</span><span data-line="8"><span class="w">        </span><span class="n">ReactiveTrajectory</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">-</span><span class="mf">0.9</span><span class="p">,</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">Side</span><span class="p">::</span><span class="n">Reactant</span><span class="p">;</span><span class="w"> </span><span class="mi">16</span><span class="p">])</span><span class="o">?</span><span class="p">,</span>
+</span><span data-line="9"><span class="w">        </span><span class="n">ReactiveTrajectory</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">Side</span><span class="p">::</span><span class="n">Product</span><span class="p">;</span><span class="w"> </span><span class="mi">16</span><span class="p">])</span><span class="o">?</span><span class="p">,</span>
+</span><span data-line="10"><span class="w">    </span><span class="p">];</span>
+</span><span data-line="11"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">estimate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">estimate_bennett_chandler</span><span class="p">(</span><span class="o">&amp;</span><span class="n">trajectories</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">BennettChandlerConfig</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="12"><span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">estimate</span><span class="p">.</span><span class="n">plateau</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span>
+</span><span data-line="13"><span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">estimate</span><span class="p">.</span><span class="n">standard_error</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+</span><span data-line="14"><span class="w">    </span><span class="fm">assert!</span><span class="p">(</span><span class="n">estimate</span><span class="p">.</span><span class="n">stationarity</span><span class="p">.</span><span class="n">is_stationary</span><span class="p">);</span>
+</span><span data-line="15"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="16"><span class="p">}</span>
+</span></pre></div>
+</div>
+</section>
+<section id="climb-the-free-energy-of-a-dividing-hyperplane-oh-tst">
+<h2>2. Climb the free energy of a dividing hyperplane (OH-TST)<a class="headerlink" href="#climb-the-free-energy-of-a-dividing-hyperplane-oh-tst" title="Link to this heading">#</a></h2>
+<p>Optimal hyperplanar transition state theory takes the dividing surface to be a hyperplane and moves it until its free energy is a maximum <span class="bibtex-citation" id="id3">[<a class="reference internal" href="reference/bibliography.html#id20" title="Gísli H. Jóhannesson and Hannes Jónsson. Optimization of hyperplanar transition states. The Journal of Chemical Physics, 115:9644–9656, 2001. doi:10.1063/1.1415499.">JohannessonJonsson01</a>]</span>. A converged dimer from <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> seeds the plane, and <code class="docutils literal notranslate"><span class="pre">ohtst::PlaneOptimizer</span></code> climbs the plane free energy with short constrained Langevin samples. The surface is the skewed double well <span class="math notranslate nohighlight">\(V = (x^2 - 1)^2 + \tfrac12 k(x)(y - x)^2\)</span> with <span class="math notranslate nohighlight">\(k(x) = 4(1 + 0.8 \tanh 2x)\)</span>, already in mass-weighted coordinates.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">use</span><span class="w"> </span><span class="n">ndarray</span><span class="p">::{</span><span class="n">Array1</span><span class="p">,</span><span class="w"> </span><span class="n">ArrayView1</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="p">};</span>
+</span><span data-line="2"><span class="k">use</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">ohtst</span><span class="p">::{</span><span class="n">Hyperplane</span><span class="p">,</span><span class="w"> </span><span class="n">LangevinConfig</span><span class="p">,</span><span class="w"> </span><span class="n">PlaneOptimizer</span><span class="p">,</span><span class="w"> </span><span class="n">PlaneOptimizerConfig</span><span class="p">};</span>
+</span><span data-line="3"><span class="k">use</span><span class="w"> </span><span class="n">rgsaddle</span><span class="p">::{</span><span class="n">MinModeConfig</span><span class="p">,</span><span class="w"> </span><span class="n">MinModeSession</span><span class="p">,</span><span class="w"> </span><span class="n">MinModeStatus</span><span class="p">,</span><span class="w"> </span><span class="n">PointSurface</span><span class="p">,</span><span class="w"> </span><span class="n">SaddleError</span><span class="p">};</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">struct</span><span class="w"> </span><span class="nc">SkewedWell</span><span class="p">;</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="k">impl</span><span class="w"> </span><span class="n">PointSurface</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">SkewedWell</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="8"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="9"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span data-line="10"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">well</span><span class="p">,</span><span class="w"> </span><span class="n">tanh</span><span class="p">,</span><span class="w"> </span><span class="n">valley</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">).</span><span class="n">tanh</span><span class="p">(),</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span data-line="11"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tanh</span><span class="p">);</span>
+</span><span data-line="12"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">energy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">valley</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">valley</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">gx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">well</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">3.2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tanh</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tanh</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">valley</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">valley</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">valley</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">        </span><span class="nb">Ok</span><span class="p">((</span><span class="n">energy</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="n">gx</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">valley</span><span class="p">]))</span>
+</span><span data-line="15"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="16"><span class="p">}</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">rgflux</span><span class="p">::</span><span class="n">FluxError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="19"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">search</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MinModeConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_force_tol</span><span class="p">(</span><span class="mf">1e-8</span><span class="p">);</span>
+</span><span data-line="20"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">dimer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MinModeSession</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">search</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">0.05</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="21"><span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">dimer</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="n">SkewedWell</span><span class="p">,</span><span class="w"> </span><span class="mi">2000</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">status</span><span class="p">,</span><span class="w"> </span><span class="n">MinModeStatus</span><span class="p">::</span><span class="n">Converged</span><span class="p">);</span>
+</span><span data-line="22"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hyperplane</span><span class="p">::</span><span class="n">from_min_mode</span><span class="p">(</span><span class="o">&amp;</span><span class="n">dimer</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">oriented_toward</span><span class="p">(</span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">].</span><span class="n">view</span><span class="p">());</span>
+</span><span data-line="23">
+</span><span data-line="24"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">sampler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LangevinConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="25"><span class="w">        </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+</span><span data-line="26"><span class="w">        </span><span class="p">.</span><span class="n">with_time_step</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+</span><span data-line="27"><span class="w">        </span><span class="p">.</span><span class="n">with_burn_in</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+</span><span data-line="28"><span class="w">        </span><span class="p">.</span><span class="n">with_records</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
+</span><span data-line="29"><span class="w">        </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">9</span><span class="p">);</span>
+</span><span data-line="30"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlaneOptimizerConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="31"><span class="w">        </span><span class="p">.</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">)</span>
+</span><span data-line="32"><span class="w">        </span><span class="p">.</span><span class="n">with_max_records</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
+</span><span data-line="33"><span class="w">        </span><span class="p">.</span><span class="n">with_max_iterations</span><span class="p">(</span><span class="mi">10</span><span class="p">);</span>
+</span><span data-line="34"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">optimum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlaneOptimizer</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">seed</span><span class="p">,</span><span class="w"> </span><span class="n">config</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="o">&amp;</span><span class="n">SkewedWell</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="35">
+</span><span data-line="36"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">normal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">optimum</span><span class="p">.</span><span class="n">plane</span><span class="p">.</span><span class="n">normal</span><span class="p">();</span>
+</span><span data-line="37"><span class="w">    </span><span class="fm">assert!</span><span class="p">((</span><span class="n">normal</span><span class="p">.</span><span class="n">dot</span><span class="p">(</span><span class="o">&amp;</span><span class="n">normal</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="p">).</span><span class="n">abs</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span data-line="38"><span class="w">    </span><span class="fm">assert!</span><span class="p">(</span><span class="n">normal</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">normal</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+</span><span data-line="39"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span><span data-line="40"><span class="p">}</span>
+</span></pre></div>
+</div>
+</section>
+<section id="next-steps">
+<h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="howto.html"><span class="doc">How-to guides</span></a>: worked examples for constrained hyperplane sampling, Forward Flux Sampling, PAFI, and engine-coupled Bennett-Chandler shooting; the OH-TST, surface-PAFI and defect-pair guides are listed under <em>Rate-method guides</em> on the front page.</p></li>
+<li><p><a class="reference internal" href="reference.html"><span class="doc">Reference</span></a>: complete module, type, configuration field, error variant, and C ABI session reference.</p></li>
+<li><p><a class="reference internal" href="explanation.html"><span class="doc">Explanation</span></a>: mathematical formulation, assumptions, unit conventions, and engine backend wiring.</p></li>
+<li><p><a class="reference internal" href="reference/rust-api.html"><span class="doc">Rust API</span></a>: the rustdoc pages of every public module.</p></li>
+<li><p><a class="reference internal" href="citing.html"><span class="doc">Citing rgflux</span></a>: the software record and the method papers.</p></li>
+</ul>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Home</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="tutorials/pafi.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">PAFI: a free-energy profile and a rate</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>

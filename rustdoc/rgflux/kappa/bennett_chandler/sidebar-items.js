@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_PLATEAU_END_FRACTION","DEFAULT_PLATEAU_START_FRACTION","DEFAULT_SHOOTING_STEPS","DEFAULT_SHOOTING_TIME_STEP"],"enum":["Side"],"fn":["estimate_bennett_chandler","shoot_bennett_chandler","shoot_reactive_trajectories"],"struct":["BennettChandlerConfig","BennettChandlerEstimate","ReactiveTrajectory","ShootingConfig"]};

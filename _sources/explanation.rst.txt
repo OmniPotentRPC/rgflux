@@ -1,0 +1,443 @@
+===========
+Explanation
+===========
+
+
+
+Engine-agnostic kinetics
+------------------------
+
+Saddle-point searches in ``rgsaddle`` and local or Riemannian minimizers in ``rgmin`` query static energy and gradient surfaces :cite:`goswamiEfficientExploration2025,goswamiEnhancedClimbingImage2026,goswamiGaussianProcessSaddle2025,goswamiAdaptivePruning2026,goswamiReproducibleOrchestration2026`. Finite-temperature kinetics additionally requires finite-timestep propagation, thermal velocity seeding, dividing-surface velocity boundary rules, deterministic PRNG reseeding, and holonomic hyperplane constraints.
+
+``rgflux::engine::DynamicsEngine`` captures that contract in an object-safe trait. Every trajectory sampler in ``rgflux`` accepts ``&mut E`` for ``E: DynamicsEngine + ?Sized``, supporting both monomorphized generics and ``&mut dyn DynamicsEngine`` dynamic dispatch without coupling rate estimators to a particular molecular dynamics package :cite:`goswamiEfficientExploration2025,eon2901`.
+
+.. _explain-engines:
+
+How each engine backend is wired
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+1. **In-process BAOAB + RATTLE/SHAKE reference backend (``engine::native::NativeEngine``)**:
+   Integrates unconstrained or hyperplane-constrained Langevin dynamics with white noise (:math:`\gamma > 0`) or the smart-sampling colored-noise GLE, and velocity-Verlet NVE dynamics when white noise uses :math:`\gamma = 0`, through the symmetric BAOAB splitting (half velocity kick **B**, half coordinate drift **A**, exact Ornstein-Uhlenbeck thermostat update **O**, half drift **A**, closing half kick **B**) :cite:`leimkuhlerRationalConstruction2012,leimkuhlerGeodesicIntegration2016`. The GLE supplies its own drift and remains canonical when :math:`\gamma = 0`. Static potential energy surfaces enter through ``engine::ForceSurface``, which converts gradients :math:`+\nabla V(\mathbf{x})` into physical forces :math:`\mathbf{F}(\mathbf{x}) = -\nabla V(\mathbf{x})`:
+
+   - Any ``rgsaddle::PointSurface`` via a blanket ``ForceSurface`` implementation (forwarding optional periodic cells through ``eval_in_cell``).
+
+   - Any ``eindir_core::DifferentiableObjective<f64>`` (as used by ``rgmin::Oracle``) wrapped in ``engine::EindirSurface``.
+
+   - Any ``rgpot_core::potential::PotentialImpl`` callback wrapped in ``engine::rgpot::RgpotSurface`` (feature ``rgpot``), exchanging zero-copy CPU DLPack tensors (``rgpot_force_input_t`` / ``rgpot_force_out_t``).
+
+2. **Direct LAMMPS backend (``engine::lammpc::LammpcEngine``, feature ``lammpc``)**:
+   Links ``liblammpc`` and drives its persistent ``lammpc_session_*`` C ABI with ``PotentialConfig`` and ``ForceInput`` Cap'n Proto messages from ``rgpot-core``. It supports constrained white-noise Langevin (:math:`\gamma > 0`) or zero-friction projected velocity-Verlet (:math:`\gamma = 0`) dynamics on a ``HyperplaneConstraint`` via ``lammpc_session_md_initialize``, ``lammpc_session_md_step``, and ``lammpc_session_md_state`` (evaluating endpoint potential energy and physical forces via ``lammpc_session_calculate_result`` to form the mass-weighted multiplier :math:`\lambda`), as well as unconstrained velocity-Verlet NVE (:math:`\gamma = 0`, no constraint) via ``lammpc_session_nve_*`` with periodic image-flag coordinate unwrapping. Colored-noise selections return ``FluxError::InvalidConfig`` instead of being silently treated as white noise. Unconstrained Langevin (:math:`\gamma > 0`, no constraint) returns ``FluxError::BackendUnavailable``, and C ABI failures return ``FluxError::Lammpc``.
+
+3. **External MD session adapter (``engine::rgpot_session::RgpotSessionEngine``, feature ``rgpot-session``)**:
+   Targets ``rgpot``'s engine-neutral session C ABI (``rgpot_md_session_*`` and ``rgpot_core::md_session``) across OpenMM (``SessionEngineKind::OpenMm``, ``"openmm"``), GROMACS ``nblib`` (``SessionEngineKind::NbLib``, ``"nblib"``), and LAMMPS (``SessionEngineKind::Lammps``, ``"lammps"``). State accessors, Maxwell-Boltzmann velocity draws, and mass-weighted Householder dividing-surface reflections operate in-process; on ``develop``, ``step``, ``energy_and_forces``, and ``reseed`` return ``FluxError::BackendUnavailable`` until ``rgpot_core::md_session`` merges onto ``rgpot`` ``develop``.
+
+.. _explain-units:
+
+Units across engines and estimators
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``rgflux`` is unit-consistent with the active ``DynamicsEngine``:
+
+- Let :math:`[L]`, :math:`[M]`, :math:`[E]`, and :math:`[T]` denote the engine's length, mass, energy, and time units (satisfying :math:`[E] = [M][L]^2[T]^{-2}` in consistent dynamical units, or reduced units where :math:`k_{\mathrm{B}} = 1`).
+
+- Hyperplane normals :math:`\mathbf{n}` are dimensionless Euclidean unit vectors (:math:`\|\mathbf{n}\|_2 = 1` within ``UNIT_NORMAL_TOL`` :math:`= 64\,\varepsilon_{\mathrm{mach}}` :cite:`highamAccuracyStability2002`); plane offsets :math:`c` have unit :math:`[L]`.
+
+- Potential energies :math:`V(\mathbf{x})`, kinetic energies :math:`K(\mathbf{v}) = \tfrac{1}{2}\sum_i m_i v_i^2`, and thermal energy :math:`k_{\mathrm{B}} T` (``ThermostatConfig::thermal_energy``) have unit :math:`[E]`.
+
+- Physical forces :math:`\mathbf{F}(\mathbf{x}) = -\nabla V(\mathbf{x})` and the holonomic constraint Lagrange multiplier :math:`\lambda = dA/dc` have unit :math:`[E][L]^{-1}`.
+
+- First-order transition rates (:math:`k_{\mathrm{OHTST}}` in ``ohtst``, :math:`k_{AB}` in ``ffs``, and ``normalized_rate`` in ``pafi``) have inverse time units :math:`[T]^{-1}`.
+
+- Across the ``lammpc``, ``rgpot``, and ``rgpot-session`` boundaries, quantities follow LAMMPS ``metal`` / ``rgpot`` units: coordinates and box vectors in Å, velocities in Å/ps, forces in eV/Å, energies and :math:`k_{\mathrm{B}}T` in eV, masses in amu (with dynamical conversion factor ``MASS_VELOCITY_TO_EV`` :math:`= 1.0364269656262175 \times 10^{-4}\;\mathrm{eV / (amu \cdot \AA^2 / ps^2)}` in ``LammpcEngine``), time steps in ps, and Langevin friction :math:`\gamma` in :math:`\mathrm{ps}^{-1}`.
+
+.. _explain-hyperplane:
+
+Holonomic hyperplane sampling
+-----------------------------
+
+Theory
+~~~~~~
+
+Optimal Hyperplanar Transition State Theory (OH-TST) :cite:`goswamiEfficientExploration2025,goswamiAdaptivePruning2026,goswamiEnhancedClimbingImage2026,johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005` approximates the dividing surface between reactant and product basins by a hyperplane
+
+
+
+.. math::
+
+    \sigma(\mathbf{x}) = \mathbf{n} \cdot \mathbf{x} - c = 0, \qquad \|\mathbf{n}\|_2 = 1,
+
+with constrained Helmholtz free energy
+
+
+
+.. math::
+
+    A(\mathbf{n}, c) = -k_{\mathrm{B}} T \ln \int \delta(\mathbf{n} \cdot \mathbf{x} - c)\,\exp\!\left(-\frac{V(\mathbf{x})}{k_{\mathrm{B}} T}\right) d\mathbf{x}.
+
+Under diagonal mass matrix :math:`\mathbf{M} = \mathrm{diag}(m_i)`, the inverse-mass metric norm of :math:`\nabla \sigma = \mathbf{n}` is
+
+
+
+.. math::
+
+    z = \mathbf{n}^\top \mathbf{M}^{-1} \mathbf{n} = \sum_{i=1}^{D} \frac{n_i^2}{m_i}, \qquad \mu = \frac{1}{z} = \left(\sum_{i=1}^{D} \frac{n_i^2}{m_i}\right)^{-1},
+
+where :math:`\mu` is the effective directional flux mass along :math:`\mathbf{n}`, evaluated via ``rgsaddle::flux_mass``. Note that Eq. (24) of Jóhannesson and Jónsson (2001) :cite:`johannessonOptimizationHyperplanar2001` writes :math:`\sum_i m_i n_i^2`, which coincides with :math:`\mu = (\sum_i n_i^2 / m_i)^{-1}` only when all coordinates share a common mass. Because :math:`z` is independent of position on a flat hyperplane, the Blue Moon geometric Jacobian of Sprik and Ciccotti (1998) :cite:`sprikFreeEnergyConstrained1998` is constant across :math:`\sigma(\mathbf{x}) = 0`, and the thermodynamic mean force equals the canonical average of the holonomic Lagrange multiplier:
+
+
+
+.. math::
+
+    \frac{\partial A}{\partial c} = \langle \lambda \rangle_c, \qquad \lambda(\mathbf{x}) = -\frac{\mathbf{n}^\top \mathbf{M}^{-1} \mathbf{F}(\mathbf{x})}{\mathbf{n}^\top \mathbf{M}^{-1} \mathbf{n}} = \frac{\mathbf{n}^\top \mathbf{M}^{-1} \nabla V(\mathbf{x})}{\mathbf{n}^\top \mathbf{M}^{-1} \mathbf{n}}.
+
+``hyperplane::sample_hyperplane`` equilibrates the constrained system for ``burn_in_steps``, records :math:`\lambda_t` over ``sample_steps`` steps, and estimates :math:`\langle \lambda \rangle_c` and its block-averaged standard error :math:`\sigma_\lambda` via ``stats::batch_means`` :cite:`flyvbjergErrorEstimates1989,flegalMcmcThirdSignificantFigure2008` while retaining dividing-surface configurations every ``retention_stride`` steps. The average is a canonical expectation only when the dynamics samples the canonical ensemble, so ``sample_hyperplane`` requires a supported canonical thermostat. White noise requires :math:`\gamma > 0`; the smart-sampling GLE remains thermostatted at :math:`\gamma = 0` on engines that implement it. NVE dynamics started from the anchor samples an energy shell and returns ``FluxError::InvalidConfig``; the mean it gave before this check was biased with no error. In the canonical regime the mean does not depend on :math:`\gamma`, the constraint scheme (``ConstraintProjection::Rattle`` or ``Shake``), or the mass distribution, only its standard error and the burn-in it needs do.
+
+Assumptions and scope
+~~~~~~~~~~~~~~~~~~~~~
+
+- Positive thermal energy :math:`k_{\mathrm{B}} T > 0`, a supported canonical thermostat, and strictly positive masses :math:`m_i > 0`. White noise needs :math:`\gamma > 0`.
+
+Engine wiring
+~~~~~~~~~~~~~
+
+``sample_hyperplane`` captures an internal ``EngineSnapshot`` (``positions``, ``velocities``, ``cell``, ``thermostat``, and ``constraint``) before modifying the engine and restores those five fields on exit (returning any restoration error if sampling succeeded, or preserving the primary sampling error if both failed). In ``NativeEngine`` and ``LammpcEngine``, two-pass linear SHAKE projects positions to relative residual :math:`\lvert \mathbf{n} \cdot \mathbf{x} - c \rvert / (1 + \lvert c \rvert + \|\mathbf{x}\|_2) \le 16\,\varepsilon_{\mathrm{mach}}` (``HYPERPLANE_PROJECTION_TOL``) :cite:`ryckaertShake1977`, and RATTLE projects velocities to the mass-metric tangent space :math:`\mathbf{n} \cdot \mathbf{v} = 0` :cite:`andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
+
+.. _explain-ohtst:
+
+Optimal hyperplanar transition state theory (``ohtst``)
+-------------------------------------------------------
+
+The dividing surface is a hyperplane with point :math:`\mathbf{p}` and unit normal :math:`\boldsymbol{\nu}` in mass-weighted coordinates, and its free energy is :math:`A(\mathbf{p}, \boldsymbol{\nu}) = -k_{\mathrm{B}} T \ln \int \delta(\boldsymbol{\nu} \cdot (\mathbf{q} - \mathbf{p}))\, e^{-V(\mathbf{q}) / k_{\mathrm{B}} T}\, d\mathbf{q}`. The plane that maximizes :math:`A` gives the smallest hyperplanar transition state rate :cite:`johannessonOptimizationHyperplanar2001`. ``ohtst::PlaneOptimizer`` climbs :math:`A` in both the offset and the orientation, ``ohtst::basin_density`` gives :math:`Z_H / Z_R` on a plane through the minimum, ``ohtst::reversible_work`` gives :math:`\Delta A` from that plane to the optimum, and ``ohtst::ohtst_rate`` returns :math:`k = \sqrt{k_{\mathrm{B}} T / 2\pi}\,(Z_H / Z_R)\, e^{-\Delta A / k_{\mathrm{B}} T}`. ``ohtst::transmission_coefficient`` shoots from the optimal plane for the recrossing factor. Surfaces enter as ``rgsaddle::PointSurface``, wrapped in ``rgsaddle::MassWeighted`` when they are Cartesian.
+
+.. _explain-ffs:
+
+Forward Flux Sampling (FFS)
+---------------------------
+
+Theory
+~~~~~~
+
+Direct Forward Flux Sampling :cite:`goswamiEfficientExploration2025,allenSamplingRareSwitching2005,allenSimulatingRareEvents2006,allenForwardFluxEfficiency2006,allenForwardFluxReview2009` computes the rare-event transition rate :math:`k_{AB}` from reactant basin :math:`A` (:math:`\lambda(\mathbf{x}) \le \lambda_0`) to product state :math:`B` (:math:`\lambda(\mathbf{x}) \ge \lambda_n`) across strictly ordered reaction-coordinate interfaces :math:`\lambda_0 < \lambda_1 < \dots < \lambda_n`:
+
+
+
+.. math::
+
+    k_{AB} = \Phi_{A,0} \prod_{i=0}^{n-1} P(\lambda_{i+1} \mid \lambda_i).
+
+``ffs::forward_flux_rate`` evaluates this product in two phases:
+
+1. **Initial escape flux :math:`\Phi_{A,0}`**: Starting from an initial state inside basin :math:`A` (:math:`\lambda(\mathbf{x}_0) \le \lambda_0`), the engine is reseeded from ``config.seed``, ``burn_in_steps`` steps are discarded, and the trajectory is stepped by :math:`\Delta t = \text{time\_step}` up to ``max_flux_steps`` until :math:`M_0 = \text{points\_per\_interface} \ge 2` positive-going crossings of :math:`\lambda_0` are collected. The crossing detector is armed whenever :math:`\lambda(\mathbf{x}) \le \lambda_0` and triggers on the first subsequent step with :math:`\lambda(\mathbf{x}) > \lambda_0`, storing the phase point :math:`(\mathbf{x}, \mathbf{v})` and the elapsed waiting time :math:`\Delta \tau_m > 0` since the previous crossing (or since burn-in finished). If an excursion reaches the product level :math:`\lambda(\mathbf{x}) \ge \lambda_n`, the engine is immediately reset to the initial basin-:math:`A` phase point :math:`(\mathbf{x}_0, \mathbf{v}_0)` and re-armed. From the batch-means average waiting interval :math:`\bar{\tau}` and standard error :math:`\sigma_{\bar{\tau}}` (``stats::batch_means``), the escape flux and its delta-method uncertainty are
+
+
+
+   .. math::
+
+       \Phi_{A,0} = \frac{1}{\bar{\tau}}, \qquad \sigma_{\Phi_{A,0}} = \frac{\sigma_{\bar{\tau}}}{\bar{\tau}^2}.
+
+2. **Staged conditional probabilities :math:`P(\lambda_{i+1} \mid \lambda_i)`**: At each stage :math:`i = 0, \dots, n - 1` with :math:`M_i \ge 2` stored phase points at :math:`\lambda_i`, :math:`K = \text{trials\_per\_interface} \ge 1` trial trajectories are launched by drawing a starting index :math:`c \in \{0, \dots, M_i - 1\}` uniformly, restoring its :math:`(\mathbf{x}, \mathbf{v})`, calling ``engine.reseed(seed)`` with a fresh deterministic seed from the ``StdRng`` stream, and stepping up to ``max_trial_steps`` until :math:`\lambda(\mathbf{x}) \ge \lambda_{i+1}` (success; phase point saved for stage :math:`i + 1` when :math:`i + 1 < n - 1`) or :math:`\lambda(\mathbf{x}) \le \lambda_0` (return to basin :math:`A`, failure). With :math:`k_c` trials and :math:`s_c` successes launched from starting point :math:`c` (:math:`\sum_c k_c = K`, :math:`\hat{p}_i = \frac{1}{K}\sum_c s_c`), the cluster-variance standard error captures heterogeneity across entry points on :math:`\lambda_i`:
+
+
+
+   .. math::
+
+       \sigma_{p_i} = \frac{1}{K}\sqrt{\frac{M_i}{M_i - 1}\sum_{c=0}^{M_i - 1} (s_c - \hat{p}_i k_c)^2}.
+
+3. **Composite rate and error propagation**: Combining the initial flux and stage probabilities in quadrature yields
+
+
+
+   .. math::
+
+       \sigma_{k_{AB}} = k_{AB}\sqrt{\left(\frac{\sigma_{\Phi_{A,0}}}{\Phi_{A,0}}\right)^2 + \sum_{i=0}^{n-1} \left(\frac{\sigma_{p_i}}{\hat{p}_i}\right)^2}.
+
+Rate from counts
+~~~~~~~~~~~~~~~~
+
+``ffs::forward_flux_rate_from_counts`` takes a flux :math:`\Phi_{A,0}` with its standard error :math:`\sigma_{\Phi_{A,0}}` and, for each stage, the :math:`N_i` trials launched and the :math:`S_i` that reached the next interface. It integrates nothing, so the counts may come from another program. With :math:`\hat{p}_i = S_i / N_i` the rate is the product above, and both entry points evaluate it, and the quadrature sum of step 3, in one function. Counts carry no record of the starting point of each trial, so the stage error is the binomial one :cite:`allenForwardFluxReview2009`:
+
+
+
+.. math::
+
+    \sigma_{p_i}^2 = \frac{\hat{p}_i (1 - \hat{p}_i)}{N_i}, \qquad \left(\frac{\sigma_{p_i}}{\hat{p}_i}\right)^2 = \frac{1 - \hat{p}_i}{\hat{p}_i N_i}.
+
+The cluster error of step 2 reduces to :math:`\hat{p}_i (1 - \hat{p}_i) / (N_i - 1)` when every trial has its own starting point, so the two variances differ by :math:`N_i / (N_i - 1)` there, and by the spread between starting points otherwise. ``FfsEstimate::interface_counts`` holds the counts of a dynamics run, so both errors can be read for one run. The bounds are those of a log-normal rate with :math:`z = 1.96` (``ffs::LOG_NORMAL_95``):
+
+
+
+.. math::
+
+    s^2 = \left(\frac{\sigma_{\Phi_{A,0}}}{\Phi_{A,0}}\right)^2 + \sum_{i=0}^{n-1} \frac{1 - \hat{p}_i}{\hat{p}_i N_i}, \qquad k_{AB}\, e^{-z s} \le k \le k_{AB}\, e^{+z s}.
+
+A stage with no success gives a rate of zero, an infinite :math:`s^2`, and the bounds :math:`0` and :math:`\infty`.
+
+Assumptions and units
+~~~~~~~~~~~~~~~~~~~~~
+
+- Does **not** require detailed balance or knowledge of the stationary phase-space distribution, making it applicable to both equilibrium and driven non-equilibrium stochastic systems :cite:`allenSimulatingRareEvents2006`.
+
+- Requires stochastic dynamics (e.g. Langevin :math:`\gamma > 0`) so that trajectories launched from the same interface phase point :math:`(\mathbf{x}, \mathbf{v})` diverge after ``DynamicsEngine::reseed``.
+
+- Requires strictly increasing interfaces :math:`\lambda_0 < \lambda_1 < \dots < \lambda_n` (:math:`n + 1 \ge 2`), initial state :math:`\lambda(\mathbf{x}_0) \le \lambda_0`, at least two collected phase points per interface (:math:`M_i \ge 2`), and at least one successful trial per stage (:math:`\hat{p}_i > 0`).
+
+- Order parameter :math:`\lambda(\mathbf{x})` has any user-chosen unit; :math:`\Phi_{A,0}`, :math:`k_{AB}`, and :math:`\sigma_{k_{AB}}` have unit :math:`[T]^{-1}`; :math:`P(\lambda_{i+1} \mid \lambda_i)` is dimensionless.
+
+Engine wiring
+~~~~~~~~~~~~~
+
+``forward_flux_rate`` drives any ``DynamicsEngine`` via ``positions``, ``velocities``, ``set_positions``, ``set_velocities``, ``reseed``, and ``step``. On entry it captures an ``EngineSnapshot`` (``positions``, ``velocities``, ``cell``, ``thermostat``, and ``constraint``) and writes all five pieces back before returning (returning any restoration error when the run succeeded, or preserving the run error if both failed). The stochastic stream is left where the flux and trial ``reseed`` calls placed it.
+
+.. _explain-pafi:
+
+Projected Average Force Integration (PAFI)
+------------------------------------------
+
+Theory
+~~~~~~
+
+Projected Average Force Integration (PAFI) :cite:`goswamiEfficientExploration2025,goswamiEnhancedClimbingImage2026,goswamiReproducibleOrchestration2026,swinburneUnsupervisedCalculation2018` turns a converged minimum-energy path :math:`\mathbf{X}(s)`, for example a nudged elastic band, into a finite-temperature free-energy profile :math:`F(s)` without a global collective variable. The method itself is that of Swinburne and Marinica; the paths it needs come from the band methods cited first.
+
+The path parameter :math:`s` is the arc length in the mass-weighted metric, :math:`ds^2 = d\mathbf{X}^\top \mathbf{M}\, d\mathbf{X}` with :math:`\mathbf{M} = \mathrm{diag}(m_i)`. At each :math:`s` the plane has the unit normal :math:`\mathbf{n}(s) = \mathbf{M}\mathbf{X}'(s) / \lVert \mathbf{M}\mathbf{X}'(s) \rVert` and the equation :math:`\sigma(\mathbf{x}, s) = \mathbf{n}(s) \cdot (\mathbf{x} - \mathbf{X}(s)) = 0`, so planes are orthogonal to the path in the metric :math:`\mathbf{M}`. Neighbouring planes tilt at the rate :math:`\mathbf{n}' = d\mathbf{n}/ds`, which adds a Jacobian term to the constrained mean force. With :math:`\lambda` the Lagrange multiplier of the holonomic constraint on the plane (the same multiplier as in the hyperplane section above):
+
+
+
+.. math::
+
+    \frac{dF}{ds}(s) = \Bigl\langle \lambda(\mathbf{x}) \bigl( \mathbf{n} \cdot \mathbf{X}' - (\mathbf{x} - \mathbf{X}) \cdot \mathbf{n}' \bigr) \Bigr\rangle_{\sigma(\mathbf{x}, s) = 0}.
+
+Two limits anchor the estimator:
+
+- **Straight path (:math:`\mathbf{n}' = \mathbf{0}`)**: the Jacobian term vanishes and :math:`dF/ds` is the Sprik-Ciccotti mean constraint force :math:`\langle \lambda \rangle` that ``hyperplane::sample_hyperplane`` samples on a single plane :cite:`sprikFreeEnergyConstrained1998`. On the widening double well :math:`V(x, y) = (1 - x^2)^2 + \tfrac{1}{2}k(x)y^2` with :math:`k(x) = 1.5 + 0.5x`, the profile from :math:`x = -1` to :math:`x = 0` ends at :math:`\Delta F(T) = \Delta E_0 + \tfrac{1}{2}k_{\mathrm{B}}T \ln(k(0)/k(-1))`. The integration tests reproduce this value within two standard errors, for unit and anisotropic masses.
+
+- **Zero temperature (:math:`T \to 0`)**: the sampled points collapse onto the anchor and the integral of :math:`dF/ds` becomes the static line integral :math:`\int \nabla V(\mathbf{X}) \cdot \mathbf{X}'\,ds = \Delta E_0`. ``pafi_profile`` evaluates that trapezoid sum on the plane anchors before it samples anything and compares it with the end-to-end energy change, see the tolerance note below.
+
+The profile integrates the plane means :math:`g_k` with the cubic Hermite rule. On an interval of width :math:`h` with endpoint derivatives :math:`g'` from a five-point Lagrange window,
+
+
+
+.. math::
+
+    \int_{s_k}^{s_{k+1}} g\,ds = \tfrac{h}{2}(g_k + g_{k+1}) + \tfrac{h^2}{12}(g'_k - g'_{k+1}).
+
+With two planes the derivative correction cancels and the rule is the trapezoid rule, exact for a linear gradient. With three planes it is exact for a quadratic gradient. With four or more planes the window carries a cubic gradient exactly. The barrier :math:`\Delta F` is the global maximum of that interpolant, searched on every interval, so it can sit between samples and away from the highest sample. The reactant partition function :math:`Z_R = 2\int_0^{s^*} \exp(-(F(s) - F(s_0)) / k_{\mathrm{B}}T)\,ds` is evaluated by the doubled-trapezoid rule over the planes up to the dividing segment (through :math:`s_k` when :math:`s^* = s_k` and through :math:`s_{k+1}` when :math:`s^*` lies strictly inside :math:`[s_k, s_{k+1}]`), and the normalized rate is
+
+
+
+.. math::
+
+    k = \sqrt{\frac{k_{\mathrm{B}}T}{2\pi}}\,\frac{\exp(-\Delta F / k_{\mathrm{B}}T)}{Z_R}.
+
+The reactant curvature :math:`\omega_0 = (\mathbf{n}^\top \mathbf{H}^{-1} \mathbf{n})^{-1/2}` at the first image is reported in ``reactant_frequency`` for diagnostics and comparison with Vineyard harmonic transition-state theory; it does not enter :math:`k`. :math:`\ln Z_R` and :math:`\ln k` are stored in ``reactant_log_partition`` and ``normalized_log_rate``, so a large barrier does not underflow the reported log rate. The linear fields ``reactant_partition``, ``normalized_rate``, and ``normalized_rate_error`` are ``Option<f64>``. ``reactant_partition`` and ``normalized_rate`` are ``None`` when :math:`\exp(\cdot)` of a finite log overflows or underflows ``f64``, because a partition or a rate of exactly zero would be read as a true zero (and the partition divides the rate), whereas the log fields keep the value. ``normalized_rate_error`` is ``None`` only when the linear error overflows, and is ``Some(0.0)`` when it underflows, since an absolute error that rounds to zero is negligible next to any representable rate.
+
+What :math:`k` is: the transition-state rate of the one-dimensional reduction along the path, with the dividing plane at the maximum of the profile and the reactant partition function :math:`Z_R` given by the doubled trapezoid above. It assumes a canonical reactant population, no recrossing (transmission coefficient 1), and a reactant well that the sampled planes between the first image and the dividing plane resolve. For a reactant well that is harmonic along the path normal over the thermal range it approaches Vineyard harmonic transition-state theory, :math:`(\omega_0 / 2\pi)\exp(-\Delta F / k_{\mathrm{B}}T)`, with the transverse entropy already in :math:`\Delta F`.
+
+What :math:`k` is not: it is not a dynamical rate, because recrossing is not estimated, and it is not the Gaussian-reactant rate. On an anharmonic reactant well the doubled trapezoid differs from the Gaussian :math:`\sqrt{2\pi k_{\mathrm{B}}T} / \omega_0`, and :math:`k` follows the integral. :math:`\Delta F` is the Hermite integral of the sampled plane means and approaches :math:`F(s^\ddagger) - F(s_0)` of the plane foliation as the sampling and the plane spacing are refined.
+
+What ``pafi_profile`` does
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+1. **Spline**: The images become a cubic spline in the chord-length parameter, the sum of :math:`\sqrt{\sum_j m_j \Delta x_j^2}` between neighbours. The end second derivatives follow from linear extrapolation of the second derivative, the not-a-knot condition, so the first and last planes keep the curvature of the path. Natural end conditions (zero second derivative) would set :math:`\mathbf{n}'` to zero on the end planes and bias the end increments of the profile. Three images give one parabola, two images a straight line. Coincident images are rejected.
+
+2. **Planes**: ``planes`` planes sit at equal values of the parameter from the first to the last image. Each has an anchor :math:`\mathbf{X}(s_k)`, the normal :math:`\mathbf{n}`, and :math:`\mathbf{n}'`.
+
+3. **Zero-temperature check**: let :math:`I_T` be the trapezoid sum of :math:`dV/ds` over the anchors and :math:`\Delta E_0 = V(\mathbf{X}(s_{K-1})) - V(\mathbf{X}(s_0))`. The code compares :math:`\lvert I_T - \Delta E_0\rvert / \max(E_{\mathrm{unit}}, \lvert\Delta E_0\rvert)` with the effective ``zero_temperature_tol``, where :math:`E_{\mathrm{unit}}` is one energy unit of the engine. A mismatch returns ``FluxError::InvalidConfig`` without sampling.
+
+4. **Sampling**: On each plane the engine gets the constraint, is placed at the anchor, receives Maxwell-Boltzmann velocities from the per-plane seed, runs ``burn_in_steps`` steps, and then ``sample_steps`` steps that each record :math:`\lambda\,(\mathbf{n} \cdot \mathbf{X}' - (\mathbf{x} - \mathbf{X}) \cdot \mathbf{n}')`. ``stats::batch_means`` turns each series into a mean and a standard error.
+
+5. **Integration**: The profile and the dividing plane follow from the Hermite rule on the plane means. At the first image, forces must be finite. The mass-weighted Hessian is checked for positive definiteness off the zero modes by a dense symmetric eigensolver when the coordinate count is at most 128 (:math:`\text{dof} \le 128`); above that limit the dense check is skipped and ``reactant_hessian_certified`` is ``false``. At every size, :math:`\omega_0` is evaluated from conjugate gradients on central-difference Hessian-vector products of ``energy_and_forces``, so non-positive projected curvature is still rejected. The plane errors are independent and propagate in log space through the Hermite weights of the profile and barrier (combined by ``hypot`` with the Hermite-minus-trapezoid truncation residual) and through the sensitivity of :math:`\ln k = \tfrac{1}{2}\ln(k_{\mathrm{B}}T / 2\pi) - \Delta F / k_{\mathrm{B}}T - \ln Z_R` to each plane mean.
+
+6. **Adaptive rounds**: With ``target_error`` set, steps 4 and 5 repeat for up to ``max_rounds`` rounds, each adding ``sample_steps`` samples to every plane, until ``barrier_error`` is at most the target. The result uses all samples. Missing the target is not an error, so compare ``barrier_error`` with it.
+
+The seed of plane :math:`k` in round :math:`r` is ``seed + 4099 * k + 1000003 * r`` (wrapping), so the planes are independent and a run is reproducible.
+
+Zero-temperature tolerance
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The numerator and denominator in step 3 are energies in the engine's energy units, so their ratio and ``zero_temperature_tol`` are dimensionless. For :math:`\lvert\Delta E_0\rvert \ge E_{\mathrm{unit}}` the check is relative to the endpoint energy change. Below one energy unit it instead bounds the absolute discrepancy to the effective tolerance times one engine energy unit.
+
+``None``, the value stored by ``PafiConfig::default()``, makes the effective tolerance :math:`2 (\pi^2 / 12) / (\text{planes} - 1)^2`, which is :math:`2 (\pi^2 / 12) / 8^2 \approx 0.0257` at the default 9 planes. Changing ``planes`` scales that tolerance. An explicit value passed to ``with_zero_temperature_tol`` is the tolerance at every plane count, including when it equals the 9-plane value. This scaling follows the trapezoid error on a quarter-turn circular arc through a harmonic well, :math:`\pi^2 / (12 (\text{planes} - 1)^2)`. A path that turns through more than a quarter circle can need a larger explicit tolerance, which also weakens the guard against inconsistent forces and tangents.
+
+Assumptions, units, and engine wiring
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Assumes a smooth path of at least two images, with one coordinate per degree of freedom of the engine, whose thermal fluctuations on each plane stay inside the region where neighbouring planes do not intersect, so that :math:`\mathbf{n} \cdot \mathbf{X}' - (\mathbf{x} - \mathbf{X}) \cdot \mathbf{n}'` stays positive.
+
+- The plane means are canonical averages, so the engine must run a supported canonical thermostat at positive :math:`k_{\mathrm{B}}T`. White noise requires :math:`\gamma > 0`, and ``pafi_profile`` returns ``FluxError::InvalidConfig`` for its zero-friction NVE mode. A supported colored-noise thermostat can remain canonical at :math:`\gamma = 0`. In a canonical regime the expected profile does not depend on :math:`\gamma`; a larger white-noise :math:`\gamma` changes the standard error and the burn-in, and a time step too large for :math:`\gamma` and the stiffest mode adds an :math:`O(\Delta t^2)` bias.
+
+- Every plane starts at its anchor, so a plane whose thermal centre lies far from the anchor needs a long ``burn_in_steps``. The first image represents the reactant basin: its forces must be finite, its mass-weighted Hessian off the zero modes must be positive definite when dense certification is performed at :math:`\text{dof} \le 128`, and its normal curvature must be positive at every size. Above 128 coordinates dense certification is skipped rather than rejected, and the returned ``reactant_hessian_certified`` diagnostic is ``false``.
+
+- Path images, masses and positions use the engine units :math:`[L]` and :math:`[M]`; the arc length :math:`s` is mass-weighted, :math:`[M]^{1/2}[L]`, and equals a length for unit masses. ``free_energy``, ``standard_error``, ``barrier``, ``barrier_error``, ``target_error``, ``quadrature_residual`` and :math:`k_{\mathrm{B}}T` are in :math:`[E]`, ``time_step`` in :math:`[T]`, ``reactant_frequency``, ``reactant_frequency_error`` and ``normalized_rate`` in :math:`[T]^{-1}`, and ``dividing_arc`` in the units of :math:`s`. For Cartesian systems with at least two atoms, the reactant Hessian is probed along each mass-weighted rigid translation and only numerically verified zero modes are projected. Tethered or externally confined translations remain in the curvature, while a path tangent lying entirely in a true translational zero-mode subspace is rejected explicitly. One-dimensional analytic models and single-particle Cartesian confinement are left unprojected.
+
+- ``pafi_profile`` accepts any ``E: DynamicsEngine + ?Sized``, and ``pafi_profile_dyn`` takes ``&mut dyn DynamicsEngine``. The engine must report ``StepReport::constraint_force`` on constrained steps and implement ``energy_and_forces`` for the zero-temperature check and for the reactant Hessian.
+
+- Like the other samplers it restores positions, velocities, the periodic cell, the thermostat, and the constraint on return, including on errors. The stochastic stream is left where the last plane reseeded it.
+
+- For adaptive plane placement, ``EquidistributionMap`` builds the monotone reparametrization :math:`s \mapsto \sigma(s) \in [0, 1]` that equidistributes a positive monitor function (:math:`\lvert dF/ds\rvert`, path normal curvature :math:`\lVert d\mathbf{n}/ds\rVert_2`, :math:`\tau_{\mathrm{int}}`-weighted constraint-force variance, or their normalized combination ``MonitorKind::Combined``) with a defensive-mixture floor equal to the path-average monitor :math:`\bar{w} = \frac{1}{L}\int_0^L w(s)\,ds` so planes never collapse :cite:`deBoorVariableKnots1973`. ``estimate_spectral_tail`` fits a Chebyshev / cosine expansion to the mean constraint force and integrated free energy on the current planes to compute a heuristic resolution indicator and flag under-resolved intervals. It is not a rigorous upper bound on interpolation error. ``pafi_profile_adaptive`` iterates placement, sampling, spectral fitting, and plane insertion until this indicator is at or below the statistical standard error of :math:`F^*`.
+
+- Adaptive placement is not guaranteed to reduce force calls. In the deterministic regression cases, the localized symmetric double well uses 15 adaptive planes and 670 force calls versus 27 uniform planes and 329 calls at matched barrier error; the asymmetric barrier uses 15 adaptive planes, 670 calls and :math:`6.45\times10^{-3}` error versus 10 uniform planes, 125 calls and :math:`1.01\times10^{-3}` error. These examples establish placement behavior and tradeoffs, not universal efficiency.
+
+- When replicates are collected on a shared plane grid (such as in the FCC Cu EAM vacancy benchmark :cite:`mishinCopperEam2001,sivakCopperDefectDiffusion2021`), ``pool_pafi_replicates`` pools the per-plane mean constraint forces across replicates before integrating :math:`F(s)` and evaluating :math:`\exp(-F(s^*)/k_{\mathrm{B}}T) / Z_R`, avoiding the positive Jensen bias :math:`\mathbb{E}[\exp(-F^*/k_{\mathrm{B}}T)] > \exp(-\mathbb{E}[F^*]/k_{\mathrm{B}}T)` of averaging per-replicate rates. Its delta-method rate error combines the pooled barrier uncertainty and between-replicate reactant-frequency uncertainty in quadrature.
+
+Displacement between two atom groups
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``group_displacement_scan`` fixes a different coordinate on a cell that the scan does not change. For atom groups :math:`A` and :math:`B` with masses :math:`M_A` and :math:`M_B` and mass-weighted centres :math:`\mathbf{R}_A` and :math:`\mathbf{R}_B`,
+
+
+
+.. math::
+
+    s = \mathbf{n}\cdot(\mathbf{R}_B - \mathbf{R}_A),
+
+where :math:`\mathbf{n}` is the supplied direction after normalisation. The Cartesian gradient is :math:`(m_i/M_B)\mathbf{n}` on an atom of :math:`B`, :math:`-(m_i/M_A)\mathbf{n}` on an atom of :math:`A`, and zero on every other atom. A uniform translation cancels. The existing hyperplane sampler constrains the unit vector :math:`\boldsymbol{\nu} = \nabla s / \lVert\nabla s\rVert_2` at offset :math:`s / \lVert\nabla s\rVert_2`. Its multiplier satisfies :math:`\langle\lambda\rangle = dF/dc`, and the scan reports
+
+
+
+.. math::
+
+    \frac{dF}{ds} = \frac{\langle\lambda\rangle}{\lVert\nabla s\rVert_2}.
+
+The sign is the Sprik-Ciccotti sign: :math:`\lambda` is positive when the potential increases with :math:`s`. The window values of :math:`dF/ds` are integrated with the same cubic Hermite rule as the path profile. A periodic cell keeps one reference per window, :math:`\mathbf{d}_{\mathrm{ref}} = s\mathbf{n}`, and replaces :math:`\mathbf{R}_B-\mathbf{R}_A` by :math:`\mathbf{d}_{\mathrm{ref}}` plus the minimum image of the residual, using the restricted triclinic unwrapping of the engine cell. Atoms of one rigid constraint group must lie wholly in :math:`A`, wholly in :math:`B`, or wholly in neither.
+
+.. _explain-kappa:
+
+Reactive-flux recrossing (``kappa`` and ``kappa::bennett_chandler``)
+--------------------------------------------------------------------
+
+Transition state theory overcounts the true transition rate whenever trajectories recross the dividing surface before thermalizing. In the Bennett-Chandler reactive-flux formalism :cite:`goswamiEfficientExploration2025,goswamiAdaptivePruning2026,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,andersonStatisticalTheories1973,vanErpNovelPath2003`, trajectories launched from the dividing surface :math:`\sigma(\mathbf{x}) = \mathbf{n} \cdot \mathbf{x} - c = 0` with initial normal velocity :math:`v_n(0) = \mathbf{n} \cdot \mathbf{v}(0)` and post-launch side indicator :math:`\theta(s(t)) \in \{0, 1\}` define the time-dependent transmission coefficient
+
+
+
+.. math::
+
+    \kappa(t) = \frac{\langle v_n(0)\,\theta(s(t)) \rangle}{\langle v_n(0)\,\theta(v_n(0)) \rangle}.
+
+- ``kappa::bennett_chandler::estimate_bennett_chandler`` is completely engine-free: it evaluates :math:`\kappa(t)` at every step over recorded ``ReactiveTrajectory`` slices, tests stationarity across the plateau window :math:`[\lfloor f_{\mathrm{start}} T \rfloor, \lceil f_{\mathrm{end}} T \rceil)` combining temporal batch-means variance with paired trajectory-ensemble early-minus-late shift variance, and computes the plateau standard error from linearized ratio influence values (automatically pairing antithetic :math:`(+\mathbf{v}, -\mathbf{v})` shots into even batch widths). Values of :math:`\kappa(t)` and the plateau are never clamped into :math:`[0, 1]`.
+
+- ``kappa::bennett_chandler::shoot_reactive_trajectories`` and ``shoot_bennett_chandler`` clear any active hyperplane constraint on a ``DynamicsEngine``, shoot trajectories (including antithetic pairs with independent Langevin noise streams when ``ShootingConfig::antithetic`` is ``true``) from dividing-surface configurations retained by ``sample_hyperplane``, restore the engine's constraint, and reduce the ensemble via ``estimate_bennett_chandler``. Fixed-length shooting is the default: ``KappaConfig::commit_checkpoints = 0`` integrates every half to ``ShootingConfig::steps`` and preserves the full side history. Early commitment is an opt-in optimization. Set a nonzero checkpoint count no greater than ``steps`` and a strictly positive ``KappaConfig::commitment_distance``. Every configuration requires a finite ``commitment_distance``. A checkpoint counts toward product commitment only when :math:`s \ge \text{commitment\_distance}`, toward reactant commitment only when :math:`s \le -\text{commitment\_distance}`, and otherwise resets the streak. Once the configured number of consecutive checkpoints agrees, that side fills the remaining history. This is safe only when the distance lies inside a physically defined thermalized basin and the window exceeds every relevant recrossing time (for a parabolic Langevin barrier, a conservative scale is several :math:`1/\lambda_+`, :math:`\lambda_+ = \sqrt{\gamma^2/4 + \omega_b^2} - \gamma/2`). A signed-distance threshold is not a proof of irreversible commitment: a trajectory can penetrate deeply and return later, so uncertain systems must retain fixed-length shooting. Steepest-descent endpoint quenching is not yet implemented, so ``KappaConfig::quench_force_tol`` and ``quench_max_steps`` remain reserved.
+
+- ``kappa::kramers_transmission_coefficient`` evaluates Kramers' analytical spatial-diffusion barrier-recrossing factor across a parabolic barrier of unstable frequency :math:`\omega_b > 0` under Langevin friction :math:`\gamma \ge 0` :cite:`kramersBrownianMotion1940`:
+
+
+
+  .. math::
+
+      \kappa_{\mathrm{K}} = \sqrt{1 + \alpha^2} - \alpha = \frac{1}{\sqrt{1 + \alpha^2} + \alpha}, \qquad \alpha = \frac{\gamma}{2 \omega_b}.
+
+.. _explain-stats:
+
+Correlated time-series diagnostics (``stats``)
+----------------------------------------------
+
+Correlated MD and Markov-chain observables underestimate uncertainty when treated as independent draws :cite:`goswamiBayesianHierarchical2025,flyvbjergErrorEstimates1989`:
+
+- ``stats::effective_sample_size`` estimates the integrated autocorrelation time :math:`\tau_{\mathrm{int}}` and statistical inefficiency :math:`g = 2\tau_{\mathrm{int}} \ge 1` via Geyer's initial positive and monotone sequence estimator :cite:`geyerPracticalMcmc1992`, returning :math:`n_{\mathrm{eff}} = n / g \in [1, n]`.
+
+- ``stats::batch_means`` partitions a series of length :math:`n` into :math:`a` non-overlapping batches of width :math:`b` (automatically choosing :math:`\max(\lceil 2\tau_{\mathrm{int}} \rceil, \lfloor \sqrt{n} \rfloor)` subject to ``min_batches`` when ``batch_size`` is ``None``) :cite:`flegalMcmcThirdSignificantFigure2008`. Series whose spread from the first sample lies within :math:`\text{SERIES\_FLAT\_TOL}\,(1 + |x_0|)` return :math:`x_0` directly with zero standard error so repeated non-dyadic IEEE-754 floats are never rounded to a neighboring value by summation.
+
+- ``stats::check_stationarity`` compares the leading ``stationarity_first_fraction`` (:math:`0.25`) and trailing ``stationarity_last_fraction`` (:math:`0.50`) sub-windows via Geweke's two-window :math:`z`-score :cite:`gewekeEvaluatingAccuracy1992,choderaAutomatedEquilibration2016` alongside the ordinary-least-squares linear drift slope.
+
+.. _explain-opes:
+
+Multithermal OPES (``opes``)
+----------------------------
+
+Theory
+~~~~~~
+
+On-the-fly probability enhanced sampling with an expanded-ensemble target :cite:`invernizziUnifiedApproach2020,invernizziRethinkingMetadynamics2020` builds a bias whose stationary distribution is a uniform mixture of ensembles. In the multithermal case the ensembles are canonical at :math:`T_1 \le \dots \le T_N`, the run is thermostatted at :math:`T_0`, and :math:`\beta = 1 / (k_{\mathrm{B}} T)`. The expansion collective variables are
+
+
+
+.. math::
+
+    \Delta u_k(\mathbf{x}) = (\beta_k - \beta_0)\, U(\mathbf{x}),
+
+with :math:`U` the potential energy. After :math:`n` updates the bias is
+
+
+
+.. math::
+
+    V_n(U) = -\frac{1}{\beta_0} \ln \Biggl[ \frac{1}{N} \sum_{k=1}^{N} \exp\bigl(-\Delta u_k + \beta_0 \Delta F_n(k)\bigr) \Biggr],
+
+and the free-energy differences are the reweighted estimates over the samples taken every ``pace`` steps,
+
+
+
+.. math::
+
+    e^{-\beta_0 \Delta F_n(k)} = \frac{\sum_{t \le n} e^{\beta_0 V_t}\, e^{-\Delta u_k(t)}}{\sum_{t \le n} e^{\beta_0 V_t}},
+
+where :math:`V_t` is the bias in force when sample :math:`t` was taken. At convergence :math:`\Delta F(k) = -\beta_0^{-1} \ln \bigl( Z(\beta_k) / Z(\beta_0) \bigr)` with configurational partition functions :math:`Z`, in energy units as in the PLUMED ``DELTAFS`` file. Before the first update, :math:`\Delta F` is initialized from ``observation_steps`` unbiased samples by the same expression with :math:`V_t = 0`, and that initialization counts as one sample in later updates. ``rgflux`` updates :math:`\Delta F` with the incremental log-sum-exp recursion of PLUMED's ``OPES_EXPANDED``, including the running constant :math:`\mathrm{rct} = \beta_0^{-1} \ln \langle e^{\beta_0 V} \rangle`, which matters only for restarts.
+
+The bias depends on the coordinates only through :math:`U`. With :math:`\mathbf{F} = -\nabla U`,
+
+
+
+.. math::
+
+    -\nabla \bigl(U + V(U)\bigr) = \Bigl(1 + \frac{dV}{dU}\Bigr) \mathbf{F}, \qquad 1 + \frac{dV}{dU} = \sum_{k} w_k \frac{\beta_k}{\beta_0}, \qquad w_k = \frac{e^{-\Delta u_k + \beta_0 \Delta F(k)}}{\sum_j e^{-\Delta u_j + \beta_0 \Delta F(j)}},
+
+so the biased force is the unbiased force scaled by the mixture average of :math:`\beta_k / \beta_0`, and no collective variable gradient is needed. The factor lies between :math:`\beta_N / \beta_0` and :math:`\beta_1 / \beta_0`. PLUMED applies the same factor in its ``ENERGY`` action as :math:`1 - f_U`, where :math:`f_U = -dV/dU` is the force on the energy value. ``OpesMultithermalSurface`` returns :math:`U + V(U)` as the engine energy and :math:`(1 + dV/dU)\mathbf{F}` as the force, so the two are an exact energy and gradient pair.
+
+A frame sampled with bias :math:`V_t` reweights to any :math:`T \in [T_1, T_N]` with
+
+
+
+.. math::
+
+    \ln w_t(T) = \beta_0 V_t + (\beta_0 - \beta) U_t,
+
+which is the sum of the PLUMED ``REWEIGHT_BIAS`` and ``REWEIGHT_TEMP_PRESS`` log weights :cite:`tribelloPlumed2014,plumedConsortium2019`. ``MultithermalReweighting::delta_f`` applies the same weights to give :math:`\Delta F(T)` at any temperature in the range. The reweighted mean :math:`\bar{A} = \sum_t w_t A_t` is a ratio estimator. Its standard error is the batch-means error of :math:`n w_t (A_t - \bar{A})`, the linearization of that ratio, so the correlation between frames enters through ``stats::batch_means``. The Kish effective sample size :math:`(\sum_t w_t)^2 / \sum_t w_t^2` :cite:`kishSurveySampling1965` reports how many independent frames the weights retain at each target.
+
+Temperature ladders
+~~~~~~~~~~~~~~~~~~~
+
+.. table::
+
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``OpesMultithermalConfig``                        | PLUMED keyword                                    | Ladder                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+    +===================================================+===================================================+======================================================================================================================================================================================================================================================================================================================================================================================================================================================================================+
+    | ``temperature``                                   | ``TEMP``                                          | Simulation temperature :math:`T_0`; ``None`` takes the thermostat temperature                                                                                                                                                                                                                                                                                                                                                                                                        |
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``temp_min``, ``temp_max``                        | ``TEMP_MIN``, ``TEMP_MAX``                        | Range ends; an unset end is :math:`T_0`                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``temp_steps``                                    | ``TEMP_STEPS``                                    | Fixed count. With ``TemperatureSpacing::Geometric`` the ratio :math:`T_{k+1} / T_k` is constant; with ``LinearInverse`` (``NO_GEOM_SPACING``) :math:`\beta` is equally spaced. One step uses the midpoint in :math:`\beta`                                                                                                                                                                                                                                                           |
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``temp_steps = None``                             | omitted                                           | Count estimated from the observations: at each end the Kish effective fraction of the observations reweighted by :math:`e^{-\Delta u}` halves at a half width in :math:`\beta - \beta_0`, found by regula falsi to :math:`10^{-4}`; the count is :math:`\lceil \lvert \Delta\beta_{\mathrm{range}} \rvert / (\text{left} + \text{right half width}) \rceil`, at least 2. Equal ends, :math:`T_{\min} = T_{\max}`, skip the estimate and give the single temperature :math:`T_{\min}` |
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``temp_set_all``                                  | ``TEMP_SET_ALL``                                  | Explicit non-decreasing list of at least two temperatures                                                                                                                                                                                                                                                                                                                                                                                                                            |
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``pace``, ``observation_steps``, ``print_stride`` | ``PACE``, ``OBSERVATION_STEPS``, ``PRINT_STRIDE`` | Update stride (default 500, the PLUMED example value), unbiased samples before the first bias (default 100), and updates between recorded estimates (default 100)                                                                                                                                                                                                                                                                                                                    |
+    +---------------------------------------------------+---------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+Assumptions and engine wiring
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- The bias acts on the configurational energy at fixed volume. The engine thermostat must be canonical at :math:`T_0`: ``run_opes_multithermal`` returns ``FluxError::InvalidConfig`` when the thermostat :math:`k_{\mathrm{B}}T` differs from the bias :math:`k_{\mathrm{B}}T_0`, and for white noise with :math:`\gamma = 0`.
+
+- ``run_opes_multithermal`` takes any ``E: DynamicsEngine + ?Sized`` whose forces come from an ``OpesMultithermalSurface`` sharing the same ``SharedOpesMultithermal``, such as ``NativeEngine`` or an engine over ``RgpotSurface``. It checks every step that the shared surface evaluated the engine's current positions and returned the energy the engine reports, and returns ``FluxError::InvalidConfig`` otherwise. Engines that integrate forces outside ``rgflux``, such as ``LammpcEngine``, cannot take the bias.
+
+- Step indexing follows PLUMED: the starting configuration is MD step ``start_step``, the first call to ``OpesMultithermal::update`` after construction or restart is skipped unless ``observation_steps`` is 1, and the force at step :math:`n` uses the estimates before that step's update. Updates act on absolute multiples of ``pace``, so a restart restores the last step from the state and refuses a different ``start_step``.
+
+- A state holds :math:`\Delta F` and ``rct`` at one :math:`T_0` and :math:`k_{\mathrm{B}}`. ``rgflux`` records both and the reweighting range in the state and refuses to restart under different values. PLUMED states lack these entries, and PLUMED itself does not check them, so ``rgflux`` reads a PLUMED state only through ``OpesMultithermal::from_plumed_state``, with the caller stating the :math:`T_0` and :math:`k_{\mathrm{B}}` it was written at.
+
+- The weights are only as good as the overlap between the sampled energies and each target. Read the Kish effective sample size at each target before trusting an average there. The frames before initialization are unbiased samples at :math:`T_0` and reweight correctly, but an early stretch with a rapidly changing bias is usually discarded by reweighting a slice.
+
+- No ``rgflux`` module consumed reweighting weights before this one. ``network::build_rate_table`` is still unimplemented, so the per-frame weights are returned as plain ``Vec<f64>`` for downstream estimators.
+
+.. _explain-network:
+
+Kinetic rate networks (``network``)
+-----------------------------------
+
+``network`` defines ``NetworkConfig``, ``RateTableConfig``, ``RateEdge``, and ``build_rate_table`` for assembling elementary transition rates :math:`k_{i \to j}(T)` :cite:`vineyardFrequencyFactors1957,henkelmanLongTimeScale2001` into master-equation graphs and Bortz-Kalos-Lebowitz / Gillespie kinetic Monte Carlo (kMC) residence-time tables :cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,eon2901,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976`. ``RateEdge::new`` validates finite non-negative rate constants, while ``build_rate_table`` is not yet implemented and returns ``FluxError::Unimplemented``.
+
+Copper vacancy mobility reference (``cu_reference``)
+----------------------------------------------------
+
+``cu_reference`` packages the pure-Cu vacancy mobility column from Table II of Daw and Chandross (2021) :cite:`dawSluggishDiffusion2021` (Physical Review Materials 5, 043603, `https://doi.org/10.1103/PhysRevMaterials.5.043603 <https://doi.org/10.1103/PhysRevMaterials.5.043603>`_) strictly as a comparison denominator rather than an input to any rate computed by ``rgflux``. In Eq. (5) of that paper, the mean-square displacement :math:`\operatorname{MSD}(t) = \langle\lvert\Delta \mathbf{u}(t)\rvert^2\rangle` has long-time slope :math:`6\tilde{M}` and total vacancy mobility :math:`M = N_{\mathrm{at}}\tilde{M}`. On an FCC lattice with nearest-neighbour coordination :math:`z = 12` and jump distance :math:`a / \sqrt{2}`, a total vacancy hop rate :math:`\Gamma` converts to mobility by :math:`M = \Gamma a^2 / z` using the lattice constant :math:`a(T)` measured at the simulation temperature.
+
+Table II (p. 043603-8) reports the pure-Cu Arrhenius parameters :math:`M(T) = M_0 \exp(-Q_m / k_{\mathrm{B}}T)` (Eq. 3) with :math:`M_0 = 190\,\text{Å}^2/\text{ps}` and :math:`Q_m = 0.67\,\text{eV}` (matching the FBD static saddle-point energy), together with pure-element statistical sampling errors of :math:`13\%` (:math:`0.13`) on :math:`\ln M_0` and :math:`0.013\,\text{eV}` on :math:`Q_m`. ``cu_reference::run_npt_lattice`` and ``cu_reference::cu_vacancy_comparison`` (exercised by ``examples/cu_vacancy_adaptive.rs``) refuse explicitly until ``rgpot-core`` exports ``eam_table_from_file`` and ``eam_table_from_data``, rather than substituting a stored lattice.

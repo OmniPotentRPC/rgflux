@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bennett_chandler"],"struct":["ShootingConfig","Transmission"]};

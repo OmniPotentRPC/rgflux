@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Pure-Rust BAOAB Langevin reference engine with RATTLE and SHAKE hyperplane constraints."><title>rgflux::engine::native - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module native</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module native</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In rgflux::<wbr>engine</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">engine</a></div><h1>Module <span>native</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/engine/native.rs.html#1-548">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Pure-Rust BAOAB Langevin reference engine with RATTLE and SHAKE hyperplane constraints.</p>
+<p><a href="struct.NativeEngine.html" title="struct rgflux::engine::native::NativeEngine"><code>NativeEngine</code></a> integrates unconstrained or hyperplane-constrained Langevin
+dynamics (<code>gamma &gt; 0</code>) and velocity-Verlet NVE dynamics (<code>gamma == 0</code>) over
+any <a href="../trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface"><code>ForceSurface</code></a> (including [<code>rgsaddle::PointSurface</code>],
+<a href="../struct.EindirSurface.html" title="struct rgflux::engine::EindirSurface"><code>crate::engine::EindirSurface</code></a>, and <code>engine::rgpot::RgpotSurface</code>).</p>
+<p>When a <a href="../struct.HyperplaneConstraint.html" title="struct rgflux::engine::HyperplaneConstraint"><code>HyperplaneConstraint</code></a> <code>sigma(x) = n · x - c = 0</code> is installed,
+positions and velocities are projected onto the cotangent bundle in the
+mass metric (<code>M = diag(m_i)</code>), and <a href="../struct.StepReport.html#structfield.constraint_force" title="field rgflux::engine::StepReport::constraint_force"><code>StepReport::constraint_force</code></a> reports
+the holonomic Lagrange multiplier
+<code>lambda = -(n^T M^-1 F(x)) / (n^T M^-1 n) = (n^T M^-1 grad V(x)) / (n^T M^-1 n)</code>
+whose canonical mean equals <code>dF/dc</code> (Sprik and Ciccotti 1998).</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1};
+<span class="kw">use </span>rgflux::engine::native::{NativeConfig, NativeEngine};
+<span class="kw">use </span>rgflux::engine::{DynamicsEngine, ThermostatConfig};
+
+<span class="kw">struct </span>Harmonic1D;
+<span class="kw">impl </span>rgsaddle::PointSurface <span class="kw">for </span>Harmonic1D {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), rgsaddle::SaddleError&gt; {
+        <span class="prelude-val">Ok</span>((<span class="number">0.5 </span>* x[<span class="number">0</span>] * x[<span class="number">0</span>], Array1::from_vec(<span class="macro">vec!</span>[x[<span class="number">0</span>]])))
+    }
+}
+
+<span class="kw">let </span>cfg = NativeConfig::default()
+    .with_masses(Array1::from_vec(<span class="macro">vec!</span>[<span class="number">1.0</span>]))
+    .with_thermostat(ThermostatConfig::default().with_gamma(<span class="number">1.0</span>).with_temperature(<span class="number">0.5</span>))
+    .with_seed(<span class="number">7</span>);
+<span class="kw">let </span><span class="kw-2">mut </span>engine = NativeEngine::new(Harmonic1D, cfg)<span class="question-mark">?</span>;
+engine.shoot_velocities(<span class="number">7</span>)<span class="question-mark">?</span>;
+<span class="kw">let </span>report = engine.step(<span class="number">0.01</span>)<span class="question-mark">?</span>;
+<span class="macro">assert!</span>(report.potential_energy.is_finite());</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
+arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
+<li>Leimkuhler, B., and Matthews, C. (2012). <em>Rational Construction of
+Stochastic Numerical Methods for Molecular Sampling</em>. Applied Mathematics
+Research eXpress. <a href="https://doi.org/10.1093/amrx/abs010">https://doi.org/10.1093/amrx/abs010</a></li>
+<li>Leimkuhler, B., and Matthews, C. (2016). <em>Efficient molecular dynamics
+using geodesic integration and solvent–solute splitting</em>. Proceedings of
+the Royal Society A, 472, 20160138. <a href="https://doi.org/10.1098/rspa.2016.0138">https://doi.org/10.1098/rspa.2016.0138</a></li>
+<li>Ryckaert, J.-P., Ciccotti, G., and Berendsen, H. J. C. (1977). <em>Numerical
+integration of the cartesian equations of motion of a system with
+constraints: molecular dynamics of n-alkanes</em>. Journal of Computational
+Physics, 23, 327–341. <a href="https://doi.org/10.1016/0021-9991(77)90098-5">https://doi.org/10.1016/0021-9991(77)90098-5</a></li>
+<li>Andersen, H. C. (1983). <em>Rattle: A “velocity” version of the shake
+algorithm for molecular dynamics calculations</em>. Journal of Computational
+Physics, 52, 24–34. <a href="https://doi.org/10.1016/0021-9991(83)90014-1">https://doi.org/10.1016/0021-9991(83)90014-1</a></li>
+<li>Sprik, M., and Ciccotti, G. (1998). <em>Free energy from constrained
+molecular dynamics</em>. The Journal of Chemical Physics, 109, 7737–7744.
+<a href="https://doi.org/10.1063/1.477419">https://doi.org/10.1063/1.477419</a></li>
+</ul>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.NativeConfig.html" title="struct rgflux::engine::native::NativeConfig">Native<wbr>Config</a></dt><dd>Configuration for <a href="struct.NativeEngine.html" title="struct rgflux::engine::native::NativeEngine"><code>NativeEngine</code></a>.</dd><dt><a class="struct" href="struct.NativeEngine.html" title="struct rgflux::engine::native::NativeEngine">Native<wbr>Engine</a></dt><dd>In-process BAOAB Langevin and velocity-Verlet dynamics engine over a <a href="../trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface"><code>ForceSurface</code></a>.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.ConstraintProjection.html" title="enum rgflux::engine::native::ConstraintProjection">Constraint<wbr>Projection</a></dt><dd>Holonomic hyperplane constraint enforcement scheme in <a href="struct.NativeEngine.html" title="struct rgflux::engine::native::NativeEngine"><code>NativeEngine</code></a>.</dd></dl></section></div></main></body></html>

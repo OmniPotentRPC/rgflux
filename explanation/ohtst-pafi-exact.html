@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Exact references for OH-TST and PAFI - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Reference" href="../reference.html" /><link rel="prev" title="PAFI, OH-TST and harmonic TST" href="pafi-ohtst.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html"/>
+  <meta property="og:title" content="Exact references for OH-TST and PAFI"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#hyperplane-free-energy-by-quadrature">Hyperplane free energy by quadrature</a></li>
+<li><a class="reference internal" href="#exact-tst-rate-on-a-line-or-hyperplane">Exact TST rate on a line or hyperplane</a></li>
+<li><a class="reference internal" href="#overdamped-reference-rate-mfpt-kramers-limit">Overdamped reference rate (MFPT / Kramers limit)</a></li>
+<li><a class="reference internal" href="#straight-chord-versus-optimal-hyperplane">Straight chord versus optimal hyperplane</a></li>
+<li><a class="reference internal" href="#harmonic-limit-and-vineyard-scaling">Harmonic limit and Vineyard scaling</a></li>
+<li><a class="reference internal" href="#step-sizes-on-a-stiff-surface">Step sizes on a stiff surface</a></li>
+<li><a class="reference internal" href="#running-the-ignored-cases">Running the ignored cases</a></li>
+<li><a class="reference internal" href="#uncertainty-policy-in-assertions">Uncertainty policy in assertions</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/explanation/ohtst-pafi-exact.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Exact references for OH-TST and PAFI</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="exact-references-for-oh-tst-and-pafi">
+<h1>Exact references for OH-TST and PAFI<a class="headerlink" href="#exact-references-for-oh-tst-and-pafi" title="Link to this heading">#</a></h1>
+<p>This page explains how the exact references used by <code class="docutils literal notranslate"><span class="pre">tests/ohtst_pafi_exact.rs</span></code> are computed. The aim is to validate sampled PAFI and OH-TST estimates against deterministic references on surfaces where the relevant integrals are tractable.</p>
+<section id="hyperplane-free-energy-by-quadrature">
+<h2>Hyperplane free energy by quadrature<a class="headerlink" href="#hyperplane-free-energy-by-quadrature" title="Link to this heading">#</a></h2>
+<p>For a hyperplane family parameterized by reaction coordinate <code class="docutils literal notranslate"><span class="pre">r</span></code>, the reference free energy is</p>
+<p><code class="docutils literal notranslate"><span class="pre">F(r)</span> <span class="pre">=</span> <span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">Z(r)</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">Z(r)</span> <span class="pre">=</span> <span class="pre">∫</span> <span class="pre">exp(-V(q)/kT)</span> <span class="pre">δ(g_r(q))</span> <span class="pre">|J_r(q)|</span> <span class="pre">dq</span></code>.</p>
+<p>In two dimensions the hyperplanes are lines, so the constrained integral is one-dimensional. The tests evaluate each line integral with adaptive Simpson quadrature on an automatically truncated support where the Boltzmann factor is non-negligible.</p>
+<p>Along a prescribed path (PAFI hyperplane family), the reference profile is this line integral evaluated at each path station. The reference <code class="docutils literal notranslate"><span class="pre">dF/dr</span></code> used in comparisons is the central difference of the quadrature profile over a step of 1e-4 in <code class="docutils literal notranslate"><span class="pre">r</span></code>, because the spacing of the stations is too wide for a difference of the profile itself.</p>
+<p>A sampled plane is held in the basin of the path by <code class="docutils literal notranslate"><span class="pre">PafiConfig.max_jump</span></code>. On the Müller-Brown surface a line a few units long also crosses the other, deeper wells, which no walk in the plane of the path visits. The reference there integrates only the span of the line that drains to the in-line minimum nearest the path: down to that minimum, then up to the first local maximum on each side.</p>
+<p>This matches the PAFI estimator of Swinburne and Marinica (Phys. Rev. Lett. 120, 135503, 2018, <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>).</p>
+</section>
+<section id="exact-tst-rate-on-a-line-or-hyperplane">
+<h2>Exact TST rate on a line or hyperplane<a class="headerlink" href="#exact-tst-rate-on-a-line-or-hyperplane" title="Link to this heading">#</a></h2>
+<p>The tests use the mass-weighted OH-TST rate form</p>
+<p><code class="docutils literal notranslate"><span class="pre">k_TST</span> <span class="pre">=</span> <span class="pre">sqrt(kT</span> <span class="pre">/</span> <span class="pre">2π)</span> <span class="pre">*</span> <span class="pre">Z_H</span> <span class="pre">/</span> <span class="pre">Z_R</span></code>,</p>
+<p>with:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Z_H</span></code> from the constrained line integral on the dividing hyperplane, and</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Z_R</span></code> from a half-space integral behind that hyperplane.</p></li>
+</ul>
+<p>For 2D systems this is evaluated by nested quadrature: an outer integral over signed distance along the hyperplane normal, and one constrained line integral per outer node.</p>
+<p>The optimal hyperplane reference is obtained by maximizing the line free energy with respect to line shift and angle (Newton iterations on finite-difference gradients/Hessian of the quadrature objective), following the OH-TST variational idea of Jóhannesson and Jónsson (J. Chem. Phys. 115, 9644, 2001, <a class="reference external" href="https://doi.org/10.1063/1.1415499">https://doi.org/10.1063/1.1415499</a>) and Bligaard and Jónsson (Comput. Phys. Commun. 169, 284, 2005, <a class="reference external" href="https://doi.org/10.1016/j.cpc.2005.03.064">https://doi.org/10.1016/j.cpc.2005.03.064</a>).</p>
+</section>
+<section id="overdamped-reference-rate-mfpt-kramers-limit">
+<h2>Overdamped reference rate (MFPT / Kramers limit)<a class="headerlink" href="#overdamped-reference-rate-mfpt-kramers-limit" title="Link to this heading">#</a></h2>
+<p>For the 1D double well, the overdamped Langevin reference rate is computed from the mean first-passage time equation (Smoluchowski dynamics), with a reflecting boundary in the reactant well and an absorbing boundary at the dividing surface:</p>
+<p><code class="docutils literal notranslate"><span class="pre">k_MFPT</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">τ</span></code>,</p>
+<p><code class="docutils literal notranslate"><span class="pre">τ(x0)</span> <span class="pre">=</span> <span class="pre">(1</span> <span class="pre">/</span> <span class="pre">μkT)</span> <span class="pre">∫_{x0}^{x‡}</span> <span class="pre">dy</span> <span class="pre">exp(V(y)/kT)</span> <span class="pre">∫_{xL}^{y}</span> <span class="pre">dz</span> <span class="pre">exp(-V(z)/kT)</span></code>.</p>
+<p>The inner cumulative integral is tabulated once on a fine grid; the outer integral is then evaluated by adaptive quadrature. The time to reach the dividing surface is half of the time to cross it: a trajectory on the surface returns to the reactant as often as it commits to the product, so the reactive rate is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2τ)</span></code> and the transmission coefficient compared with the sampled one is <code class="docutils literal notranslate"><span class="pre">κ</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">τ</span> <span class="pre">k_TST)</span></code>. For <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.05</span></code> and a friction of 14 this is 0.141, against 0.140 from the Kramers formula for a barrier frequency of 2. This provides the exact overdamped benchmark used for transmission/rate consistency checks, in the spirit of the Kramers-to-diffusion discussion summarized by Hänggi, Talkner and Borkovec (Rev. Mod. Phys. 62, 251, 1990, <a class="reference external" href="https://doi.org/10.1103/RevModPhys.62.251">https://doi.org/10.1103/RevModPhys.62.251</a>).</p>
+</section>
+<section id="straight-chord-versus-optimal-hyperplane">
+<h2>Straight chord versus optimal hyperplane<a class="headerlink" href="#straight-chord-versus-optimal-hyperplane" title="Link to this heading">#</a></h2>
+<p>The curved tilted-well case intentionally separates two questions:</p>
+<ol class="arabic simple">
+<li><p>Does PAFI recover the free-energy profile of the <strong>chosen</strong> hyperplane family (straight chord planes)?</p></li>
+<li><p>Is that family variationally optimal for rate estimation?</p></li>
+</ol>
+<p>The chord family is validated against its own quadrature profile. Then the OH-TST optimizer is validated against the quadrature optimum over all nearby lines. The tests assert that the optimized-line rate agrees with quadrature within statistical uncertainty while the straight-chord line remains measurably biased.</p>
+</section>
+<section id="harmonic-limit-and-vineyard-scaling">
+<h2>Harmonic limit and Vineyard scaling<a class="headerlink" href="#harmonic-limit-and-vineyard-scaling" title="Link to this heading">#</a></h2>
+<p>At low temperature, exact quadrature rates are compared to harmonic HTST:</p>
+<p><code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">k_HTST</span> <span class="pre">=</span> <span class="pre">ln(</span> <span class="pre">sqrt(det</span> <span class="pre">H_R</span> <span class="pre">/</span> <span class="pre">det'</span> <span class="pre">H_‡)</span> <span class="pre">/</span> <span class="pre">(2π)</span> <span class="pre">)</span> <span class="pre">-</span> <span class="pre">ΔV</span> <span class="pre">/</span> <span class="pre">kT</span></code>.</p>
+<p>For the tested 2D systems this is evaluated from reactant and saddle Hessians (one unstable saddle mode removed). The tests check that <code class="docutils literal notranslate"><span class="pre">|ln</span> <span class="pre">k_exact</span> <span class="pre">-</span> <span class="pre">ln</span> <span class="pre">k_HTST|</span></code> decreases monotonically as <code class="docutils literal notranslate"><span class="pre">kT</span></code> is lowered, consistent with the Vineyard harmonic limit (J. Phys. Chem. Solids 3, 121, 1957, <a class="reference external" href="https://doi.org/10.1016/0022-3697(57)90059-8">https://doi.org/10.1016/0022-3697(57)90059-8</a>).</p>
+</section>
+<section id="step-sizes-on-a-stiff-surface">
+<h2>Step sizes on a stiff surface<a class="headerlink" href="#step-sizes-on-a-stiff-surface" title="Link to this heading">#</a></h2>
+<p>The explicit overdamped step of PAFI is stable for <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">dt</span> <span class="pre">λ</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>, with <code class="docutils literal notranslate"><span class="pre">λ</span></code> the stiffest curvature in the plane, and the BAOAB step of the plane sampler for <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">ω</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>. The Müller-Brown surface has <code class="docutils literal notranslate"><span class="pre">λ</span> <span class="pre">=</span> <span class="pre">4068</span></code> at its deepest minimum, so the steps that suit the double well (<code class="docutils literal notranslate"><span class="pre">λ</span> <span class="pre">=</span> <span class="pre">8</span></code>) make the walk leave the basin or diverge. The Müller-Brown cases use <code class="docutils literal notranslate"><span class="pre">dt</span> <span class="pre">=</span> <span class="pre">2e-4</span></code> for PAFI and <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">=</span> <span class="pre">4e-3</span></code> for the plane sampler.</p>
+</section>
+<section id="running-the-ignored-cases">
+<h2>Running the ignored cases<a class="headerlink" href="#running-the-ignored-cases" title="Link to this heading">#</a></h2>
+<p>The cases that take longer than a few seconds are ignored, and the file needs the <code class="docutils literal notranslate"><span class="pre">ohtst</span></code> feature:</p>
+<p><code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span> <span class="pre">--release</span> <span class="pre">--test</span> <span class="pre">ohtst_pafi_exact</span> <span class="pre">--</span> <span class="pre">--ignored</span></code></p>
+</section>
+<section id="uncertainty-policy-in-assertions">
+<h2>Uncertainty policy in assertions<a class="headerlink" href="#uncertainty-policy-in-assertions" title="Link to this heading">#</a></h2>
+<p>All sampler-vs-reference checks use uncertainty-aware tolerances:</p>
+<ul class="simple">
+<li><p>sampled mean-force/profile quantities are compared with a multiple of their own autocorrelation-aware standard errors, and</p></li>
+<li><p>deterministic discretization terms (path spacing, finite quadrature resolution, high-friction remainder) are added explicitly when needed.</p></li>
+</ul>
+<p>No fixed absolute <code class="docutils literal notranslate"><span class="pre">1e-N</span></code> threshold is used as the main pass criterion.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="pafi-ohtst.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">PAFI, OH-TST and harmonic TST</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../reference.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Reference</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

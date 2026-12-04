@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>OH-TST types - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Rust API (rustdoc)" href="rust-api.html" /><link rel="prev" title="PAFI types" href="pafi.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/reference/ohtst.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/reference/ohtst.html"/>
+  <meta property="og:title" content="OH-TST types"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">PAFI types</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#coordinates-and-the-plane">Coordinates and the plane</a></li>
+<li><a class="reference internal" href="#sampling">Sampling</a></li>
+<li><a class="reference internal" href="#engines">Engines</a></li>
+<li><a class="reference internal" href="#plane-optimization">Plane optimization</a></li>
+<li><a class="reference internal" href="#reactant-normalization">Reactant normalization</a></li>
+<li><a class="reference internal" href="#the-path-between-planes-and-the-work-along-it">The path between planes, and the work along it</a></li>
+<li><a class="reference internal" href="#the-rate-and-the-transmission-correction">The rate and the transmission correction</a></li>
+<li><a class="reference internal" href="#thermodynamic-integration-on-one-plane">Thermodynamic integration on one plane</a></li>
+<li><a class="reference internal" href="#exact-samples-of-a-quadratic-plane">Exact samples of a quadratic plane</a></li>
+<li><a class="reference internal" href="#what-the-tests-check">What the tests check</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/reference/ohtst.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">OH-TST types</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="oh-tst-types">
+<h1>OH-TST types<a class="headerlink" href="#oh-tst-types" title="Link to this heading">#</a></h1>
+<p>Full API documentation for every item below is in the rustdoc, under <code class="docutils literal notranslate"><span class="pre">rgflux::ohtst</span></code>; <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">doc</span> <span class="pre">--no-deps</span> <span class="pre">--open</span></code> builds it from a checkout. This page is the inventory: every public configuration and result type the module exports. <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> is the dense narrative reference for how the pieces fit together, with every citation; <code class="docutils literal notranslate"><span class="pre">tutorials/oh-tst</span></code> walks through using them once, end to end; <code class="docutils literal notranslate"><span class="pre">explanation/pafi-ohtst</span></code> has the theory.</p>
+<section id="coordinates-and-the-plane">
+<h2>Coordinates and the plane<a class="headerlink" href="#coordinates-and-the-plane" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MassWeighted</span></code></p></td>
+<td><p>Wraps a Cartesian <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> in mass-weighted coordinates, <code class="docutils literal notranslate"><span class="pre">q</span> <span class="pre">=</span> <span class="pre">M^(1/2)</span> <span class="pre">x</span></code>, through <code class="docutils literal notranslate"><span class="pre">MassMetric</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FixedCell</span></code></p></td>
+<td><p>Holds a crystal’s cell fixed, for one temperature at a time</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Hyperplane</span></code></p></td>
+<td><p>A point and a unit normal, in mass-weighted coordinates, pointing from reactant to product. <code class="docutils literal notranslate"><span class="pre">from_min_mode</span></code> seeds one from a converged <code class="docutils literal notranslate"><span class="pre">MinModeSession</span></code> or Lanczos search, normal to the lowest Ritz vector of a converged saddle-index certificate at that point and otherwise to the session mode; <code class="docutils literal notranslate"><span class="pre">oriented_toward</span></code> fixes the sign toward a given configuration; <code class="docutils literal notranslate"><span class="pre">packed</span></code> / <code class="docutils literal notranslate"><span class="pre">from_packed</span></code> give the <code class="docutils literal notranslate"><span class="pre">[p;</span> <span class="pre">normal]</span></code> layout <code class="docutils literal notranslate"><span class="pre">PlaneSample::directional</span></code> also uses; <code class="docutils literal notranslate"><span class="pre">from_cartesian</span></code> / <code class="docutils literal notranslate"><span class="pre">to_cartesian</span></code> convert</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="sampling">
+<h2>Sampling<a class="headerlink" href="#sampling" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LangevinConfig</span></code></p></td>
+<td><p>Non-exhaustive; chain <code class="docutils literal notranslate"><span class="pre">with_*</span></code> setters from <code class="docutils literal notranslate"><span class="pre">default</span></code>. Defaults: <code class="docutils literal notranslate"><span class="pre">thermal</span> <span class="pre">=</span> <span class="pre">0.02585</span></code>, <code class="docutils literal notranslate"><span class="pre">time_step</span> <span class="pre">=</span> <span class="pre">0.05</span></code>, <code class="docutils literal notranslate"><span class="pre">friction</span> <span class="pre">=</span> <span class="pre">1.0</span></code>, <code class="docutils literal notranslate"><span class="pre">integrator</span> <span class="pre">=</span> <span class="pre">PlaneIntegrator::Baoab</span></code>, <code class="docutils literal notranslate"><span class="pre">control</span> <span class="pre">=</span> <span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">burn_in</span> <span class="pre">=</span> <span class="pre">500</span></code>, <code class="docutils literal notranslate"><span class="pre">stride</span> <span class="pre">=</span> <span class="pre">5</span></code>, <code class="docutils literal notranslate"><span class="pre">records</span> <span class="pre">=</span> <span class="pre">2000</span></code>, <code class="docutils literal notranslate"><span class="pre">blocks</span> <span class="pre">=</span> <span class="pre">20</span></code>, <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">retain</span> <span class="pre">=</span> <span class="pre">16</span></code>, <code class="docutils literal notranslate"><span class="pre">hold_excluded</span> <span class="pre">=</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">region</span> <span class="pre">=</span> <span class="pre">None</span></code>. <code class="docutils literal notranslate"><span class="pre">with_control</span></code> adds Stein control variates from a <code class="docutils literal notranslate"><span class="pre">HarmonicReference</span></code>. <code class="docutils literal notranslate"><span class="pre">sample_plane</span></code>’s own <code class="docutils literal notranslate"><span class="pre">start</span></code> argument (not a field of this config) continues a chain from a previous <code class="docutils literal notranslate"><span class="pre">PlaneSample::last</span></code> instead of the plane’s own point (<code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-restarting</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneIntegrator</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Baoab</span></code> (projected BAOAB, the default, exact on a harmonic plane for any stable step) or <code class="docutils literal notranslate"><span class="pre">Ghmc</span></code> (generalized hybrid Monte Carlo, exact for any step)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">HarmonicReference</span></code></p></td>
+<td><p>A reference point (usually the saddle) whose Hessian, reached only through Hessian actions, builds the zero-variance control variates <code class="docutils literal notranslate"><span class="pre">LangevinConfig::with_control</span></code> adds. <code class="docutils literal notranslate"><span class="pre">new(point)</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">hvp_step</span> <span class="pre">=</span> <span class="pre">1e-4</span></code> and <code class="docutils literal notranslate"><span class="pre">tolerance</span> <span class="pre">=</span> <span class="pre">1e-8</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sample_plane</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sample_plane(surface,</span> <span class="pre">plane,</span> <span class="pre">start,</span> <span class="pre">config)</span></code> runs plane-restricted Langevin dynamics once and returns a <code class="docutils literal notranslate"><span class="pre">PlaneSample</span></code>; <code class="docutils literal notranslate"><span class="pre">start</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> to begin from the plane’s own point, or <code class="docutils literal notranslate"><span class="pre">Some(configuration)</span></code> to continue a chain</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneSample</span></code></p></td>
+<td><p>One plane’s sampled result: <code class="docutils literal notranslate"><span class="pre">normal_force</span></code> and <code class="docutils literal notranslate"><span class="pre">normal_force_error</span></code> (the negative normal component of the mean gradient), <code class="docutils literal notranslate"><span class="pre">grad_point</span></code>, <code class="docutils literal notranslate"><span class="pre">grad_normal</span></code> and <code class="docutils literal notranslate"><span class="pre">grad_normal_error</span></code> (<code class="docutils literal notranslate"><span class="pre">Uncontrolled</span></code> holds the raw values when control variates are applied), <code class="docutils literal notranslate"><span class="pre">centroid_torque</span></code> and <code class="docutils literal notranslate"><span class="pre">centroid_torque_error</span></code> (the torque about <code class="docutils literal notranslate"><span class="pre">centroid</span></code>), the in-plane <code class="docutils literal notranslate"><span class="pre">virial</span></code> and <code class="docutils literal notranslate"><span class="pre">virial_error</span></code> (compare against <code class="docutils literal notranslate"><span class="pre">free_dimensions</span> <span class="pre">*</span> <span class="pre">thermal</span></code> at equilibrium, <code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code>), <code class="docutils literal notranslate"><span class="pre">tau</span></code> and <code class="docutils literal notranslate"><span class="pre">effective_samples</span></code> (the same autocorrelation pair as PAFI’s <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage</span></code>), <code class="docutils literal notranslate"><span class="pre">records</span></code>, <code class="docutils literal notranslate"><span class="pre">evaluations</span></code>, <code class="docutils literal notranslate"><span class="pre">acceptance</span></code>, <code class="docutils literal notranslate"><span class="pre">retained</span></code> configurations, and <code class="docutils literal notranslate"><span class="pre">last</span></code> (the final configuration, for restarting)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Uncontrolled</span></code></p></td>
+<td><p>The raw (uncontrolled) <code class="docutils literal notranslate"><span class="pre">normal_force</span></code>, its error, <code class="docutils literal notranslate"><span class="pre">grad_normal</span></code> and its error, and <code class="docutils literal notranslate"><span class="pre">centroid_torque</span></code> and its error, kept on <code class="docutils literal notranslate"><span class="pre">PlaneSample</span></code> whenever control variates were applied</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="engines">
+<h2>Engines<a class="headerlink" href="#engines" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">HyperplaneSampler</span></code></p></td>
+<td><p>The trait every constrained-ensemble engine implements: it samples one <code class="docutils literal notranslate"><span class="pre">Hyperplane</span></code> under a <code class="docutils literal notranslate"><span class="pre">HyperplaneSampleBudget</span></code> and returns a <code class="docutils literal notranslate"><span class="pre">HyperplaneEnsemble</span></code> of <code class="docutils literal notranslate"><span class="pre">HyperplaneObservation</span></code>. <code class="docutils literal notranslate"><span class="pre">reversible_work</span></code>, <code class="docutils literal notranslate"><span class="pre">reversible_work_along</span></code> and PAFI’s <code class="docutils literal notranslate"><span class="pre">average_hyperplane_with_sampler</span></code> take one</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AnalyticSurfaceSampler</span></code></p></td>
+<td><p>The reference <code class="docutils literal notranslate"><span class="pre">HyperplaneSampler</span></code> for a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code>: projected BAOAB or GHMC dynamics. <code class="docutils literal notranslate"><span class="pre">new(&amp;surface,</span> <span class="pre">config)</span></code> then <code class="docutils literal notranslate"><span class="pre">with_start(position)</span></code> seeds the first plane, as the <code class="docutils literal notranslate"><span class="pre">start</span></code> argument of <code class="docutils literal notranslate"><span class="pre">sample_plane</span></code> does</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">HyperplaneDynamics</span></code></p></td>
+<td><p>The trait that shoots trajectories from a plane for <code class="docutils literal notranslate"><span class="pre">transmission_coefficient</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AnalyticSurfaceDynamics</span></code></p></td>
+<td><p>The reference <code class="docutils literal notranslate"><span class="pre">HyperplaneDynamics</span></code> for a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code>: <code class="docutils literal notranslate"><span class="pre">new(&amp;surface)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="plane-optimization">
+<h2>Plane optimization<a class="headerlink" href="#plane-optimization" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneOptimizerConfig</span></code></p></td>
+<td><p>Non-exhaustive. Defaults: <code class="docutils literal notranslate"><span class="pre">sampler</span> <span class="pre">=</span> <span class="pre">LangevinConfig::default()</span></code>, <code class="docutils literal notranslate"><span class="pre">max_records</span> <span class="pre">=</span> <span class="pre">16_000</span></code>, <code class="docutils literal notranslate"><span class="pre">norm_test</span> <span class="pre">=</span> <span class="pre">0.5</span></code>, <code class="docutils literal notranslate"><span class="pre">max_translation</span> <span class="pre">=</span> <span class="pre">0.1</span></code>, <code class="docutils literal notranslate"><span class="pre">max_rotation</span> <span class="pre">=</span> <span class="pre">0.05</span></code>, <code class="docutils literal notranslate"><span class="pre">metric</span> <span class="pre">=</span> <span class="pre">PlaneMetric::Blocks</span></code>, <code class="docutils literal notranslate"><span class="pre">metric_rank</span> <span class="pre">=</span> <span class="pre">32</span></code>, <code class="docutils literal notranslate"><span class="pre">rotation_basis</span> <span class="pre">=</span> <span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">translate</span> <span class="pre">=</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">rotate</span> <span class="pre">=</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">recenter</span> <span class="pre">=</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">confidence</span> <span class="pre">=</span> <span class="pre">2.0</span></code>, <code class="docutils literal notranslate"><span class="pre">tolerance</span> <span class="pre">=</span> <span class="pre">0.0</span></code>, <code class="docutils literal notranslate"><span class="pre">patience</span> <span class="pre">=</span> <span class="pre">3</span></code>, <code class="docutils literal notranslate"><span class="pre">max_iterations</span> <span class="pre">=</span> <span class="pre">100</span></code>, <code class="docutils literal notranslate"><span class="pre">max_evaluations</span> <span class="pre">=</span> <span class="pre">10_000_000</span></code>. <code class="docutils literal notranslate"><span class="pre">with_sampler</span></code> sets the <code class="docutils literal notranslate"><span class="pre">LangevinConfig</span></code> each trial plane is sampled with; <code class="docutils literal notranslate"><span class="pre">with_rotation_basis</span></code> restricts the sphere of normals to a subspace</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneMetric</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Blocks</span></code> (the default, weights the sphere by <code class="docutils literal notranslate"><span class="pre">l^2</span></code> with <code class="docutils literal notranslate"><span class="pre">l</span> <span class="pre">=</span> <span class="pre">max_translation</span> <span class="pre">/</span> <span class="pre">max_rotation</span></code>) or <code class="docutils literal notranslate"><span class="pre">Harmonic(HarmonicReference)</span></code> (the Hessian at a reference point as the sphere’s tangent metric, so a step on a quadratic saddle is a Newton step)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneOptimizer</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">new(seed,</span> <span class="pre">config)</span></code> then <code class="docutils literal notranslate"><span class="pre">run(surface)</span></code>: a Riemannian trust region on the product manifold of the sphere of normals and the offset along it, reporting the optimized plane in <code class="docutils literal notranslate"><span class="pre">PlaneOptimum::plane</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneOptimum</span></code></p></td>
+<td><p>The optimized <code class="docutils literal notranslate"><span class="pre">plane</span></code>, outer and inner (truncated conjugate-gradient) iteration counts, accepted planes, planes sampled, and force (and Hessian-action) evaluations</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneTrace</span></code></p></td>
+<td><p>One of the optimizer’s accepted planes along its own iterates: <code class="docutils literal notranslate"><span class="pre">plane</span></code>, <code class="docutils literal notranslate"><span class="pre">normal_force</span></code> and its error, and the length <code class="docutils literal notranslate"><span class="pre">rotation</span></code> of the torque about the pivot, with its <code class="docutils literal notranslate"><span class="pre">rotation_error</span></code> and the <code class="docutils literal notranslate"><span class="pre">records</span></code> sampled. <code class="docutils literal notranslate"><span class="pre">PlanePath::trace</span></code> threads these into a path for <code class="docutils literal notranslate"><span class="pre">reversible_work_along</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneOptimizerStatus</span></code></p></td>
+<td><p>Why <code class="docutils literal notranslate"><span class="pre">PlaneOptimizer::run</span></code> stopped: <code class="docutils literal notranslate"><span class="pre">Converged</span></code> when the accepted-step criterion passed for the configured patience, <code class="docutils literal notranslate"><span class="pre">MaxIterations</span></code> when the outer iteration cap was reached with a finite last estimate, or <code class="docutils literal notranslate"><span class="pre">MaxEvaluations</span></code> when another sample would exceed the evaluation cap</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="reactant-normalization">
+<h2>Reactant normalization<a class="headerlink" href="#reactant-normalization" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BasinConfig</span></code></p></td>
+<td><p>Non-exhaustive. Defaults: <code class="docutils literal notranslate"><span class="pre">sampler</span> <span class="pre">=</span> <span class="pre">LangevinConfig::default()</span></code>, <code class="docutils literal notranslate"><span class="pre">spacing</span> <span class="pre">=</span> <span class="pre">1.0</span></code>, <code class="docutils literal notranslate"><span class="pre">width</span> <span class="pre">=</span> <span class="pre">8.0</span></code>, <code class="docutils literal notranslate"><span class="pre">cap</span> <span class="pre">=</span> <span class="pre">10.0</span></code>, <code class="docutils literal notranslate"><span class="pre">refine</span> <span class="pre">=</span> <span class="pre">0.5</span></code>, <code class="docutils literal notranslate"><span class="pre">resolution</span> <span class="pre">=</span> <span class="pre">1e-4</span></code>, <code class="docutils literal notranslate"><span class="pre">refinements</span> <span class="pre">=</span> <span class="pre">8</span></code>, <code class="docutils literal notranslate"><span class="pre">control</span> <span class="pre">=</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">hvp_step</span> <span class="pre">=</span> <span class="pre">1e-4</span></code>, <code class="docutils literal notranslate"><span class="pre">tolerance</span> <span class="pre">=</span> <span class="pre">1e-10</span></code>. <code class="docutils literal notranslate"><span class="pre">with_sampler</span></code> sets the per-plane <code class="docutils literal notranslate"><span class="pre">LangevinConfig</span></code>; <code class="docutils literal notranslate"><span class="pre">cap</span></code>, <code class="docutils literal notranslate"><span class="pre">width</span></code> and <code class="docutils literal notranslate"><span class="pre">refine</span></code> bound the window on each side of the minimum and the leave-one-out spline refinement; <code class="docutils literal notranslate"><span class="pre">with_control</span></code> adds Stein control variates from the Hessian at the minimum</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">basin_density</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">basin_density(surface,</span> <span class="pre">minimum,</span> <span class="pre">normal,</span> <span class="pre">config)</span></code> samples planes parallel to <code class="docutils literal notranslate"><span class="pre">normal</span></code>, spreading from <code class="docutils literal notranslate"><span class="pre">minimum</span></code>, and returns a <code class="docutils literal notranslate"><span class="pre">BasinDensity</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BasinDensity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plane</span></code> (through the minimum, with the integration normal), <code class="docutils literal notranslate"><span class="pre">thermal</span></code>, <code class="docutils literal notranslate"><span class="pre">density</span></code> (<code class="docutils literal notranslate"><span class="pre">Z_H(0)/Z_R</span></code>) and its <code class="docutils literal notranslate"><span class="pre">density_error</span></code>, the harmonic <code class="docutils literal notranslate"><span class="pre">spread</span></code> (<code class="docutils literal notranslate"><span class="pre">sigma_xi</span></code>) and <code class="docutils literal notranslate"><span class="pre">harmonic_density</span></code>, per-plane <code class="docutils literal notranslate"><span class="pre">offsets</span></code>, <code class="docutils literal notranslate"><span class="pre">slopes</span></code> and their errors, the integrated <code class="docutils literal notranslate"><span class="pre">profile</span></code>, the <code class="docutils literal notranslate"><span class="pre">window</span></code> and how each side <code class="docutils literal notranslate"><span class="pre">ends</span></code> (<code class="docutils literal notranslate"><span class="pre">BasinEnd</span></code>), the extrapolated-tail fraction <code class="docutils literal notranslate"><span class="pre">tail</span></code>, a leave-one-out <code class="docutils literal notranslate"><span class="pre">quadrature_error</span></code>, and <code class="docutils literal notranslate"><span class="pre">evaluations</span></code>. Implements <code class="docutils literal notranslate"><span class="pre">PlaneDensity</span></code>, the trait <code class="docutils literal notranslate"><span class="pre">ohtst_rate</span></code> reads a reactant normalization through</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BasinEnd</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Cap</span></code> (the free energy rose past <code class="docutils literal notranslate"><span class="pre">BasinConfig::cap</span></code>), <code class="docutils literal notranslate"><span class="pre">Turn</span></code> (it turned over: the true edge of the basin), or <code class="docutils literal notranslate"><span class="pre">Width</span></code> (the window ran out at <code class="docutils literal notranslate"><span class="pre">BasinConfig::width</span></code> before either)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlaneDensity</span></code></p></td>
+<td><p>Trait <code class="docutils literal notranslate"><span class="pre">BasinDensity</span></code> and <code class="docutils literal notranslate"><span class="pre">ReactantDensity</span></code> both implement: <code class="docutils literal notranslate"><span class="pre">plane</span></code>, <code class="docutils literal notranslate"><span class="pre">thermal</span></code>, and <code class="docutils literal notranslate"><span class="pre">density()</span></code> returning <code class="docutils literal notranslate"><span class="pre">(value,</span> <span class="pre">error)</span></code>. <code class="docutils literal notranslate"><span class="pre">ohtst_rate</span></code> takes any <code class="docutils literal notranslate"><span class="pre">PlaneDensity</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ReactantDensity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reactant_density</span></code> returns this: the 2001 paper’s own crossing estimator (Eq. 22) on one sampled basin, kept for reference; its weight has a second moment that diverges at slow crossings, so <code class="docutils literal notranslate"><span class="pre">basin_density</span></code>’s mean-force integral is the one to use for anything but a direct comparison</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="the-path-between-planes-and-the-work-along-it">
+<h2>The path between planes, and the work along it<a class="headerlink" href="#the-path-between-planes-and-the-work-along-it" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlanePath</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">legs</span></code> (straight legs between given planes), <code class="docutils literal notranslate"><span class="pre">curve</span></code> (PAFI-style planes through a curve of points, normal to a chord-length cubic spline, with optional clamped end tangents), <code class="docutils literal notranslate"><span class="pre">trace</span></code> (an optimizer’s own accepted <code class="docutils literal notranslate"><span class="pre">PlaneTrace</span></code> iterates), <code class="docutils literal notranslate"><span class="pre">then</span></code> (joins two paths that share an endpoint plane)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ReversibleWorkConfig</span></code></p></td>
+<td><p>Non-exhaustive. Defaults: <code class="docutils literal notranslate"><span class="pre">sampler</span> <span class="pre">=</span> <span class="pre">LangevinConfig::default()</span></code>, <code class="docutils literal notranslate"><span class="pre">warm_burn_in</span> <span class="pre">=</span> <span class="pre">100</span></code>, <code class="docutils literal notranslate"><span class="pre">nodes</span> <span class="pre">=</span> <span class="pre">9</span></code>, <code class="docutils literal notranslate"><span class="pre">simpson</span> <span class="pre">=</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">bar_samples</span> <span class="pre">=</span> <span class="pre">128</span></code>, <code class="docutils literal notranslate"><span class="pre">transport</span> <span class="pre">=</span> <span class="pre">Transport::Rigid</span></code>, <code class="docutils literal notranslate"><span class="pre">mbar</span> <span class="pre">=</span> <span class="pre">false</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate</span> <span class="pre">=</span> <span class="pre">WorkEstimate::Integration</span></code>, <code class="docutils literal notranslate"><span class="pre">min_overlap</span> <span class="pre">=</span> <span class="pre">0.03</span></code>. <code class="docutils literal notranslate"><span class="pre">with_sampler</span></code> sets the per-node <code class="docutils literal notranslate"><span class="pre">LangevinConfig</span></code>; <code class="docutils literal notranslate"><span class="pre">nodes</span> <span class="pre">&gt;=</span> <span class="pre">2</span></code> always, and <code class="docutils literal notranslate"><span class="pre">with_simpson(true)</span></code> (the default) requires an odd node count, so <code class="docutils literal notranslate"><span class="pre">with_nodes(2)</span></code> requires <code class="docutils literal notranslate"><span class="pre">with_simpson(false)</span></code>; <code class="docutils literal notranslate"><span class="pre">with_bar_samples</span></code> bounds samples used for BAR; <code class="docutils literal notranslate"><span class="pre">with_transport</span></code> picks <code class="docutils literal notranslate"><span class="pre">Transport</span></code>; <code class="docutils literal notranslate"><span class="pre">with_mbar(true)</span></code> turns on MBAR across every node; <code class="docutils literal notranslate"><span class="pre">with_estimate</span></code> picks the <code class="docutils literal notranslate"><span class="pre">WorkEstimate</span></code> that <code class="docutils literal notranslate"><span class="pre">ReversibleWork::work</span></code> reads; <code class="docutils literal notranslate"><span class="pre">min_overlap</span></code> is the two-state overlap threshold below which a node pair is named in <code class="docutils literal notranslate"><span class="pre">ReversibleWork::warnings</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Transport</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Rigid</span></code> (the default: the minimal rotation between neighbouring planes) or <code class="docutils literal notranslate"><span class="pre">Gaussian(GaussianTransport)</span></code>, built with <code class="docutils literal notranslate"><span class="pre">GaussianTransport::default().into()</span></code>: an optimal-transport map between the planes’ fitted Gaussian moments, shrunk toward the rigid map by a James–Stein factor</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GaussianTransport</span></code></p></td>
+<td><p>Settings of the Gaussian map: fitting <code class="docutils literal notranslate"><span class="pre">rank</span></code> (default <code class="docutils literal notranslate"><span class="pre">4</span></code>), <code class="docutils literal notranslate"><span class="pre">shrinkage</span></code> of each fitted covariance toward the identity (default <code class="docutils literal notranslate"><span class="pre">0.0</span></code>), and <code class="docutils literal notranslate"><span class="pre">shrink_to_rigid</span></code> (default <code class="docutils literal notranslate"><span class="pre">true</span></code>, James–Stein shrinkage of the fitted change toward the rigid one)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WorkEstimate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Integration</span></code> (default), <code class="docutils literal notranslate"><span class="pre">Bar</span></code> or <code class="docutils literal notranslate"><span class="pre">Mbar</span></code>: which value <code class="docutils literal notranslate"><span class="pre">ReversibleWork::work</span></code> (and so the rate functions) read</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reversible_work</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reversible_work(sampler,</span> <span class="pre">planes,</span> <span class="pre">config)</span></code> integrates <code class="docutils literal notranslate"><span class="pre">dA</span></code> along straight legs between the given planes, sampling them with any <code class="docutils literal notranslate"><span class="pre">HyperplaneSampler</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reversible_work_along</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reversible_work_along(sampler,</span> <span class="pre">path,</span> <span class="pre">config)</span></code> integrates <code class="docutils literal notranslate"><span class="pre">dA</span></code> along any <code class="docutils literal notranslate"><span class="pre">PlanePath</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ReversibleWork</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">work</span></code> / <code class="docutils literal notranslate"><span class="pre">error</span></code> (the <code class="docutils literal notranslate"><span class="pre">WorkEstimate</span></code> choice) and <code class="docutils literal notranslate"><span class="pre">estimate</span></code> (which one); <code class="docutils literal notranslate"><span class="pre">integrated_work</span></code> / <code class="docutils literal notranslate"><span class="pre">integrated_error</span></code> (quadrature, always computed); <code class="docutils literal notranslate"><span class="pre">bar_work</span></code> / <code class="docutils literal notranslate"><span class="pre">bar_error</span></code> (<code class="docutils literal notranslate"><span class="pre">Option</span></code>, Bennett’s acceptance ratio between neighbours); <code class="docutils literal notranslate"><span class="pre">mbar_work</span></code> / <code class="docutils literal notranslate"><span class="pre">mbar_error</span></code> (<code class="docutils literal notranslate"><span class="pre">Option</span></code>, only when <code class="docutils literal notranslate"><span class="pre">with_mbar(true)</span></code>); per-node <code class="docutils literal notranslate"><span class="pre">nodes</span></code> (<code class="docutils literal notranslate"><span class="pre">WorkNode</span></code>, each with its own <code class="docutils literal notranslate"><span class="pre">overlap</span></code> and <code class="docutils literal notranslate"><span class="pre">bar_work</span></code> / <code class="docutils literal notranslate"><span class="pre">mbar_work</span></code>); the MBAR <code class="docutils literal notranslate"><span class="pre">overlap</span></code> matrix; the sample <code class="docutils literal notranslate"><span class="pre">end</span></code>; total <code class="docutils literal notranslate"><span class="pre">evaluations</span></code>; and <code class="docutils literal notranslate"><span class="pre">warnings</span></code> naming any pair below <code class="docutils literal notranslate"><span class="pre">min_overlap</span></code> or a Gaussian map that fell back to the rigid one</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WorkNode</span></code></p></td>
+<td><p>One node along a <code class="docutils literal notranslate"><span class="pre">PlanePath</span></code>: <code class="docutils literal notranslate"><span class="pre">leg</span></code> and <code class="docutils literal notranslate"><span class="pre">s</span></code> (position on the segment), the sampled <code class="docutils literal notranslate"><span class="pre">plane</span></code>, <code class="docutils literal notranslate"><span class="pre">derivative</span></code> (<code class="docutils literal notranslate"><span class="pre">dA/ds</span></code>) and its <code class="docutils literal notranslate"><span class="pre">error</span></code>, trapezoid <code class="docutils literal notranslate"><span class="pre">work</span></code> from the first plane, <code class="docutils literal notranslate"><span class="pre">bar_work</span></code> and <code class="docutils literal notranslate"><span class="pre">overlap</span></code> with the node before, <code class="docutils literal notranslate"><span class="pre">transport_weight</span></code> of the Gaussian map, and <code class="docutils literal notranslate"><span class="pre">mbar_work</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="the-rate-and-the-transmission-correction">
+<h2>The rate and the transmission correction<a class="headerlink" href="#the-rate-and-the-transmission-correction" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ohtst_rate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ohtst_rate(density,</span> <span class="pre">work)</span></code> with any <code class="docutils literal notranslate"><span class="pre">PlaneDensity</span></code> and a <code class="docutils literal notranslate"><span class="pre">ReversibleWork</span></code>: <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">sqrt(kT</span> <span class="pre">/</span> <span class="pre">2*pi)</span> <span class="pre">*</span> <span class="pre">(Z_H/Z_R)</span> <span class="pre">*</span> <span class="pre">exp(-DeltaA/kT)</span></code>, unit mass in mass-weighted coordinates</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OhTstRate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rate</span></code> and <code class="docutils literal notranslate"><span class="pre">error</span></code>, plus <code class="docutils literal notranslate"><span class="pre">log_rate</span></code> / <code class="docutils literal notranslate"><span class="pre">log_rate_error</span></code>, <code class="docutils literal notranslate"><span class="pre">flux</span></code> (<code class="docutils literal notranslate"><span class="pre">sqrt(kT/2*pi)</span></code>), <code class="docutils literal notranslate"><span class="pre">density</span></code> / <code class="docutils literal notranslate"><span class="pre">density_error</span></code> and <code class="docutils literal notranslate"><span class="pre">free_energy</span></code> / <code class="docutils literal notranslate"><span class="pre">free_energy_error</span></code>: the bare rate before any transmission correction, and the pieces that built it. <code class="docutils literal notranslate"><span class="pre">transmitted(&amp;transmission)</span> <span class="pre">-&gt;</span> <span class="pre">(f64,</span> <span class="pre">f64)</span></code> multiplies by any <code class="docutils literal notranslate"><span class="pre">TransmissionEstimate</span></code>’s <code class="docutils literal notranslate"><span class="pre">kappa</span></code> and propagates the error</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RateMultiplicity</span></code></p></td>
+<td><p>Explicit, separate multiplicities of a rate: <code class="docutils literal notranslate"><span class="pre">paths</span></code> (equivalent reaction paths or hop directions) and <code class="docutils literal notranslate"><span class="pre">in_plane_images</span></code> (degeneracy of one symmetry-unique in-plane region)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TransmissionConfig</span></code></p></td>
+<td><p>Non-exhaustive. Defaults: <code class="docutils literal notranslate"><span class="pre">thermal</span> <span class="pre">=</span> <span class="pre">0.02585</span></code>, <code class="docutils literal notranslate"><span class="pre">friction</span> <span class="pre">=</span> <span class="pre">0.0</span></code> (Newtonian), <code class="docutils literal notranslate"><span class="pre">time_step</span> <span class="pre">=</span> <span class="pre">0.05</span></code>, <code class="docutils literal notranslate"><span class="pre">steps</span> <span class="pre">=</span> <span class="pre">400</span></code>, <code class="docutils literal notranslate"><span class="pre">check_every</span> <span class="pre">=</span> <span class="pre">40</span></code>, <code class="docutils literal notranslate"><span class="pre">commit</span> <span class="pre">=</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">shots</span> <span class="pre">=</span> <span class="pre">256</span></code>, <code class="docutils literal notranslate"><span class="pre">blocks</span> <span class="pre">=</span> <span class="pre">16</span></code>, <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">masses</span> <span class="pre">=</span> <span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">counting</span> <span class="pre">=</span> <span class="pre">Counting::FirstCrossing</span></code>, <code class="docutils literal notranslate"><span class="pre">end_state</span> <span class="pre">=</span> <span class="pre">EndState::Side</span></code>, <code class="docutils literal notranslate"><span class="pre">hold_excluded</span> <span class="pre">=</span> <span class="pre">true</span></code>. Setters <code class="docutils literal notranslate"><span class="pre">with_thermal</span></code>, <code class="docutils literal notranslate"><span class="pre">with_friction</span></code>, <code class="docutils literal notranslate"><span class="pre">with_time_step</span></code>, <code class="docutils literal notranslate"><span class="pre">with_steps</span></code>, <code class="docutils literal notranslate"><span class="pre">with_check_every</span></code>, <code class="docutils literal notranslate"><span class="pre">with_commit</span></code>, <code class="docutils literal notranslate"><span class="pre">with_shots</span></code>, <code class="docutils literal notranslate"><span class="pre">with_blocks</span></code>, <code class="docutils literal notranslate"><span class="pre">with_seed</span></code>, <code class="docutils literal notranslate"><span class="pre">with_masses</span></code>, <code class="docutils literal notranslate"><span class="pre">with_counting</span></code>, <code class="docutils literal notranslate"><span class="pre">with_end_state</span></code>, <code class="docutils literal notranslate"><span class="pre">with_hold_excluded</span></code> (the friction must match the dynamics <code class="docutils literal notranslate"><span class="pre">kappa</span></code> corrects)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Counting</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Final</span></code> (the Bennett–Chandler reactive flux, counting only each trajectory’s final state) or <code class="docutils literal notranslate"><span class="pre">FirstCrossing</span></code> (the default, the effective positive flux of van Erp, Moroni and Bolhuis, counting a reactive trajectory once even if it recrosses)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">EndState</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Side</span></code> (the default, which side of the plane a shot ends on) or <code class="docutils literal notranslate"><span class="pre">Quench(Box&lt;Basins&gt;)</span></code> (the basin a steepest-descent quench reaches, built with <code class="docutils literal notranslate"><span class="pre">Basins::...into()</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Endpoint</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Reactant</span></code> or <code class="docutils literal notranslate"><span class="pre">Product</span></code>: which side a shot ended on, under <code class="docutils literal notranslate"><span class="pre">EndState::Side</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Basins</span></code></p></td>
+<td><p>Reference minima (<code class="docutils literal notranslate"><span class="pre">reactants</span></code>, <code class="docutils literal notranslate"><span class="pre">products</span></code>), a <code class="docutils literal notranslate"><span class="pre">StateDistance</span></code> (default <code class="docutils literal notranslate"><span class="pre">Euclidean</span></code>), <code class="docutils literal notranslate"><span class="pre">tolerance</span> <span class="pre">=</span> <span class="pre">0.25</span></code>, optional <code class="docutils literal notranslate"><span class="pre">threshold</span> <span class="pre">=</span> <span class="pre">None</span></code>, and a <code class="docutils literal notranslate"><span class="pre">QuenchConfig</span></code> for <code class="docutils literal notranslate"><span class="pre">EndState::Quench</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">QuenchedTransitionRegion</span></code></p></td>
+<td><p>Hard transition region whose exterior is any basin reached by an rgmin steepest-descent quench. Membership comes from <code class="docutils literal notranslate"><span class="pre">Basins::assign</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">QuenchConfig</span></code></p></td>
+<td><p>Non-exhaustive. Steepest-descent quench settings used by <code class="docutils literal notranslate"><span class="pre">EndState::Quench</span></code>. Defaults: <code class="docutils literal notranslate"><span class="pre">method</span> <span class="pre">=</span> <span class="pre">Method::Ode12r</span></code>, <code class="docutils literal notranslate"><span class="pre">force_tol</span> <span class="pre">=</span> <span class="pre">1e-4</span></code>, <code class="docutils literal notranslate"><span class="pre">max_steps</span> <span class="pre">=</span> <span class="pre">5000</span></code>, <code class="docutils literal notranslate"><span class="pre">max_move</span> <span class="pre">=</span> <span class="pre">0.1</span></code>, <code class="docutils literal notranslate"><span class="pre">initial_step</span> <span class="pre">=</span> <span class="pre">0.1</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">StateDistance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Euclidean</span></code> (the default) or <code class="docutils literal notranslate"><span class="pre">Permutation(Box&lt;PermutationDistance&gt;)</span></code>, built with <code class="docutils literal notranslate"><span class="pre">PermutationDistance::...into()</span></code>, so relabelled like atoms count as one state</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PermutationDistance</span></code></p></td>
+<td><p>The intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), <a class="reference external" href="https://doi.org/10.1002/cphc.202500730">https://doi.org/10.1002/cphc.202500730</a>: <code class="docutils literal notranslate"><span class="pre">species</span></code> (which atoms may be exchanged), an optional periodic <code class="docutils literal notranslate"><span class="pre">cell</span></code>, optional <code class="docutils literal notranslate"><span class="pre">masses</span></code> when the coordinates are mass-weighted, and optional <code class="docutils literal notranslate"><span class="pre">atoms</span></code> subset</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TransmissionEstimate</span></code></p></td>
+<td><p>Trait implemented by <code class="docutils literal notranslate"><span class="pre">TransmissionCoefficient</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux::kappa::surface::Transmission</span></code>: <code class="docutils literal notranslate"><span class="pre">kappa()</span> <span class="pre">-&gt;</span> <span class="pre">(value,</span> <span class="pre">error)</span></code>. <code class="docutils literal notranslate"><span class="pre">OhTstRate::transmitted</span></code> takes any <code class="docutils literal notranslate"><span class="pre">TransmissionEstimate</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transmission_coefficient</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">transmission_coefficient(dynamics,</span> <span class="pre">plane,</span> <span class="pre">starts,</span> <span class="pre">config)</span></code> shoots trajectories from a <code class="docutils literal notranslate"><span class="pre">PlaneSample</span></code>’s <code class="docutils literal notranslate"><span class="pre">retained</span></code> configurations with any <code class="docutils literal notranslate"><span class="pre">HyperplaneDynamics</span></code> and returns a <code class="docutils literal notranslate"><span class="pre">TransmissionCoefficient</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plane_transmission</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plane_transmission(surface,</span> <span class="pre">sample,</span> <span class="pre">config)</span></code> is the plain Bennett-Chandler shooting of a <code class="docutils literal notranslate"><span class="pre">PlaneSample</span></code>’s <code class="docutils literal notranslate"><span class="pre">retained</span></code> configurations under a <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code>, with unit mass in mass-weighted coordinates</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TransmissionCoefficient</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">kappa</span></code> and its <code class="docutils literal notranslate"><span class="pre">error</span></code>, plus the checkpoint <code class="docutils literal notranslate"><span class="pre">time</span></code> and <code class="docutils literal notranslate"><span class="pre">kappa_of_t</span></code> series, <code class="docutils literal notranslate"><span class="pre">shots</span></code> that reached a state on both halves, <code class="docutils literal notranslate"><span class="pre">unassigned</span></code> shots that did not, <code class="docutils literal notranslate"><span class="pre">reactive</span></code> shots and <code class="docutils literal notranslate"><span class="pre">recrossed</span></code> backward halves, and <code class="docutils literal notranslate"><span class="pre">evaluations</span></code>. Implements <code class="docutils literal notranslate"><span class="pre">TransmissionEstimate</span></code>, the trait <code class="docutils literal notranslate"><span class="pre">OhTstRate::transmitted</span></code> reads <code class="docutils literal notranslate"><span class="pre">kappa</span></code> through</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">anharmonic_correction</span></code></p></td>
+<td><p>First-order correction to harmonic TST, <code class="docutils literal notranslate"><span class="pre">ln(k</span> <span class="pre">/</span> <span class="pre">k_HTST)</span> <span class="pre">=</span> <span class="pre">c_1</span> <span class="pre">*</span> <span class="pre">kT</span> <span class="pre">+</span> <span class="pre">O(kT^2)</span></code>, and the first-order offset of the optimal plane, from Hessian actions and directional derivatives at Gaussian probes; no full Hessian is formed. <code class="docutils literal notranslate"><span class="pre">AnharmonicConfig</span></code> defaults: <code class="docutils literal notranslate"><span class="pre">probes</span> <span class="pre">=</span> <span class="pre">2000</span></code>, <code class="docutils literal notranslate"><span class="pre">step</span> <span class="pre">=</span> <span class="pre">1e-2</span></code>, <code class="docutils literal notranslate"><span class="pre">hvp_step</span> <span class="pre">=</span> <span class="pre">1e-4</span></code>, <code class="docutils literal notranslate"><span class="pre">krylov</span> <span class="pre">=</span> <span class="pre">64</span></code>, <code class="docutils literal notranslate"><span class="pre">krylov_tolerance</span> <span class="pre">=</span> <span class="pre">1e-8</span></code>, <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">=</span> <span class="pre">1</span></code>. <code class="docutils literal notranslate"><span class="pre">AnharmonicCorrection</span></code> holds the first-order anharmonic coefficients <code class="docutils literal notranslate"><span class="pre">reactant</span></code> / <code class="docutils literal notranslate"><span class="pre">reactant_error</span></code> (<code class="docutils literal notranslate"><span class="pre">A_R</span></code> at the minimum) and <code class="docutils literal notranslate"><span class="pre">saddle</span></code> / <code class="docutils literal notranslate"><span class="pre">saddle_error</span></code> (<code class="docutils literal notranslate"><span class="pre">A^\ddagger</span></code> on the saddle plane), <code class="docutils literal notranslate"><span class="pre">slope</span></code> / <code class="docutils literal notranslate"><span class="pre">slope_error</span></code> (<code class="docutils literal notranslate"><span class="pre">S</span></code>), <code class="docutils literal notranslate"><span class="pre">curvature</span></code> (<span class="math notranslate nohighlight">\(\lvert \lambda_u \rvert\)</span>), <code class="docutils literal notranslate"><span class="pre">coefficient</span></code> / <code class="docutils literal notranslate"><span class="pre">coefficient_error</span></code> (<code class="docutils literal notranslate"><span class="pre">c_1</span></code>) and <code class="docutils literal notranslate"><span class="pre">evaluations</span></code>, with methods <code class="docutils literal notranslate"><span class="pre">log_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">fixed_log_ratio</span></code> and <code class="docutils literal notranslate"><span class="pre">offset</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">flux_mass</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flux_mass(normal,</span> <span class="pre">masses)</span></code> is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">sum(n_i^2</span> <span class="pre">/</span> <span class="pre">m_i)</span></code> for normalized <code class="docutils literal notranslate"><span class="pre">n</span></code>, the Cartesian flux mass along a normal; the 2001 paper’s Eq. 24, <code class="docutils literal notranslate"><span class="pre">mu</span> <span class="pre">=</span> <span class="pre">sum(m_i</span> <span class="pre">n_i^2)</span></code>, agrees with it only for equal masses</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="thermodynamic-integration-on-one-plane">
+<h2>Thermodynamic integration on one plane<a class="headerlink" href="#thermodynamic-integration-on-one-plane" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">HarmonicExpansion</span></code></p></td>
+<td><p>Second-order Taylor expansion of a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> about a <code class="docutils literal notranslate"><span class="pre">HarmonicReference</span></code> point</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ThermodynamicDerivative</span></code></p></td>
+<td><p>Observable <code class="docutils literal notranslate"><span class="pre">V_full</span> <span class="pre">-</span> <span class="pre">V_harmonic</span></code> at a sampled configuration</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ThermodynamicSampler</span></code></p></td>
+<td><p>Records <code class="docutils literal notranslate"><span class="pre">V_full</span> <span class="pre">-</span> <span class="pre">V_harmonic</span></code> from sampled positions and attaches that observable to an inner sampler</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ThermodynamicSurfaceSampler</span></code></p></td>
+<td><p>Projected BAOAB or GHMC sampler on <code class="docutils literal notranslate"><span class="pre">V_lambda</span></code> built from a harmonic Taylor expansion of the full surface</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ThermodynamicIntegrationConfig</span></code></p></td>
+<td><p>Settings for fixed-plane lambda thermodynamic integration</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ThermodynamicIntegrationNode</span></code></p></td>
+<td><p>One lambda node and its block estimate</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ThermodynamicIntegrationEstimate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">F_full</span> <span class="pre">-</span> <span class="pre">F_harmonic</span></code> on one fixed hyperplane</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AnalyticThermodynamicSampler</span></code></p></td>
+<td><p>Analytic reference backend for <code class="docutils literal notranslate"><span class="pre">V_lambda</span> <span class="pre">=</span> <span class="pre">(1-lambda)</span> <span class="pre">V_harmonic</span> <span class="pre">+</span> <span class="pre">lambda</span> <span class="pre">V_full</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="exact-samples-of-a-quadratic-plane">
+<h2>Exact samples of a quadratic plane<a class="headerlink" href="#exact-samples-of-a-quadratic-plane" title="Link to this heading">#</a></h2>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">QuadraticModel</span></code></p></td>
+<td><p>Quadratic potential <code class="docutils literal notranslate"><span class="pre">V(q)</span> <span class="pre">=</span> <span class="pre">energy</span> <span class="pre">+</span> <span class="pre">gradient·(q-center)</span> <span class="pre">+</span> <span class="pre">½(q-center)ᵀ</span> <span class="pre">H</span> <span class="pre">(q-center)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">HyperplaneObservable</span></code></p></td>
+<td><p>A named scalar measured at an exact Gaussian sample</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ExactGaussianPlaneSampler</span></code></p></td>
+<td><p>Independent exact samples of a quadratic potential restricted to a plane</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="what-the-tests-check">
+<h2>What the tests check<a class="headerlink" href="#what-the-tests-check" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_estimators.rs</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/ohtst_transmission.rs</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/ohtst_bligaard_jonsson.rs</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/ohtst_skewed_well.rs</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/ohtst_coupled_modes.rs</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/ohtst_leps.rs</span></code> check every piece above against closed forms, line or product quadrature, or exact draws; the full list with the numbers each test checks is in <code class="docutils literal notranslate"><span class="pre">reference.org</span></code>’s main table and <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code>’s own. <code class="docutils literal notranslate"><span class="pre">examples/ohtst_tutorial.rs</span></code> runs the same kind of pipeline on a simpler, reflection-symmetric surface, with numbers printed rather than asserted; <code class="docutils literal notranslate"><span class="pre">tutorials/oh-tst</span></code> walks through it.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="pafi.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">PAFI types</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="rust-api.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Rust API (rustdoc)</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>
