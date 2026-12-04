@@ -75,10 +75,10 @@ class CodeSpanTests(unittest.TestCase):
         line = next(
             row
             for row in text.splitlines()
-            if row.startswith("=rgsaddle= 0.7.0, =rgmin= 0.9.0,")
+            if row.startswith("=rgsaddle= 1.0.0, =rgmin= 1.0.0,")
         )
         rendered = generate_llms.clean_inline(line)
-        self.assertIn('`version = "0.7.0"`', rendered)
+        self.assertIn('`version = "1.0.0"`', rendered)
         self.assertNotIn("`version `", rendered)
 
     def test_index_html_attributes_are_not_split(self) -> None:
