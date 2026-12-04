@@ -1,1 +1,0 @@
-rgflux requires rgsaddle 1.0 and rgmin 1.0. The energy-weighted spring of the defect-pair band keeps the higher endpoint as its reference energy, so its results do not change.

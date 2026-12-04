@@ -1,7 +1,7 @@
 project(
     'rgflux',
     # [[[cog import rgflux_version as v; cog.outl(f"    version: '{v.VERSION}',")]]]
-    version: '0.3.0',
+    version: '1.0.0',
     # [[[end]]]
     license: 'MIT',
     meson_version: '>=0.63.0',

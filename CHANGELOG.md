@@ -5,6 +5,16 @@ All notable changes to `rgflux` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-04
+
+### Added
+
+- `rgflux::npt` (`NptConfig`, `NptBarostat`, `NptReport`, `npt_lattice`) samples the zero-pressure lattice of a cubic crystal, and `rgflux::solid_prefactor` (`JointHessianConfig`, `JointHessian`, `joint_hessian`, `JointVineyardConfig`, `JointVineyard`, `joint_vineyard_prefactor`) gives the Vineyard prefactor on the atom-strain coordinate of the solid-state searches. Both come unchanged from `rgsaddle`, which keeps saddle and path searches, together with `tests/npt_lattice.rs`, `examples/npt_lattice.rs` and the NPT how-to. `tests/mishin_cu.rs` calls `rgflux::npt::npt_lattice`.
+
+### Changed
+
+- rgflux requires rgsaddle 1.0 and rgmin 1.0. The energy-weighted spring of the defect-pair band keeps the higher endpoint as its reference energy, so its results do not change.
+
 ## [0.3.0] - 2026-11-29
 
 ### Removed
