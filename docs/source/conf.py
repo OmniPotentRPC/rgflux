@@ -39,7 +39,7 @@ html_logo = "_static/mark.svg"
 html_title = "rgflux"
 html_css_files = ["custom.css"]
 # Served from the site root beside the pages.
-html_extra_path = ["../../llms.txt", "../../llms-full.txt"]
+html_extra_path = ["robots.txt", "../../llms.txt", "../../llms-full.txt"]
 
 # The canonical link of every page and the sitemap are built from this URL.
 html_baseurl = SITE_URL
