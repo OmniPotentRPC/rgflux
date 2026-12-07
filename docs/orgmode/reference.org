@@ -482,7 +482,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 1958 qualified public item paths.
+This inventory lists 1984 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -549,6 +549,12 @@ This inventory lists 1958 qualified public item paths.
 - =rgflux::FluxError::SurfaceRejection=
 - =rgflux::FluxError::SurfaceRejection::max_attempts=
 - =rgflux::FluxError::Unimplemented=
+- =rgflux::FluxError::UnresolvedCorrelation=
+- =rgflux::FluxError::UnresolvedCorrelation::min_effective_samples=
+- =rgflux::FluxError::UnresolvedCorrelation::n_eff=
+- =rgflux::FluxError::UnresolvedCorrelation::n_samples=
+- =rgflux::FluxError::UnresolvedCorrelation::reason=
+- =rgflux::FluxError::UnresolvedCorrelation::tau_int=
 
 *** =ForceSurface=
 
@@ -1259,6 +1265,12 @@ This inventory lists 1958 qualified public item paths.
 - =rgflux::error::FluxError::SurfaceRejection=
 - =rgflux::error::FluxError::SurfaceRejection::max_attempts=
 - =rgflux::error::FluxError::Unimplemented=
+- =rgflux::error::FluxError::UnresolvedCorrelation=
+- =rgflux::error::FluxError::UnresolvedCorrelation::min_effective_samples=
+- =rgflux::error::FluxError::UnresolvedCorrelation::n_eff=
+- =rgflux::error::FluxError::UnresolvedCorrelation::n_samples=
+- =rgflux::error::FluxError::UnresolvedCorrelation::reason=
+- =rgflux::error::FluxError::UnresolvedCorrelation::tau_int=
 - =rgflux::error::FluxError::from=
 
 *** =ffs=
@@ -2487,6 +2499,15 @@ This inventory lists 1958 qualified public item paths.
 - =rgflux::stats::BatchEstimate::standard_error=
 - =rgflux::stats::BatchEstimate::tau_int=
 - =rgflux::stats::BatchEstimate::variance=
+- =rgflux::stats::CorrelationReport=
+- =rgflux::stats::CorrelationReport::blocking_plateau_resolved=
+- =rgflux::stats::CorrelationReport::ips_closed=
+- =rgflux::stats::CorrelationReport::is_resolved=
+- =rgflux::stats::CorrelationReport::min_effective_samples=
+- =rgflux::stats::CorrelationReport::n_eff=
+- =rgflux::stats::CorrelationReport::n_samples=
+- =rgflux::stats::CorrelationReport::reason=
+- =rgflux::stats::CorrelationReport::tau_int=
 - =rgflux::stats::DEFAULT_FIRST_FRACTION=
 - =rgflux::stats::DEFAULT_LAST_FRACTION=
 - =rgflux::stats::DEFAULT_MAX_Z_SCORE=
@@ -2505,15 +2526,20 @@ This inventory lists 1958 qualified public item paths.
 - =rgflux::stats::StatsConfig::default=
 - =rgflux::stats::StatsConfig::max_z_score=
 - =rgflux::stats::StatsConfig::min_batches=
+- =rgflux::stats::StatsConfig::min_effective_samples=
+- =rgflux::stats::StatsConfig::require_resolved_correlation=
 - =rgflux::stats::StatsConfig::stationarity_first_fraction=
 - =rgflux::stats::StatsConfig::stationarity_last_fraction=
 - =rgflux::stats::StatsConfig::with_batch_size=
 - =rgflux::stats::StatsConfig::with_max_z_score=
 - =rgflux::stats::StatsConfig::with_min_batches=
+- =rgflux::stats::StatsConfig::with_min_effective_samples=
+- =rgflux::stats::StatsConfig::with_require_resolved_correlation=
 - =rgflux::stats::StatsConfig::with_stationarity_first_fraction=
 - =rgflux::stats::StatsConfig::with_stationarity_last_fraction=
 - =rgflux::stats::VARIANCE_REL_FLOOR=
 - =rgflux::stats::batch_means=
+- =rgflux::stats::check_correlation_time=
 - =rgflux::stats::check_stationarity=
 - =rgflux::stats::effective_sample_size=
 

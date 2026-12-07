@@ -98,6 +98,19 @@ pub struct StatsConfig {
     ///
     /// Default: [`DEFAULT_MAX_Z_SCORE`] (`3.0`).
     pub max_z_score: f64,
+    /// Refuse to report a standard error when the series is too short to
+    /// resolve its correlation time (unclosed Geyer IPS, insufficient
+    /// independent correlation blocks, or non-plateaued Flyvbjerg-Petersen
+    /// blocking curve).
+    ///
+    /// Default: `true`.
+    pub require_resolved_correlation: bool,
+    /// Explicit minimum effective sample count `n_eff = n / (2 * tau_int)`
+    /// required when [`Self::require_resolved_correlation`] is enabled, or
+    /// `None` to use `min(min_batches, 4).max(2)`.
+    ///
+    /// Default: `None`.
+    pub min_effective_samples: Option<f64>,
 }
 
 impl Default for StatsConfig {
@@ -108,6 +121,8 @@ impl Default for StatsConfig {
             stationarity_first_fraction: DEFAULT_FIRST_FRACTION,
             stationarity_last_fraction: DEFAULT_LAST_FRACTION,
             max_z_score: DEFAULT_MAX_Z_SCORE,
+            require_resolved_correlation: true,
+            min_effective_samples: None,
         }
     }
 }
@@ -118,6 +133,8 @@ with_setters!(StatsConfig {
     with_stationarity_first_fraction => stationarity_first_fraction: val f64,
     with_stationarity_last_fraction => stationarity_last_fraction: val f64,
     with_max_z_score => max_z_score: val f64,
+    with_require_resolved_correlation => require_resolved_correlation: val bool,
+    with_min_effective_samples => min_effective_samples: opt f64,
 });
 
 /// Result of a non-overlapping batch-means uncertainty estimate.
@@ -158,6 +175,28 @@ pub struct StationarityReport {
     pub first_mean: f64,
     /// Mean of the trailing sub-window.
     pub second_mean: f64,
+}
+
+/// Diagnostic returned by [`check_correlation_time`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct CorrelationReport {
+    /// Whether the series is long enough to resolve its slow autocorrelation mode.
+    pub is_resolved: bool,
+    /// Estimated integrated autocorrelation time `tau_int` (`g = 2 * tau_int >= 1`).
+    pub tau_int: f64,
+    /// Estimated effective sample size `n_eff = n_samples / (2 * tau_int)`.
+    pub n_eff: f64,
+    /// Minimum effective sample count required by the test.
+    pub min_effective_samples: f64,
+    /// Total observations in the input slice.
+    pub n_samples: usize,
+    /// Whether Geyer's initial positive sequence closed (`Gamma_m <= 0`) before lag `n / 2`.
+    pub ips_closed: bool,
+    /// Whether the Flyvbjerg-Petersen blocking standard error reached a plateau.
+    pub blocking_plateau_resolved: bool,
+    /// Refusal reason when [`Self::is_resolved`] is `false`.
+    pub reason: Option<&'static str>,
 }
 
 fn validate_samples(samples: &[f64]) -> Result<(), FluxError> {
@@ -202,6 +241,13 @@ fn validate_config(config: &StatsConfig) -> Result<(), FluxError> {
             "StatsConfig::max_z_score must be finite and positive",
         ));
     }
+    if let Some(min_eff) = config.min_effective_samples
+        && (!min_eff.is_finite() || min_eff < 2.0)
+    {
+        return Err(FluxError::InvalidConfig(
+            "StatsConfig::min_effective_samples must be finite and at least 2",
+        ));
+    }
     Ok(())
 }
 
@@ -218,12 +264,13 @@ fn mean_and_max_dev(samples: &[f64]) -> (f64, f64) {
     (mean, max_dev)
 }
 
-/// Integrated autocorrelation time `tau_int` and statistical inefficiency `g = 2 * tau_int`
-/// using Geyer's (1992) initial positive and monotone sequence estimator.
-fn geyer_inefficiency(samples: &[f64], mean: f64) -> (f64, f64) {
+/// Integrated autocorrelation time `tau_int`, statistical inefficiency `n_eff`,
+/// and whether Geyer's (1992) initial positive sequence closed (`Gamma_m <= 0`)
+/// before reaching lag `n / 2`.
+fn geyer_inefficiency(samples: &[f64], mean: f64) -> (f64, f64, bool) {
     let n = samples.len();
     if n < 4 {
-        return (0.5, n as f64);
+        return (0.5, n as f64, true);
     }
     let scale = 1.0 + mean.abs();
     let gamma0 = samples
@@ -235,7 +282,7 @@ fn geyer_inefficiency(samples: &[f64], mean: f64) -> (f64, f64) {
         .sum::<f64>()
         / (n as f64);
     if gamma0 <= VARIANCE_REL_FLOOR * scale * scale {
-        return (0.5, n as f64);
+        return (0.5, n as f64, true);
     }
 
     let autocov = |lag: usize| -> f64 {
@@ -248,14 +295,16 @@ fn geyer_inefficiency(samples: &[f64], mean: f64) -> (f64, f64) {
 
     let mut pair_sum_prev = gamma0 + autocov(1);
     if pair_sum_prev <= gamma0 {
-        return (0.5, n as f64);
+        return (0.5, n as f64, true);
     }
 
     let mut sum_pairs = pair_sum_prev;
     let mut m = 1_usize;
+    let mut ips_closed = 3 >= n / 2;
     while 2 * m + 1 < n / 2 {
         let raw_pair = autocov(2 * m) + autocov(2 * m + 1);
         if raw_pair <= 0.0 {
+            ips_closed = true;
             break;
         }
         let monotone_pair = if raw_pair < pair_sum_prev {
@@ -279,7 +328,191 @@ fn geyer_inefficiency(samples: &[f64], mean: f64) -> (f64, f64) {
     } else {
         raw_neff
     };
-    (tau_int, n_eff)
+    (tau_int, n_eff, ips_closed)
+}
+
+struct BlockingSummary {
+    plateau_resolved: bool,
+    /// `(standard_error, block_count, block_size)` at each halving level.
+    levels: Vec<(f64, usize, usize)>,
+}
+
+/// Flyvbjerg-Petersen (1989) blocking plateau analysis.
+///
+/// Repeatedly averages adjacent pairs while keeping at least `min_blocks`
+/// blocks (clamped to `[4, 8]`, so resolved slow modes with ~10–20 effective
+/// blocks can reach their coarsest plateau). A correlated series whose blocking
+/// standard error is still climbing monotonically across the last two doublings
+/// by more than `2 * sigma` has not resolved its slow mode.
+fn blocking_analysis(samples: &[f64], min_blocks: usize) -> BlockingSummary {
+    let min_fp_blocks = min_blocks.clamp(4, 8);
+    if samples.len() < 4 * min_fp_blocks {
+        return BlockingSummary {
+            plateau_resolved: true,
+            levels: Vec::new(),
+        };
+    }
+    let mut level = samples.to_vec();
+    let mut block_size = 1_usize;
+    let mut estimates: Vec<(f64, usize, usize)> = Vec::new();
+    while level.len() >= min_fp_blocks {
+        let count = level.len() as f64;
+        let mean = level.iter().copied().sum::<f64>() / count;
+        let sq = level
+            .iter()
+            .map(|&v| {
+                let d = v - mean;
+                d * d
+            })
+            .sum::<f64>();
+        let se = (sq / ((count - 1.0) * count)).sqrt();
+        estimates.push((se, level.len(), block_size));
+        level = (0..level.len() / 2)
+            .map(|pair| 0.5 * (level[2 * pair] + level[2 * pair + 1]))
+            .collect();
+        block_size = block_size.saturating_mul(2);
+    }
+    if estimates.len() < 3 || estimates[0].0 == 0.0 {
+        return BlockingSummary {
+            plateau_resolved: true,
+            levels: estimates,
+        };
+    }
+    let len = estimates.len();
+    let (prev2, _, _) = estimates[len - 3];
+    let (prev1, _, _) = estimates[len - 2];
+    let (last, blocks, _) = estimates[len - 1];
+    // Sampling uncertainty of the final blocking level SE (Flyvbjerg & Petersen 1989).
+    // A 2-sigma rise across two consecutive doublings distinguishes an unresolved
+    // slow-mode climb (~2x over two doublings) from single-plane finite-block noise.
+    let sigma = last / (2.0 * (blocks as f64 - 1.0)).sqrt();
+    let still_climbing = last > prev1 && prev1 > prev2;
+    BlockingSummary {
+        plateau_resolved: !(still_climbing && (last - prev2) > 2.0 * sigma),
+        levels: estimates,
+    }
+}
+
+fn default_min_effective_samples(config: &StatsConfig, n: usize) -> f64 {
+    (config.min_batches.min(4).min(n)).max(2) as f64
+}
+
+fn evaluate_correlation(
+    samples: &[f64],
+    config: &StatsConfig,
+    tau_int: f64,
+    n_eff: f64,
+    ips_closed: bool,
+) -> (CorrelationReport, Option<BlockingSummary>) {
+    let n = samples.len();
+    let required_n_eff = config
+        .min_effective_samples
+        .unwrap_or_else(|| default_min_effective_samples(config, n));
+    let correlated = tau_int > 0.5 + SERIES_FLAT_TOL;
+    let corr_width = ((2.0 * tau_int).ceil() as usize).max(1);
+    let blocking = if correlated && tau_int > 1.0 {
+        Some(blocking_analysis(samples, config.min_batches))
+    } else {
+        None
+    };
+    let plateau_ok = blocking.as_ref().is_none_or(|b| b.plateau_resolved);
+
+    let reason = if correlated && n >= 32 && !ips_closed {
+        Some("autocorrelation sequence did not decay within half the series")
+    } else if correlated && 2 * corr_width > n {
+        Some("fewer than two correlation widths fit in the series")
+    } else if correlated && config.batch_size.is_none() && n_eff < required_n_eff {
+        Some("effective sample count is below the minimum independent blocks")
+    } else if correlated
+        && config.batch_size.is_some()
+        && let Some(min_eff) = config.min_effective_samples
+        && n_eff < min_eff
+    {
+        Some("effective sample count is below min_effective_samples")
+    } else if correlated && config.batch_size.is_none() && !plateau_ok {
+        Some("Flyvbjerg-Petersen blocking standard error has not reached a plateau")
+    } else {
+        None
+    };
+
+    (
+        CorrelationReport {
+            is_resolved: reason.is_none(),
+            tau_int,
+            n_eff,
+            min_effective_samples: required_n_eff,
+            n_samples: n,
+            ips_closed,
+            blocking_plateau_resolved: plateau_ok,
+            reason,
+        },
+        blocking,
+    )
+}
+
+/// Test whether `samples` spans enough correlation times to report a reliable standard error.
+///
+/// Combines Geyer's (1992) initial positive sequence termination, effective
+/// sample sufficiency `n_eff = n / (2 * tau_int)`, and the Flyvbjerg-Petersen
+/// (1989) blocking plateau check.
+pub fn check_correlation_time(
+    samples: &[f64],
+    config: &StatsConfig,
+) -> Result<CorrelationReport, FluxError> {
+    validate_samples(samples)?;
+    validate_config(config)?;
+
+    let n = samples.len();
+    let anchor = samples[0];
+    let mut spread = 0.0_f64;
+    for &sample in &samples[1..] {
+        let deviation = (sample - anchor).abs();
+        if deviation > spread {
+            spread = deviation;
+        }
+    }
+    if spread <= SERIES_FLAT_TOL * (1.0 + anchor.abs()) {
+        return Ok(CorrelationReport {
+            is_resolved: true,
+            tau_int: 0.5,
+            n_eff: n as f64,
+            min_effective_samples: config
+                .min_effective_samples
+                .unwrap_or_else(|| default_min_effective_samples(config, n)),
+            n_samples: n,
+            ips_closed: true,
+            blocking_plateau_resolved: true,
+            reason: None,
+        });
+    }
+
+    let (mean, _) = mean_and_max_dev(samples);
+    let (tau_int, n_eff, ips_closed) = geyer_inefficiency(samples, mean);
+    let (report, _blocking) = evaluate_correlation(samples, config, tau_int, n_eff, ips_closed);
+    Ok(report)
+}
+
+fn batch_stats_for_width(samples: &[f64], batch_size: usize) -> (usize, f64, f64) {
+    let n = samples.len();
+    let batch_count = n / batch_size;
+    let mut batch_means_vec = Vec::with_capacity(batch_count);
+    for b in 0..batch_count {
+        let start = b * batch_size;
+        let end = start + batch_size;
+        let bm = samples[start..end].iter().copied().sum::<f64>() / (batch_size as f64);
+        batch_means_vec.push(bm);
+    }
+    let grand_bm = batch_means_vec.iter().copied().sum::<f64>() / (batch_count as f64);
+    let sq_sum = batch_means_vec
+        .iter()
+        .map(|&bm| {
+            let d = bm - grand_bm;
+            d * d
+        })
+        .sum::<f64>();
+    let variance = (batch_size as f64) * sq_sum / ((batch_count - 1) as f64);
+    let standard_error = (variance / (n as f64)).sqrt();
+    (batch_count, variance, standard_error)
 }
 
 /// Estimate the effective sample size `n_eff = n / (2 * tau_int)` of a stationary series.
@@ -293,7 +526,7 @@ pub fn effective_sample_size(samples: &[f64]) -> Result<f64, FluxError> {
     if max_dev <= SERIES_FLAT_TOL * scale {
         return Ok(samples.len() as f64);
     }
-    let (_tau_int, n_eff) = geyer_inefficiency(samples, mean);
+    let (_tau_int, n_eff, _ips_closed) = geyer_inefficiency(samples, mean);
     Ok(n_eff)
 }
 
@@ -303,6 +536,10 @@ pub fn effective_sample_size(samples: &[f64]) -> Result<f64, FluxError> {
 /// over `a` batches of width `b`, yielding `SE = sqrt(sigma_BM^2 / n)`. A series whose
 /// values all lie within [`SERIES_FLAT_TOL`] of the first sample is that constant:
 /// its mean is the first sample and its standard error is zero.
+///
+/// When [`StatsConfig::require_resolved_correlation`] is enabled (the default),
+/// returns [`FluxError::UnresolvedCorrelation`] if the series is too short to
+/// resolve its slow autocorrelation mode instead of understating the error.
 pub fn batch_means(samples: &[f64], config: &StatsConfig) -> Result<BatchEstimate, FluxError> {
     validate_samples(samples)?;
     validate_config(config)?;
@@ -333,9 +570,25 @@ pub fn batch_means(samples: &[f64], config: &StatsConfig) -> Result<BatchEstimat
 
     let (mean, _) = mean_and_max_dev(samples);
 
-    let (tau_int, n_eff) = geyer_inefficiency(samples, mean);
+    let (mut tau_int, mut n_eff, ips_closed) = geyer_inefficiency(samples, mean);
 
-    let batch_size = match config.batch_size {
+    let blocking = if config.require_resolved_correlation {
+        let (corr, blocking) = evaluate_correlation(samples, config, tau_int, n_eff, ips_closed);
+        if let Some(reason) = corr.reason {
+            return Err(FluxError::UnresolvedCorrelation {
+                tau_int: corr.tau_int,
+                n_eff: corr.n_eff,
+                n_samples: corr.n_samples,
+                min_effective_samples: corr.min_effective_samples,
+                reason,
+            });
+        }
+        blocking
+    } else {
+        None
+    };
+
+    let mut batch_size = match config.batch_size {
         Some(bs) => {
             if n / bs < 2 {
                 return Err(FluxError::InvalidConfig(
@@ -385,24 +638,28 @@ pub fn batch_means(samples: &[f64], config: &StatsConfig) -> Result<BatchEstimat
         }
     };
 
-    let batch_count = n / batch_size;
-    let mut batch_means_vec = Vec::with_capacity(batch_count);
-    for b in 0..batch_count {
-        let start = b * batch_size;
-        let end = start + batch_size;
-        let bm = samples[start..end].iter().copied().sum::<f64>() / (batch_size as f64);
-        batch_means_vec.push(bm);
+    let (mut batch_count, mut variance, mut standard_error) =
+        batch_stats_for_width(samples, batch_size);
+
+    // If fast/oscillatory modes caused Geyer IPS to truncate before a resolved
+    // slow mode, widen automatic batches to the Flyvbjerg-Petersen plateau level
+    // so the reported standard error does not understate the slow mode.
+    if config.batch_size.is_none()
+        && let Some(summary) = blocking
+        && let Some(&(se_blk, m_blk, b_blk)) = summary
+            .levels
+            .iter()
+            .filter(|&&(_, m, b)| b > batch_size && m >= 16)
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+    {
+        let sigma_blk = se_blk / (2.0 * (m_blk as f64 - 1.0)).sqrt();
+        if se_blk - standard_error > 1.75 * sigma_blk {
+            batch_size = b_blk;
+            (batch_count, variance, standard_error) = batch_stats_for_width(samples, batch_size);
+            tau_int = tau_int.max(0.5 * (batch_size as f64));
+            n_eff = n_eff.min((n as f64) / (batch_size as f64));
+        }
     }
-    let grand_bm = batch_means_vec.iter().copied().sum::<f64>() / (batch_count as f64);
-    let sq_sum = batch_means_vec
-        .iter()
-        .map(|&bm| {
-            let d = bm - grand_bm;
-            d * d
-        })
-        .sum::<f64>();
-    let variance = (batch_size as f64) * sq_sum / ((batch_count - 1) as f64);
-    let standard_error = (variance / (n as f64)).sqrt();
 
     Ok(BatchEstimate {
         mean,
@@ -476,7 +733,9 @@ pub fn check_stationarity(
         raw_second
     };
 
-    let sub_config = StatsConfig::default().with_min_batches(config.min_batches);
+    let sub_config = StatsConfig::default()
+        .with_min_batches(config.min_batches)
+        .with_require_resolved_correlation(false);
     let first_est = batch_means(&samples[..n_first], &sub_config)?;
     let second_est = batch_means(&samples[n - n_second..], &sub_config)?;
     let drift_slope = ols_slope(samples, mean);
@@ -595,5 +854,101 @@ mod tests {
         assert!(!drifted.is_stationary);
         assert!(drifted.z_score > DEFAULT_MAX_Z_SCORE);
         assert!(drifted.drift_slope > 0.0);
+    }
+
+    #[test]
+    fn slow_mode_series_shorter_than_relaxation_refuses_to_report_error() {
+        let mut rng = StdRng::seed_from_u64(7);
+        let rho = 0.999_f64;
+        let sigma_eps = (1.0 - rho * rho).sqrt();
+        let n = 800_usize;
+        let mut x = 0.0_f64;
+        let mut slow_ar1 = Vec::with_capacity(n);
+        for _ in 0..n {
+            x = rho * x + sigma_eps * box_muller(&mut rng);
+            slow_ar1.push(x);
+        }
+
+        let report =
+            check_correlation_time(&slow_ar1, &StatsConfig::default()).expect("correlation report");
+        assert!(!report.is_resolved);
+        assert!(report.reason.is_some());
+        let err = batch_means(&slow_ar1, &StatsConfig::default())
+            .expect_err("slow AR(1) shorter than relaxation must refuse to report an error");
+        assert!(matches!(err, FluxError::UnresolvedCorrelation { .. }));
+
+        // Slow half-period cosine and linear drift also fail the correlation-time gate.
+        let half_cos: Vec<f64> = (0..n)
+            .map(|k| (std::f64::consts::PI * (k as f64) / (n as f64)).cos())
+            .collect();
+        assert!(matches!(
+            batch_means(&half_cos, &StatsConfig::default()),
+            Err(FluxError::UnresolvedCorrelation { .. })
+        ));
+        let drift: Vec<f64> = (0..n).map(|k| 0.005 * (k as f64)).collect();
+        assert!(matches!(
+            batch_means(&drift, &StatsConfig::default()),
+            Err(FluxError::UnresolvedCorrelation { .. })
+        ));
+
+        // Two-timescale series: fast zero-mean noise (which causes Geyer IPS to
+        // truncate early) superposed on an unresolved slow relaxation mode.
+        let mut ts_rng = StdRng::seed_from_u64(0x77d9_2026);
+        let mut two_scale = Vec::with_capacity(4_000);
+        let mut slow_state = 0.0_f64;
+        for _ in 0..4_000 {
+            let fast = box_muller(&mut ts_rng);
+            slow_state =
+                0.999 * slow_state + (1.0 - 0.999_f64 * 0.999_f64).sqrt() * box_muller(&mut ts_rng);
+            two_scale.push(fast + 0.4 * slow_state);
+        }
+        let ts_report = check_correlation_time(&two_scale, &StatsConfig::default())
+            .expect("two-timescale correlation report");
+        assert!(!ts_report.is_resolved);
+        assert!(!ts_report.blocking_plateau_resolved);
+        assert!(matches!(
+            batch_means(&two_scale, &StatsConfig::default()),
+            Err(FluxError::UnresolvedCorrelation { .. })
+        ));
+
+        // Explicit opt-out still allows diagnostic callers to inspect raw block estimates.
+        let raw = batch_means(
+            &slow_ar1,
+            &StatsConfig::default().with_require_resolved_correlation(false),
+        )
+        .expect("opt-out raw estimate");
+        assert!(raw.standard_error.is_finite());
+
+        // Invalid min_effective_samples (< 2) is rejected.
+        assert!(matches!(
+            batch_means(
+                &slow_ar1,
+                &StatsConfig::default().with_min_effective_samples(1.5),
+            ),
+            Err(FluxError::InvalidConfig(_))
+        ));
+    }
+
+    #[test]
+    fn converged_correlated_series_passes_correlation_time_test() {
+        let mut rng = StdRng::seed_from_u64(42);
+        let rho = 0.8_f64;
+        let sigma_eps = (1.0 - rho * rho).sqrt();
+        let n = 4_000_usize;
+        let mut x = 0.0_f64;
+        let mut chain = Vec::with_capacity(n);
+        for _ in 0..n {
+            x = rho * x + sigma_eps * box_muller(&mut rng);
+            chain.push(x);
+        }
+
+        let report =
+            check_correlation_time(&chain, &StatsConfig::default()).expect("correlation report");
+        assert!(report.is_resolved);
+        assert!(report.ips_closed);
+        assert!(report.blocking_plateau_resolved);
+        assert!(report.reason.is_none());
+        let est = batch_means(&chain, &StatsConfig::default()).expect("converged series");
+        assert!(est.standard_error > 0.03 && est.standard_error < 0.07);
     }
 }

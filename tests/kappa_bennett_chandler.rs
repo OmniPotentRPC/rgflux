@@ -834,7 +834,11 @@ proptest! {
             flipped_trajs.push(ReactiveTrajectory::new(v, comp_sides).expect("flipped"));
         }
 
-        let cfg = BennettChandlerConfig::default();
+        // Arbitrary length-8..40 boolean draws include step-function orderings
+        // (e.g. half true then half false); disable the slow-mode refusal so
+        // this property exercises the algebraic invariants across all draws.
+        let cfg = BennettChandlerConfig::default()
+            .with_stats(StatsConfig::default().with_require_resolved_correlation(false));
         let est = estimate_bennett_chandler(&trajs, &cfg).expect("est");
         let est_scaled = estimate_bennett_chandler(&scaled_trajs, &cfg).expect("est_scaled");
         let est_flipped = estimate_bennett_chandler(&flipped_trajs, &cfg).expect("est_flipped");

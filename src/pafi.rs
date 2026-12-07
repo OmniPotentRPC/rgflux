@@ -212,8 +212,9 @@
 //! }
 //!
 //! let config = PafiConfig::default()
-//!     .with_burn_in_steps(200)
-//!     .with_sample_steps(400)
+//!     .with_time_step(0.05)
+//!     .with_burn_in_steps(400)
+//!     .with_sample_steps(2_000)
 //!     .with_stats(StatsConfig::default().with_min_batches(4));
 //! let mut engine = NativeEngine::new(
 //!     WideningWell,

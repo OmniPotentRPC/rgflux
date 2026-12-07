@@ -27,6 +27,23 @@ pub enum FluxError {
         drift_slope: f64,
     },
 
+    /// Sample series was too short to resolve its slow autocorrelation mode.
+    #[error(
+        "unresolved correlation time: tau_int = {tau_int:.2} gives n_eff = {n_eff:.2} over {n_samples} samples (need at least {min_effective_samples:.1} effective samples; {reason})"
+    )]
+    UnresolvedCorrelation {
+        /// Estimated integrated autocorrelation time `tau_int` (`g = 2 * tau_int`).
+        tau_int: f64,
+        /// Estimated effective sample size `n_eff = n_samples / (2 * tau_int)`.
+        n_eff: f64,
+        /// Total number of observations in the series.
+        n_samples: usize,
+        /// Minimum effective sample count required to report a standard error.
+        min_effective_samples: f64,
+        /// Why the correlation-time test refused to report a standard error.
+        reason: &'static str,
+    },
+
     /// Array or trajectory dimensions did not agree.
     #[error("shape mismatch in {context}: expected {expected}, got {got}")]
     Shape {

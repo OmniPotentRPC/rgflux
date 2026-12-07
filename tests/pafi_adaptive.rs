@@ -882,7 +882,13 @@ fn pooled_rate_eliminates_jensen_bias_on_analytic_double_well() {
             .with_sample_steps(12)
             .with_time_step(0.08)
             .with_zero_temperature_tol(0.25)
-            .with_stats(StatsConfig::default().with_min_batches(3))
+            // Each 12-step replicate is intentionally under-sampled to induce
+            // finite-sample Jensen bias before pooling across replicates.
+            .with_stats(
+                StatsConfig::default()
+                    .with_min_batches(3)
+                    .with_require_resolved_correlation(false),
+            )
             .with_seed(50_000 + (rep as u64) * 104_729);
         let prof = pafi_profile(&mut engine, path_2d.view(), &cfg).expect("replicate profile");
         replicates.push(prof);

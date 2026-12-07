@@ -410,13 +410,15 @@ pub fn estimate_bennett_chandler(
             (n_traj as f64) * traj.initial_normal_velocity * (early_avg - late_avg) / pos_flux_sum;
         paired_shifts.push(delta_i);
     }
-    let shift_est = batch_means(&paired_shifts, &config.stats)?;
+    let sub_cfg = StatsConfig::default()
+        .with_min_batches(config.stats.min_batches)
+        .with_require_resolved_correlation(false);
+    let shift_est = batch_means(&paired_shifts, &sub_cfg)?;
 
     let plateau = plateau_slice.iter().copied().sum::<f64>() / (win_len as f64);
     let scale = 1.0 + plateau.abs();
     let diff = (raw_time_stat.first_mean - raw_time_stat.second_mean).abs();
 
-    let sub_cfg = StatsConfig::default().with_min_batches(config.stats.min_batches);
     let first_time_se = batch_means(&plateau_slice[..n_first], &sub_cfg)?.standard_error;
     let second_time_se =
         batch_means(&plateau_slice[(win_len - n_second)..], &sub_cfg)?.standard_error;

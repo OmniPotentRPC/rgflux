@@ -692,7 +692,9 @@ fn both_thermostats_match_pafi_plane_forces_at_unequal_mass() {
     let config = PafiConfig::default()
         .with_planes(planes)
         .with_burn_in_steps(8_000)
-        .with_sample_steps(16_000)
+        // SmartSampling's slowest GLE mode relaxes over ~1.5e3 steps at dt=0.05;
+        // 40_000 steps spans >25 relaxation times so every plane reaches a blocking plateau.
+        .with_sample_steps(40_000)
         .with_time_step(0.05)
         .with_stats(StatsConfig::default().with_min_batches(8));
     let mut sampled = Vec::with_capacity(2);
