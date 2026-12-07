@@ -255,6 +255,7 @@
 //!   molecular dynamics*. The Journal of Chemical Physics, 109, 7737 to 7744.
 //!   <https://doi.org/10.1063/1.477419>
 
+use std::collections::BTreeMap;
 use std::f64::consts::{LN_2, PI, TAU};
 
 use ndarray::{Array1, Array2, ArrayView1, ArrayView2};
@@ -307,6 +308,142 @@ fn effective_zero_temperature_tol(config: &PafiConfig) -> f64 {
     config
         .zero_temperature_tol
         .unwrap_or_else(|| default_zero_temperature_tol(config.planes))
+}
+
+/// Default maximum ratio of any atom's mass-weighted path length to the
+/// reactant harmonic thermal excursion `sqrt(k_B T / omega_0^2)`.
+const DEFAULT_MAX_PATH_LENGTH_OVER_THERMAL: f64 = 64.0;
+
+/// Default maximum translation-free in-plane drift from a hyperplane anchor,
+/// expressed in units of the reactant harmonic thermal excursion.
+const DEFAULT_MAX_IN_PLANE_DRIFT_OVER_THERMAL: f64 = 20.0;
+
+/// Relative cost reduction above which a non-identity atom assignment is
+/// treated as a label permutation rather than floating-point noise.
+const LABEL_PERMUTATION_TOL: f64 = 1e-6;
+
+/// Relative mass tolerance used to group identical-mass atoms when
+/// [`PafiLocalityGuard::species`] is not set.
+const IDENTICAL_MASS_REL_TOL: f64 = 1e-12;
+
+/// Locality guard refusing non-local PAFI paths before and during sampling.
+///
+/// PAFI assumes a smooth local reaction path between two neighbouring minima
+/// whose hyperplanes stay inside the valley of the path. A long straight path
+/// spanning many thermal excursions, a path that permutes identical atom
+/// labels, or hyperplanes whose constrained dynamics drift far from their
+/// anchors yield a conditional profile tied to one starting configuration
+/// rather than a local transition-state barrier.
+///
+/// All three checks are enabled by [`PafiLocalityGuard::default`]. Set
+/// [`PafiConfig::locality_guard`] to `None` to opt out explicitly.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct PafiLocalityGuard {
+    /// Maximum allowed ratio of any atom's (or coordinate's, for non-Cartesian
+    /// systems) mass-weighted path arc length to the reactant harmonic thermal
+    /// excursion `sigma_s = sqrt(k_B T / omega_0^2)`.
+    ///
+    /// Checked before sampling. `None` disables the path-length check.
+    ///
+    /// Default: `Some(64.0)`.
+    pub max_path_length_over_thermal: Option<f64>,
+    /// Verify before sampling that identical-species atoms are not permuted
+    /// between the path endpoints or across consecutive images.
+    ///
+    /// Applies to multi-atom Cartesian systems (`dof >= 6` and `dof % 3 == 0`),
+    /// using minimum-image distances when the engine carries a periodic cell.
+    ///
+    /// Default: `true`.
+    pub check_label_permutation: bool,
+    /// Optional per-atom species labels (`len == dof / 3`) partitioning atoms
+    /// that may be exchanged by the label-permutation check.
+    ///
+    /// When `None`, atoms sharing identical per-coordinate masses within
+    /// `1e-12` relative tolerance are grouped together.
+    ///
+    /// Default: `None`.
+    pub species: Option<Vec<usize>>,
+    /// Maximum allowed translation-free in-plane drift from a hyperplane anchor
+    /// in units of the reactant harmonic thermal excursion `sigma_s`.
+    ///
+    /// Checked before sampling via the harmonic linear-response drift implied
+    /// by each anchor's in-plane force, again after burn-in before production
+    /// sampling begins, and once more over the production samples. `None`
+    /// disables the thermal-scaled drift check.
+    ///
+    /// Default: `Some(20.0)`.
+    pub max_in_plane_drift_over_thermal: Option<f64>,
+    /// Optional hard bound (in engine length units) on per-atom
+    /// translation-free Cartesian in-plane drift from a hyperplane anchor.
+    ///
+    /// Checked before sampling via the linear-response anchor force estimate,
+    /// after burn-in, and during production sampling. `None` disables the
+    /// absolute length bound.
+    ///
+    /// Default: `None`.
+    pub max_in_plane_drift: Option<f64>,
+}
+
+impl Default for PafiLocalityGuard {
+    fn default() -> Self {
+        Self {
+            max_path_length_over_thermal: Some(DEFAULT_MAX_PATH_LENGTH_OVER_THERMAL),
+            check_label_permutation: true,
+            species: None,
+            max_in_plane_drift_over_thermal: Some(DEFAULT_MAX_IN_PLANE_DRIFT_OVER_THERMAL),
+            max_in_plane_drift: None,
+        }
+    }
+}
+
+with_setters!(PafiLocalityGuard {
+    with_max_path_length_over_thermal => max_path_length_over_thermal: opt f64,
+    with_check_label_permutation => check_label_permutation: val bool,
+    with_species => species: opt Vec<usize>,
+    with_max_in_plane_drift_over_thermal => max_in_plane_drift_over_thermal: opt f64,
+    with_max_in_plane_drift => max_in_plane_drift: opt f64,
+});
+
+impl PafiLocalityGuard {
+    fn validate(&self, dof: usize) -> Result<(), FluxError> {
+        if let Some(limit) = self.max_path_length_over_thermal
+            && (!limit.is_finite() || limit <= 0.0)
+        {
+            return Err(FluxError::InvalidConfig(
+                "PafiLocalityGuard::max_path_length_over_thermal must be finite and positive",
+            ));
+        }
+        if let Some(limit) = self.max_in_plane_drift_over_thermal
+            && (!limit.is_finite() || limit <= 0.0)
+        {
+            return Err(FluxError::InvalidConfig(
+                "PafiLocalityGuard::max_in_plane_drift_over_thermal must be finite and positive",
+            ));
+        }
+        if let Some(limit) = self.max_in_plane_drift
+            && (!limit.is_finite() || limit <= 0.0)
+        {
+            return Err(FluxError::InvalidConfig(
+                "PafiLocalityGuard::max_in_plane_drift must be finite and positive",
+            ));
+        }
+        if let Some(species) = &self.species {
+            if !is_cartesian_atoms(dof) {
+                return Err(FluxError::InvalidConfig(
+                    "PafiLocalityGuard::species requires a 3N Cartesian coordinate vector",
+                ));
+            }
+            if species.len() != dof / 3 {
+                return Err(FluxError::Shape {
+                    expected: dof / 3,
+                    got: species.len(),
+                    context: "PafiLocalityGuard::species versus atom count",
+                });
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Configuration for Projected Average Force Integration (PAFI).
@@ -402,6 +539,14 @@ pub struct PafiConfig {
     ///
     /// Default: `None`.
     pub translation_invariance: Option<[bool; 3]>,
+    /// Locality guard refusing non-local paths before and during sampling.
+    ///
+    /// Checks per-atom path length against the reactant thermal excursion,
+    /// identical-species atom-label permutations, and in-plane drift against
+    /// each hyperplane anchor. Set to `None` to opt out explicitly.
+    ///
+    /// Default: `Some(PafiLocalityGuard::default())`.
+    pub locality_guard: Option<PafiLocalityGuard>,
 }
 
 impl Default for PafiConfig {
@@ -417,6 +562,7 @@ impl Default for PafiConfig {
             seed: 1,
             stats: StatsConfig::default(),
             translation_invariance: None,
+            locality_guard: Some(PafiLocalityGuard::default()),
         }
     }
 }
@@ -432,6 +578,7 @@ with_setters!(PafiConfig {
     with_seed => seed: val u64,
     with_stats => stats: val StatsConfig,
     with_translation_invariance => translation_invariance: opt [bool; 3],
+    with_locality_guard => locality_guard: opt PafiLocalityGuard,
 });
 
 /// Integrated free-energy profile along a discretized reaction path.
@@ -821,6 +968,442 @@ fn build_plane_geometries(
     build_plane_geometries_at(&spline, masses, &arcs)
 }
 
+#[allow(
+    unknown_lints,
+    clippy::manual_is_multiple_of,
+    reason = "usize::is_multiple_of needs Rust 1.91 and the MSRV is 1.88"
+)]
+const fn is_cartesian_atoms(dof: usize) -> bool {
+    dof >= 3 && dof % 3 == 0
+}
+
+fn parse_periodic_cell(cell: Option<&[f64; 9]>) -> Result<Option<minimage::Cell>, FluxError> {
+    let Some(cell) = cell else {
+        return Ok(None);
+    };
+    for &entry in cell {
+        if !entry.is_finite() {
+            return Err(FluxError::NonFinite("PAFI periodic cell"));
+        }
+    }
+    minimage::Cell::from_ase([
+        [cell[0], cell[1], cell[2]],
+        [cell[3], cell[4], cell[5]],
+        [cell[6], cell[7], cell[8]],
+    ])
+    .map(Some)
+    .map_err(|_| FluxError::InvalidConfig("PAFI periodic cell is singular"))
+}
+
+fn atom_euclidean_distance(
+    a: [f64; 3],
+    b: [f64; 3],
+    cell: Option<&minimage::Cell>,
+) -> Result<f64, FluxError> {
+    let sq = match cell {
+        Some(c) => c.dist2_euclidean(a, b),
+        None => {
+            let dx = b[0] - a[0];
+            let dy = b[1] - a[1];
+            let dz = b[2] - a[2];
+            dx * dx + dy * dy + dz * dz
+        }
+    };
+    let d = sq.sqrt();
+    if !d.is_finite() {
+        return Err(FluxError::NonFinite("PAFI atom distance"));
+    }
+    Ok(d)
+}
+
+fn species_groups_for_permutation(
+    dof: usize,
+    masses: ArrayView1<'_, f64>,
+    species: Option<&[usize]>,
+) -> Vec<Vec<usize>> {
+    let n_atoms = dof / 3;
+    if let Some(sp) = species {
+        let mut by_species: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (atom, &label) in sp.iter().enumerate() {
+            by_species.entry(label).or_default().push(atom);
+        }
+        return by_species.into_values().collect();
+    }
+    let mut representatives: Vec<[f64; 3]> = Vec::new();
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for atom in 0..n_atoms {
+        let m = [masses[3 * atom], masses[3 * atom + 1], masses[3 * atom + 2]];
+        if let Some(idx) = representatives.iter().position(|rep| {
+            (0..3).all(|c| (m[c] - rep[c]).abs() <= IDENTICAL_MASS_REL_TOL * (1.0 + rep[c].abs()))
+        }) {
+            groups[idx].push(atom);
+        } else {
+            representatives.push(m);
+            groups.push(vec![atom]);
+        }
+    }
+    groups
+}
+
+fn check_image_pair_label_permutation(
+    row_a: ArrayView1<'_, f64>,
+    row_b: ArrayView1<'_, f64>,
+    groups: &[Vec<usize>],
+    cell: Option<&minimage::Cell>,
+    label: &str,
+) -> Result<(), FluxError> {
+    let atom_pos = |row: ArrayView1<'_, f64>, k: usize| [row[3 * k], row[3 * k + 1], row[3 * k + 2]];
+    for members in groups {
+        let m = members.len();
+        if m < 2 {
+            continue;
+        }
+        let mut max_disp = 0.0_f64;
+        let mut identity_cost = 0.0_f64;
+        for &k in members {
+            let d = atom_euclidean_distance(atom_pos(row_a, k), atom_pos(row_b, k), cell)?;
+            max_disp = max_disp.max(d);
+            identity_cost += d;
+        }
+        if identity_cost <= f64::MIN_POSITIVE {
+            continue;
+        }
+        // Triangle-inequality fast path: if every atom moves less than half the
+        // closest inter-atom separation in its species group, the identity
+        // assignment is strictly optimal without running Hungarian.
+        let mut min_sep = f64::INFINITY;
+        for i in 0..m {
+            let pi = atom_pos(row_a, members[i]);
+            for &kj in &members[(i + 1)..] {
+                let sep = atom_euclidean_distance(pi, atom_pos(row_a, kj), cell)?;
+                if sep < min_sep {
+                    min_sep = sep;
+                }
+            }
+        }
+        if 2.0 * max_disp < min_sep {
+            continue;
+        }
+        let mut cost = vec![0.0_f64; m * m];
+        for (i, &ki) in members.iter().enumerate() {
+            let pi = atom_pos(row_a, ki);
+            for (j, &kj) in members.iter().enumerate() {
+                cost[i * m + j] = atom_euclidean_distance(pi, atom_pos(row_b, kj), cell)?;
+            }
+        }
+        let (optimal_cost, cols) = crate::ohtst::transmission::assignment(&cost, m);
+        let tol = LABEL_PERMUTATION_TOL * (1.0 + identity_cost);
+        if optimal_cost + tol < identity_cost {
+            let mismatched = cols.iter().enumerate().filter(|&(i, &j)| i != j).count();
+            return Err(FluxError::NonLocalPath {
+                kind: "label_permutation",
+                detail: format!(
+                    "{label}: minimum-assignment displacement {optimal_cost:.4e} is smaller than labeled displacement {identity_cost:.4e} ({mismatched} atom(s) permuted)"
+                ),
+            });
+        }
+    }
+    Ok(())
+}
+
+fn max_per_entity_drift(
+    weighted: ArrayView1<'_, f64>,
+    root_mass: ArrayView1<'_, f64>,
+) -> (usize, f64, usize, f64) {
+    let dof = weighted.len();
+    let mut max_mw = 0.0_f64;
+    let mut max_mw_idx = 0usize;
+    let mut max_cart = 0.0_f64;
+    let mut max_cart_idx = 0usize;
+    if is_cartesian_atoms(dof) {
+        let n_atoms = dof / 3;
+        for atom in 0..n_atoms {
+            let mut mw_sq = 0.0_f64;
+            let mut cart_sq = 0.0_f64;
+            for c in 0..3 {
+                let idx = 3 * atom + c;
+                let dq = weighted[idx];
+                let dr = dq / root_mass[idx];
+                mw_sq += dq * dq;
+                cart_sq += dr * dr;
+            }
+            let mw = mw_sq.sqrt();
+            let cart = cart_sq.sqrt();
+            if mw > max_mw {
+                max_mw = mw;
+                max_mw_idx = atom;
+            }
+            if cart > max_cart {
+                max_cart = cart;
+                max_cart_idx = atom;
+            }
+        }
+    } else {
+        for j in 0..dof {
+            let mw = weighted[j].abs();
+            let cart = mw / root_mass[j];
+            if mw > max_mw {
+                max_mw = mw;
+                max_mw_idx = j;
+            }
+            if cart > max_cart {
+                max_cart = cart;
+                max_cart_idx = j;
+            }
+        }
+    }
+    (max_mw_idx, max_mw, max_cart_idx, max_cart)
+}
+
+fn check_in_plane_drift_vector(
+    weighted: ArrayView1<'_, f64>,
+    root_mass: ArrayView1<'_, f64>,
+    thermal_excursion: f64,
+    guard: &PafiLocalityGuard,
+    plane_index: usize,
+    stage: &str,
+) -> Result<(), FluxError> {
+    let (mw_idx, max_mw, cart_idx, max_cart) = max_per_entity_drift(weighted, root_mass);
+    let entity = if is_cartesian_atoms(weighted.len()) {
+        "atom"
+    } else {
+        "coordinate"
+    };
+    if let Some(limit) = guard.max_in_plane_drift_over_thermal {
+        let ratio = max_mw / thermal_excursion;
+        if !ratio.is_finite() {
+            return Err(FluxError::NonFinite("PAFI in-plane drift ratio"));
+        }
+        if ratio > limit {
+            return Err(FluxError::NonLocalPath {
+                kind: "in_plane_drift",
+                detail: format!(
+                    "plane {plane_index} {stage} {entity} {mw_idx} in-plane drift {max_mw:.4e} is {ratio:.2}x reactant thermal excursion {thermal_excursion:.4e} (limit {limit:.2}x)"
+                ),
+            });
+        }
+    }
+    if let Some(limit) = guard.max_in_plane_drift {
+        if !max_cart.is_finite() {
+            return Err(FluxError::NonFinite("PAFI Cartesian in-plane drift"));
+        }
+        if max_cart > limit {
+            return Err(FluxError::NonLocalPath {
+                kind: "in_plane_drift",
+                detail: format!(
+                    "plane {plane_index} {stage} {entity} {cart_idx} Cartesian in-plane drift {max_cart:.4e} exceeds limit {limit:.4e}"
+                ),
+            });
+        }
+    }
+    Ok(())
+}
+
+fn validate_label_permutation_pre_sampling(
+    path_images: ArrayView2<'_, f64>,
+    masses: ArrayView1<'_, f64>,
+    cell: Option<&[f64; 9]>,
+    guard: &PafiLocalityGuard,
+) -> Result<(), FluxError> {
+    let dof = masses.len();
+    if !guard.check_label_permutation || !is_cartesian_system(dof) {
+        return Ok(());
+    }
+    let periodic = parse_periodic_cell(cell)?;
+    let groups = species_groups_for_permutation(dof, masses, guard.species.as_deref());
+    let rows = path_images.nrows();
+    check_image_pair_label_permutation(
+        path_images.row(0),
+        path_images.row(rows - 1),
+        &groups,
+        periodic.as_ref(),
+        "endpoints (first to last image)",
+    )?;
+    if rows > 2 {
+        for i in 0..(rows - 1) {
+            let step_label = format!("consecutive images {} -> {}", i, i + 1);
+            check_image_pair_label_permutation(
+                path_images.row(i),
+                path_images.row(i + 1),
+                &groups,
+                periodic.as_ref(),
+                &step_label,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_path_locality_pre_sampling<E: DynamicsEngine + ?Sized>(
+    engine: &mut E,
+    path_images: ArrayView2<'_, f64>,
+    masses: ArrayView1<'_, f64>,
+    root_mass: ArrayView1<'_, f64>,
+    geometries: &[PlaneGeometry],
+    path_forces: &[Array1<f64>],
+    translation_modes: &[Array1<f64>],
+    kbt: f64,
+    reactant_curvature: f64,
+    guard: &PafiLocalityGuard,
+) -> Result<f64, FluxError> {
+    let dof = masses.len();
+    guard.validate(dof)?;
+    let thermal_excursion = (kbt / reactant_curvature).sqrt();
+    if !thermal_excursion.is_finite() || thermal_excursion <= f64::MIN_POSITIVE {
+        return Err(FluxError::InvalidConfig(
+            "PAFI reactant thermal excursion must be finite and positive",
+        ));
+    }
+
+    // 1. Per-atom (or per-coordinate) mass-weighted path length vs thermal excursion.
+    if let Some(limit) = guard.max_path_length_over_thermal {
+        let rows = path_images.nrows();
+        let (entity, entity_count) = if is_cartesian_atoms(dof) {
+            ("atom", dof / 3)
+        } else {
+            ("coordinate", dof)
+        };
+        let mut max_ratio = 0.0_f64;
+        let mut max_length = 0.0_f64;
+        let mut max_entity = 0usize;
+        for idx in 0..entity_count {
+            let mut length = 0.0_f64;
+            for step in 1..rows {
+                let seg_len = if is_cartesian_atoms(dof) {
+                    let mut sq = 0.0_f64;
+                    for c in 0..3 {
+                        let j = 3 * idx + c;
+                        let d = path_images[[step, j]] - path_images[[step - 1, j]];
+                        sq += masses[j] * d * d;
+                    }
+                    sq.sqrt()
+                } else {
+                    root_mass[idx] * (path_images[[step, idx]] - path_images[[step - 1, idx]]).abs()
+                };
+                length += seg_len;
+            }
+            let ratio = length / thermal_excursion;
+            if !ratio.is_finite() {
+                return Err(FluxError::NonFinite("PAFI per-atom path length ratio"));
+            }
+            if ratio > max_ratio {
+                max_ratio = ratio;
+                max_length = length;
+                max_entity = idx;
+            }
+        }
+        if max_ratio > limit {
+            return Err(FluxError::NonLocalPath {
+                kind: "path_length",
+                detail: format!(
+                    "{entity} {max_entity} mass-weighted path length {max_length:.4e} is {max_ratio:.2}x reactant thermal excursion {thermal_excursion:.4e} (limit {limit:.2}x)"
+                ),
+            });
+        }
+    }
+
+    // 2. Pre-sampling anchor in-plane drift estimate from zero-temperature transverse force.
+    if guard.max_in_plane_drift_over_thermal.is_some() || guard.max_in_plane_drift.is_some() {
+        for (plane_index, (geometry, forces)) in geometries.iter().zip(path_forces.iter()).enumerate()
+        {
+            let mut mw_force = Array1::zeros(dof);
+            let mut unit_n = Array1::zeros(dof);
+            for j in 0..dof {
+                mw_force[j] = forces[j] / root_mass[j];
+                unit_n[j] = root_mass[j] * geometry.tangent[j];
+            }
+            for mode in translation_modes {
+                let fc = dot(mw_force.view(), mode.view());
+                mw_force.scaled_add(-fc, mode);
+                let nc = dot(unit_n.view(), mode.view());
+                unit_n.scaled_add(-nc, mode);
+            }
+            let n_norm = nrm2(unit_n.view());
+            if n_norm.is_finite() && n_norm > f64::MIN_POSITIVE.sqrt() {
+                unit_n.mapv_inplace(|v| v / n_norm);
+                let along = dot(mw_force.view(), unit_n.view());
+                mw_force.scaled_add(-along, &unit_n);
+            }
+            let predicted_dq = mw_force.mapv(|f| f / reactant_curvature);
+            if check_in_plane_drift_vector(
+                predicted_dq.view(),
+                root_mass,
+                thermal_excursion,
+                guard,
+                plane_index,
+                "pre-sampling anchor transverse-force",
+            )
+            .is_err()
+            {
+                // A stiff anisotropic transverse mode has large |F_perp| even for a
+                // small physical displacement. Probe directional curvature along F_perp
+                // once before refusing so stiff valleys are measured at their own scale.
+                let mut eff_curvature = reactant_curvature;
+                let f_norm = nrm2(mw_force.view());
+                if f_norm.is_finite() && f_norm > f64::MIN_POSITIVE.sqrt() {
+                    let u = mw_force.mapv(|v| v / f_norm);
+                    let h = 1.0e-5_f64;
+                    let mut probe = geometry.anchor.clone();
+                    for j in 0..dof {
+                        probe[j] += (h * u[j]) / root_mass[j];
+                    }
+                    engine.set_positions(probe.view())?;
+                    let (_, probe_forces) = engine.energy_and_forces()?;
+                    let mut mw_probe = Array1::zeros(dof);
+                    for j in 0..dof {
+                        mw_probe[j] = probe_forces[j] / root_mass[j];
+                    }
+                    for mode in translation_modes {
+                        let fc = dot(mw_probe.view(), mode.view());
+                        mw_probe.scaled_add(-fc, mode);
+                    }
+                    if n_norm.is_finite() && n_norm > f64::MIN_POSITIVE.sqrt() {
+                        let along = dot(mw_probe.view(), unit_n.view());
+                        mw_probe.scaled_add(-along, &unit_n);
+                    }
+                    let df = &mw_probe - &mw_force;
+                    let k_perp = -dot(df.view(), u.view()) / h;
+                    if k_perp.is_finite() && k_perp > eff_curvature {
+                        eff_curvature = k_perp;
+                    }
+                }
+                let refined_dq = mw_force.mapv(|f| f / eff_curvature);
+                check_in_plane_drift_vector(
+                    refined_dq.view(),
+                    root_mass,
+                    thermal_excursion,
+                    guard,
+                    plane_index,
+                    "pre-sampling anchor transverse-force",
+                )?;
+            }
+        }
+    }
+
+    Ok(thermal_excursion)
+}
+
+fn translation_free_weighted_displacement(
+    positions: ArrayView1<'_, f64>,
+    anchor: ArrayView1<'_, f64>,
+    root_mass: ArrayView1<'_, f64>,
+    translation_modes: &[Array1<f64>],
+) -> Array1<f64> {
+    let mut weighted: Array1<f64> = positions
+        .iter()
+        .zip(anchor.iter())
+        .zip(root_mass.iter())
+        .map(|((position, anchor), rm)| (position - anchor) * rm)
+        .collect();
+    for mode in translation_modes {
+        let component = dot(weighted.view(), mode.view());
+        weighted.scaled_add(-component, mode);
+    }
+    weighted
+}
+
+#[allow(clippy::too_many_arguments)]
 fn sample_plane<E: DynamicsEngine + ?Sized>(
     engine: &mut E,
     geometry: &PlaneGeometry,
@@ -828,6 +1411,8 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
     plane_index: usize,
     round: usize,
     translation_modes: &[Array1<f64>],
+    root_mass: ArrayView1<'_, f64>,
+    thermal_excursion: f64,
 ) -> Result<Vec<f64>, FluxError> {
     let offset = dot(geometry.normal.view(), geometry.anchor.view());
     let plane = HyperplaneConstraint::new(geometry.normal.clone(), offset)?;
@@ -838,7 +1423,11 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
         .wrapping_add((plane_index as u64).wrapping_mul(4_099))
         .wrapping_add((round as u64).wrapping_mul(1_000_003));
     engine.shoot_velocities(seed)?;
-    for _ in 0..config.burn_in_steps {
+    let dof = geometry.anchor.len();
+    let burn_tail_start = config.burn_in_steps / 2;
+    let mut burn_mean_dq = Array1::<f64>::zeros(dof);
+    let mut burn_tail_count = 0usize;
+    for step in 0..config.burn_in_steps {
         let report = engine.step(config.time_step)?;
         let lambda = report.constraint_force.ok_or(FluxError::InvalidConfig(
             "PAFI requires constraint force reporting on constrained steps",
@@ -846,22 +1435,82 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
         if !lambda.is_finite() {
             return Err(FluxError::NonFinite("PAFI burn-in constraint force"));
         }
+        if config.locality_guard.is_some() && step >= burn_tail_start {
+            let dq = translation_free_weighted_displacement(
+                engine.positions(),
+                geometry.anchor.view(),
+                root_mass,
+                translation_modes,
+            );
+            burn_mean_dq += &dq;
+            burn_tail_count += 1;
+        }
+    }
+    if let Some(guard) = &config.locality_guard
+        && burn_tail_count > 0
+    {
+        burn_mean_dq.mapv_inplace(|v| v / (burn_tail_count as f64));
+        check_in_plane_drift_vector(
+            burn_mean_dq.view(),
+            root_mass,
+            thermal_excursion,
+            guard,
+            plane_index,
+            "post-burn-in mean",
+        )?;
     }
 
     let mut values = Vec::with_capacity(config.sample_steps);
     let mut metric = None;
+    let mut prod_mean_dq = Array1::<f64>::zeros(dof);
     for _ in 0..config.sample_steps {
         let report = engine.step(config.time_step)?;
         require_constant_metric(&mut metric, report.constraint_metric)?;
         let lambda = report.constraint_force.ok_or(FluxError::InvalidConfig(
             "PAFI requires constraint force reporting on constrained steps",
         ))?;
-        values.push(projected_force_sample(
-            engine,
+        let dq = translation_free_weighted_displacement(
+            engine.positions(),
+            geometry.anchor.view(),
+            root_mass,
+            translation_modes,
+        );
+        if let Some(guard) = &config.locality_guard {
+            prod_mean_dq += &dq;
+            if let Some(limit) = guard.max_in_plane_drift {
+                let (_, _, cart_idx, max_cart) = max_per_entity_drift(dq.view(), root_mass);
+                if max_cart > limit {
+                    let entity = if is_cartesian_atoms(dof) {
+                        "atom"
+                    } else {
+                        "coordinate"
+                    };
+                    return Err(FluxError::NonLocalPath {
+                        kind: "in_plane_drift",
+                        detail: format!(
+                            "plane {plane_index} sampled {entity} {cart_idx} Cartesian in-plane displacement {max_cart:.4e} exceeds limit {limit:.4e}"
+                        ),
+                    });
+                }
+            }
+        }
+        values.push(projected_force_sample_from_weighted(
+            dq.view(),
+            root_mass,
             geometry,
             lambda,
-            translation_modes,
         )?);
+    }
+    if let Some(guard) = &config.locality_guard {
+        prod_mean_dq.mapv_inplace(|v| v / (config.sample_steps as f64));
+        check_in_plane_drift_vector(
+            prod_mean_dq.view(),
+            root_mass,
+            thermal_excursion,
+            guard,
+            plane_index,
+            "production mean",
+        )?;
     }
     Ok(values)
 }
@@ -888,35 +1537,40 @@ fn require_constant_metric(first: &mut Option<f64>, now: Option<f64>) -> Result<
     Ok(())
 }
 
-fn projected_force_sample<E: DynamicsEngine + ?Sized>(
-    engine: &E,
+fn projected_force_sample_from_weighted(
+    weighted: ArrayView1<'_, f64>,
+    root_mass: ArrayView1<'_, f64>,
     geometry: &PlaneGeometry,
     lambda: f64,
-    translation_modes: &[Array1<f64>],
 ) -> Result<f64, FluxError> {
-    let positions = engine.positions();
-    let masses = engine.masses();
-    let mut weighted: Array1<f64> = positions
-        .iter()
-        .zip(geometry.anchor.iter())
-        .zip(masses.iter())
-        .map(|((position, anchor), mass)| (position - anchor) * mass.sqrt())
-        .collect();
-    for mode in translation_modes {
-        let component = dot(weighted.view(), mode.view());
-        weighted.scaled_add(-component, mode);
-    }
     let jacobian_projection = weighted
         .iter()
-        .zip(masses.iter())
+        .zip(root_mass.iter())
         .zip(geometry.dn_ds.iter())
-        .map(|((weighted, mass), dn_ds)| weighted / mass.sqrt() * dn_ds)
+        .map(|((weighted, rm), dn_ds)| weighted / rm * dn_ds)
         .sum::<f64>();
     let value = lambda * (geometry.dc_ds - jacobian_projection);
     if !value.is_finite() {
         return Err(FluxError::NonFinite("PAFI projected force sample"));
     }
     Ok(value)
+}
+
+#[cfg(test)]
+fn projected_force_sample<E: DynamicsEngine + ?Sized>(
+    engine: &E,
+    geometry: &PlaneGeometry,
+    lambda: f64,
+    translation_modes: &[Array1<f64>],
+) -> Result<f64, FluxError> {
+    let root_mass = engine.masses().mapv(f64::sqrt);
+    let weighted = translation_free_weighted_displacement(
+        engine.positions(),
+        geometry.anchor.view(),
+        root_mass.view(),
+        translation_modes,
+    );
+    projected_force_sample_from_weighted(weighted.view(), root_mass.view(), geometry, lambda)
 }
 
 fn estimate_plane(samples: &[f64], config: &PafiConfig) -> Result<PlaneEstimate, FluxError> {
@@ -2500,6 +3154,9 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
             "PafiConfig::target_error must be finite and non-negative",
         ));
     }
+    if let Some(guard) = &config.locality_guard {
+        guard.validate(engine.dof())?;
+    }
 
     let kbt = engine.thermostat().require_canonical_sampling()?;
     if kbt <= 0.0 {
@@ -2512,16 +3169,26 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
     let result = (|| {
         let masses = engine.masses().to_owned();
         let geometries = build_plane_geometries(path_images, masses.view(), config.planes)?;
+        if let Some(guard) = &config.locality_guard {
+            validate_label_permutation_pre_sampling(
+                path_images,
+                masses.view(),
+                engine.cell(),
+                guard,
+            )?;
+        }
         let arcs: Vec<f64> = geometries.iter().map(|geometry| geometry.arc).collect();
 
         engine.set_constraint(None)?;
         let mut path_gradients = Vec::with_capacity(geometries.len());
         let mut path_energies = Vec::with_capacity(geometries.len());
+        let mut path_forces = Vec::with_capacity(geometries.len());
         for geometry in &geometries {
             engine.set_positions(geometry.anchor.view())?;
             let (energy, forces) = engine.energy_and_forces()?;
             path_energies.push(energy);
             path_gradients.push(-dot(geometry.tangent.view(), forces.view()));
+            path_forces.push(forces);
         }
         let relative_error = path_force_relative_error(&arcs, &path_energies, &path_gradients);
         if relative_error > effective_zero_temperature_tol(config) {
@@ -2550,6 +3217,21 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
             config.translation_invariance,
         )?;
         let curvature = curvature_with_modes(engine, &geometries[0], &translation_modes)?;
+        let thermal_excursion = match &config.locality_guard {
+            Some(guard) => validate_path_locality_pre_sampling(
+                engine,
+                path_images,
+                masses.view(),
+                root_mass.view(),
+                &geometries,
+                &path_forces,
+                &translation_modes,
+                kbt,
+                curvature,
+                guard,
+            )?,
+            None => (kbt / curvature).sqrt(),
+        };
 
         let mut plane_samples = vec![Vec::new(); geometries.len()];
         let mut final_profile = None;
@@ -2562,6 +3244,8 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                     plane_index,
                     round,
                     &translation_modes,
+                    root_mass.view(),
+                    thermal_excursion,
                 )?;
                 plane_samples[plane_index].extend(samples);
             }
@@ -3615,6 +4299,9 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
             "PafiConfig::target_error must be finite and non-negative",
         ));
     }
+    if let Some(guard) = &config.base.locality_guard {
+        guard.validate(engine.dof())?;
+    }
 
     let snapshot = EngineSnapshot::capture(engine);
     let result = (|| {
@@ -3627,6 +4314,14 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
         let masses = engine.masses().to_owned();
         let spline =
             validate_path_and_build_spline(path_images, masses.view(), config.base.planes)?;
+        if let Some(guard) = &config.base.locality_guard {
+            validate_label_permutation_pre_sampling(
+                path_images,
+                masses.view(),
+                engine.cell(),
+                guard,
+            )?;
+        }
         let total_arc = spline.end();
 
         // Evaluate zero-temperature path force on config.base.planes uniform anchors
@@ -3641,6 +4336,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
         let mut ref_gradients = Vec::with_capacity(ref_geometries.len());
         let mut ref_energies = Vec::with_capacity(ref_geometries.len());
         let mut ref_curvatures = Vec::with_capacity(ref_geometries.len());
+        let mut ref_forces = Vec::with_capacity(ref_geometries.len());
         let mut force_calls = 0usize;
         for geometry in &ref_geometries {
             engine.set_positions(geometry.anchor.view())?;
@@ -3649,6 +4345,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
             ref_energies.push(energy);
             ref_gradients.push(-dot(geometry.tangent.view(), forces.view()));
             ref_curvatures.push(nrm2(geometry.dn_ds.view()));
+            ref_forces.push(forces);
         }
         let relative_error = path_force_relative_error(&ref_arcs, &ref_energies, &ref_gradients);
         if relative_error > effective_zero_temperature_tol(&config.base) {
@@ -3668,6 +4365,21 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
         )?;
         let reactant_curvature =
             curvature_with_modes(engine, &ref_geometries[0], &translation_modes)?;
+        let thermal_excursion = match &config.base.locality_guard {
+            Some(guard) => validate_path_locality_pre_sampling(
+                engine,
+                path_images,
+                masses.view(),
+                root_mass.view(),
+                &ref_geometries,
+                &ref_forces,
+                &translation_modes,
+                kbt,
+                reactant_curvature,
+                guard,
+            )?,
+            None => (kbt / reactant_curvature).sqrt(),
+        };
 
         let initial_map = match config.monitor {
             MonitorKind::ForceGradient => EquidistributionMap::from_inputs(
@@ -3719,6 +4431,8 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                         record.uid,
                         record.rounds_completed,
                         &translation_modes,
+                        root_mass.view(),
+                        thermal_excursion,
                     )?;
                     force_calls += 1 + config.base.burn_in_steps + config.base.sample_steps;
                     record.samples.extend(samples);
@@ -3784,6 +4498,8 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                                 record.uid,
                                 record.rounds_completed,
                                 &translation_modes,
+                                root_mass.view(),
+                                thermal_excursion,
                             )?;
                             force_calls += 1 + config.base.burn_in_steps + config.base.sample_steps;
                             record.samples.extend(samples);

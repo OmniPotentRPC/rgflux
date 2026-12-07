@@ -104,7 +104,7 @@ mod rate;
 mod reactant;
 mod sample;
 mod ti;
-mod transmission;
+pub(crate) mod transmission;
 mod transport;
 mod work;
 

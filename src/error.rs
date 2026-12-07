@@ -85,6 +85,15 @@ pub enum FluxError {
         tolerance: f64,
     },
 
+    /// A PAFI reaction path failed the locality guard before or during sampling.
+    #[error("PAFI path is not local ({kind}): {detail}")]
+    NonLocalPath {
+        /// Which locality check refused the path (`"path_length"`, `"label_permutation"`, or `"in_plane_drift"`).
+        kind: &'static str,
+        /// Diagnostic reporting the offending atom, plane, or excursion ratio.
+        detail: String,
+    },
+
     /// Dividing-surface velocity rejection sampling exhausted its redraw budget.
     #[error("dividing-surface velocity rejection exceeded {max_attempts} attempts")]
     SurfaceRejection {

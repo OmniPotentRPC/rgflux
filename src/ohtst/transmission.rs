@@ -1254,7 +1254,7 @@ fn project(v: &mut Array1<f64>, held: &[Array1<f64>]) {
 /// The minimum-cost perfect matching of the square, row-major `cost` of
 /// order `n` by the Hungarian method with potentials, `O(n³)`: the total
 /// cost and the column of every row.
-fn assignment(cost: &[f64], n: usize) -> (f64, Vec<usize>) {
+pub(crate) fn assignment(cost: &[f64], n: usize) -> (f64, Vec<usize>) {
     let mut u = vec![0.0; n + 1];
     let mut v = vec![0.0; n + 1];
     let mut owner = vec![0usize; n + 1];
