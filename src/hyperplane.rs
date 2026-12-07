@@ -204,10 +204,14 @@ with_setters!(HyperplaneConfig {
 pub struct HyperplaneSample {
     /// Sampled hyperplane definition.
     pub plane: HyperplaneConstraint,
-    /// Mean holonomic constraint force `<lambda> = dA/dc`.
+    /// Mean holonomic constraint force `<Z^(-1/2) lambda> / <Z^(-1/2)>` when
+    /// `StepReport::constraint_metric` is reported, or `<lambda>` otherwise.
     pub mean_force: f64,
     /// Block-averaged standard error of [`Self::mean_force`].
     pub standard_error: f64,
+    /// Mean rigid-constraint metric weight `<Z^(-1/2)>` when the engine
+    /// reports [`crate::engine::StepReport::constraint_metric`], or `None`.
+    pub metric_weight_mean: Option<f64>,
     /// Retained configurations on the hyperplane (`(n_retained, dof)`).
     pub configurations: Array2<f64>,
 }
@@ -220,6 +224,20 @@ fn constraint_multiplier(report: &StepReport) -> Result<f64, FluxError> {
         return Err(FluxError::NonFinite("hyperplane constraint force"));
     }
     Ok(lambda)
+}
+
+fn constraint_metric_weight(report: &StepReport) -> Result<Option<f64>, FluxError> {
+    let Some(metric) = report.constraint_metric else {
+        return Ok(None);
+    };
+    if !metric.is_finite() || metric <= 0.0 {
+        return Err(FluxError::NonFinite("hyperplane constraint metric"));
+    }
+    let weight = metric.recip().sqrt();
+    if !weight.is_finite() || weight <= 0.0 {
+        return Err(FluxError::NonFinite("hyperplane constraint metric"));
+    }
+    Ok(Some(weight))
 }
 
 /// Sample a hyperplane through `engine`.
@@ -276,14 +294,34 @@ pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
         for _ in 0..config.burn_in_steps {
             let report = engine.step(config.time_step)?;
             constraint_multiplier(&report)?;
+            constraint_metric_weight(&report)?;
         }
 
         let mut force_series = Vec::with_capacity(config.sample_steps);
+        let mut metric_weights: Option<Vec<f64>> = None;
         let mut retained_flat = Vec::new();
         let mut retained_count = 0_usize;
         for step_idx in 0..config.sample_steps {
             let report = engine.step(config.time_step)?;
             force_series.push(constraint_multiplier(&report)?);
+            let step_weight = constraint_metric_weight(&report)?;
+            if step_idx == 0 {
+                if let Some(weight) = step_weight {
+                    let mut weights = Vec::with_capacity(config.sample_steps);
+                    weights.push(weight);
+                    metric_weights = Some(weights);
+                }
+            } else {
+                match (&mut metric_weights, step_weight) {
+                    (Some(weights), Some(weight)) => weights.push(weight),
+                    (None, None) => {}
+                    _ => {
+                        return Err(FluxError::InvalidConfig(
+                            "hyperplane constraint metric reporting must be consistent across steps",
+                        ));
+                    }
+                }
+            }
 
             if step_idx % config.retention_stride == 0 {
                 retained_flat.extend(engine.positions().iter().copied());
@@ -291,13 +329,34 @@ pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
             }
         }
 
-        let estimate = batch_means(&force_series, &config.stats)?;
+        let (estimate, metric_weight_mean) = if let Some(weights) = metric_weights {
+            let weight_sum: f64 = weights.iter().sum();
+            let weight_mean = weight_sum / (weights.len() as f64);
+            let weighted_sum: f64 = force_series
+                .iter()
+                .zip(weights.iter())
+                .map(|(&force, &weight)| force * weight)
+                .sum();
+            let ratio_mean = weighted_sum / weight_sum;
+            if !weight_mean.is_finite() || weight_mean <= 0.0 || !ratio_mean.is_finite() {
+                return Err(FluxError::NonFinite("hyperplane metric-weighted force"));
+            }
+            let linearized: Vec<f64> = force_series
+                .iter()
+                .zip(weights.iter())
+                .map(|(&force, &weight)| ratio_mean + (weight / weight_mean) * (force - ratio_mean))
+                .collect();
+            (batch_means(&linearized, &config.stats)?, Some(weight_mean))
+        } else {
+            (batch_means(&force_series, &config.stats)?, None)
+        };
         let configurations = Array2::from_shape_vec((retained_count, engine.dof()), retained_flat)
             .map_err(|_| FluxError::InvalidConfig("failed to reshape retained configurations"))?;
         Ok(HyperplaneSample {
             plane: plane.clone(),
             mean_force: estimate.mean,
             standard_error: estimate.standard_error,
+            metric_weight_mean,
             configurations,
         })
     })();
@@ -548,5 +607,141 @@ mod restore_tests {
                 "DynamicsEngine::step must report constraint_force when constrained"
             )
         );
+    }
+
+    struct MetricScriptedEngine {
+        positions: Array1<f64>,
+        velocities: Array1<f64>,
+        masses: Array1<f64>,
+        thermostat: ThermostatConfig,
+        constraint: Option<HyperplaneConstraint>,
+        steps: Vec<(f64, Option<f64>)>,
+        cursor: usize,
+    }
+
+    impl MetricScriptedEngine {
+        fn new(steps: Vec<(f64, Option<f64>)>) -> Self {
+            Self {
+                positions: Array1::from_vec(vec![0.0]),
+                velocities: Array1::from_vec(vec![0.0]),
+                masses: Array1::from_vec(vec![1.0]),
+                thermostat: ThermostatConfig::default(),
+                constraint: None,
+                steps,
+                cursor: 0,
+            }
+        }
+    }
+
+    impl DynamicsEngine for MetricScriptedEngine {
+        fn dof(&self) -> usize {
+            1
+        }
+        fn positions(&self) -> ArrayView1<'_, f64> {
+            self.positions.view()
+        }
+        fn set_positions(&mut self, positions: ArrayView1<'_, f64>) -> Result<(), FluxError> {
+            self.positions.assign(&positions);
+            Ok(())
+        }
+        fn velocities(&self) -> ArrayView1<'_, f64> {
+            self.velocities.view()
+        }
+        fn set_velocities(&mut self, velocities: ArrayView1<'_, f64>) -> Result<(), FluxError> {
+            self.velocities.assign(&velocities);
+            Ok(())
+        }
+        fn masses(&self) -> ArrayView1<'_, f64> {
+            self.masses.view()
+        }
+        fn cell(&self) -> Option<&[f64; 9]> {
+            None
+        }
+        fn set_cell(&mut self, _cell: Option<[f64; 9]>) -> Result<(), FluxError> {
+            Ok(())
+        }
+        fn thermostat(&self) -> &ThermostatConfig {
+            &self.thermostat
+        }
+        fn set_thermostat(&mut self, thermostat: ThermostatConfig) -> Result<(), FluxError> {
+            self.thermostat = thermostat;
+            Ok(())
+        }
+        fn constraint(&self) -> Option<&HyperplaneConstraint> {
+            self.constraint.as_ref()
+        }
+        fn set_constraint(
+            &mut self,
+            constraint: Option<HyperplaneConstraint>,
+        ) -> Result<(), FluxError> {
+            self.constraint = constraint;
+            Ok(())
+        }
+        fn energy_and_forces(&mut self) -> Result<(f64, Array1<f64>), FluxError> {
+            Ok((0.0, Array1::from_vec(vec![0.0])))
+        }
+        fn step(&mut self, _dt: f64) -> Result<StepReport, FluxError> {
+            let (force, metric) = self.steps[self.cursor % self.steps.len()];
+            self.cursor += 1;
+            Ok(StepReport::new(0.0, 0.0, Some(force)).with_constraint_metric(metric))
+        }
+        fn reseed(&mut self, _seed: u64) -> Result<(), FluxError> {
+            Ok(())
+        }
+        fn shoot_velocities(&mut self, _seed: u64) -> Result<(), FluxError> {
+            Ok(())
+        }
+        fn reflect_velocity(&mut self, _normal: ArrayView1<'_, f64>) -> Result<f64, FluxError> {
+            Ok(0.0)
+        }
+        fn apply_dividing_surface(
+            &mut self,
+            _normal: ArrayView1<'_, f64>,
+            _policy: SurfaceVelocityPolicy,
+        ) -> Result<f64, FluxError> {
+            Ok(0.0)
+        }
+    }
+
+    #[test]
+    fn sample_weights_forces_by_inverse_sqrt_metric() {
+        let plane =
+            HyperplaneConstraint::from_direction(Array1::from_vec(vec![1.0]).view(), 0.0).unwrap();
+        let config = HyperplaneConfig::default()
+            .with_burn_in_steps(0)
+            .with_sample_steps(64)
+            .with_retention_stride(8)
+            .with_time_step(0.01)
+            .with_seed(1);
+        // Alternating Z = 1.0 (weight 1.0, force 2.0) and Z = 0.25 (weight 2.0, force 5.0):
+        // Weighted mean = (1*2 + 2*5) / (1 + 2) = 12/3 = 4.0, vs unweighted 3.5.
+        let mut engine = MetricScriptedEngine::new(vec![(2.0, Some(1.0)), (5.0, Some(0.25))]);
+        let sampled = sample_hyperplane(&mut engine, &plane, &config).unwrap();
+        assert!((sampled.mean_force - 4.0).abs() < 1e-12, "got {}", sampled.mean_force);
+        assert!((sampled.metric_weight_mean.unwrap() - 1.5).abs() < 1e-12);
+
+        // Constant metric matches unreported metric identically.
+        let mut const_engine = MetricScriptedEngine::new(vec![(2.0, Some(0.25)), (5.0, Some(0.25))]);
+        let mut none_engine = MetricScriptedEngine::new(vec![(2.0, None), (5.0, None)]);
+        let s_const = sample_hyperplane(&mut const_engine, &plane, &config).unwrap();
+        let s_none = sample_hyperplane(&mut none_engine, &plane, &config).unwrap();
+        assert!((s_const.mean_force - s_none.mean_force).abs() < 1e-12);
+        assert!((s_const.standard_error - s_none.standard_error).abs() < 1e-12);
+        assert_eq!(s_none.metric_weight_mean, None);
+        assert!((s_const.metric_weight_mean.unwrap() - 2.0).abs() < 1e-12);
+
+        // Non-positive / non-finite and mixed reporting are rejected.
+        for bad in [f64::NAN, 0.0, -1.0, f64::INFINITY] {
+            let mut bad_engine = MetricScriptedEngine::new(vec![(1.0, Some(bad))]);
+            assert!(matches!(
+                sample_hyperplane(&mut bad_engine, &plane, &config),
+                Err(FluxError::NonFinite("hyperplane constraint metric"))
+            ));
+        }
+        let mut mixed_engine = MetricScriptedEngine::new(vec![(1.0, Some(1.0)), (1.0, None)]);
+        assert!(matches!(
+            sample_hyperplane(&mut mixed_engine, &plane, &config),
+            Err(FluxError::InvalidConfig(_))
+        ));
     }
 }

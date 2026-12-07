@@ -542,6 +542,46 @@ struct PlaneGeometry {
 struct PlaneEstimate {
     gradient: f64,
     standard_error: f64,
+    variance: f64,
+    metric_weight_mean: Option<f64>,
+    metric_weight_se: f64,
+}
+
+#[derive(Clone, Debug, Default)]
+struct PlaneSamples {
+    values: Vec<f64>,
+    metric_weights: Option<Vec<f64>>,
+}
+
+impl PlaneSamples {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    fn extend(&mut self, other: Self) -> Result<(), FluxError> {
+        if other.values.is_empty() {
+            return Ok(());
+        }
+        if self.values.is_empty() {
+            self.values = other.values;
+            self.metric_weights = other.metric_weights;
+            return Ok(());
+        }
+        match (&mut self.metric_weights, other.metric_weights) {
+            (Some(weights), Some(other_weights)) => {
+                self.values.extend(other.values);
+                weights.extend(other_weights);
+                Ok(())
+            }
+            (None, None) => {
+                self.values.extend(other.values);
+                Ok(())
+            }
+            _ => Err(FluxError::InvalidConfig(
+                "PAFI constraint metric reporting must be consistent across rounds",
+            )),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -829,7 +869,7 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
     plane_index: usize,
     round: usize,
     translation_modes: &[Array1<f64>],
-) -> Result<Vec<f64>, FluxError> {
+) -> Result<PlaneSamples, FluxError> {
     let offset = dot(geometry.normal.view(), geometry.anchor.view());
     let plane = HyperplaneConstraint::new(geometry.normal.clone(), offset)?;
     engine.set_constraint(Some(plane))?;
@@ -847,13 +887,31 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
         if !lambda.is_finite() {
             return Err(FluxError::NonFinite("PAFI burn-in constraint force"));
         }
+        let _ = constraint_metric_weight(report.constraint_metric)?;
     }
 
     let mut values = Vec::with_capacity(config.sample_steps);
-    let mut metric = None;
-    for _ in 0..config.sample_steps {
+    let mut metric_weights: Option<Vec<f64>> = None;
+    for step_idx in 0..config.sample_steps {
         let report = engine.step(config.time_step)?;
-        require_constant_metric(&mut metric, report.constraint_metric)?;
+        let step_weight = constraint_metric_weight(report.constraint_metric)?;
+        if step_idx == 0 {
+            if let Some(weight) = step_weight {
+                let mut weights = Vec::with_capacity(config.sample_steps);
+                weights.push(weight);
+                metric_weights = Some(weights);
+            }
+        } else {
+            match (&mut metric_weights, step_weight) {
+                (Some(weights), Some(weight)) => weights.push(weight),
+                (None, None) => {}
+                _ => {
+                    return Err(FluxError::InvalidConfig(
+                        "PAFI constraint metric reporting must be consistent across steps",
+                    ));
+                }
+            }
+        }
         let lambda = report.constraint_force.ok_or(FluxError::InvalidConfig(
             "PAFI requires constraint force reporting on constrained steps",
         ))?;
@@ -864,29 +922,29 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
             translation_modes,
         )?);
     }
-    Ok(values)
+    Ok(PlaneSamples {
+        values,
+        metric_weights,
+    })
 }
 
-/// Relative change of the plane metric above which a plane is refused.
-const METRIC_TOLERANCE: f64 = 1e-6;
-
-/// Refuse a plane whose metric varies.
+/// Convert a recorded rigid-constraint metric `Z` into its Blue Moon / PAFI
+/// reweighting factor `Z^(-1/2)`.
 ///
-/// With rigid constraints in the engine the plane ensemble carries `Z^(1/2)`.
-/// A constant `Z` drops out. A normal that rotates a rigid group makes `Z`
-/// vary, and the mean multiplier alone is then not the free-energy gradient.
-fn require_constant_metric(first: &mut Option<f64>, now: Option<f64>) -> Result<(), FluxError> {
-    let Some(now) = now else { return Ok(()) };
+/// With rigid constraints in the engine, the constrained plane ensemble carries
+/// `Z^(1/2)`. Weighting each force sample by `Z^(-1/2)` recovers the unbiased
+/// mean force `<Z^(-1/2) F> / <Z^(-1/2)>`, and the free-energy profile adds
+/// `-k_B T ln(<Z^(-1/2)>_k / <Z^(-1/2)>_0)`.
+fn constraint_metric_weight(now: Option<f64>) -> Result<Option<f64>, FluxError> {
+    let Some(now) = now else { return Ok(None) };
     if !now.is_finite() || now <= 0.0 {
         return Err(FluxError::NonFinite("PAFI plane metric"));
     }
-    let reference = *first.get_or_insert(now);
-    if (now - reference).abs() > METRIC_TOLERANCE * reference {
-        return Err(FluxError::InvalidConfig(
-            "the plane metric varies: the path rotates a rigid group",
-        ));
+    let weight = now.recip().sqrt();
+    if !weight.is_finite() || weight <= 0.0 {
+        return Err(FluxError::NonFinite("PAFI plane metric"));
     }
-    Ok(())
+    Ok(Some(weight))
 }
 
 fn projected_force_sample<E: DynamicsEngine + ?Sized>(
@@ -920,8 +978,47 @@ fn projected_force_sample<E: DynamicsEngine + ?Sized>(
     Ok(value)
 }
 
-fn estimate_plane(samples: &[f64], config: &PafiConfig) -> Result<PlaneEstimate, FluxError> {
-    let estimate = batch_means(samples, &config.stats)?;
+fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEstimate, FluxError> {
+    let (estimate, metric_weight_mean, metric_weight_se) =
+        if let Some(weights) = samples.metric_weights.as_deref() {
+            if weights.len() != samples.values.len() || weights.is_empty() {
+                return Err(FluxError::Shape {
+                    expected: samples.values.len(),
+                    got: weights.len(),
+                    context: "PAFI plane metric weights",
+                });
+            }
+            let weight_sum: f64 = weights.iter().sum();
+            let weight_mean = weight_sum / (weights.len() as f64);
+            let weighted_sum: f64 = samples
+                .values
+                .iter()
+                .zip(weights.iter())
+                .map(|(&value, &weight)| value * weight)
+                .sum();
+            let ratio_mean = weighted_sum / weight_sum;
+            if !weight_mean.is_finite() || weight_mean <= 0.0 || !ratio_mean.is_finite() {
+                return Err(FluxError::NonFinite("PAFI metric-weighted plane force"));
+            }
+            let linearized: Vec<f64> = samples
+                .values
+                .iter()
+                .zip(weights.iter())
+                .map(|(&value, &weight)| ratio_mean + (weight / weight_mean) * (value - ratio_mean))
+                .collect();
+            let force_est = batch_means(&linearized, &config.stats)?;
+            let weight_est = batch_means(weights, &config.stats)?;
+            if !weight_est.mean.is_finite()
+                || weight_est.mean <= 0.0
+                || !weight_est.standard_error.is_finite()
+                || weight_est.standard_error < 0.0
+            {
+                return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
+            }
+            (force_est, Some(weight_est.mean), weight_est.standard_error)
+        } else {
+            (batch_means(&samples.values, &config.stats)?, None, 0.0)
+        };
     if !estimate.mean.is_finite() {
         return Err(FluxError::NonFinite("PAFI plane force mean"));
     }
@@ -933,7 +1030,33 @@ fn estimate_plane(samples: &[f64], config: &PafiConfig) -> Result<PlaneEstimate,
     Ok(PlaneEstimate {
         gradient: estimate.mean,
         standard_error: estimate.standard_error,
+        variance: estimate.variance,
+        metric_weight_mean,
+        metric_weight_se,
     })
+}
+
+type PlaneMetricStats = (Vec<f64>, Vec<f64>);
+
+fn collect_plane_metric_weights(
+    estimates: &[PlaneEstimate],
+) -> Result<Option<PlaneMetricStats>, FluxError> {
+    let any_some = estimates.iter().any(|est| est.metric_weight_mean.is_some());
+    let all_some = estimates.iter().all(|est| est.metric_weight_mean.is_some());
+    if any_some && !all_some {
+        return Err(FluxError::InvalidConfig(
+            "PAFI constraint metric reporting must be consistent across planes",
+        ));
+    }
+    if !all_some {
+        return Ok(None);
+    }
+    let means: Vec<f64> = estimates
+        .iter()
+        .map(|est| est.metric_weight_mean.unwrap_or(1.0))
+        .collect();
+    let ses: Vec<f64> = estimates.iter().map(|est| est.metric_weight_se).collect();
+    Ok(Some((means, ses)))
 }
 
 /// Nodes used to differentiate the mean force at one plane.
@@ -1820,6 +1943,26 @@ fn integrate_profile(
     reactant_curvature: f64,
     reactant_hessian_certified: bool,
 ) -> Result<FreeEnergyProfile, FluxError> {
+    integrate_profile_with_metric(
+        quadrature,
+        gradients,
+        gradient_errors,
+        None,
+        kbt,
+        reactant_curvature,
+        reactant_hessian_certified,
+    )
+}
+
+fn integrate_profile_with_metric(
+    quadrature: &Quadrature,
+    gradients: &[f64],
+    gradient_errors: &[f64],
+    metric_weights: Option<(&[f64], &[f64])>,
+    kbt: f64,
+    reactant_curvature: f64,
+    reactant_hessian_certified: bool,
+) -> Result<FreeEnergyProfile, FluxError> {
     let n = quadrature.len();
     if gradients.len() != n || gradient_errors.len() != n {
         return Err(FluxError::Shape {
@@ -1845,19 +1988,86 @@ fn integrate_profile(
             "PAFI reactant curvature must be finite and positive",
         ));
     }
-    let free_energy = quadrature.integrate(gradients);
+    let force_free_energy = quadrature.integrate(gradients);
+    if force_free_energy.iter().any(|value| !value.is_finite()) {
+        return Err(FluxError::NonFinite("PAFI integrated free energy"));
+    }
+    let mut metric_offsets = vec![0.0_f64; n];
+    let mut metric_errors = vec![0.0_f64; n];
+    let mut has_metric_variation = false;
+    if let Some((means, ses)) = metric_weights {
+        if means.len() != n || ses.len() != n {
+            return Err(FluxError::Shape {
+                expected: n,
+                got: means.len().max(ses.len()),
+                context: "PAFI profile metric weight vectors",
+            });
+        }
+        let m0 = means[0];
+        if !m0.is_finite() || m0 <= 0.0 {
+            return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
+        }
+        for k in 0..n {
+            let mk = means[k];
+            let sk = ses[k];
+            if !mk.is_finite() || mk <= 0.0 || !sk.is_finite() || sk < 0.0 {
+                return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
+            }
+            let offset = if k == 0 {
+                0.0
+            } else {
+                -kbt * (mk / m0).ln()
+            };
+            let err = kbt * (sk / mk);
+            if !offset.is_finite() || !err.is_finite() {
+                return Err(FluxError::NonFinite("PAFI metric free-energy offset"));
+            }
+            metric_offsets[k] = offset;
+            metric_errors[k] = err;
+            if offset != 0.0 || err != 0.0 {
+                has_metric_variation = true;
+            }
+        }
+    }
+    let free_energy: Vec<f64> = force_free_energy
+        .iter()
+        .zip(&metric_offsets)
+        .map(|(&f, &m)| f + m)
+        .collect();
     if free_energy.iter().any(|value| !value.is_finite()) {
         return Err(FluxError::NonFinite("PAFI integrated free energy"));
     }
+    let total_gradients: Vec<f64> = if has_metric_variation {
+        (0..n)
+            .map(|k| {
+                let d_metric_ds: f64 = quadrature.derivative[k]
+                    .iter()
+                    .zip(&metric_offsets)
+                    .map(|(&w, &m)| w * m)
+                    .sum();
+                gradients[k] + d_metric_ds
+            })
+            .collect()
+    } else {
+        gradients.to_vec()
+    };
+    if total_gradients.iter().any(|value| !value.is_finite()) {
+        return Err(FluxError::NonFinite("PAFI total free-energy gradient"));
+    }
     let lower = trapezoid_cumulative(&quadrature.arcs, gradients, "PAFI trapezoid free energy")?;
-    let dividing = quadrature.dividing_plane(gradients, &free_energy)?;
+    let dividing = quadrature.dividing_plane(&total_gradients, &free_energy)?;
     let standard_error: Vec<f64> = quadrature
         .cumulative
         .iter()
-        .zip(&free_energy)
-        .zip(&lower)
-        .map(|((weights, hermite), trapezoid)| {
-            linear_euclidean_norm(weights, gradient_errors).hypot((hermite - trapezoid).abs())
+        .enumerate()
+        .map(|(k, weights)| {
+            let force_se = linear_euclidean_norm(weights, gradient_errors)
+                .hypot((force_free_energy[k] - lower[k]).abs());
+            if has_metric_variation && k > 0 {
+                force_se.hypot(metric_errors[k].hypot(metric_errors[0]))
+            } else {
+                force_se
+            }
         })
         .collect();
     if standard_error
@@ -1873,8 +2083,22 @@ fn integrate_profile(
         dividing.arc,
         "PAFI trapezoid barrier",
     )?;
-    let barrier_error = linear_euclidean_norm(&dividing.weights, gradient_errors)
-        .hypot((barrier - lower_barrier).abs());
+    let force_barrier = if has_metric_variation {
+        quadrature
+            .cumulative
+            .get(dividing.index)
+            .map(|w| w.iter().zip(gradients).map(|(&wi, &gi)| wi * gi).sum::<f64>())
+            .unwrap_or(barrier)
+    } else {
+        barrier
+    };
+    let base_barrier_error = linear_euclidean_norm(&dividing.weights, gradient_errors)
+        .hypot((force_barrier - lower_barrier).abs());
+    let barrier_error = if has_metric_variation && dividing.index > 0 {
+        base_barrier_error.hypot(metric_errors[dividing.index].hypot(metric_errors[0]))
+    } else {
+        base_barrier_error
+    };
     if !barrier.is_finite() || !barrier_error.is_finite() || barrier_error < 0.0 {
         return Err(FluxError::NonFinite("PAFI barrier"));
     }
@@ -1902,7 +2126,7 @@ fn integrate_profile(
         ));
     }
     let normalized_rate = finite_exponential(normalized_log_rate);
-    let mut ln_abs_terms = Vec::with_capacity(n);
+    let mut ln_abs_terms = Vec::with_capacity(if has_metric_variation { 2 * n } else { n });
     for (gradient_index, sigma) in gradient_errors.iter().copied().enumerate() {
         let barrier_sensitivity = dividing.weights[gradient_index];
         let mut partition_log_sensitivity = 0.0_f64;
@@ -1920,6 +2144,38 @@ fn integrate_profile(
             ));
         }
         ln_abs_terms.push(ln_abs_product(log_rate_sensitivity, sigma));
+    }
+    if has_metric_variation {
+        for (j, &m_err) in metric_errors.iter().enumerate() {
+            if m_err == 0.0 {
+                continue;
+            }
+            let d_barrier_dm = if j == 0 {
+                if dividing.index > 0 { -1.0 } else { 0.0 }
+            } else if j == dividing.index {
+                1.0
+            } else {
+                0.0
+            };
+            let d_ln_zr_dm = if j == 0 {
+                -d_ln_zr_d_f
+                    .iter()
+                    .take(dividing.partition_end + 1)
+                    .skip(1)
+                    .sum::<f64>()
+            } else if j <= dividing.partition_end {
+                d_ln_zr_d_f[j]
+            } else {
+                0.0
+            };
+            let log_rate_sensitivity = -d_barrier_dm / kbt - d_ln_zr_dm;
+            if !log_rate_sensitivity.is_finite() {
+                return Err(FluxError::InvalidConfig(
+                    "PAFI normalized-rate logarithmic error must be finite and non-negative",
+                ));
+            }
+            ln_abs_terms.push(ln_abs_product(log_rate_sensitivity, m_err));
+        }
     }
     let ln_sigma = ln_euclidean_norm(&ln_abs_terms);
     if ln_sigma.is_nan() || (ln_sigma.is_infinite() && ln_sigma.is_sign_positive()) {
@@ -2552,7 +2808,8 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
         )?;
         let curvature = curvature_with_modes(engine, &geometries[0], &translation_modes)?;
 
-        let mut plane_samples = vec![Vec::new(); geometries.len()];
+        let mut plane_samples: Vec<PlaneSamples> =
+            (0..geometries.len()).map(|_| PlaneSamples::new()).collect();
         let mut final_profile = None;
         for round in 0..config.max_rounds {
             for (plane_index, geometry) in geometries.iter().enumerate() {
@@ -2564,7 +2821,7 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                     round,
                     &translation_modes,
                 )?;
-                plane_samples[plane_index].extend(samples);
+                plane_samples[plane_index].extend(samples)?;
             }
             let estimates: Vec<PlaneEstimate> = plane_samples
                 .iter()
@@ -2575,10 +2832,15 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                 .iter()
                 .map(|estimate| estimate.standard_error)
                 .collect();
-            let mut profile = integrate_profile(
+            let metric_weights = collect_plane_metric_weights(&estimates)?;
+            let metric_ref = metric_weights
+                .as_ref()
+                .map(|(means, ses)| (means.as_slice(), ses.as_slice()));
+            let mut profile = integrate_profile_with_metric(
                 &quadrature,
                 &gradients,
                 &errors,
+                metric_ref,
                 kbt,
                 curvature,
                 reactant_hessian_certified,
@@ -3528,7 +3790,7 @@ pub struct AdaptiveFreeEnergyProfile {
 #[derive(Clone, Debug)]
 struct SampledPlaneRecord {
     geometry: PlaneGeometry,
-    samples: Vec<f64>,
+    samples: PlaneSamples,
     uid: usize,
     rounds_completed: usize,
 }
@@ -3701,7 +3963,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                 next_uid += 1;
                 SampledPlaneRecord {
                     geometry,
-                    samples: Vec::new(),
+                    samples: PlaneSamples::new(),
                     uid,
                     rounds_completed: 0,
                 }
@@ -3722,7 +3984,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                         &translation_modes,
                     )?;
                     force_calls += 1 + config.base.burn_in_steps + config.base.sample_steps;
-                    record.samples.extend(samples);
+                    record.samples.extend(samples)?;
                     record.rounds_completed += 1;
                 }
             }
@@ -3730,21 +3992,35 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
             // If target_error is set on a stochastic system, add rounds up to max_rounds
             // when statistical SE exceeds target_error.
             loop {
+                let mut estimates = Vec::with_capacity(records.len());
                 let mut gradients = Vec::with_capacity(records.len());
                 let mut errors = Vec::with_capacity(records.len());
                 let mut variances = Vec::with_capacity(records.len());
                 let mut curvatures = Vec::with_capacity(records.len());
                 let mut arcs = Vec::with_capacity(records.len());
                 for record in &records {
-                    let est = batch_means(&record.samples, &config.base.stats)?;
-                    gradients.push(est.mean);
+                    let est = estimate_plane(&record.samples, &config.base)?;
+                    gradients.push(est.gradient);
                     errors.push(est.standard_error);
                     variances.push(est.variance);
                     curvatures.push(nrm2(record.geometry.dn_ds.view()));
                     arcs.push(record.geometry.arc);
+                    estimates.push(est);
                 }
+                let metric_weights = collect_plane_metric_weights(&estimates)?;
+                let metric_ref = metric_weights
+                    .as_ref()
+                    .map(|(means, ses)| (means.as_slice(), ses.as_slice()));
                 let quadrature = Quadrature::new(&arcs)?;
-                let free_energy = quadrature.integrate(&gradients);
+                let mut free_energy = quadrature.integrate(&gradients);
+                if let Some((means, _)) = metric_ref {
+                    let m0 = means[0];
+                    for (k, f) in free_energy.iter_mut().enumerate() {
+                        if k > 0 {
+                            *f += -kbt * (means[k] / m0).ln();
+                        }
+                    }
+                }
                 // A coarse grid can integrate to a profile that never rises
                 // above the first plane. That has no reactant segment, so it is
                 // refined rather than reported while planes remain.
@@ -3753,10 +4029,11 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                         .dividing_plane(&gradients, &free_energy)?
                         .partition_end
                         == 0;
-                let profile = integrate_profile(
+                let profile = integrate_profile_with_metric(
                     &quadrature,
                     &gradients,
                     &errors,
+                    metric_ref,
                     kbt,
                     reactant_curvature,
                     reactant_hessian_certified,
@@ -3787,7 +4064,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                                 &translation_modes,
                             )?;
                             force_calls += 1 + config.base.burn_in_steps + config.base.sample_steps;
-                            record.samples.extend(samples);
+                            record.samples.extend(samples)?;
                             record.rounds_completed += 1;
                         }
                     }
@@ -3992,7 +4269,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                         next_uid += 1;
                         records.push(SampledPlaneRecord {
                             geometry,
-                            samples: Vec::new(),
+                            samples: PlaneSamples::new(),
                             uid,
                             rounds_completed: 0,
                         });
@@ -7434,15 +7711,254 @@ mod tests {
 
 #[cfg(test)]
 mod metric_tests {
+    use approx::assert_abs_diff_eq;
+    use ndarray::{Array1, Array2, ArrayView1};
+
     use super::*;
+    use crate::engine::{DynamicsEngine, StepReport, SurfaceVelocityPolicy, ThermostatConfig};
+
+    struct VaryingMetricPafiEngine {
+        positions: Array1<f64>,
+        velocities: Array1<f64>,
+        masses: Array1<f64>,
+        thermostat: ThermostatConfig,
+        constraint: Option<HyperplaneConstraint>,
+        step_counter: usize,
+        /// Per-step (multiplier_offset, metric) alternating pair, or plane-dependent metric.
+        mode: MetricTestMode,
+    }
+
+    #[derive(Clone, Copy)]
+    enum MetricTestMode {
+        /// Alternating within-plane Z with force perturbation to verify Z^(-1/2) weighting.
+        WithinPlaneAlternating,
+        /// Constant force matching the 1D double-well gradient, plus plane-varying metric Z(x).
+        AcrossPlaneVarying,
+        /// Constant Z = 0.25 everywhere.
+        ConstantMetric,
+        /// No metric reported (None).
+        NoMetric,
+        /// Mixed Some/None reporting to verify refusal.
+        MixedReporting,
+    }
+
+    impl VaryingMetricPafiEngine {
+        fn new(mode: MetricTestMode, kbt: f64) -> Self {
+            Self {
+                positions: Array1::from_vec(vec![-1.0]),
+                velocities: Array1::from_vec(vec![0.0]),
+                masses: Array1::from_vec(vec![1.0]),
+                thermostat: ThermostatConfig::default()
+                    .with_gamma(1.0)
+                    .with_temperature(kbt),
+                constraint: None,
+                step_counter: 0,
+                mode,
+            }
+        }
+
+        fn double_well_force(x: f64) -> (f64, f64) {
+            let w = 1.0 - x * x;
+            // V(x) = (1 - x^2)^2, F = -dV/dx = 4 x (1 - x^2)
+            (w * w, 4.0 * x * w)
+        }
+    }
+
+    impl DynamicsEngine for VaryingMetricPafiEngine {
+        fn dof(&self) -> usize {
+            1
+        }
+        fn positions(&self) -> ArrayView1<'_, f64> {
+            self.positions.view()
+        }
+        fn set_positions(&mut self, positions: ArrayView1<'_, f64>) -> Result<(), FluxError> {
+            self.positions.assign(&positions);
+            Ok(())
+        }
+        fn velocities(&self) -> ArrayView1<'_, f64> {
+            self.velocities.view()
+        }
+        fn set_velocities(&mut self, velocities: ArrayView1<'_, f64>) -> Result<(), FluxError> {
+            self.velocities.assign(&velocities);
+            Ok(())
+        }
+        fn masses(&self) -> ArrayView1<'_, f64> {
+            self.masses.view()
+        }
+        fn cell(&self) -> Option<&[f64; 9]> {
+            None
+        }
+        fn set_cell(&mut self, _cell: Option<[f64; 9]>) -> Result<(), FluxError> {
+            Ok(())
+        }
+        fn thermostat(&self) -> &ThermostatConfig {
+            &self.thermostat
+        }
+        fn set_thermostat(&mut self, thermostat: ThermostatConfig) -> Result<(), FluxError> {
+            self.thermostat = thermostat;
+            Ok(())
+        }
+        fn constraint(&self) -> Option<&HyperplaneConstraint> {
+            self.constraint.as_ref()
+        }
+        fn set_constraint(
+            &mut self,
+            constraint: Option<HyperplaneConstraint>,
+        ) -> Result<(), FluxError> {
+            self.constraint = constraint;
+            Ok(())
+        }
+        fn energy_and_forces(&mut self) -> Result<(f64, Array1<f64>), FluxError> {
+            let (e, f) = Self::double_well_force(self.positions[0]);
+            Ok((e, Array1::from_vec(vec![f])))
+        }
+        fn step(&mut self, _dt: f64) -> Result<StepReport, FluxError> {
+            let x = self.positions[0];
+            let (e, f) = Self::double_well_force(x);
+            let base_lambda = -f; // dV/dx = -F
+            let idx = self.step_counter;
+            self.step_counter += 1;
+            let (lambda, metric) = match self.mode {
+                MetricTestMode::WithinPlaneAlternating => {
+                    // Alternate Z = 1.0 (w = 1.0, delta = -1.0) and Z = 0.25 (w = 2.0, delta = +2.0):
+                    // Weighted mean delta = (1*(-1) + 2*(+2)) / (1 + 2) = +1.0 (unweighted would be +0.5).
+                    if idx.is_multiple_of(2) {
+                        (base_lambda - 1.0, Some(1.0))
+                    } else {
+                        (base_lambda + 2.0, Some(0.25))
+                    }
+                }
+                MetricTestMode::AcrossPlaneVarying => {
+                    // Smoothly varying Z(x) = (1 + 3*(1 - x^2))^2 -> Z(-1)=1, Z(0)=16, Z(1)=1.
+                    // So <Z^(-1/2)> at x=-1 is 1.0, at x=0 is 0.25, and -kT ln(0.25/1) = +kT ln 4.
+                    let s = 1.0 + 3.0 * (1.0 - x * x).max(0.0);
+                    (base_lambda, Some(s * s))
+                }
+                MetricTestMode::ConstantMetric => (base_lambda, Some(0.25)),
+                MetricTestMode::NoMetric => (base_lambda, None),
+                MetricTestMode::MixedReporting => {
+                    if idx.is_multiple_of(2) {
+                        (base_lambda, Some(1.0))
+                    } else {
+                        (base_lambda, None)
+                    }
+                }
+            };
+            Ok(StepReport::new(e, 0.0, Some(lambda)).with_constraint_metric(metric))
+        }
+        fn reseed(&mut self, _seed: u64) -> Result<(), FluxError> {
+            Ok(())
+        }
+        fn shoot_velocities(&mut self, _seed: u64) -> Result<(), FluxError> {
+            self.step_counter = 0;
+            Ok(())
+        }
+        fn reflect_velocity(&mut self, _normal: ArrayView1<'_, f64>) -> Result<f64, FluxError> {
+            Ok(0.0)
+        }
+        fn apply_dividing_surface(
+            &mut self,
+            _normal: ArrayView1<'_, f64>,
+            _policy: SurfaceVelocityPolicy,
+        ) -> Result<f64, FluxError> {
+            Ok(0.0)
+        }
+    }
 
     #[test]
-    fn a_constant_metric_passes_and_a_varying_one_is_refused() {
-        let mut first = None;
-        assert!(require_constant_metric(&mut first, None).is_ok());
-        assert!(require_constant_metric(&mut first, Some(0.25)).is_ok());
-        assert!(require_constant_metric(&mut first, Some(0.25 * (1.0 + 1e-9))).is_ok());
-        assert!(require_constant_metric(&mut first, Some(0.26)).is_err());
-        assert!(require_constant_metric(&mut None, Some(f64::NAN)).is_err());
+    fn constraint_metric_weight_validates_positive_finite_values() {
+        assert_eq!(constraint_metric_weight(None).unwrap(), None);
+        assert_abs_diff_eq!(
+            constraint_metric_weight(Some(0.25)).unwrap().unwrap(),
+            2.0,
+            epsilon = 1e-12
+        );
+        for bad in [f64::NAN, 0.0, -0.25, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(matches!(
+                constraint_metric_weight(Some(bad)),
+                Err(FluxError::NonFinite("PAFI plane metric"))
+            ));
+        }
+    }
+
+    #[test]
+    fn pafi_profile_uses_inverse_sqrt_metric_weights_and_profile_correction() {
+        let kbt = 0.5;
+        let path = Array2::from_shape_vec((5, 1), vec![-1.0, -0.5, 0.0, 0.5, 1.0]).unwrap();
+        let config = PafiConfig::default()
+            .with_planes(5)
+            .with_burn_in_steps(2)
+            .with_sample_steps(64)
+            .with_time_step(0.01)
+            .with_max_rounds(1);
+
+        // 1. Constant metric matches None metric identically.
+        let mut const_eng = VaryingMetricPafiEngine::new(MetricTestMode::ConstantMetric, kbt);
+        let mut none_eng = VaryingMetricPafiEngine::new(MetricTestMode::NoMetric, kbt);
+        let p_const = pafi_profile(&mut const_eng, path.view(), &config).unwrap();
+        let p_none = pafi_profile(&mut none_eng, path.view(), &config).unwrap();
+        for (a, b) in p_const.free_energy.iter().zip(&p_none.free_energy) {
+            assert_abs_diff_eq!(a, b, epsilon = 1e-12);
+        }
+        assert_abs_diff_eq!(p_const.barrier, p_none.barrier, epsilon = 1e-12);
+
+        // 2. Within-plane varying metric recovers exact Z^(-1/2)-weighted force shift (+1.0).
+        let mut within_eng =
+            VaryingMetricPafiEngine::new(MetricTestMode::WithinPlaneAlternating, kbt);
+        let p_within = pafi_profile(&mut within_eng, path.view(), &config).unwrap();
+        for (g_w, g_0) in p_within.gradients().iter().zip(p_none.gradients()) {
+            assert_abs_diff_eq!(*g_w - *g_0, 1.0, epsilon = 1e-12);
+        }
+
+        // 3. Across-plane varying metric adds exact -kT ln(<Z^(-1/2)>_k / <Z^(-1/2)>_0).
+        let mut across_eng =
+            VaryingMetricPafiEngine::new(MetricTestMode::AcrossPlaneVarying, kbt);
+        let p_across = pafi_profile(&mut across_eng, path.view(), &config).unwrap();
+        // Plane 2 sits at x = 0 where Z = 16 -> <Z^(-1/2)> = 0.25 -> offset = +kT ln(4).
+        let expected_shift = kbt * 4.0_f64.ln();
+        assert_abs_diff_eq!(
+            p_across.free_energy[2] - p_none.free_energy[2],
+            expected_shift,
+            epsilon = 1e-10
+        );
+        assert_abs_diff_eq!(
+            p_across.barrier - p_none.barrier,
+            expected_shift,
+            epsilon = 1e-10
+        );
+        // Plane 0 and plane 4 sit at x = +-1 where Z = 1 -> zero metric shift.
+        assert_abs_diff_eq!(p_across.free_energy[0], 0.0, epsilon = 1e-12);
+        assert_abs_diff_eq!(
+            p_across.free_energy[4] - p_none.free_energy[4],
+            0.0,
+            epsilon = 1e-10
+        );
+
+        // 4. Adaptive profile applies the same -kT ln(<Z^(-1/2)>) correction.
+        let adaptive_cfg = AdaptivePafiConfig::default()
+            .with_base(config.clone())
+            .with_max_planes(5)
+            .with_max_refinements(1);
+        let mut across_adapt =
+            VaryingMetricPafiEngine::new(MetricTestMode::AcrossPlaneVarying, kbt);
+        let mut none_adapt = VaryingMetricPafiEngine::new(MetricTestMode::NoMetric, kbt);
+        let pa_across = pafi_profile_adaptive(&mut across_adapt, path.view(), &adaptive_cfg)
+            .unwrap()
+            .profile;
+        let pa_none = pafi_profile_adaptive(&mut none_adapt, path.view(), &adaptive_cfg)
+            .unwrap()
+            .profile;
+        assert_abs_diff_eq!(
+            pa_across.barrier - pa_none.barrier,
+            expected_shift,
+            epsilon = 1e-10
+        );
+
+        // 5. Mixed Some/None metric reporting is refused.
+        let mut mixed_eng = VaryingMetricPafiEngine::new(MetricTestMode::MixedReporting, kbt);
+        assert!(matches!(
+            pafi_profile(&mut mixed_eng, path.view(), &config),
+            Err(FluxError::InvalidConfig(_))
+        ));
     }
 }
