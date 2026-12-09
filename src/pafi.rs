@@ -659,6 +659,8 @@ pub struct FreeEnergyProfile {
     pub quadrature_residual: f64,
     gradients: Vec<f64>,
     gradient_errors: Vec<f64>,
+    plane_jacobians: Vec<f64>,
+    plane_jacobian_errors: Vec<f64>,
 }
 
 impl FreeEnergyProfile {
@@ -672,6 +674,20 @@ impl FreeEnergyProfile {
     #[must_use]
     pub fn gradient_errors(&self) -> &[f64] {
         &self.gradient_errors
+    }
+
+    /// Mean mass-weighted foliation Jacobian `<psi_mw>_s` at each hyperplane in
+    /// [`Self::arc_lengths`], where
+    /// `psi_mw(x, s) = (n . X' - (x - X) . n') / sqrt(n^T M^-1 n)`.
+    #[must_use]
+    pub fn plane_jacobians(&self) -> &[f64] {
+        &self.plane_jacobians
+    }
+
+    /// Standard errors of [`Self::plane_jacobians`] at each hyperplane in [`Self::arc_lengths`].
+    #[must_use]
+    pub fn plane_jacobian_errors(&self) -> &[f64] {
+        &self.plane_jacobian_errors
     }
 }
 
@@ -690,6 +706,8 @@ struct PlaneEstimate {
     gradient: f64,
     standard_error: f64,
     variance: f64,
+    psi_mean: f64,
+    psi_se: f64,
     metric_weight_mean: Option<f64>,
     metric_weight_se: f64,
 }
@@ -697,6 +715,7 @@ struct PlaneEstimate {
 #[derive(Clone, Debug, Default)]
 struct PlaneSamples {
     values: Vec<f64>,
+    psi_values: Vec<f64>,
     metric_weights: Option<Vec<f64>>,
 }
 
@@ -711,17 +730,20 @@ impl PlaneSamples {
         }
         if self.values.is_empty() {
             self.values = other.values;
+            self.psi_values = other.psi_values;
             self.metric_weights = other.metric_weights;
             return Ok(());
         }
         match (&mut self.metric_weights, other.metric_weights) {
             (Some(weights), Some(other_weights)) => {
                 self.values.extend(other.values);
+                self.psi_values.extend(other.psi_values);
                 weights.extend(other_weights);
                 Ok(())
             }
             (None, None) => {
                 self.values.extend(other.values);
+                self.psi_values.extend(other.psi_values);
                 Ok(())
             }
             _ => Err(FluxError::InvalidConfig(
@@ -1502,7 +1524,22 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
         )?;
     }
 
+    let plane_metric_sqrt = geometry
+        .normal
+        .iter()
+        .zip(root_mass.iter())
+        .map(|(&n, &rm)| {
+            let t = n / rm;
+            t * t
+        })
+        .sum::<f64>()
+        .sqrt();
+    if !plane_metric_sqrt.is_finite() || plane_metric_sqrt <= 0.0 {
+        return Err(FluxError::NonFinite("PAFI hyperplane inverse-mass metric"));
+    }
+
     let mut values = Vec::with_capacity(config.sample_steps);
+    let mut psi_values = Vec::with_capacity(config.sample_steps);
     let mut metric_weights: Option<Vec<f64>> = None;
     let mut prod_mean_dq = Array1::<f64>::zeros(dof);
     for step_idx in 0..config.sample_steps {
@@ -1553,12 +1590,15 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
                 }
             }
         }
-        values.push(projected_force_sample_from_weighted(
+        let (projected_force, psi_mw) = projected_force_and_jacobian_from_weighted(
             dq.view(),
             root_mass,
             geometry,
+            plane_metric_sqrt,
             lambda,
-        )?);
+        )?;
+        values.push(projected_force);
+        psi_values.push(psi_mw);
     }
     if let Some(guard) = &config.locality_guard {
         prod_mean_dq.mapv_inplace(|v| v / (config.sample_steps as f64));
@@ -1573,6 +1613,7 @@ fn sample_plane<E: DynamicsEngine + ?Sized>(
     }
     Ok(PlaneSamples {
         values,
+        psi_values,
         metric_weights,
     })
 }
@@ -1596,23 +1637,28 @@ fn constraint_metric_weight(now: Option<f64>) -> Result<Option<f64>, FluxError> 
     Ok(Some(weight))
 }
 
-fn projected_force_sample_from_weighted(
+fn projected_force_and_jacobian_from_weighted(
     weighted: ArrayView1<'_, f64>,
     root_mass: ArrayView1<'_, f64>,
     geometry: &PlaneGeometry,
+    plane_metric_sqrt: f64,
     lambda: f64,
-) -> Result<f64, FluxError> {
+) -> Result<(f64, f64), FluxError> {
     let jacobian_projection = weighted
         .iter()
         .zip(root_mass.iter())
         .zip(geometry.dn_ds.iter())
         .map(|((weighted, rm), dn_ds)| weighted / rm * dn_ds)
         .sum::<f64>();
-    let value = lambda * (geometry.dc_ds - jacobian_projection);
-    if !value.is_finite() {
+    let psi = geometry.dc_ds - jacobian_projection;
+    // Signed `psi` enters dF/ds = <lambda * psi>, while the coarea volume
+    // element d q = |psi_mw| ds dSigma_q uses the unsigned Jacobian magnitude.
+    let value = lambda * psi;
+    let psi_mw = (psi / plane_metric_sqrt).abs();
+    if !value.is_finite() || !psi_mw.is_finite() {
         return Err(FluxError::NonFinite("PAFI projected force sample"));
     }
-    Ok(value)
+    Ok((value, psi_mw))
 }
 
 #[cfg(test)]
@@ -1629,11 +1675,35 @@ fn projected_force_sample<E: DynamicsEngine + ?Sized>(
         root_mass.view(),
         translation_modes,
     );
-    projected_force_sample_from_weighted(weighted.view(), root_mass.view(), geometry, lambda)
+    let plane_metric_sqrt = geometry
+        .normal
+        .iter()
+        .zip(root_mass.iter())
+        .map(|(&n, &rm)| {
+            let t = n / rm;
+            t * t
+        })
+        .sum::<f64>()
+        .sqrt();
+    projected_force_and_jacobian_from_weighted(
+        weighted.view(),
+        root_mass.view(),
+        geometry,
+        plane_metric_sqrt,
+        lambda,
+    )
+    .map(|(value, _)| value)
 }
 
 fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEstimate, FluxError> {
-    let (estimate, metric_weight_mean, metric_weight_se) =
+    if samples.psi_values.len() != samples.values.len() || samples.values.is_empty() {
+        return Err(FluxError::Shape {
+            expected: samples.values.len(),
+            got: samples.psi_values.len(),
+            context: "PAFI plane Jacobian samples",
+        });
+    }
+    let (estimate, psi_est, metric_weight_mean, metric_weight_se) =
         if let Some(weights) = samples.metric_weights.as_deref() {
             if weights.len() != samples.values.len() || weights.is_empty() {
                 return Err(FluxError::Shape {
@@ -1651,7 +1721,18 @@ fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEs
                 .map(|(&value, &weight)| value * weight)
                 .sum();
             let ratio_mean = weighted_sum / weight_sum;
-            if !weight_mean.is_finite() || weight_mean <= 0.0 || !ratio_mean.is_finite() {
+            let weighted_psi_sum: f64 = samples
+                .psi_values
+                .iter()
+                .zip(weights.iter())
+                .map(|(&psi, &weight)| psi * weight)
+                .sum();
+            let psi_ratio_mean = weighted_psi_sum / weight_sum;
+            if !weight_mean.is_finite()
+                || weight_mean <= 0.0
+                || !ratio_mean.is_finite()
+                || !psi_ratio_mean.is_finite()
+            {
                 return Err(FluxError::NonFinite("PAFI metric-weighted plane force"));
             }
             let linearized: Vec<f64> = samples
@@ -1660,7 +1741,14 @@ fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEs
                 .zip(weights.iter())
                 .map(|(&value, &weight)| ratio_mean + (weight / weight_mean) * (value - ratio_mean))
                 .collect();
+            let linearized_psi: Vec<f64> = samples
+                .psi_values
+                .iter()
+                .zip(weights.iter())
+                .map(|(&psi, &weight)| psi_ratio_mean + (weight / weight_mean) * (psi - psi_ratio_mean))
+                .collect();
             let force_est = batch_means(&linearized, &config.stats)?;
+            let psi_est = batch_means(&linearized_psi, &config.stats)?;
             let weight_est = batch_means(weights, &config.stats)?;
             if !weight_est.mean.is_finite()
                 || weight_est.mean <= 0.0
@@ -1669,9 +1757,14 @@ fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEs
             {
                 return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
             }
-            (force_est, Some(weight_est.mean), weight_est.standard_error)
+            (force_est, psi_est, Some(weight_est.mean), weight_est.standard_error)
         } else {
-            (batch_means(&samples.values, &config.stats)?, None, 0.0)
+            (
+                batch_means(&samples.values, &config.stats)?,
+                batch_means(&samples.psi_values, &config.stats)?,
+                None,
+                0.0,
+            )
         };
     if !estimate.mean.is_finite() {
         return Err(FluxError::NonFinite("PAFI plane force mean"));
@@ -1681,10 +1774,22 @@ fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEs
             "PAFI plane standard error must be finite and non-negative",
         ));
     }
+    if !psi_est.mean.is_finite() || psi_est.mean <= 0.0 {
+        return Err(FluxError::InvalidConfig(
+            "PAFI curved-path Jacobian mean must be finite and positive",
+        ));
+    }
+    if !psi_est.standard_error.is_finite() || psi_est.standard_error < 0.0 {
+        return Err(FluxError::InvalidConfig(
+            "PAFI curved-path Jacobian standard error must be finite and non-negative",
+        ));
+    }
     Ok(PlaneEstimate {
         gradient: estimate.mean,
         standard_error: estimate.standard_error,
         variance: estimate.variance,
+        psi_mean: psi_est.mean,
+        psi_se: psi_est.standard_error,
         metric_weight_mean,
         metric_weight_se,
     })
@@ -2462,18 +2567,37 @@ impl MeanForceIntegral for SimpsonIntegral {
     }
 }
 
-/// `Z_R = 2 \int_0^{s_div} exp(-F / kT) ds` by the trapezoid rule, in log space.
+/// `Z_R = 2 \int_0^{s_div} <psi_mw>_s exp(-F / kT) ds` by the trapezoid rule, in log space.
 ///
 /// `s_div` is the right endpoint `s_{k+1}` of the segment `[s_k, s_{k+1}]` when
-/// `s*` lies in `(s_k, s_{k+1}]`, or `s_k` when `s* = s_k`. `d_ln_zr_d_f[i]` is
-/// `d ln Z_R / d F_i`.
-fn reactant_log_partition_and_sensitivity(
+/// `s*` lies in `(s_k, s_{k+1}]`, or `s_k` when `s* = s_k`. Returns
+/// `(ln Z_R, d ln Z_R / d F, d ln Z_R / d psi)`.
+fn reactant_log_partition_and_sensitivity_weighted(
     arc_lengths: &[f64],
     free_energy: &[f64],
+    plane_jacobians: Option<&[f64]>,
     dividing: usize,
     kbt: f64,
-) -> Result<(f64, Vec<f64>), FluxError> {
+) -> Result<(f64, Vec<f64>, Vec<f64>), FluxError> {
     let n = free_energy.len();
+    if let Some(jacobians) = plane_jacobians {
+        if jacobians.len() != n {
+            return Err(FluxError::Shape {
+                expected: n,
+                got: jacobians.len(),
+                context: "PAFI reactant partition plane Jacobians",
+            });
+        }
+        for &psi in &jacobians[..=dividing] {
+            if !psi.is_finite() || psi <= 0.0 {
+                return Err(FluxError::InvalidConfig(
+                    "PAFI curved-path Jacobian weight must be finite and positive",
+                ));
+            }
+        }
+    }
+    let psi_at = |i: usize| plane_jacobians.map_or(1.0, |j| j[i]);
+
     let mut exponent_shift = f64::NEG_INFINITY;
     for &value in &free_energy[..=dividing] {
         let exponent = -value / kbt;
@@ -2489,8 +2613,8 @@ fn reactant_log_partition_and_sensitivity(
         let ds = arc_lengths[i] - arc_lengths[i - 1];
         let left_exp = (-free_energy[i - 1] / kbt - exponent_shift).exp();
         let right_exp = (-free_energy[i] / kbt - exponent_shift).exp();
-        let left_weight = 0.5 * ds * left_exp;
-        let right_weight = 0.5 * ds * right_exp;
+        let left_weight = 0.5 * ds * psi_at(i - 1) * left_exp;
+        let right_weight = 0.5 * ds * psi_at(i) * right_exp;
         scaled_half_partition += left_weight + right_weight;
         scaled_numerator[i - 1] += left_weight;
         scaled_numerator[i] += right_weight;
@@ -2506,12 +2630,32 @@ fn reactant_log_partition_and_sensitivity(
         return Err(FluxError::NonFinite("PAFI reactant log partition"));
     }
     let mut d_ln_zr_d_f = vec![0.0_f64; n];
+    let mut d_ln_zr_d_psi = vec![0.0_f64; n];
     for i in 0..=dividing {
-        // The ratio lies in `[0, 1]`, so dividing by `kbt` last cannot
-        // underflow the product `kbt * scaled_half_partition`.
-        d_ln_zr_d_f[i] = -(scaled_numerator[i] / scaled_half_partition) / kbt;
+        // The ratio lies in `[0, 1]`, so dividing by `kbt` or `psi` last cannot
+        // underflow the product with `scaled_half_partition`.
+        let share = scaled_numerator[i] / scaled_half_partition;
+        d_ln_zr_d_f[i] = -share / kbt;
+        d_ln_zr_d_psi[i] = share / psi_at(i);
     }
-    Ok((reactant_log_partition, d_ln_zr_d_f))
+    Ok((reactant_log_partition, d_ln_zr_d_f, d_ln_zr_d_psi))
+}
+
+#[cfg(test)]
+fn reactant_log_partition_and_sensitivity(
+    arc_lengths: &[f64],
+    free_energy: &[f64],
+    dividing: usize,
+    kbt: f64,
+) -> Result<(f64, Vec<f64>), FluxError> {
+    let (log_zr, d_ln_zr_d_f, _) = reactant_log_partition_and_sensitivity_weighted(
+        arc_lengths,
+        free_energy,
+        None,
+        dividing,
+        kbt,
+    )?;
+    Ok((log_zr, d_ln_zr_d_f))
 }
 
 /// `ln(|left * right|)` without forming the product.
@@ -2589,6 +2733,7 @@ fn linear_rate_error(log_rate: f64, ln_sigma: f64) -> Option<f64> {
     if error.is_finite() { Some(error) } else { None }
 }
 
+#[cfg(test)]
 fn integrate_profile(
     quadrature: &Quadrature,
     gradients: &[f64],
@@ -2602,17 +2747,20 @@ fn integrate_profile(
         gradients,
         gradient_errors,
         None,
+        None,
         kbt,
         reactant_curvature,
         reactant_hessian_certified,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn integrate_profile_with_metric(
     quadrature: &Quadrature,
     gradients: &[f64],
     gradient_errors: &[f64],
     metric_weights: Option<(&[f64], &[f64])>,
+    plane_jacobians: Option<(&[f64], &[f64])>,
     kbt: f64,
     reactant_curvature: f64,
     reactant_hessian_certified: bool,
@@ -2763,15 +2911,37 @@ fn integrate_profile_with_metric(
             "PAFI reactant frequency must be finite and positive",
         ));
     }
-    // Z_R is the doubled trapezoid of exp(-F / kT) up to the dividing segment.
+    // Z_R is the doubled trapezoid of <psi_mw>_s * exp(-F / kT) up to the dividing segment.
     // k = sqrt(kT / 2 pi) exp(-Delta F / kT) / Z_R. omega_0 is reported and is
     // not this normalization.
-    let (reactant_log_partition, d_ln_zr_d_f) = reactant_log_partition_and_sensitivity(
-        &quadrature.arcs,
-        &free_energy,
-        dividing.partition_end,
-        kbt,
-    )?;
+    let (psi_means, psi_ses) = match plane_jacobians {
+        Some((means, ses)) => {
+            if means.len() != n || ses.len() != n {
+                return Err(FluxError::Shape {
+                    expected: n,
+                    got: means.len().max(ses.len()),
+                    context: "PAFI profile plane Jacobian vectors",
+                });
+            }
+            for (&m, &s) in means.iter().zip(ses.iter()) {
+                if !m.is_finite() || m <= 0.0 || !s.is_finite() || s < 0.0 {
+                    return Err(FluxError::InvalidConfig(
+                        "PAFI curved-path Jacobian means must be positive and standard errors non-negative",
+                    ));
+                }
+            }
+            (means.to_vec(), ses.to_vec())
+        }
+        None => (vec![1.0_f64; n], vec![0.0_f64; n]),
+    };
+    let (reactant_log_partition, d_ln_zr_d_f, d_ln_zr_d_psi) =
+        reactant_log_partition_and_sensitivity_weighted(
+            &quadrature.arcs,
+            &free_energy,
+            Some(&psi_means),
+            dividing.partition_end,
+            kbt,
+        )?;
     let reactant_partition = finite_exponential(reactant_log_partition);
     let normalized_log_rate = 0.5 * (kbt / TAU).ln() - barrier / kbt - reactant_log_partition;
     if !normalized_log_rate.is_finite() {
@@ -2780,7 +2950,7 @@ fn integrate_profile_with_metric(
         ));
     }
     let normalized_rate = finite_exponential(normalized_log_rate);
-    let mut ln_abs_terms = Vec::with_capacity(if has_metric_variation { 2 * n } else { n });
+    let mut ln_abs_terms = Vec::with_capacity(if has_metric_variation { 3 * n } else { 2 * n });
     for (gradient_index, sigma) in gradient_errors.iter().copied().enumerate() {
         let barrier_sensitivity = dividing.weights[gradient_index];
         let mut partition_log_sensitivity = 0.0_f64;
@@ -2798,6 +2968,22 @@ fn integrate_profile_with_metric(
             ));
         }
         ln_abs_terms.push(ln_abs_product(log_rate_sensitivity, sigma));
+    }
+    for (j, &psi_se) in psi_ses
+        .iter()
+        .enumerate()
+        .take(dividing.partition_end + 1)
+    {
+        if psi_se == 0.0 {
+            continue;
+        }
+        let log_rate_sensitivity = -d_ln_zr_d_psi[j];
+        if !log_rate_sensitivity.is_finite() {
+            return Err(FluxError::InvalidConfig(
+                "PAFI normalized-rate logarithmic error must be finite and non-negative",
+            ));
+        }
+        ln_abs_terms.push(ln_abs_product(log_rate_sensitivity, psi_se));
     }
     if has_metric_variation {
         for (j, &m_err) in metric_errors.iter().enumerate() {
@@ -2858,6 +3044,8 @@ fn integrate_profile_with_metric(
         quadrature_residual: 0.0,
         gradients: gradients.to_vec(),
         gradient_errors: gradient_errors.to_vec(),
+        plane_jacobians: psi_means,
+        plane_jacobian_errors: psi_ses,
     })
 }
 
@@ -3516,6 +3704,8 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                 .iter()
                 .map(|estimate| estimate.standard_error)
                 .collect();
+            let psi_means: Vec<f64> = estimates.iter().map(|estimate| estimate.psi_mean).collect();
+            let psi_ses: Vec<f64> = estimates.iter().map(|estimate| estimate.psi_se).collect();
             let metric_weights = collect_plane_metric_weights(&estimates)?;
             let metric_ref = metric_weights
                 .as_ref()
@@ -3525,6 +3715,7 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                 &gradients,
                 &errors,
                 metric_ref,
+                Some((&psi_means, &psi_ses)),
                 kbt,
                 curvature,
                 reactant_hessian_certified,
@@ -4709,6 +4900,8 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                 let mut estimates = Vec::with_capacity(records.len());
                 let mut gradients = Vec::with_capacity(records.len());
                 let mut errors = Vec::with_capacity(records.len());
+                let mut psi_means = Vec::with_capacity(records.len());
+                let mut psi_ses = Vec::with_capacity(records.len());
                 let mut variances = Vec::with_capacity(records.len());
                 let mut curvatures = Vec::with_capacity(records.len());
                 let mut arcs = Vec::with_capacity(records.len());
@@ -4716,6 +4909,8 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                     let est = estimate_plane(&record.samples, &config.base)?;
                     gradients.push(est.gradient);
                     errors.push(est.standard_error);
+                    psi_means.push(est.psi_mean);
+                    psi_ses.push(est.psi_se);
                     variances.push(est.variance);
                     curvatures.push(nrm2(record.geometry.dn_ds.view()));
                     arcs.push(record.geometry.arc);
@@ -4748,6 +4943,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                     &gradients,
                     &errors,
                     metric_ref,
+                    Some((&psi_means, &psi_ses)),
                     kbt,
                     reactant_curvature,
                     reactant_hessian_certified,
@@ -5098,6 +5294,13 @@ pub fn pool_pafi_replicates(
                 context: "pool_pafi_replicates replicate gradients versus arc_lengths",
             });
         }
+        if rep.plane_jacobians.len() != m {
+            return Err(FluxError::Shape {
+                expected: m,
+                got: rep.plane_jacobians.len(),
+                context: "pool_pafi_replicates replicate plane_jacobians versus arc_lengths",
+            });
+        }
         if !rep.reactant_frequency.is_finite() || rep.reactant_frequency <= 0.0 {
             return Err(FluxError::InvalidConfig(
                 "pool_pafi_replicates reactant frequencies must be finite and positive",
@@ -5114,6 +5317,14 @@ pub fn pool_pafi_replicates(
             }
             if !rep.gradients[i].is_finite() {
                 return Err(FluxError::NonFinite("pool_pafi_replicates gradients"));
+            }
+            if !rep.plane_jacobians[i].is_finite() {
+                return Err(FluxError::NonFinite("pool_pafi_replicates plane_jacobians"));
+            }
+            if rep.plane_jacobians[i] <= 0.0 {
+                return Err(FluxError::InvalidConfig(
+                    "pool_pafi_replicates plane_jacobians must be positive",
+                ));
             }
         }
         if (rep.arc_lengths[0] - s0_ref).abs() > knot_tol
@@ -5152,9 +5363,11 @@ pub fn pool_pafi_replicates(
     let m = ref_arcs.len();
 
     let mut replicate_grads_on_ref: Vec<Vec<f64>> = Vec::with_capacity(n_rep);
+    let mut replicate_psi_on_ref: Vec<Vec<f64>> = Vec::with_capacity(n_rep);
     for rep in replicates {
         if knots_match(&rep.arc_lengths, ref_arcs) {
             replicate_grads_on_ref.push(rep.gradients.clone());
+            replicate_psi_on_ref.push(rep.plane_jacobians.clone());
         } else {
             let d_basis = hermite_slope_basis(&rep.arc_lengths);
             let slopes: Vec<f64> = (0..rep.arc_lengths.len())
@@ -5169,12 +5382,38 @@ pub fn pool_pafi_replicates(
                 .map(|&s| eval_hermite_1d(&rep.arc_lengths, &rep.gradients, &slopes, s))
                 .collect();
             replicate_grads_on_ref.push(interp);
+            // Piecewise linear interpolation preserves positivity of plane_jacobians.
+            let psi_interp: Vec<f64> = ref_arcs
+                .iter()
+                .map(|&s| {
+                    let arcs = &rep.arc_lengths;
+                    let vals = &rep.plane_jacobians;
+                    if s <= arcs[0] {
+                        return vals[0];
+                    }
+                    let last = arcs.len() - 1;
+                    if s >= arcs[last] {
+                        return vals[last];
+                    }
+                    let idx = arcs.partition_point(|&a| a < s).saturating_sub(1);
+                    let denom = arcs[idx + 1] - arcs[idx];
+                    if denom <= 0.0 {
+                        vals[idx]
+                    } else {
+                        let t = (s - arcs[idx]) / denom;
+                        vals[idx] * (1.0 - t) + vals[idx + 1] * t
+                    }
+                })
+                .collect();
+            replicate_psi_on_ref.push(psi_interp);
         }
     }
 
     let n_f64 = n_rep as f64;
     let mut mean_gradients = vec![0.0_f64; m];
     let mut se_gradients = vec![0.0_f64; m];
+    let mut mean_psi = vec![0.0_f64; m];
+    let mut se_psi = vec![0.0_f64; m];
     for k in 0..m {
         let mean = replicate_grads_on_ref.iter().map(|g| g[k]).sum::<f64>() / n_f64;
         let var_sum: f64 = replicate_grads_on_ref
@@ -5187,6 +5426,17 @@ pub fn pool_pafi_replicates(
         let se = (var_sum / (n_f64 * (n_f64 - 1.0))).sqrt();
         mean_gradients[k] = mean;
         se_gradients[k] = se;
+
+        let p_mean = replicate_psi_on_ref.iter().map(|p| p[k]).sum::<f64>() / n_f64;
+        let p_var_sum: f64 = replicate_psi_on_ref
+            .iter()
+            .map(|p| {
+                let diff = p[k] - p_mean;
+                diff * diff
+            })
+            .sum();
+        mean_psi[k] = p_mean;
+        se_psi[k] = (p_var_sum / (n_f64 * (n_f64 - 1.0))).sqrt();
     }
 
     let reactant_frequency = replicates
@@ -5204,10 +5454,12 @@ pub fn pool_pafi_replicates(
     let reactant_frequency_error = (frequency_var_sum / (n_f64 * (n_f64 - 1.0))).sqrt();
     let quadrature = Quadrature::new(ref_arcs)?;
     let reactant_hessian_certified = replicates.iter().all(|rep| rep.reactant_hessian_certified);
-    let mut pooled = integrate_profile(
+    let mut pooled = integrate_profile_with_metric(
         &quadrature,
         &mean_gradients,
         &se_gradients,
+        None,
+        Some((&mean_psi, &se_psi)),
         kbt,
         reactant_frequency * reactant_frequency,
         reactant_hessian_certified,
@@ -8431,6 +8683,7 @@ mod metric_tests {
     use ndarray::{Array1, Array2, ArrayView1};
 
     use super::*;
+    use crate::engine::native::{NativeConfig, NativeEngine};
     use crate::engine::{DynamicsEngine, StepReport, SurfaceVelocityPolicy, ThermostatConfig};
 
     struct VaryingMetricPafiEngine {
@@ -8676,5 +8929,152 @@ mod metric_tests {
             pafi_profile(&mut mixed_eng, path.view(), &config),
             Err(FluxError::InvalidConfig(_))
         ));
+    }
+
+    #[derive(Clone, Copy)]
+    struct PolarCurvedWell {
+        radius: f64,
+        barrier: f64,
+        morse_depth: f64,
+        morse_alpha: f64,
+        outer_k: f64,
+    }
+
+    impl PolarCurvedWell {
+        fn radial_energy(&self, r: f64) -> f64 {
+            let e = (-self.morse_alpha * (r - self.radius)).exp();
+            let one_minus_e = 1.0 - e;
+            let dr = r - self.radius;
+            self.morse_depth * one_minus_e * one_minus_e + 0.5 * self.outer_k * dr * dr
+        }
+
+        fn radial_deriv(&self, r: f64) -> f64 {
+            let e = (-self.morse_alpha * (r - self.radius)).exp();
+            let dr = r - self.radius;
+            2.0 * self.morse_depth * self.morse_alpha * (1.0 - e) * e + self.outer_k * dr
+        }
+    }
+
+    impl rgsaddle::PointSurface for PolarCurvedWell {
+        fn eval(
+            &self,
+            x: ArrayView1<'_, f64>,
+        ) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let rx = x[0];
+            let ry = x[1];
+            let r2 = rx * rx + ry * ry;
+            let r = r2.sqrt();
+            let theta = ry.atan2(rx);
+            // V(r, theta) = V_r(r) + 0.5 * barrier * (1 - cos(2 * theta))
+            // Minimum at (R, 0), saddle at (0, R) (theta* = pi/2).
+            let v_r = self.radial_energy(r);
+            let dv_dr = self.radial_deriv(r);
+            let v_theta = 0.5 * self.barrier * (1.0 - (2.0 * theta).cos());
+            let dv_dtheta = self.barrier * (2.0 * theta).sin();
+
+            let gx = dv_dr * (rx / r) - dv_dtheta * (ry / r2);
+            let gy = dv_dr * (ry / r) + dv_dtheta * (rx / r2);
+            Ok((v_r + v_theta, Array1::from_vec(vec![gx, gy])))
+        }
+    }
+
+    #[test]
+    fn curved_path_jacobian_scales_reactant_partition_and_rate() {
+        // Along a circular MEP of radius R = 1, the hyperplane Jacobian is
+        // psi_mw(r) = r / R. With a stiff inner radial wall (r < R) and a soft
+        // outer well (r > R), thermal fluctuations push <r>/R significantly
+        // above 1. Omitting <psi_mw> from Z_R would bias k_TST high by <r>/R.
+        let surface = PolarCurvedWell {
+            radius: 1.0,
+            barrier: 1.0,
+            morse_depth: 0.45,
+            morse_alpha: 4.0,
+            outer_k: 0.25,
+        };
+        let kbt = 0.25;
+
+        // Exact 1D numerical quadrature for I_0 = int exp(-beta V_r) dr,
+        // I_1 = int r exp(-beta V_r) dr, and J_theta = 2 int_0^{pi/2} exp(-beta V_theta) dtheta.
+        let n_grid = 20_000usize;
+        let r_min = 0.05_f64;
+        let r_max = 10.0_f64;
+        let dr = (r_max - r_min) / (n_grid as f64);
+        let mut i0 = 0.0_f64;
+        let mut i1 = 0.0_f64;
+        for i in 0..=n_grid {
+            let r = r_min + (i as f64) * dr;
+            let w = if i == 0 || i == n_grid { 0.5 } else { 1.0 };
+            let boltz = (-surface.radial_energy(r) / kbt).exp();
+            i0 += w * boltz * dr;
+            i1 += w * r * boltz * dr;
+        }
+        let exact_mean_psi = (i1 / i0) / surface.radius;
+        assert!(
+            exact_mean_psi > 1.35,
+            "expected large asymmetric radial shift, got {exact_mean_psi}"
+        );
+
+        let theta_star = std::f64::consts::FRAC_PI_2;
+        let dtheta = theta_star / (n_grid as f64);
+        let mut half_theta = 0.0_f64;
+        for i in 0..=n_grid {
+            let theta = (i as f64) * dtheta;
+            let w = if i == 0 || i == n_grid { 0.5 } else { 1.0 };
+            let v_theta = 0.5 * surface.barrier * (1.0 - (2.0 * theta).cos());
+            half_theta += w * (-v_theta / kbt).exp() * dtheta;
+        }
+        let exact_zr = 2.0 * exact_mean_psi * surface.radius * half_theta;
+        let exact_rate = (kbt / TAU).sqrt() * (-surface.barrier / kbt).exp() / exact_zr;
+        let unweighted_rate = exact_rate * exact_mean_psi;
+
+        let n_images = 17usize;
+        let mut coords = Vec::with_capacity(2 * n_images);
+        for k in 0..n_images {
+            let theta = theta_star * (k as f64) / ((n_images - 1) as f64);
+            coords.push(surface.radius * theta.cos());
+            coords.push(surface.radius * theta.sin());
+        }
+        let path = Array2::from_shape_vec((n_images, 2), coords).unwrap();
+
+        let run_rep = |seed: u64| {
+            let cfg = NativeConfig::default()
+                .with_masses(Array1::from_vec(vec![1.0, 1.0]))
+                .with_thermostat(
+                    ThermostatConfig::default()
+                        .with_temperature(kbt)
+                        .with_gamma(1.0),
+                )
+                .with_seed(seed);
+            let mut engine = NativeEngine::new(surface, cfg).unwrap();
+            let pafi_cfg = PafiConfig::default()
+                .with_planes(9)
+                .with_burn_in_steps(4000)
+                .with_sample_steps(65_536)
+                .with_time_step(0.04)
+                .with_max_rounds(1);
+            pafi_profile(&mut engine, path.view(), &pafi_cfg).unwrap()
+        };
+
+        let rep0 = run_rep(42);
+        let rep1 = run_rep(43);
+        let pooled = pool_pafi_replicates(&[rep0, rep1], kbt).unwrap();
+
+        for &psi in pooled.plane_jacobians() {
+            assert!(
+                (psi - exact_mean_psi).abs() / exact_mean_psi < 0.08,
+                "plane Jacobian {psi:.4} disagreed with analytical <r>/R = {exact_mean_psi:.4}"
+            );
+        }
+        let rate = pooled.normalized_rate.expect("finite curved-path rate");
+        let rel_err_exact = (rate - exact_rate).abs() / exact_rate;
+        let rel_err_unweighted = (rate - unweighted_rate).abs() / unweighted_rate;
+        assert!(
+            rel_err_exact < 0.08,
+            "curved-path PAFI rate {rate:.6} disagreed with exact 2D TST {exact_rate:.6} (unweighted would be {unweighted_rate:.6})"
+        );
+        assert!(
+            rel_err_exact < 0.25 * rel_err_unweighted,
+            "rate {rate:.6} did not clearly separate exact {exact_rate:.6} from unweighted {unweighted_rate:.6}"
+        );
     }
 }
