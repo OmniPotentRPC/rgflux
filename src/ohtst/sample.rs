@@ -599,6 +599,47 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
     }
 }
 
+/// A start the hard region admits, as close to `start` as a bisection finds.
+///
+/// A chain of planes starts each sample from the last configuration of the
+/// one before, projected onto the new plane. The projection moves the
+/// configuration along the normal, and a configuration that ended next to
+/// the boundary of the region can land outside it. Such a start is drawn
+/// back toward the plane's own point, along the plane and with the held
+/// directions left as they are, to the first admitted point the bisection
+/// reaches. The burn-in then equilibrates it like any other start. When the
+/// plane's own point is excluded as well, the start comes back unchanged and
+/// the dynamics reports it.
+fn admissible_start(
+    start: Array1<f64>,
+    plane: &Hyperplane,
+    held: &[Array1<f64>],
+    region: Option<&dyn Region>,
+) -> Result<Array1<f64>, SaddleError> {
+    let Some(region) = region else {
+        return Ok(start);
+    };
+    if region.contains(start.view())? {
+        return Ok(start);
+    }
+    let mut toward = &plane.point() - &start;
+    remove_directions(&mut toward, held);
+    let at = |fraction: f64| &start + &(&toward * fraction);
+    if !region.contains(at(1.0).view())? {
+        return Ok(start);
+    }
+    let (mut excluded, mut admitted) = (0.0, 1.0);
+    for _ in 0..16 {
+        let middle = 0.5 * (excluded + admitted);
+        if region.contains(at(middle).view())? {
+            admitted = middle;
+        } else {
+            excluded = middle;
+        }
+    }
+    Ok(at(admitted))
+}
+
 /// Analytic-`PointSurface` reference backend for [`HyperplaneSampler`].
 ///
 /// This projected BAOAB/GHMC implementation exists for analytic tests. A
@@ -649,6 +690,7 @@ impl<S: PointSurface> HyperplaneSampler for AnalyticSurfaceSampler<'_, S> {
                 self.config.hold_excluded,
             )?,
         };
+        let start = admissible_start(start, plane, &held, budget.region.as_deref())?;
         let rng = self.rng.take().unwrap_or_else(|| Rng::new(budget.seed));
         let walls: [Hyperplane; 0] = [];
         let mut config = self.config.clone();
@@ -1764,6 +1806,53 @@ mod tests {
                 assert!(sample.acceptance < 1.0);
             }
         }
+    }
+
+    #[test]
+    fn projected_start_outside_the_region_is_drawn_back_into_it() {
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let plane = Hyperplane::new(array![0.0, 0.5], array![1.0, 0.0]).unwrap();
+        // Interior y >= 0; the start projects to (0, -0.4), outside it.
+        let region = Arc::new(PlanarBoundary::new(array![0.0, 0.0], array![0.0, -1.0]).unwrap());
+        let start = array![0.3, -0.4];
+        let held = [plane.normal().to_owned()];
+        let drawn = admissible_start(
+            plane.project(start.view()),
+            &plane,
+            &held,
+            Some(region.as_ref()),
+        )
+        .unwrap();
+        assert!(region.contains(drawn.view()).unwrap());
+        assert!(drawn[0].abs() < 1e-12);
+        // The bisection stops just inside the boundary, not at the plane's point.
+        assert!(drawn[1] >= 0.0 && drawn[1] < 1.0e-4);
+        let inside = array![0.0, 0.2];
+        let kept = admissible_start(inside.clone(), &plane, &held, Some(region.as_ref())).unwrap();
+        assert_eq!(kept, inside);
+
+        let config = LangevinConfig::default()
+            .with_thermal(0.2)
+            .with_time_step(0.15)
+            .with_friction(1.5)
+            .with_burn_in(500)
+            .with_records(4000)
+            .with_blocks(20)
+            .with_retain(64)
+            .with_region(region.clone());
+        let sample = sample_plane(&surface, &plane, Some(start.view()), &config).unwrap();
+        let exact_mean = (2.0 * 0.2 / std::f64::consts::PI).sqrt();
+        assert!((sample.centroid[1] - exact_mean).abs() < 0.04);
+        assert!(
+            sample
+                .retained
+                .iter()
+                .chain(std::iter::once(&sample.last))
+                .all(|point| region.contains(point.view()).unwrap())
+        );
     }
 
     #[test]
