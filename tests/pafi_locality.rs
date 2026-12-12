@@ -200,7 +200,11 @@ fn local_path_passes_default_locality_guard() {
         TwoAtomTethered { sep: 4.0 },
         NativeConfig::default()
             .with_masses(Array1::from_elem(6, 1.0))
-            .with_thermostat(ThermostatConfig::default().with_gamma(1.5).with_temperature(0.1)),
+            .with_thermostat(
+                ThermostatConfig::default()
+                    .with_gamma(1.5)
+                    .with_temperature(0.1),
+            ),
     )
     .expect("engine");
     let mut path = Array2::zeros((5, 6));
@@ -391,7 +395,10 @@ fn in_plane_drift_refused_pre_sampling_and_post_burn_in() {
         }
         other => panic!("expected NonLocalPath(in_plane_drift), got {other:?}"),
     }
-    assert_eq!(engine.steps, 0, "pre-sampling drift refusal runs 0 MD steps");
+    assert_eq!(
+        engine.steps, 0,
+        "pre-sampling drift refusal runs 0 MD steps"
+    );
 
     // 2. Post-burn-in drift check before production sampling: soft transverse
     // well (ky = 1.0, y_center = 1.5, kappa_0 = 8.0 -> linear-response estimate
@@ -540,8 +547,8 @@ fn invalid_locality_guard_parameters_are_rejected() {
         Err(FluxError::InvalidConfig(_))
     ));
 
-    let bad_species_non3d = fast_pafi_config()
-        .with_locality_guard(PafiLocalityGuard::default().with_species(vec![0]));
+    let bad_species_non3d =
+        fast_pafi_config().with_locality_guard(PafiLocalityGuard::default().with_species(vec![0]));
     assert!(matches!(
         pafi_profile(&mut engine, path.view(), &bad_species_non3d),
         Err(FluxError::InvalidConfig(_))

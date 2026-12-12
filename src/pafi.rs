@@ -1115,7 +1115,8 @@ fn check_image_pair_label_permutation(
     cell: Option<&minimage::Cell>,
     label: &str,
 ) -> Result<(), FluxError> {
-    let atom_pos = |row: ArrayView1<'_, f64>, k: usize| [row[3 * k], row[3 * k + 1], row[3 * k + 2]];
+    let atom_pos =
+        |row: ArrayView1<'_, f64>, k: usize| [row[3 * k], row[3 * k + 1], row[3 * k + 2]];
     for members in groups {
         let m = members.len();
         if m < 2 {
@@ -1368,7 +1369,8 @@ fn validate_path_locality_pre_sampling<E: DynamicsEngine + ?Sized>(
 
     // 2. Pre-sampling anchor in-plane drift estimate from zero-temperature transverse force.
     if guard.max_in_plane_drift_over_thermal.is_some() || guard.max_in_plane_drift.is_some() {
-        for (plane_index, (geometry, forces)) in geometries.iter().zip(path_forces.iter()).enumerate()
+        for (plane_index, (geometry, forces)) in
+            geometries.iter().zip(path_forces.iter()).enumerate()
         {
             let mut mw_force = Array1::zeros(dof);
             let mut unit_n = Array1::zeros(dof);
@@ -1703,69 +1705,75 @@ fn estimate_plane(samples: &PlaneSamples, config: &PafiConfig) -> Result<PlaneEs
             context: "PAFI plane Jacobian samples",
         });
     }
-    let (estimate, psi_est, metric_weight_mean, metric_weight_se) =
-        if let Some(weights) = samples.metric_weights.as_deref() {
-            if weights.len() != samples.values.len() || weights.is_empty() {
-                return Err(FluxError::Shape {
-                    expected: samples.values.len(),
-                    got: weights.len(),
-                    context: "PAFI plane metric weights",
-                });
-            }
-            let weight_sum: f64 = weights.iter().sum();
-            let weight_mean = weight_sum / (weights.len() as f64);
-            let weighted_sum: f64 = samples
-                .values
-                .iter()
-                .zip(weights.iter())
-                .map(|(&value, &weight)| value * weight)
-                .sum();
-            let ratio_mean = weighted_sum / weight_sum;
-            let weighted_psi_sum: f64 = samples
-                .psi_values
-                .iter()
-                .zip(weights.iter())
-                .map(|(&psi, &weight)| psi * weight)
-                .sum();
-            let psi_ratio_mean = weighted_psi_sum / weight_sum;
-            if !weight_mean.is_finite()
-                || weight_mean <= 0.0
-                || !ratio_mean.is_finite()
-                || !psi_ratio_mean.is_finite()
-            {
-                return Err(FluxError::NonFinite("PAFI metric-weighted plane force"));
-            }
-            let linearized: Vec<f64> = samples
-                .values
-                .iter()
-                .zip(weights.iter())
-                .map(|(&value, &weight)| ratio_mean + (weight / weight_mean) * (value - ratio_mean))
-                .collect();
-            let linearized_psi: Vec<f64> = samples
-                .psi_values
-                .iter()
-                .zip(weights.iter())
-                .map(|(&psi, &weight)| psi_ratio_mean + (weight / weight_mean) * (psi - psi_ratio_mean))
-                .collect();
-            let force_est = batch_means(&linearized, &config.stats)?;
-            let psi_est = batch_means(&linearized_psi, &config.stats)?;
-            let weight_est = batch_means(weights, &config.stats)?;
-            if !weight_est.mean.is_finite()
-                || weight_est.mean <= 0.0
-                || !weight_est.standard_error.is_finite()
-                || weight_est.standard_error < 0.0
-            {
-                return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
-            }
-            (force_est, psi_est, Some(weight_est.mean), weight_est.standard_error)
-        } else {
-            (
-                batch_means(&samples.values, &config.stats)?,
-                batch_means(&samples.psi_values, &config.stats)?,
-                None,
-                0.0,
-            )
-        };
+    let (estimate, psi_est, metric_weight_mean, metric_weight_se) = if let Some(weights) =
+        samples.metric_weights.as_deref()
+    {
+        if weights.len() != samples.values.len() || weights.is_empty() {
+            return Err(FluxError::Shape {
+                expected: samples.values.len(),
+                got: weights.len(),
+                context: "PAFI plane metric weights",
+            });
+        }
+        let weight_sum: f64 = weights.iter().sum();
+        let weight_mean = weight_sum / (weights.len() as f64);
+        let weighted_sum: f64 = samples
+            .values
+            .iter()
+            .zip(weights.iter())
+            .map(|(&value, &weight)| value * weight)
+            .sum();
+        let ratio_mean = weighted_sum / weight_sum;
+        let weighted_psi_sum: f64 = samples
+            .psi_values
+            .iter()
+            .zip(weights.iter())
+            .map(|(&psi, &weight)| psi * weight)
+            .sum();
+        let psi_ratio_mean = weighted_psi_sum / weight_sum;
+        if !weight_mean.is_finite()
+            || weight_mean <= 0.0
+            || !ratio_mean.is_finite()
+            || !psi_ratio_mean.is_finite()
+        {
+            return Err(FluxError::NonFinite("PAFI metric-weighted plane force"));
+        }
+        let linearized: Vec<f64> = samples
+            .values
+            .iter()
+            .zip(weights.iter())
+            .map(|(&value, &weight)| ratio_mean + (weight / weight_mean) * (value - ratio_mean))
+            .collect();
+        let linearized_psi: Vec<f64> = samples
+            .psi_values
+            .iter()
+            .zip(weights.iter())
+            .map(|(&psi, &weight)| psi_ratio_mean + (weight / weight_mean) * (psi - psi_ratio_mean))
+            .collect();
+        let force_est = batch_means(&linearized, &config.stats)?;
+        let psi_est = batch_means(&linearized_psi, &config.stats)?;
+        let weight_est = batch_means(weights, &config.stats)?;
+        if !weight_est.mean.is_finite()
+            || weight_est.mean <= 0.0
+            || !weight_est.standard_error.is_finite()
+            || weight_est.standard_error < 0.0
+        {
+            return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
+        }
+        (
+            force_est,
+            psi_est,
+            Some(weight_est.mean),
+            weight_est.standard_error,
+        )
+    } else {
+        (
+            batch_means(&samples.values, &config.stats)?,
+            batch_means(&samples.psi_values, &config.stats)?,
+            None,
+            0.0,
+        )
+    };
     if !estimate.mean.is_finite() {
         return Err(FluxError::NonFinite("PAFI plane force mean"));
     }
@@ -2815,11 +2823,7 @@ fn integrate_profile_with_metric(
             if !mk.is_finite() || mk <= 0.0 || !sk.is_finite() || sk < 0.0 {
                 return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
             }
-            let offset = if k == 0 {
-                0.0
-            } else {
-                -kbt * (mk / m0).ln()
-            };
+            let offset = if k == 0 { 0.0 } else { -kbt * (mk / m0).ln() };
             let err = kbt * (sk / mk);
             if !offset.is_finite() || !err.is_finite() {
                 return Err(FluxError::NonFinite("PAFI metric free-energy offset"));
@@ -2889,7 +2893,12 @@ fn integrate_profile_with_metric(
         quadrature
             .cumulative
             .get(dividing.index)
-            .map(|w| w.iter().zip(gradients).map(|(&wi, &gi)| wi * gi).sum::<f64>())
+            .map(|w| {
+                w.iter()
+                    .zip(gradients)
+                    .map(|(&wi, &gi)| wi * gi)
+                    .sum::<f64>()
+            })
             .unwrap_or(barrier)
     } else {
         barrier
@@ -2969,11 +2978,7 @@ fn integrate_profile_with_metric(
         }
         ln_abs_terms.push(ln_abs_product(log_rate_sensitivity, sigma));
     }
-    for (j, &psi_se) in psi_ses
-        .iter()
-        .enumerate()
-        .take(dividing.partition_end + 1)
-    {
+    for (j, &psi_se) in psi_ses.iter().enumerate().take(dividing.partition_end + 1) {
         if psi_se == 0.0 {
             continue;
         }
@@ -8880,8 +8885,7 @@ mod metric_tests {
         }
 
         // 3. Across-plane varying metric adds exact -kT ln(<Z^(-1/2)>_k / <Z^(-1/2)>_0).
-        let mut across_eng =
-            VaryingMetricPafiEngine::new(MetricTestMode::AcrossPlaneVarying, kbt);
+        let mut across_eng = VaryingMetricPafiEngine::new(MetricTestMode::AcrossPlaneVarying, kbt);
         let p_across = pafi_profile(&mut across_eng, path.view(), &config).unwrap();
         // Plane 2 sits at x = 0 where Z = 16 -> <Z^(-1/2)> = 0.25 -> offset = +kT ln(4).
         let expected_shift = kbt * 4.0_f64.ln();

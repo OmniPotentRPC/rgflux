@@ -717,11 +717,16 @@ mod restore_tests {
         // Weighted mean = (1*2 + 2*5) / (1 + 2) = 12/3 = 4.0, vs unweighted 3.5.
         let mut engine = MetricScriptedEngine::new(vec![(2.0, Some(1.0)), (5.0, Some(0.25))]);
         let sampled = sample_hyperplane(&mut engine, &plane, &config).unwrap();
-        assert!((sampled.mean_force - 4.0).abs() < 1e-12, "got {}", sampled.mean_force);
+        assert!(
+            (sampled.mean_force - 4.0).abs() < 1e-12,
+            "got {}",
+            sampled.mean_force
+        );
         assert!((sampled.metric_weight_mean.unwrap() - 1.5).abs() < 1e-12);
 
         // Constant metric matches unreported metric identically.
-        let mut const_engine = MetricScriptedEngine::new(vec![(2.0, Some(0.25)), (5.0, Some(0.25))]);
+        let mut const_engine =
+            MetricScriptedEngine::new(vec![(2.0, Some(0.25)), (5.0, Some(0.25))]);
         let mut none_engine = MetricScriptedEngine::new(vec![(2.0, None), (5.0, None)]);
         let s_const = sample_hyperplane(&mut const_engine, &plane, &config).unwrap();
         let s_none = sample_hyperplane(&mut none_engine, &plane, &config).unwrap();
