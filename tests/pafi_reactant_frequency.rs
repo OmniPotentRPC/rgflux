@@ -146,7 +146,14 @@ fn reactant_frequency_is_the_mass_weighted_hessian_projection() {
         .with_burn_in_steps(200)
         .with_sample_steps(400)
         .with_time_step(0.02)
-        .with_stats(StatsConfig::default().with_min_batches(4))
+        // The reactant frequency comes from the Hessian, not from the samples,
+        // so the planes are deliberately short and their correlation time is
+        // left unresolved.
+        .with_stats(
+            StatsConfig::default()
+                .with_min_batches(4)
+                .with_require_resolved_correlation(false),
+        )
         .with_seed(3);
     let profile = pafi_profile(&mut engine, path.view(), &config).expect("profile");
 
