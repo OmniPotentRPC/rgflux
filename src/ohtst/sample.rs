@@ -89,7 +89,9 @@ pub struct LangevinConfig {
     pub hold_excluded: bool,
     /// Hard symmetry-unique region and optional additional predicates.
     pub region: Option<Arc<dyn Region>>,
-    /// Mass matrix of the sampling dynamics; `None` is the unit mass.
+    /// Mass matrix of the sampling dynamics. The default `None` is the unit
+    /// mass. Its length is checked against the configuration when a sample
+    /// starts.
     pub metric: Option<Arc<SamplingMetric>>,
 }
 
@@ -108,6 +110,42 @@ pub struct LangevinConfig {
 ///
 /// `L = I + Σᵢ (sᵢ - 1) eᵢ eᵢᵀ` over orthonormal `modes` with positive
 /// `scales`; directions outside the modes keep the unit mass.
+///
+/// What it buys is bounded by the spread of the mode periods, and the
+/// acceptance of [`PlaneIntegrator::Ghmc`] falls as the soft, anharmonic
+/// modes take longer steps. On a 549-coordinate copper cluster at 600 K,
+/// whose harmonic periods span a factor of 8, `harmonic(hessian, 6.0)`
+/// roughly doubled the effective samples of the mean force per force call
+/// and lowered the acceptance from 0.97 to about 0.8.
+///
+/// ```
+/// use std::sync::Arc;
+/// use ndarray::{Array1, ArrayView1, array};
+/// use rgflux::ohtst::{Hyperplane, LangevinConfig, SamplingMetric, sample_plane};
+/// use rgsaddle::{PointSurface, SaddleError};
+///
+/// /// `V = (40 x² + 4 y² + z² / 4) / 2`.
+/// struct Bowl;
+/// impl PointSurface for Bowl {
+///     fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+///         let g = array![40.0 * q[0], 4.0 * q[1], 0.25 * q[2]];
+///         Ok((0.5 * q.dot(&g), g))
+///     }
+/// }
+///
+/// let hessian = array![[40.0, 0.0, 0.0], [0.0, 4.0, 0.0], [0.0, 0.0, 0.25]];
+/// // Every mode takes the period of the stiffest; none is stretched past 20.
+/// let metric = Arc::new(SamplingMetric::harmonic(hessian.view(), 20.0)?);
+/// let plane = Hyperplane::new(array![0.0, 0.0, 0.0], array![1.0, 1.0, 0.0])?;
+/// let config = LangevinConfig::default()
+///     .with_thermal(0.3)
+///     .with_time_step(0.08)
+///     .with_records(400)
+///     .with_metric(metric);
+/// let sample = sample_plane(&Bowl, &plane, None, &config)?;
+/// assert!(plane.distance(sample.last.view()).abs() < 1e-10);
+/// # Ok::<(), SaddleError>(())
+/// ```
 #[derive(Clone, Debug)]
 pub struct SamplingMetric {
     modes: Array2<f64>,
@@ -129,11 +167,10 @@ impl SamplingMetric {
             ));
         }
         let gram = modes.dot(&modes.t());
-        let off = gram
+        let orthonormal = gram
             .indexed_iter()
-            .map(|((i, j), g)| (g - if i == j { 1.0 } else { 0.0 }).abs())
-            .fold(0.0f64, f64::max);
-        if !(off < 1.0e-8) {
+            .all(|((i, j), g)| (g - if i == j { 1.0 } else { 0.0 }).abs() < 1.0e-8);
+        if !orthonormal {
             return Err(SaddleError::Invalid(
                 "sampling metric modes must be orthonormal".into(),
             ));
@@ -305,10 +342,10 @@ impl LangevinConfig {
         self
     }
 
-    /// Set [`Self::metric`].
+    /// Set [`Self::metric`]; `None` restores the unit mass.
     #[must_use]
-    pub fn with_metric(mut self, metric: Arc<SamplingMetric>) -> Self {
-        self.metric = Some(metric);
+    pub fn with_metric(mut self, metric: impl Into<Option<Arc<SamplingMetric>>>) -> Self {
+        self.metric = metric.into();
         self
     }
 
@@ -2153,7 +2190,10 @@ mod tests {
 
     #[test]
     fn metric_rejects_modes_that_are_not_orthonormal_or_scales_that_are_not_positive() {
-        assert!(SamplingMetric::from_modes(array![[1.0, 0.0], [1.0, 1.0]], array![2.0, 2.0]).is_err());
+        assert!(
+            SamplingMetric::from_modes(array![[1.0, 0.0], [1.0, 1.0]], array![2.0, 2.0]).is_err()
+        );
+        assert!(SamplingMetric::from_modes(array![[f64::NAN, 0.0]], array![2.0]).is_err());
         assert!(SamplingMetric::from_modes(array![[1.0, 0.0]], array![0.0]).is_err());
         assert!(SamplingMetric::from_modes(array![[1.0, 0.0]], array![1.0, 2.0]).is_err());
         assert!(SamplingMetric::harmonic(stiff_and_soft().view(), 0.5).is_err());
@@ -2255,8 +2295,7 @@ mod tests {
         };
         let plane = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
         let region = Arc::new(PlanarBoundary::new(array![0.0, 0.0], array![0.0, -1.0]).unwrap());
-        let metric =
-            Arc::new(SamplingMetric::from_modes(array![[0.6, 0.8]], array![2.5]).unwrap());
+        let metric = Arc::new(SamplingMetric::from_modes(array![[0.6, 0.8]], array![2.5]).unwrap());
         let kt = 0.2;
         for integrator in [PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
             let config = LangevinConfig::default()
