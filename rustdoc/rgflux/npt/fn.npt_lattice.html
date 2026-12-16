@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Run isotropic NPT dynamics and return block standard errors."><title>npt_lattice in rgflux::npt - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">npt_lattice</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">npt_<wbr>lattice</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#errors" title="Errors">Errors</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In rgflux::<wbr>npt</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a>::<wbr><a href="index.html">npt</a></div><h1>Function <span class="fn">npt_<wbr>lattice</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/npt.rs.html#569-711">Source</a> </span></div><pre class="rust item-decl"><code>pub fn npt_lattice&lt;F&gt;(
+    positions: &amp;mut <a class="type" href="https://docs.rs/ndarray/0.15/ndarray/aliases/type.Array1.html" title="type ndarray::aliases::Array1">Array1</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>&gt;,
+    cell: &amp;mut Cell,
+    temperature_k: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>,
+    mass_amu: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>,
+    config: <a class="struct" href="struct.NptConfig.html" title="struct rgflux::npt::NptConfig">NptConfig</a>,
+    evaluate: F,
+) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="struct" href="struct.NptReport.html" title="struct rgflux::npt::NptReport">NptReport</a>, SaddleError&gt;<div class="where">where
+    F: <a class="trait" href="https://doc.rust-lang.org/1.100.1/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="type" href="https://docs.rs/ndarray/0.15/ndarray/aliases/type.ArrayView1.html" title="type ndarray::aliases::ArrayView1">ArrayView1</a>&lt;'_, <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>&gt;, Cell) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;(<a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>, <a class="type" href="https://docs.rs/ndarray/0.15/ndarray/aliases/type.Array1.html" title="type ndarray::aliases::Array1">Array1</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>&gt;, [[<a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>; <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.array.html">3</a>]; <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.array.html">3</a>]), SaddleError&gt;,</div></code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Run isotropic NPT dynamics and return block standard errors.</p>
+<p><code>evaluate</code> returns <code>(energy, gradient, tension-positive stress)</code> for
+Cartesian <code>positions</code> and the row-major <code>cell</code>.  Energy is accepted for
+evaluator compatibility but is not used by the integrator.  A run extends
+by <code>extension_steps</code> until the pressure screen is met or <code>maximum_steps</code>
+is reached.  The cell must be cubic: equal, orthogonal edges within a
+relative tolerance of <code>1e-8</code>.  Outside that tolerance the call is
+refused rather than reporting <code>cbrt(volume) / repeats</code> for a cell that
+is not a cube.  The reported lattice parameter is that quotient, with
+<a href="struct.NptConfig.html#structfield.repeats" title="field rgflux::npt::NptConfig::repeats"><code>NptConfig::repeats</code></a> the number of conventional cells along an edge.</p>
+<p>The default barostat is stochastic cell rescaling.  Its log-volume
+increment is the Berendsen drift plus the noise of Bernetti and Bussi
+(J. Chem. Phys. 153, 114107 (2020), doi:10.1063/5.0020514, eq. 5).
+Positions and the cell are scaled by the exponential of one third of
+that increment, and the velocities by the inverse, because the pressure
+uses the instantaneous kinetic energy.  <a href="enum.NptBarostat.html#variant.Berendsen" title="variant rgflux::npt::NptBarostat::Berendsen"><code>NptBarostat::Berendsen</code></a> keeps
+the deterministic rescaling, limited to half a percent, and reports no
+ensemble fluctuations.</p>
+<h2 id="errors"><a class="doc-anchor" href="#errors">§</a>Errors</h2>
+<p>[<code>SaddleError::Invalid</code>] for a single atom, which has no thermal degrees
+of freedom once the centre-of-mass momentum is removed, when <code>positions</code>
+is empty or not a multiple of three, when a control is not finite and
+positive (the target pressure only has to be finite), when the run is
+too short for two production blocks, when the cell has no volume, when
+the cell is not cubic, or when adding <code>extension_steps</code> to the step
+counter would overflow. [<code>SaddleError::NonFinite</code>]
+when <code>positions</code> or <code>cell</code> hold a NaN or an infinity, or when the
+evaluator or the integration produces one; no partial report is
+returned. Invalid input is refused before <code>evaluate</code> is called and
+before <code>positions</code> or <code>cell</code> change.</p>
+</div></details></section></div></main></body></html>

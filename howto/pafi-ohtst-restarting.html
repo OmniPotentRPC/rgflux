@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Restart a PAFI or OH-TST run - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Parallel sampling for PAFI and OH-TST" href="pafi-ohtst-parallel-sampling.html" /><link rel="prev" title="Use the Fortran bindings" href="fortran.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/pafi-ohtst-restarting.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/pafi-ohtst-restarting.html"/>
+  <meta property="og:title" content="Restart a PAFI or OH-TST run"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#pafi-target-error-and-max-rounds">PAFI: <code class="docutils literal notranslate"><span class="pre">target_error</span></code> and <code class="docutils literal notranslate"><span class="pre">max_rounds</span></code></a></li>
+<li><a class="reference internal" href="#oh-tst-carry-planesample-last-into-the-next-start">OH-TST: carry <code class="docutils literal notranslate"><span class="pre">PlaneSample::last</span></code> into the next start</a></li>
+<li><a class="reference internal" href="#next">Next</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/pafi-ohtst-restarting.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Restart a PAFI or OH-TST run</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="restart-a-pafi-or-oh-tst-run">
+<h1>Restart a PAFI or OH-TST run<a class="headerlink" href="#restart-a-pafi-or-oh-tst-run" title="Link to this heading">#</a></h1>
+<p>PAFI and OH-TST restart differently. PAFI’s sampling loop is inside the crate already: ask for a target error and it runs extra rounds on its own. OH-TST’s <code class="docutils literal notranslate"><span class="pre">sample_plane</span></code> is a single pass with no loop of its own, so extending a chain is the host’s job: carry the last configuration forward and skip the burn-in the second time.</p>
+<section id="pafi-target-error-and-max-rounds">
+<h2>PAFI: <code class="docutils literal notranslate"><span class="pre">target_error</span></code> and <code class="docutils literal notranslate"><span class="pre">max_rounds</span></code><a class="headerlink" href="#pafi-target-error-and-max-rounds" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PafiConfig::with_target_error</span></code> sets a barrier error to stop at; <code class="docutils literal notranslate"><span class="pre">with_max_rounds</span></code> bounds how many rounds of extra sampling it is allowed to spend trying to reach it. Each extra round samples every plane again from its path point, with a fresh seed derived deterministically from the base seed, plane index and round number, and inverse-variance combines its gradient with the earlier rounds; the profile’s reported sample count is the running total across every round so far, not just the last one:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">pafi_continuation</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArcPath</span><span class="p">::</span><span class="n">from_positions</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">]])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">arcs</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="n">last</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="n">bounds</span><span class="p">();</span>
+</span><span data-line="5"><span class="w">        </span><span class="p">(</span><span class="mi">0</span><span class="o">..</span><span class="mi">9</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">            </span><span class="p">.</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="n">k</span><span class="o">|</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">first</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">8.0</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">            </span><span class="p">.</span><span class="n">collect</span><span class="p">()</span>
+</span><span data-line="8"><span class="w">    </span><span class="p">};</span>
+</span><span data-line="9"><span class="w">    </span><span class="c1">// One round of 800 samples per plane is loose: the target asks for a</span>
+</span><span data-line="10"><span class="w">    </span><span class="c1">// barrier error under 0.004, tighter than one round alone reaches, so</span>
+</span><span data-line="11"><span class="w">    </span><span class="c1">// extra rounds run on top of the first.</span>
+</span><span data-line="12"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PafiConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="13"><span class="w">        </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+</span><span data-line="14"><span class="w">        </span><span class="p">.</span><span class="n">with_samples</span><span class="p">(</span><span class="mi">800</span><span class="p">)</span>
+</span><span data-line="15"><span class="w">        </span><span class="p">.</span><span class="n">with_blocks</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+</span><span data-line="16"><span class="w">        </span><span class="p">.</span><span class="n">with_target_error</span><span class="p">(</span><span class="mf">0.004</span><span class="p">)</span>
+</span><span data-line="17"><span class="w">        </span><span class="p">.</span><span class="n">with_max_rounds</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+</span><span data-line="18"><span class="w">        </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">5</span><span class="p">);</span>
+</span><span data-line="19"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">profile</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pafi_profile</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">arcs</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">config</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="20"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">one_round</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">config</span><span class="p">.</span><span class="n">samples</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">arcs</span><span class="p">.</span><span class="n">len</span><span class="p">();</span>
+</span><span data-line="21"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="22"><span class="w">        </span><span class="s">"PAFI: barrier {:.5} +/- {:.5} from {} samples ({} planes x {} in the first round alone)"</span><span class="p">,</span>
+</span><span data-line="23"><span class="w">        </span><span class="n">profile</span><span class="p">.</span><span class="n">barrier</span><span class="p">,</span>
+</span><span data-line="24"><span class="w">        </span><span class="n">profile</span><span class="p">.</span><span class="n">barrier_error</span><span class="p">,</span>
+</span><span data-line="25"><span class="w">        </span><span class="n">profile</span><span class="p">.</span><span class="n">samples</span><span class="p">,</span>
+</span><span data-line="26"><span class="w">        </span><span class="n">arcs</span><span class="p">.</span><span class="n">len</span><span class="p">(),</span>
+</span><span data-line="27"><span class="w">        </span><span class="n">config</span><span class="p">.</span><span class="n">samples</span>
+</span><span data-line="28"><span class="w">    </span><span class="p">);</span>
+</span><span data-line="29"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="30"><span class="w">        </span><span class="s">"ran past the first round: {} ({} total samples against {} for one round)"</span><span class="p">,</span>
+</span><span data-line="31"><span class="w">        </span><span class="n">profile</span><span class="p">.</span><span class="n">samples</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">one_round</span><span class="p">,</span>
+</span><span data-line="32"><span class="w">        </span><span class="n">profile</span><span class="p">.</span><span class="n">samples</span><span class="p">,</span>
+</span><span data-line="33"><span class="w">        </span><span class="n">one_round</span>
+</span><span data-line="34"><span class="w">    </span><span class="p">);</span>
+</span><span data-line="35"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span></pre></div>
+</div>
+<p>One round alone, at <code class="docutils literal notranslate"><span class="pre">samples</span> <span class="pre">=</span> <span class="pre">800</span></code>, has a block error loose enough that 0.004 is out of reach; <code class="docutils literal notranslate"><span class="pre">with_max_rounds(6)</span></code> lets it keep sampling past the first round until it gets there or runs out of rounds.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>howto_restart
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">PAFI</span><span class="p">:</span> <span class="n">barrier</span> <span class="mf">0.96397</span> <span class="o">+/-</span> <span class="mf">0.00243</span> <span class="kn">from</span><span class="w"> </span><span class="mi">21600</span> <span class="n">samples</span> <span class="p">(</span><span class="mi">9</span> <span class="n">planes</span> <span class="n">x</span> <span class="mi">800</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">first</span> <span class="nb">round</span> <span class="n">alone</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">ran</span> <span class="n">past</span> <span class="n">the</span> <span class="n">first</span> <span class="nb">round</span><span class="p">:</span> <span class="n">true</span> <span class="p">(</span><span class="mi">21600</span> <span class="n">total</span> <span class="n">samples</span> <span class="n">against</span> <span class="mi">7200</span> <span class="k">for</span> <span class="n">one</span> <span class="nb">round</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>21600 recorded samples against 7200 for one round (9 planes times 800): an extra round ran on every plane at once, scaled up from the first round’s samples by how far the barrier error still was from the target, and that was enough to bring the error down to 0.00243, under the 0.004 target, so the loop stopped there instead of spending the rest of its 6-round budget. A target the extra rounds cannot reach inside the round budget runs every round and reports whatever error it ends at; nothing here distinguishes that case in the output from stopping early on success, so a caller checking convergence should compare <code class="docutils literal notranslate"><span class="pre">profile.barrier_error</span></code> against the target it asked for, not assume success from the run completing.</p>
+</section>
+<section id="oh-tst-carry-planesample-last-into-the-next-start">
+<h2>OH-TST: carry <code class="docutils literal notranslate"><span class="pre">PlaneSample::last</span></code> into the next start<a class="headerlink" href="#oh-tst-carry-planesample-last-into-the-next-start" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">sample_plane</span></code> takes an optional <code class="docutils literal notranslate"><span class="pre">start</span></code> configuration on the plane; leaving it <code class="docutils literal notranslate"><span class="pre">None</span></code>, as every other how-to and tutorial on this page does, starts from the plane’s own point. Passing <code class="docutils literal notranslate"><span class="pre">Some(previous.last.view())</span></code> instead continues the chain exactly where the last call’s Langevin dynamics stopped, so a second call with <code class="docutils literal notranslate"><span class="pre">with_burn_in(0)</span></code> gets useful samples immediately instead of re-equilibrating:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">ohtst_restart</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">plane</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hyperplane</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">sampler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LangevinConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="4"><span class="w">        </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">        </span><span class="p">.</span><span class="n">with_time_step</span><span class="p">(</span><span class="mf">0.05</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">        </span><span class="p">.</span><span class="n">with_friction</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">        </span><span class="p">.</span><span class="n">with_stride</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">        </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">31</span><span class="p">);</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample_plane</span><span class="p">(</span>
+</span><span data-line="11"><span class="w">        </span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span>
+</span><span data-line="12"><span class="w">        </span><span class="o">&amp;</span><span class="n">plane</span><span class="p">,</span>
+</span><span data-line="13"><span class="w">        </span><span class="nb">None</span><span class="p">,</span>
+</span><span data-line="14"><span class="w">        </span><span class="o">&amp;</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">with_burn_in</span><span class="p">(</span><span class="mi">500</span><span class="p">).</span><span class="n">with_records</span><span class="p">(</span><span class="mi">500</span><span class="p">),</span>
+</span><span data-line="15"><span class="w">    </span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="16"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="17"><span class="w">        </span><span class="s">"first leg: {:.5} ± {:.5} from {} records, last point ({:.4}, {:.4})"</span><span class="p">,</span>
+</span><span data-line="18"><span class="w">        </span><span class="n">first</span><span class="p">.</span><span class="n">normal_force</span><span class="p">,</span><span class="w"> </span><span class="n">first</span><span class="p">.</span><span class="n">normal_force_error</span><span class="p">,</span><span class="w"> </span><span class="n">first</span><span class="p">.</span><span class="n">records</span><span class="p">,</span><span class="w"> </span><span class="n">first</span><span class="p">.</span><span class="n">last</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">first</span><span class="p">.</span><span class="n">last</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="19"><span class="w">    </span><span class="p">);</span>
+</span><span data-line="20">
+</span><span data-line="21"><span class="w">    </span><span class="c1">// Continue from where the first leg stopped: the configuration is</span>
+</span><span data-line="22"><span class="w">    </span><span class="c1">// already on the plane and already equilibrated, so burn_in can be</span>
+</span><span data-line="23"><span class="w">    </span><span class="c1">// zero instead of another 500 steps.</span>
+</span><span data-line="24"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample_plane</span><span class="p">(</span>
+</span><span data-line="25"><span class="w">        </span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span>
+</span><span data-line="26"><span class="w">        </span><span class="o">&amp;</span><span class="n">plane</span><span class="p">,</span>
+</span><span data-line="27"><span class="w">        </span><span class="nb">Some</span><span class="p">(</span><span class="n">first</span><span class="p">.</span><span class="n">last</span><span class="p">.</span><span class="n">view</span><span class="p">()),</span>
+</span><span data-line="28"><span class="w">        </span><span class="o">&amp;</span><span class="n">sampler</span><span class="p">.</span><span class="n">with_burn_in</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="n">with_records</span><span class="p">(</span><span class="mi">500</span><span class="p">).</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">32</span><span class="p">),</span>
+</span><span data-line="29"><span class="w">    </span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="30"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="31"><span class="w">        </span><span class="s">"continued leg: {:.5} ± {:.5} from {} records starting at step 0 of burn-in"</span><span class="p">,</span>
+</span><span data-line="32"><span class="w">        </span><span class="n">second</span><span class="p">.</span><span class="n">normal_force</span><span class="p">,</span><span class="w"> </span><span class="n">second</span><span class="p">.</span><span class="n">normal_force_error</span><span class="p">,</span><span class="w"> </span><span class="n">second</span><span class="p">.</span><span class="n">records</span>
+</span><span data-line="33"><span class="w">    </span><span class="p">);</span>
+</span><span data-line="34">
+</span><span data-line="35"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">combined</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">.</span><span class="n">normal_force</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">second</span><span class="p">.</span><span class="n">normal_force</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">;</span>
+</span><span data-line="36"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">combined_error</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="37"><span class="w">        </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">.</span><span class="n">normal_force_error</span><span class="p">.</span><span class="n">powi</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">second</span><span class="p">.</span><span class="n">normal_force_error</span><span class="p">.</span><span class="n">powi</span><span class="p">(</span><span class="mi">2</span><span class="p">)).</span><span class="n">sqrt</span><span class="p">();</span>
+</span><span data-line="38"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">"combined (equal weight): {combined:.5} ± {combined_error:.5}"</span><span class="p">);</span>
+</span><span data-line="39"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">first leg: -0.03375 ± 0.00408 from 494 records, last point (0.0000, -0.0175)
+</span><span data-line="2">continued leg: -0.02608 ± 0.00380 from 494 records starting at step 0 of burn-in
+</span><span data-line="3">combined (equal weight): -0.02991 ± 0.00279
+</span></pre></div>
+</div>
+<p>Both legs sample the same plane at the same temperature, so an equal-weight average of the two means is a valid combined estimate, and its error, 0.00279, is smaller than either leg’s own (0.00408 and 0.00380): the two legs are independent draws from the same stationary distribution (different seeds, 31 and 32), and combining independent estimates of the same quantity always tightens the error, exactly the point of extending a chain rather than discarding the first one’s samples. The two legs’ individual means, -0.03375 and -0.02608, differ by rather more than either one’s own error bar; that is ordinary sampling noise at only 494 records each, not evidence the chain has not equilibrated, since the second leg’s burn-in is zero by construction and its mean is not systematically offset from the first’s in one direction.</p>
+</section>
+<section id="next">
+<h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../tutorials/pafi.html"><span class="doc">PAFI: a free-energy profile and a rate</span></a> and <a class="reference internal" href="../tutorials/oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> use fixed sample counts with no restarting, to keep the first run through each method simple. <a class="reference internal" href="pafi-ohtst-checking-convergence.html"><span class="doc">Check convergence of a PAFI or OH-TST run</span></a> has more on reading a barrier error against the sampling that produced it.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="fortran.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Use the Fortran bindings</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="pafi-ohtst-parallel-sampling.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Parallel sampling for PAFI and OH-TST</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

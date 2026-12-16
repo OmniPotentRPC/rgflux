@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["rgflux",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html\" title=\"trait core::convert::From\">From</a>&lt;<a class=\"struct\" href=\"rgflux/ohtst/struct.Basins.html\" title=\"struct rgflux::ohtst::Basins\">Basins</a>&gt; for <a class=\"enum\" href=\"rgflux/ohtst/enum.EndState.html\" title=\"enum rgflux::ohtst::EndState\">EndState</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html\" title=\"trait core::convert::From\">From</a>&lt;<a class=\"struct\" href=\"rgflux/ohtst/struct.GaussianTransport.html\" title=\"struct rgflux::ohtst::GaussianTransport\">GaussianTransport</a>&gt; for <a class=\"enum\" href=\"rgflux/ohtst/enum.Transport.html\" title=\"enum rgflux::ohtst::Transport\">Transport</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html\" title=\"trait core::convert::From\">From</a>&lt;<a class=\"struct\" href=\"rgflux/ohtst/struct.PermutationDistance.html\" title=\"struct rgflux::ohtst::PermutationDistance\">PermutationDistance</a>&gt; for <a class=\"enum\" href=\"rgflux/ohtst/enum.StateDistance.html\" title=\"enum rgflux::ohtst::StateDistance\">StateDistance</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html\" title=\"trait core::convert::From\">From</a>&lt;SaddleError&gt; for <a class=\"enum\" href=\"rgflux/error/enum.FluxError.html\" title=\"enum rgflux::error::FluxError\">FluxError</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1526]}

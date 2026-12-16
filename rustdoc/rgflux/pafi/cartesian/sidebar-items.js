@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PafiIntegrator","PafiMeanForce"],"fn":["anchored_barriers","average_hyperplane","average_hyperplane_with_sampler","balanced_barriers","integrate_profile","pafi_profile","zero_temperature_barrier"],"struct":["BalancedBarriers","FreeEnergyProfile","HyperplaneAverage","PafiConfig"]};

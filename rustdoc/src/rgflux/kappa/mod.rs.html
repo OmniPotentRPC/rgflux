@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/kappa/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rgflux/kappa/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Reactive-flux transmission coefficients (`kappa`) across dividing surfaces.
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! Transition state theory overcounts the reactive rate whenever trajectories
+<a href=#4 id=4 data-nosnippet>4</a>//! recross the dividing surface before thermalizing in a basin. This module
+<a href=#5 id=5 data-nosnippet>5</a>//! houses the complete [`bennett_chandler`] estimator (both engine-free over
+<a href=#6 id=6 data-nosnippet>6</a>//! recorded side histories and generic over [`crate::engine::DynamicsEngine`]),
+<a href=#7 id=7 data-nosnippet>7</a>//! along with Kramers' analytical barrier-recrossing factor.
+<a href=#8 id=8 data-nosnippet>8</a>//!
+<a href=#9 id=9 data-nosnippet>9</a>//! Note: steepest-descent quench basin classifiers and van Erp first-crossing
+<a href=#10 id=10 data-nosnippet>10</a>//! effective positive flux estimators are not yet implemented.
+<a href=#11 id=11 data-nosnippet>11</a>//!
+<a href=#12 id=12 data-nosnippet>12</a>//! ## Example
+<a href=#13 id=13 data-nosnippet>13</a>//!
+<a href=#14 id=14 data-nosnippet>14</a>//! ```rust
+<a href=#15 id=15 data-nosnippet>15</a>//! use rgflux::kappa::kramers_transmission_coefficient;
+<a href=#16 id=16 data-nosnippet>16</a>//!
+<a href=#17 id=17 data-nosnippet>17</a>//! // At gamma = 2 * omega_b (alpha = 1), kappa_K = sqrt(2) - 1.
+<a href=#18 id=18 data-nosnippet>18</a>//! let kappa = kramers_transmission_coefficient(4.0, 2.0)?;
+<a href=#19 id=19 data-nosnippet>19</a>//! assert!((kappa - (2.0_f64.sqrt() - 1.0)).abs() &lt;= 1e-15);
+<a href=#20 id=20 data-nosnippet>20</a>//! # Ok::&lt;(), rgflux::FluxError&gt;(())
+<a href=#21 id=21 data-nosnippet>21</a>//! ```
+<a href=#22 id=22 data-nosnippet>22</a>//!
+<a href=#23 id=23 data-nosnippet>23</a>//! ## References
+<a href=#24 id=24 data-nosnippet>24</a>//!
+<a href=#25 id=25 data-nosnippet>25</a>//! - Goswami, R. (2025). *Efficient Exploration of Chemical Kinetics*.
+<a href=#26 id=26 data-nosnippet>26</a>//!   arXiv:2510.21368. &lt;https://doi.org/10.48550/arXiv.2510.21368&gt;
+<a href=#27 id=27 data-nosnippet>27</a>//! - Goswami, R., and Jónsson, H. (2026). *Adaptive Pruning for Increased
+<a href=#28 id=28 data-nosnippet>28</a>//!   Robustness and Reduced Computational Overhead in Gaussian Process
+<a href=#29 id=29 data-nosnippet>29</a>//!   Accelerated Saddle Point Searches*. ChemPhysChem, 27, e202500730.
+<a href=#30 id=30 data-nosnippet>30</a>//!   &lt;https://doi.org/10.1002/cphc.202500730&gt;
+<a href=#31 id=31 data-nosnippet>31</a>//! - Bennett, C. H. (1977). *Molecular Dynamics and Transition State Theory:
+<a href=#32 id=32 data-nosnippet>32</a>//!   The Simulation of Infrequent Events*. In *Algorithms for Chemical
+<a href=#33 id=33 data-nosnippet>33</a>//!   Computations*, ACS Symposium Series, 46, 63-97.
+<a href=#34 id=34 data-nosnippet>34</a>//!   &lt;https://doi.org/10.1021/bk-1977-0046.ch004&gt;
+<a href=#35 id=35 data-nosnippet>35</a>//! - Chandler, D. (1978). *Statistical mechanics of isomerization dynamics in
+<a href=#36 id=36 data-nosnippet>36</a>//!   liquids and the transition state approximation*. The Journal of Chemical
+<a href=#37 id=37 data-nosnippet>37</a>//!   Physics, 68, 2959-2970. &lt;https://doi.org/10.1063/1.436049&gt;
+<a href=#38 id=38 data-nosnippet>38</a>//! - Kramers, H. A. (1940). *Brownian motion in a field of force and the
+<a href=#39 id=39 data-nosnippet>39</a>//!   diffusion model of chemical reactions*. Physica, 7, 284-304.
+<a href=#40 id=40 data-nosnippet>40</a>//!   &lt;https://doi.org/10.1016/S0031-8914(40)90098-2&gt;
+<a href=#41 id=41 data-nosnippet>41</a>//! - Anderson, J. B. (1973). *Statistical theories of chemical reactions.
+<a href=#42 id=42 data-nosnippet>42</a>//!   Distributions in the transition region*. The Journal of Chemical Physics,
+<a href=#43 id=43 data-nosnippet>43</a>//!   58, 4684-4692. &lt;https://doi.org/10.1063/1.1679032&gt;
+<a href=#44 id=44 data-nosnippet>44</a>//! - van Erp, T. S., Moroni, D., and Bolhuis, P. G. (2003). *A novel path
+<a href=#45 id=45 data-nosnippet>45</a>//!   sampling method for the calculation of rate constants*. The Journal of
+<a href=#46 id=46 data-nosnippet>46</a>//!   Chemical Physics, 118, 7762-7774. &lt;https://doi.org/10.1063/1.1562614&gt;
+<a href=#47 id=47 data-nosnippet>47</a>
+<a href=#48 id=48 data-nosnippet>48</a></span><span class="kw">pub mod </span>bennett_chandler;
+<a href=#49 id=49 data-nosnippet>49</a><span class="kw">pub mod </span>surface;
+<a href=#50 id=50 data-nosnippet>50</a>
+<a href=#51 id=51 data-nosnippet>51</a><span class="kw">pub use </span>bennett_chandler::{
+<a href=#52 id=52 data-nosnippet>52</a>    BennettChandlerConfig, BennettChandlerEstimate, ReactiveTrajectory, ShootingConfig, Side,
+<a href=#53 id=53 data-nosnippet>53</a>    estimate_bennett_chandler, shoot_bennett_chandler, shoot_reactive_trajectories,
+<a href=#54 id=54 data-nosnippet>54</a>};
+<a href=#55 id=55 data-nosnippet>55</a>
+<a href=#56 id=56 data-nosnippet>56</a><span class="kw">use </span><span class="kw">crate</span>::error::FluxError;
+<a href=#57 id=57 data-nosnippet>57</a>
+<a href=#58 id=58 data-nosnippet>58</a><span class="doccomment">/// Default consecutive basin-commitment checkpoints in [`KappaConfig`].
+<a href=#59 id=59 data-nosnippet>59</a>///
+<a href=#60 id=60 data-nosnippet>60</a>/// A value of zero disables early commitment so default shooting always runs
+<a href=#61 id=61 data-nosnippet>61</a>/// every half-trajectory for the configured number of steps.
+<a href=#62 id=62 data-nosnippet>62</a></span><span class="kw">pub const </span>DEFAULT_COMMIT_CHECKPOINTS: usize = <span class="number">0</span>;
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a><span class="doccomment">/// Configuration for basin-commitment stopping and surface-quench / first-crossing
+<a href=#65 id=65 data-nosnippet>65</a>/// transmission workflows.
+<a href=#66 id=66 data-nosnippet>66</a>///
+<a href=#67 id=67 data-nosnippet>67</a>/// [`shoot_reactive_trajectories`] and [`shoot_bennett_chandler`] read
+<a href=#68 id=68 data-nosnippet>68</a>/// [`Self::commit_checkpoints`] through [`ShootingConfig::kappa`] (or
+<a href=#69 id=69 data-nosnippet>69</a>/// [`ShootingConfig::with_early_commitment`]). Steepest-descent endpoint
+<a href=#70 id=70 data-nosnippet>70</a>/// quenching is not yet implemented, so [`Self::quench_force_tol`] and
+<a href=#71 id=71 data-nosnippet>71</a>/// [`Self::quench_max_steps`] are not read yet.
+<a href=#72 id=72 data-nosnippet>72</a></span><span class="attr">#[derive(Clone, Debug, PartialEq)]
+<a href=#73 id=73 data-nosnippet>73</a>#[non_exhaustive]
+<a href=#74 id=74 data-nosnippet>74</a></span><span class="kw">pub struct </span>KappaConfig {
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="doccomment">/// Consecutive basin-commitment checkpoints required to stop a
+<a href=#76 id=76 data-nosnippet>76</a>    /// half-trajectory and copy that side into every later checkpoint of
+<a href=#77 id=77 data-nosnippet>77</a>    /// `kappa(t)` (`&lt;= steps`; `0` disables early commitment).
+<a href=#78 id=78 data-nosnippet>78</a>    ///
+<a href=#79 id=79 data-nosnippet>79</a>    /// When enabled, the window must outlast the longest relevant basin
+<a href=#80 id=80 data-nosnippet>80</a>    /// recrossing time. A shorter window can commit a trajectory that returns
+<a href=#81 id=81 data-nosnippet>81</a>    /// later and bias `kappa`.
+<a href=#82 id=82 data-nosnippet>82</a>    ///
+<a href=#83 id=83 data-nosnippet>83</a>    /// Default: [`DEFAULT_COMMIT_CHECKPOINTS`] (`0`).
+<a href=#84 id=84 data-nosnippet>84</a>    </span><span class="kw">pub </span>commit_checkpoints: usize,
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="doccomment">/// Minimum absolute signed distance from the dividing surface at which a
+<a href=#86 id=86 data-nosnippet>86</a>    /// checkpoint counts as committed.
+<a href=#87 id=87 data-nosnippet>87</a>    ///
+<a href=#88 id=88 data-nosnippet>88</a>    /// With early commitment enabled, product commitment requires
+<a href=#89 id=89 data-nosnippet>89</a>    /// `s &gt;= commitment_distance` and reactant commitment requires
+<a href=#90 id=90 data-nosnippet>90</a>    /// `s &lt;= -commitment_distance`. Checkpoints inside that interval reset the
+<a href=#91 id=91 data-nosnippet>91</a>    /// consecutive run. Every configuration requires a finite value. The value
+<a href=#92 id=92 data-nosnippet>92</a>    /// must be strictly positive when [`Self::commit_checkpoints`] is nonzero,
+<a href=#93 id=93 data-nosnippet>93</a>    /// and non-negative when early commitment is disabled.
+<a href=#94 id=94 data-nosnippet>94</a>    ///
+<a href=#95 id=95 data-nosnippet>95</a>    /// No universal distance is physically safe, so the disabled default is
+<a href=#96 id=96 data-nosnippet>96</a>    /// `0.0`; callers must select a basin-specific value to opt in.
+<a href=#97 id=97 data-nosnippet>97</a>    </span><span class="kw">pub </span>commitment_distance: f64,
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="doccomment">/// Steepest-descent force tolerance when assigning end states by quenching
+<a href=#99 id=99 data-nosnippet>99</a>    /// (not yet implemented).
+<a href=#100 id=100 data-nosnippet>100</a>    ///
+<a href=#101 id=101 data-nosnippet>101</a>    /// Default: `0.001`.
+<a href=#102 id=102 data-nosnippet>102</a>    </span><span class="kw">pub </span>quench_force_tol: f64,
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="doccomment">/// Maximum quench steps per trajectory endpoint (not yet implemented).
+<a href=#104 id=104 data-nosnippet>104</a>    ///
+<a href=#105 id=105 data-nosnippet>105</a>    /// Default: `2_000`.
+<a href=#106 id=106 data-nosnippet>106</a>    </span><span class="kw">pub </span>quench_max_steps: usize,
+<a href=#107 id=107 data-nosnippet>107</a>}
+<a href=#108 id=108 data-nosnippet>108</a>
+<a href=#109 id=109 data-nosnippet>109</a><span class="kw">impl </span>Default <span class="kw">for </span>KappaConfig {
+<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<a href=#111 id=111 data-nosnippet>111</a>        <span class="self">Self </span>{
+<a href=#112 id=112 data-nosnippet>112</a>            commit_checkpoints: DEFAULT_COMMIT_CHECKPOINTS,
+<a href=#113 id=113 data-nosnippet>113</a>            commitment_distance: <span class="number">0.0</span>,
+<a href=#114 id=114 data-nosnippet>114</a>            quench_force_tol: <span class="number">0.001</span>,
+<a href=#115 id=115 data-nosnippet>115</a>            quench_max_steps: <span class="number">2_000</span>,
+<a href=#116 id=116 data-nosnippet>116</a>        }
+<a href=#117 id=117 data-nosnippet>117</a>    }
+<a href=#118 id=118 data-nosnippet>118</a>}
+<a href=#119 id=119 data-nosnippet>119</a>
+<a href=#120 id=120 data-nosnippet>120</a><span class="macro">with_setters!</span>(KappaConfig {
+<a href=#121 id=121 data-nosnippet>121</a>    with_commit_checkpoints =&gt; commit_checkpoints: val usize,
+<a href=#122 id=122 data-nosnippet>122</a>    with_commitment_distance =&gt; commitment_distance: val f64,
+<a href=#123 id=123 data-nosnippet>123</a>    with_quench_force_tol =&gt; quench_force_tol: val f64,
+<a href=#124 id=124 data-nosnippet>124</a>    with_quench_max_steps =&gt; quench_max_steps: val usize,
+<a href=#125 id=125 data-nosnippet>125</a>});
+<a href=#126 id=126 data-nosnippet>126</a>
+<a href=#127 id=127 data-nosnippet>127</a><span class="doccomment">/// Kramers spatial-diffusion transmission coefficient across a parabolic barrier
+<a href=#128 id=128 data-nosnippet>128</a>/// of unstable angular frequency `barrier_frequency` (`omega_b &gt; 0`) under
+<a href=#129 id=129 data-nosnippet>129</a>/// Langevin friction `gamma &gt;= 0` (Kramers 1940):
+<a href=#130 id=130 data-nosnippet>130</a>///
+<a href=#131 id=131 data-nosnippet>131</a>/// `kappa_K = sqrt(1 + alpha^2) - alpha = 1 / (sqrt(1 + alpha^2) + alpha)`
+<a href=#132 id=132 data-nosnippet>132</a>/// where `alpha = gamma / (2 * omega_b)`.
+<a href=#133 id=133 data-nosnippet>133</a></span><span class="kw">pub fn </span>kramers_transmission_coefficient(
+<a href=#134 id=134 data-nosnippet>134</a>    gamma: f64,
+<a href=#135 id=135 data-nosnippet>135</a>    barrier_frequency: f64,
+<a href=#136 id=136 data-nosnippet>136</a>) -&gt; <span class="prelude-ty">Result</span>&lt;f64, FluxError&gt; {
+<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">if </span>!gamma.is_finite() || !barrier_frequency.is_finite() {
+<a href=#138 id=138 data-nosnippet>138</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(FluxError::NonFinite(<span class="string">"kramers_transmission_coefficient"</span>));
+<a href=#139 id=139 data-nosnippet>139</a>    }
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">if </span>gamma &lt; <span class="number">0.0 </span>{
+<a href=#141 id=141 data-nosnippet>141</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(FluxError::InvalidConfig(
+<a href=#142 id=142 data-nosnippet>142</a>            <span class="string">"Langevin friction gamma must be non-negative"</span>,
+<a href=#143 id=143 data-nosnippet>143</a>        ));
+<a href=#144 id=144 data-nosnippet>144</a>    }
+<a href=#145 id=145 data-nosnippet>145</a>    <span class="kw">if </span>barrier_frequency &lt;= <span class="number">0.0 </span>{
+<a href=#146 id=146 data-nosnippet>146</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(FluxError::InvalidConfig(
+<a href=#147 id=147 data-nosnippet>147</a>            <span class="string">"barrier_frequency omega_b must be strictly positive"</span>,
+<a href=#148 id=148 data-nosnippet>148</a>        ));
+<a href=#149 id=149 data-nosnippet>149</a>    }
+<a href=#150 id=150 data-nosnippet>150</a>    <span class="kw">let </span>alpha = gamma / (<span class="number">2.0 </span>* barrier_frequency);
+<a href=#151 id=151 data-nosnippet>151</a>    <span class="prelude-val">Ok</span>(<span class="number">1.0 </span>/ (<span class="number">1.0_f64</span>.hypot(alpha) + alpha))
+<a href=#152 id=152 data-nosnippet>152</a>}
+</code></pre></div></section></main></body></html>

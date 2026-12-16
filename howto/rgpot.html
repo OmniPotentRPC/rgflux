@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Use an rgpot potential - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Use the C ABI for Cartesian PAFI and OH-TST" href="c-abi.html" /><link rel="prev" title="NPT lattice sampling" href="npt-lattice.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/rgpot.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/rgpot.html"/>
+  <meta property="og:title" content="Use an rgpot potential"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#which-half-of-rgpot">Which half of rgpot</a></li>
+<li><a class="reference internal" href="#the-system">The system</a></li>
+<li><a class="reference internal" href="#relax-to-a-minimum-then-find-the-saddle">Relax to a minimum, then find the saddle</a></li>
+<li><a class="reference internal" href="#check-the-barrier-two-ways">Check the barrier two ways</a></li>
+<li><a class="reference internal" href="#run-it">Run it</a></li>
+<li><a class="reference internal" href="#next">Next</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/rgpot.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Use an rgpot potential</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="use-an-rgpot-potential">
+<h1>Use an rgpot potential<a class="headerlink" href="#use-an-rgpot-potential" title="Link to this heading">#</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> never ask what kind of potential a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> wraps. This how-to wraps a real one from <a class="reference external" href="https://github.com/OmniPotentRPC/rgpot">rgpot</a>, the sibling potential project, instead of an analytic model, and runs the crate’s usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.</p>
+<section id="which-half-of-rgpot">
+<h2>Which half of rgpot<a class="headerlink" href="#which-half-of-rgpot" title="Link to this heading">#</a></h2>
+<p>rgpot splits into two crates. <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. This how-to uses <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> from crates.io with a caret requirement:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">[dev-dependencies]</span>
+</span><span data-line="2"><span class="n">rgpot-pair</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"3.8.0"</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> has no library dependencies of its own, so it adds no second copy of <code class="docutils literal notranslate"><span class="pre">eindir-core</span></code>, <code class="docutils literal notranslate"><span class="pre">dlpk</span></code> or <code class="docutils literal notranslate"><span class="pre">rgmin</span></code>, the crates <code class="docutils literal notranslate"><span class="pre">ci/check_dependency_pins.py</span></code> watches for. Its build script compiles the C kernels with the <code class="docutils literal notranslate"><span class="pre">cc</span></code> crate.</p>
+</section>
+<section id="the-system">
+<h2>The system<a class="headerlink" href="#the-system" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">lj_gradient(epsilon,</span> <span class="pre">sigma,</span> <span class="pre">cutoff,</span> <span class="pre">positions,</span> <span class="pre">gradient)</span></code> takes the whole configuration, a flat array of 3-D atoms, and returns the total energy while filling <code class="docutils literal notranslate"><span class="pre">gradient</span></code> in place; a non-positive cutoff keeps every pair. The system here is one migrating atom <code class="docutils literal notranslate"><span class="pre">B</span></code> between two fixed walls <code class="docutils literal notranslate"><span class="pre">A</span></code> and <code class="docutils literal notranslate"><span class="pre">C</span></code> at <code class="docutils literal notranslate"><span class="pre">(-1.5,</span> <span class="pre">0,</span> <span class="pre">0)</span></code> and <code class="docutils literal notranslate"><span class="pre">(1.5,</span> <span class="pre">0,</span> <span class="pre">0)</span></code>, unit epsilon and sigma. The walls sit past the pair minimum, <span class="math notranslate nohighlight">\(r_\text{min} = 2^{1/6}\)</span>, so <code class="docutils literal notranslate"><span class="pre">B</span></code> prefers to sit near one wall or the other: the line between them is a double well with the saddle at the midpoint by symmetry. Wrapping that in <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> only needs to pick <code class="docutils literal notranslate"><span class="pre">B</span></code>’s three coordinates back out of the gradient <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> wrote for all three atoms:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="sd">/// Half the A-C separation. Past `rmin = 2^(1/6)`, so the midpoint is a</span>
+</span><span data-line="2"><span class="sd">/// barrier rather than the single minimum.</span>
+</span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="n">WALL</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.5</span><span class="p">;</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="sd">/// `B`'s position in the fixed-wall frame: a thin [`PointSurface`] over</span>
+</span><span data-line="6"><span class="sd">/// `rgpot_pair::lj_gradient`, which wants a flat array of 3 atoms.</span>
+</span><span data-line="7"><span class="k">struct</span><span class="w"> </span><span class="nc">MigratingAtom</span><span class="p">;</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="k">impl</span><span class="w"> </span><span class="n">PointSurface</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">MigratingAtom</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="10"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="11"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">positions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">WALL</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">q</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">WALL</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">];</span>
+</span><span data-line="12"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">gradient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">;</span><span class="w"> </span><span class="mi">9</span><span class="p">];</span>
+</span><span data-line="13"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">energy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rgpot_pair</span><span class="p">::</span><span class="n">lj_gradient</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">positions</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">gradient</span><span class="p">);</span>
+</span><span data-line="14"><span class="w">        </span><span class="nb">Ok</span><span class="p">((</span><span class="n">energy</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="n">gradient</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="n">gradient</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="n">gradient</span><span class="p">[</span><span class="mi">5</span><span class="p">]]))</span>
+</span><span data-line="15"><span class="w">    </span><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>Everything past this point is ordinary <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>: <code class="docutils literal notranslate"><span class="pre">relax_to_tolerance</span></code>, <code class="docutils literal notranslate"><span class="pre">MinModeSession</span></code> and <code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> do not know the gradient came from <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> instead of a closed-form expression.</p>
+</section>
+<section id="relax-to-a-minimum-then-find-the-saddle">
+<h2>Relax to a minimum, then find the saddle<a class="headerlink" href="#relax-to-a-minimum-then-find-the-saddle" title="Link to this heading">#</a></h2>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">surface</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MigratingAtom</span><span class="p">;</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">cell</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">]];</span>
+</span><span data-line="5"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">relax_to_tolerance</span><span class="p">(</span>
+</span><span data-line="6"><span class="w">        </span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span>
+</span><span data-line="7"><span class="w">        </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="o">-</span><span class="mf">0.6</span><span class="p">,</span><span class="w"> </span><span class="mf">0.02</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span>
+</span><span data-line="8"><span class="w">        </span><span class="n">cell</span><span class="p">,</span>
+</span><span data-line="9"><span class="w">        </span><span class="o">&amp;</span><span class="n">RelaxConfig</span><span class="p">::</span><span class="n">default</span><span class="p">(),</span>
+</span><span data-line="10"><span class="w">    </span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">near_a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="n">positions</span><span class="p">;</span>
+</span><span data-line="12"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="13"><span class="w">        </span><span class="s">"minimum near A: ({:.6}, {:.6}, {:.6}), energy {:.6}, {} steps"</span><span class="p">,</span>
+</span><span data-line="14"><span class="w">        </span><span class="n">near_a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">near_a</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">near_a</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="n">energy</span><span class="p">,</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="n">steps</span>
+</span><span data-line="15"><span class="w">    </span><span class="p">);</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MinModeConfig</span><span class="p">::</span><span class="n">default</span><span class="p">().</span><span class="n">with_force_tol</span><span class="p">(</span><span class="mf">1.0e-8</span><span class="p">);</span>
+</span><span data-line="18"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">session</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MinModeSession</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">config</span><span class="p">,</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="19"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">converged</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+</span><span data-line="20"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="mi">2000</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="21"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">session</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MinModeStatus</span><span class="p">::</span><span class="n">Converged</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="22"><span class="w">            </span><span class="n">converged</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+</span><span data-line="23"><span class="w">            </span><span class="k">break</span><span class="p">;</span>
+</span><span data-line="24"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="25"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="26"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">converged</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="27"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">SaddleError</span><span class="p">::</span><span class="n">Solver</span><span class="p">(</span><span class="s">"the dimer did not converge"</span><span class="p">.</span><span class="n">into</span><span class="p">()));</span>
+</span><span data-line="28"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="29"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">saddle</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">session</span><span class="p">.</span><span class="n">position</span><span class="p">().</span><span class="n">to_owned</span><span class="p">();</span>
+</span><span data-line="30"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="31"><span class="w">        </span><span class="s">"saddle: ({:.6}, {:.6}, {:.6}), energy {:.6}"</span><span class="p">,</span>
+</span><span data-line="32"><span class="w">        </span><span class="n">saddle</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+</span><span data-line="33"><span class="w">        </span><span class="n">saddle</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+</span><span data-line="34"><span class="w">        </span><span class="n">saddle</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+</span><span data-line="35"><span class="w">        </span><span class="n">surface</span><span class="p">.</span><span class="n">eval</span><span class="p">(</span><span class="n">saddle</span><span class="p">.</span><span class="n">view</span><span class="p">())</span><span class="o">?</span><span class="p">.</span><span class="mi">0</span>
+</span></pre></div>
+</div>
+</section>
+<section id="check-the-barrier-two-ways">
+<h2>Check the barrier two ways<a class="headerlink" href="#check-the-barrier-two-ways" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> integrates the gradient along a short <code class="docutils literal notranslate"><span class="pre">ArcPath</span></code> through the two relaxed minima and the saddle, a second, independent measurement of the same barrier <code class="docutils literal notranslate"><span class="pre">relax_to_tolerance</span></code> and the dimer already gave directly:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">saddle_energy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">surface</span><span class="p">.</span><span class="n">eval</span><span class="p">(</span><span class="n">saddle</span><span class="p">.</span><span class="n">view</span><span class="p">())</span><span class="o">?</span><span class="p">.</span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">barrier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">saddle_energy</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">outcome</span><span class="p">.</span><span class="n">energy</span><span class="p">;</span>
+</span><span data-line="3"><span class="fm">println!</span><span class="p">(</span><span class="s">"zero-temperature barrier from the relaxed minimum: {barrier:.6}"</span><span class="p">);</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="kd">let</span><span class="w"> </span><span class="n">mirror</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="o">-</span><span class="n">near_a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">near_a</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">near_a</span><span class="p">[</span><span class="mi">2</span><span class="p">]];</span>
+</span><span data-line="6"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArcPath</span><span class="p">::</span><span class="n">from_positions</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">near_a</span><span class="p">.</span><span class="n">clone</span><span class="p">(),</span><span class="w"> </span><span class="n">saddle</span><span class="p">.</span><span class="n">clone</span><span class="p">(),</span><span class="w"> </span><span class="n">mirror</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="7"><span class="kd">let</span><span class="w"> </span><span class="n">cold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">zero_temperature_barrier</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">.</span><span class="n">arcs</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="8"><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="9"><span class="w">    </span><span class="s">"same barrier along a PAFI path over this surface: {:.6}"</span><span class="p">,</span>
+</span><span data-line="10"><span class="w">    </span><span class="n">cold</span><span class="p">.</span><span class="n">barrier</span>
+</span><span data-line="11"><span class="p">);</span>
+</span></pre></div>
+</div>
+</section>
+<section id="run-it">
+<h2>Run it<a class="headerlink" href="#run-it" title="Link to this heading">#</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>rgpot_howto
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">minimum</span> <span class="n">near</span> <span class="n">A</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="mf">0.372331</span><span class="p">,</span> <span class="mf">0.002303</span><span class="p">,</span> <span class="mf">0.000000</span><span class="p">),</span> <span class="n">energy</span> <span class="o">-</span><span class="mf">1.095419</span><span class="p">,</span> <span class="mi">49</span> <span class="n">steps</span>
+</span><span data-line="2"><span class="n">saddle</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="mf">0.000000</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.000000</span><span class="p">,</span> <span class="mf">0.000000</span><span class="p">),</span> <span class="n">energy</span> <span class="o">-</span><span class="mf">0.646153</span>
+</span><span data-line="3"><span class="n">zero</span><span class="o">-</span><span class="n">temperature</span> <span class="n">barrier</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">relaxed</span> <span class="n">minimum</span><span class="p">:</span> <span class="mf">0.449267</span>
+</span><span data-line="4"><span class="n">same</span> <span class="n">barrier</span> <span class="n">along</span> <span class="n">a</span> <span class="n">PAFI</span> <span class="n">path</span> <span class="n">over</span> <span class="n">this</span> <span class="n">surface</span><span class="p">:</span> <span class="mf">0.449099</span>
+</span></pre></div>
+</div>
+<p>The relaxed minimum sits at <span class="math notranslate nohighlight">\(x = -0.372\)</span>, close to the <span class="math notranslate nohighlight">\(A\)</span>-anchored basin predicted by the pair potential’s own shape, and the dimer lands exactly on the midpoint the problem’s symmetry puts the saddle at. The two barrier estimates, 0.449267 directly and 0.449099 along the three-point PAFI path, agree to the third digit: the small difference is the spline path’s own resolution (<code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code> covers checking a path’s resolution this way), not anything specific to using a real potential instead of an analytic one.</p>
+</section>
+<section id="next">
+<h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="../tutorials/pafi.html"><span class="doc">PAFI: a free-energy profile and a rate</span></a> and <a class="reference internal" href="../tutorials/oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> run the full sampling machinery, on an analytic surface, that this how-to’s potential could equally be dropped into: nothing downstream of <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> distinguishes an rgpot potential from any other.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="npt-lattice.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">NPT lattice sampling</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="c-abi.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Use the C ABI for Cartesian PAFI and OH-TST</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>

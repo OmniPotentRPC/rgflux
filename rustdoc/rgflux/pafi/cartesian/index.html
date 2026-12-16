@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Projected average force integration along a path."><title>rgflux::pafi::cartesian - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module cartesian</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module cartesian</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#what-goes-in" title="What goes in">What goes in</a></li><li><a href="#what-comes-out" title="What comes out">What comes out</a></li><li><a href="#example" title="Example">Example</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In rgflux::<wbr>pafi</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">pafi</a></div><h1>Module <span>cartesian</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/pafi_cartesian.rs.html#1-1622">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Projected average force integration along a path.</p>
+<p>Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018),
+doi:10.1103/PhysRevLett.120.135503, give a path-based free-energy
+gradient that does not need a collective variable. The path <code>X(s)</code> is
+the spline through the images of [<code>ArcPath</code>], and the hyperplane at <code>s</code>
+is <code>(x - X) · t = 0</code>, with <code>t = X'</code> less its center-of-mass part when
+the center of mass is held. With <code>ψ = (x - X) · X'' / |t|²</code>,</p>
+<p><code>dF/ds = ⟨ (∇E · t) (1 - ψ) ⟩</code>.</p>
+<p>The paper’s <code>ψ</code>, its Eq. (5), is <code>1 - ψ</code> here. <a href="enum.PafiMeanForce.html" title="enum rgflux::pafi::cartesian::PafiMeanForce"><code>PafiMeanForce</code></a> selects
+either the complete Eq. (8), including its analytic Jacobian derivative,
+or the force term alone, which is what LAMMPS <code>fix pafi</code> and Swinburne’s
+public driver record. The force-only integral is the free energy of the
+flat hyperplanes,
+<code>-kT ln ∫ δ((x - X) · t / |t|) exp(-E/kT) dx</code>, which does not depend on
+how the path is parametrized. Production samples arrive through
+[<code>HyperplaneSampler</code>]. The built-in overdamped Langevin implementation,
+the paper’s Eq. (9), is retained only as the deterministic
+analytic-surface reference. <a href="enum.PafiIntegrator.html" title="enum rgflux::pafi::cartesian::PafiIntegrator"><code>PafiIntegrator</code></a> selects the direct
+Euler-Maruyama discretization or the step of Leimkuhler and Matthews,
+Appl. Math. Res. Express 2013, 34 (2013), doi:10.1093/amrx/abs010,
+Eq. (3). The latter sums two consecutive noise draws, which makes
+stationary averages second order in the step. The walk projects drift
+and noise, then restores the plane after every step. Holding the center
+of mass is optional and is the <code>com yes</code> choice of <code>fix pafi</code>. The
+integral of <code>dF/ds</code> from the reactant is the
+potential of mean force. One trajectory uses block averages of the
+equilibrated records for its standard error. An ensemble of
+trajectories uses the spread of independent trajectory means, as
+Swinburne’s reference code does.</p>
+<h2 id="what-goes-in"><a class="doc-anchor" href="#what-goes-in">§</a>What goes in</h2>
+<ul>
+<li>A [<code>PointSurface</code>] that returns the energy and the Cartesian gradient
+<code>∇E</code> (not the force) at a flat coordinate vector. Only
+[<code>PointSurface::eval</code>] is used. Energy and length are in whatever
+units the surface uses, and <a href="struct.PafiConfig.html#structfield.thermal" title="field rgflux::pafi::cartesian::PafiConfig::thermal"><code>PafiConfig::thermal</code></a> and the arc length
+follow them. With <a href="struct.PafiConfig.html#structfield.fix_com" title="field rgflux::pafi::cartesian::PafiConfig::fix_com"><code>PafiConfig::fix_com</code></a> the vector is read as
+<code>x₀, y₀, z₀, x₁, …</code>, three entries per atom.</li>
+<li>An [<code>ArcPath</code>]: ordered frames of the same length, such as the images
+of a converged nudged elastic band, from [<code>ArcPath::from_positions</code>],
+or frames with arc lengths of the caller’s choosing, from
+[<code>ArcPath::new</code>]. The first frame is the reactant and the zero of the
+free energy, so it should be a relaxed minimum. Frames of a periodic
+cell must be unwrapped against the first, because the path is
+interpolated coordinate by coordinate.</li>
+<li>The arc lengths of the hyperplanes to sample, at least two, strictly
+increasing, inside [<code>ArcPath::bounds</code>]. [<code>ArcPath::arcs</code>] gives one
+plane per frame.</li>
+<li>A <a href="struct.PafiConfig.html" title="struct rgflux::pafi::cartesian::PafiConfig"><code>PafiConfig</code></a>.</li>
+</ul>
+<h2 id="what-comes-out"><a class="doc-anchor" href="#what-comes-out">§</a>What comes out</h2>
+<p><a href="fn.pafi_profile.html" title="fn rgflux::pafi::cartesian::pafi_profile"><code>pafi_profile</code></a> returns a <a href="struct.FreeEnergyProfile.html" title="struct rgflux::pafi::cartesian::FreeEnergyProfile"><code>FreeEnergyProfile</code></a>, the potential of mean
+force <code>F(s)</code> from the first plane with its barrier and dividing plane,
+and one <a href="struct.HyperplaneAverage.html" title="struct rgflux::pafi::cartesian::HyperplaneAverage"><code>HyperplaneAverage</code></a> per plane with the sampled gradient, its
+standard error, <code>ψ</code>, the autocorrelation time and the retained
+configurations. <a href="fn.zero_temperature_barrier.html" title="fn rgflux::pafi::cartesian::zero_temperature_barrier"><code>zero_temperature_barrier</code></a> gives the <code>kT → 0</code> profile
+from the same path without sampling, which is the check that the path
+and the surface agree.</p>
+<h2 id="example"><a class="doc-anchor" href="#example">§</a>Example</h2>
+<p>A path along the floor of <code>V = (1 - x²)² + ½ k(x) y²</code> with
+<code>k = 1.5 + x/2</code>, from the minimum at <code>x = -1</code> to the saddle at <code>x = 0</code>.
+The transverse stiffness grows along the path, so the free energy
+barrier is the potential barrier of 1 plus the transverse entropy
+<code>½ kT ln(k(0) / k(-1))</code>, here <code>½ kT ln 1.5</code>.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1};
+<span class="kw">use </span>rgsaddle::{ArcPath, PointSurface, SaddleError};
+<span class="kw">use </span>rgflux::pafi::cartesian::{PafiConfig};
+<span class="kw">use </span>rgflux::pafi::cartesian::{pafi_profile, zero_temperature_barrier};
+
+<span class="kw">struct </span>Widening;
+
+<span class="kw">impl </span>PointSurface <span class="kw">for </span>Widening {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
+        <span class="kw">let </span>(x, y) = (x[<span class="number">0</span>], x[<span class="number">1</span>]);
+        <span class="kw">let </span>stiffness = <span class="number">1.5 </span>+ <span class="number">0.5 </span>* x;
+        <span class="kw">let </span>energy = (<span class="number">1.0 </span>- x * x).powi(<span class="number">2</span>) + <span class="number">0.5 </span>* stiffness * y * y;
+        <span class="kw">let </span>gradient = Array1::from_vec(<span class="macro">vec!</span>[
+            -<span class="number">4.0 </span>* x * (<span class="number">1.0 </span>- x * x) + <span class="number">0.25 </span>* y * y,
+            stiffness * y,
+        ]);
+        <span class="prelude-val">Ok</span>((energy, gradient))
+    }
+}
+
+<span class="kw">let </span>images: Vec&lt;Array1&lt;f64&gt;&gt; = (<span class="number">0</span>..<span class="number">11</span>)
+    .map(|i| Array1::from_vec(<span class="macro">vec!</span>[-<span class="number">1.0 </span>+ i <span class="kw">as </span>f64 / <span class="number">10.0</span>, <span class="number">0.0</span>]))
+    .collect();
+<span class="kw">let </span>path = ArcPath::from_positions(<span class="kw-2">&amp;</span>images)<span class="question-mark">?</span>;
+
+<span class="kw">let </span>thermal = <span class="number">0.05</span>;
+<span class="kw">let </span>config = PafiConfig::default()
+    .with_thermal(thermal)
+    .with_time_step(<span class="number">0.004</span>)
+    .with_thermalize(<span class="number">400</span>)
+    .with_stride(<span class="number">8</span>)
+    .with_samples(<span class="number">600</span>)
+    .with_blocks(<span class="number">6</span>)
+    .with_seed(<span class="number">11</span>)
+    .with_fix_com(<span class="bool-val">false</span>)
+    .with_retain(<span class="number">2</span>);
+<span class="kw">let </span>(profile, planes) = pafi_profile(<span class="kw-2">&amp;</span>Widening, <span class="kw-2">&amp;</span>path, <span class="kw-2">&amp;</span>path.arcs(), <span class="kw-2">&amp;</span>config)<span class="question-mark">?</span>;
+
+<span class="kw">let </span>truth = <span class="number">1.0 </span>+ <span class="number">0.5 </span>* thermal * <span class="number">1.5_f64</span>.ln();
+<span class="kw">let </span>tolerance = <span class="number">0.02</span>;
+<span class="macro">assert!</span>((profile.barrier - truth).abs() &lt; tolerance);
+<span class="macro">assert_eq!</span>(profile.dividing, profile.arc.len() - <span class="number">1</span>);
+<span class="macro">assert_eq!</span>(planes.len(), profile.arc.len());
+
+<span class="kw">let </span>cold = zero_temperature_barrier(<span class="kw-2">&amp;</span>Widening, <span class="kw-2">&amp;</span>path, <span class="kw-2">&amp;</span>path.arcs())<span class="question-mark">?</span>;
+<span class="macro">assert!</span>((cold.barrier - <span class="number">1.0</span>).abs() &lt; tolerance);</code></pre></div>
+<p><code>tests/pafi_analytic.rs</code> checks the same estimator against
+quadrature on a bent valley, on a harmonic plane, and on a plane of two
+wells, and <code>tests/pafi_reference.rs</code> against the reference code.</p>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.BalancedBarriers.html" title="struct rgflux::pafi::cartesian::BalancedBarriers">Balanced<wbr>Barriers</a></dt><dd>Both barriers of one path, made to differ by the free-energy
+difference of its ends.</dd><dt><a class="struct" href="struct.FreeEnergyProfile.html" title="struct rgflux::pafi::cartesian::FreeEnergyProfile">Free<wbr>Energy<wbr>Profile</a></dt><dd>Potential of mean force from the first plane.</dd><dt><a class="struct" href="struct.HyperplaneAverage.html" title="struct rgflux::pafi::cartesian::HyperplaneAverage">Hyperplane<wbr>Average</a></dt><dd>Mean free-energy gradient on one hyperplane.</dd><dt><a class="struct" href="struct.PafiConfig.html" title="struct rgflux::pafi::cartesian::PafiConfig">Pafi<wbr>Config</a></dt><dd>Overdamped hyperplane sampling.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.PafiIntegrator.html" title="enum rgflux::pafi::cartesian::PafiIntegrator">Pafi<wbr>Integrator</a></dt><dd>Time discretization of the projected overdamped Langevin equation.</dd><dt><a class="enum" href="enum.PafiMeanForce.html" title="enum rgflux::pafi::cartesian::PafiMeanForce">Pafi<wbr>Mean<wbr>Force</a></dt><dd>Instantaneous mean-force estimator.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.anchored_barriers.html" title="fn rgflux::pafi::cartesian::anchored_barriers">anchored_<wbr>barriers</a></dt><dd>Both barriers of one path from its forward barrier and the free-energy
+difference of its ends.</dd><dt><a class="fn" href="fn.average_hyperplane.html" title="fn rgflux::pafi::cartesian::average_hyperplane">average_<wbr>hyperplane</a></dt><dd>Sample one hyperplane and return the PAFI gradient.</dd><dt><a class="fn" href="fn.average_hyperplane_with_sampler.html" title="fn rgflux::pafi::cartesian::average_hyperplane_with_sampler">average_<wbr>hyperplane_<wbr>with_<wbr>sampler</a></dt><dd>Estimate the PAFI mean force from any constrained-ensemble engine.</dd><dt><a class="fn" href="fn.balanced_barriers.html" title="fn rgflux::pafi::cartesian::balanced_barriers">balanced_<wbr>barriers</a></dt><dd>Combine the forward and reverse barriers of one path given the
+free-energy difference of its ends.</dd><dt><a class="fn" href="fn.integrate_profile.html" title="fn rgflux::pafi::cartesian::integrate_profile">integrate_<wbr>profile</a></dt><dd>Integrate plane gradients with the trapezoid rule.</dd><dt><a class="fn" href="fn.pafi_profile.html" title="fn rgflux::pafi::cartesian::pafi_profile">pafi_<wbr>profile</a></dt><dd>Sample every requested arc and integrate.</dd><dt><a class="fn" href="fn.zero_temperature_barrier.html" title="fn rgflux::pafi::cartesian::zero_temperature_barrier">zero_<wbr>temperature_<wbr>barrier</a></dt><dd>Integral of <code>∇E · dX/ds</code> with the system held on the path.</dd></dl></section></div></main></body></html>

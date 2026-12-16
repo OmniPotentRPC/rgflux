@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["adaptive_ohtst","capi","cu_reference","defect_pair","engine","error","ffs","hyperplane","kappa","network","npt","ohtst","opes","pafi","pair_network","solid_prefactor","stats"]};

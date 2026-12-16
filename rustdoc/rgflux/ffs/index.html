@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Forward Flux Sampling (FFS) across ordered reaction-coordinate interfaces."><title>rgflux::ffs - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module ffs</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module ffs</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#theory" title="Theory">Theory</a></li><li><a href="#rate-from-counts" title="Rate from counts">Rate from counts</a></li><li><a href="#assumptions" title="Assumptions">Assumptions</a></li><li><a href="#units" title="Units">Units</a></li><li><a href="#engine-wiring" title="Engine wiring">Engine wiring</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>ffs</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/ffs.rs.html#1-963">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Forward Flux Sampling (FFS) across ordered reaction-coordinate interfaces.</p>
+<p>Computes rare-event transition rates <code>k_AB = Phi_A0 * prod_i P(lambda_{i+1} | lambda_i)</code>
+in equilibrium or non-equilibrium stochastic dynamics without requiring
+detailed balance or knowledge of the stationary phase-space density.</p>
+<h3 id="theory"><a class="doc-anchor" href="#theory">§</a>Theory</h3>
+<p>Direct Forward Flux Sampling (Allen, Warren, and ten Wolde 2005; Allen,
+Frenkel, and ten Wolde 2006a, 2006b) partitions the transition from reactant
+basin <code>A</code> (<code>lambda(x) &lt;= lambda_0</code>) to product state <code>B</code>
+(<code>lambda(x) &gt;= lambda_n</code>) across strictly increasing interfaces
+<code>lambda_0 &lt; lambda_1 &lt; ... &lt; lambda_n</code>:</p>
+<ol>
+<li><strong>Initial escape flux (<code>Phi_{A,0}</code>)</strong>: Starting from an initial state inside
+basin <code>A</code> (<code>lambda(x_0) &lt;= lambda_0</code>), <a href="fn.forward_flux_rate.html" title="fn rgflux::ffs::forward_flux_rate"><code>forward_flux_rate</code></a> reseeds the
+engine, discards <code>burn_in_steps</code> integration steps, and counts positive-going
+crossings of <code>lambda_0</code> until <code>points_per_interface</code> (<code>M_0 &gt;= 2</code>) crossing
+phase points <code>(x, v)</code> and inter-crossing waiting intervals <code>Delta tau_m &gt; 0</code>
+are collected within <code>max_flux_steps</code>. A crossing is armed whenever
+<code>lambda(x) &lt;= lambda_0</code> and fires on the first step with <code>lambda(x) &gt; lambda_0</code>.
+If an excursion reaches the product boundary <code>lambda(x) &gt;= lambda_n</code>, the
+engine is reset to the initial basin-<code>A</code> phase point and re-armed. From the
+batch-means average interval <code>tau_bar</code> and standard error <code>sigma_tau</code>
+(<a href="../stats/fn.batch_means.html" title="fn rgflux::stats::batch_means"><code>crate::stats::batch_means</code></a>), the escape flux and its delta-method
+standard error are <code>Phi_{A,0} = 1 / tau_bar</code> and
+<code>sigma_{Phi} = sigma_tau / tau_bar^2</code>.</li>
+<li><strong>Conditional interface advancement (<code>P(lambda_{i+1} | lambda_i)</code>)</strong>: At each
+stage <code>i = 0 .. n - 1</code> with <code>M_i &gt;= 2</code> starting points on <code>lambda_i</code>,
+<code>trials_per_interface</code> (<code>K &gt;= 1</code>) trajectories are launched by uniformly
+drawing a starting point <code>c in 0..M_i</code>, restoring its <code>(x, v)</code>, reseeding
+the engine’s stochastic stream via <a href="../engine/trait.DynamicsEngine.html#tymethod.reseed" title="method rgflux::engine::DynamicsEngine::reseed"><code>crate::engine::DynamicsEngine::reseed</code></a>,
+and integrating up to <code>max_trial_steps</code> until <code>lambda(x) &gt;= lambda_{i+1}</code>
+(success, saving <code>(x, v)</code> when <code>i + 1 &lt; n - 1</code>) or <code>lambda(x) &lt;= lambda_0</code>
+(return to basin <code>A</code>, failure). With <code>k_c</code> trials and <code>s_c</code> successes from
+cluster <code>c</code> (<code>p_i = (sum_c s_c) / K</code>), the cluster-variance standard error is
+<code>sigma_{p_i} = sqrt((M_i / (M_i - 1)) * sum_c (s_c - p_i k_c)^2) / K</code>.</li>
+<li><strong>Composite rate and uncertainty</strong>: The forward rate is
+<code>k_AB = Phi_{A,0} * prod_i p_i</code> with relative standard error propagated in
+quadrature:
+<code>sigma_k = k_AB * sqrt((sigma_{Phi} / Phi_{A,0})^2 + sum_i (sigma_{p_i} / p_i)^2)</code>.</li>
+</ol>
+<h3 id="rate-from-counts"><a class="doc-anchor" href="#rate-from-counts">§</a>Rate from counts</h3>
+<p><a href="fn.forward_flux_rate_from_counts.html" title="fn rgflux::ffs::forward_flux_rate_from_counts"><code>forward_flux_rate_from_counts</code></a> takes a flux <code>Phi_{A,0}</code> with its standard
+error <code>sigma_{Phi}</code> and, for each stage, the <code>N_i</code> trials launched and the
+<code>S_i</code> that reached the next interface. Nothing is integrated: the counts may
+come from another program. The rate and its relative variance are the same
+product and the same quadrature sum as in step 3, evaluated by the same
+function, with <code>p_i = S_i / N_i</code>.</p>
+<p>Counts carry no record of which starting point each trial used, so the
+stage error is the binomial one, <code>sigma_{p_i}^2 = p_i (1 - p_i) / N_i</code>, which
+gives <code>(sigma_{p_i} / p_i)^2 = (1 - p_i) / (p_i N_i)</code> (Allen, Valeriani, and
+ten Wolde 2009). The cluster error of step 2 reduces to
+<code>p_i (1 - p_i) / (N_i - 1)</code> when every trial has its own starting point, so
+the two differ by the factor <code>N_i / (N_i - 1)</code> there and by the spread
+between starting points otherwise. <a href="struct.FfsEstimate.html#structfield.interface_counts" title="field rgflux::ffs::FfsEstimate::interface_counts"><code>FfsEstimate::interface_counts</code></a> holds
+the counts of a dynamics run, so both errors are available for one run.</p>
+<p>The bounds are those of a log-normal rate,
+<code>k_AB exp(-z s)</code> and <code>k_AB exp(+z s)</code> with
+<code>s^2 = (sigma_{Phi} / Phi_{A,0})^2 + sum_i (1 - p_i) / (p_i N_i)</code> and
+<code>z =</code> <a href="constant.LOG_NORMAL_95.html" title="constant rgflux::ffs::LOG_NORMAL_95"><code>LOG_NORMAL_95</code></a>. A stage with no success gives a rate of zero, an
+infinite <code>s^2</code>, and the bounds <code>0</code> and infinity.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>rgflux::ffs::{InterfaceCounts, forward_flux_rate_from_counts};
+
+<span class="comment">// 1e9 crossings per second, then 50, 40 and 25 successes of 100 trials.
+</span><span class="kw">let </span>counts = [
+    InterfaceCounts::new(<span class="number">50</span>, <span class="number">100</span>),
+    InterfaceCounts::new(<span class="number">40</span>, <span class="number">100</span>),
+    InterfaceCounts::new(<span class="number">25</span>, <span class="number">100</span>),
+];
+<span class="kw">let </span>est = forward_flux_rate_from_counts(<span class="number">1.0e9</span>, <span class="number">0.0</span>, <span class="kw-2">&amp;</span>counts)<span class="question-mark">?</span>;
+<span class="macro">assert!</span>((est.rate - <span class="number">5.0e7</span>).abs() &lt; <span class="number">1.0</span>);
+<span class="kw">let </span>variance = <span class="number">0.5 </span>/ <span class="number">50.0 </span>+ <span class="number">0.6 </span>/ <span class="number">40.0 </span>+ <span class="number">0.75 </span>/ <span class="number">25.0</span>;
+<span class="macro">assert!</span>((est.log_rate_variance - variance).abs() &lt; <span class="number">1e-15</span>);
+<span class="macro">assert!</span>(est.lower &lt; est.rate &amp;&amp; est.rate &lt; est.upper);</code></pre></div><h3 id="assumptions"><a class="doc-anchor" href="#assumptions">§</a>Assumptions</h3>
+<ul>
+<li>Stochastic dynamics (<code>gamma &gt; 0</code> under Langevin thermostatting) so that
+repeated trials from a stored phase point <code>(x, v)</code> diverge after
+<a href="../engine/trait.DynamicsEngine.html#tymethod.reseed" title="method rgflux::engine::DynamicsEngine::reseed"><code>crate::engine::DynamicsEngine::reseed</code></a>.</li>
+<li>Strictly increasing interface levels <code>lambda_0 &lt; lambda_1 &lt; ... &lt; lambda_n</code>
+(<code>interfaces.len() &gt;= 2</code>) and initial positions inside basin <code>A</code>
+(<code>order_param(positions) &lt;= lambda_0</code>).</li>
+<li>At least two collected configurations at every interface (<code>M_i &gt;= 2</code>) and
+at least one successful trial per stage.</li>
+</ul>
+<h3 id="units"><a class="doc-anchor" href="#units">§</a>Units</h3>
+<ul>
+<li><code>order_param(x)</code> and <code>FfsConfig::interfaces</code> share the caller’s scalar
+order-parameter unit.</li>
+<li><code>FfsConfig::time_step</code> has engine time unit <code>[T]</code>.</li>
+<li><code>FfsEstimate::initial_flux</code>, <code>FfsEstimate::rate</code>, and
+<code>FfsEstimate::standard_error</code> have inverse time units <code>[T]^-1</code>.</li>
+<li><code>FfsEstimate::interface_probabilities</code> are dimensionless in <code>(0, 1]</code>.</li>
+</ul>
+<h3 id="engine-wiring"><a class="doc-anchor" href="#engine-wiring">§</a>Engine wiring</h3>
+<p><a href="fn.forward_flux_rate.html" title="fn rgflux::ffs::forward_flux_rate"><code>forward_flux_rate</code></a> accepts <code>&amp;mut E</code> for any <code>E: DynamicsEngine + ?Sized</code>
+(<code>NativeEngine</code> over <code>PointSurface</code>, <code>EindirSurface</code>, or <code>RgpotSurface</code>,
+<code>LammpcEngine</code> under the <code>lammpc</code> feature when a constraint is active, or
+<code>RgpotSessionEngine</code> once <code>rgpot_core::md_session</code> is linked). On entry it
+captures an <code>EngineSnapshot</code> and restores <code>positions</code>, <code>velocities</code>,
+<code>cell</code>, <code>thermostat</code>, and <code>constraint</code> before returning; the stochastic
+stream is left where the flux and trial <a href="../engine/trait.DynamicsEngine.html#tymethod.reseed" title="method rgflux::engine::DynamicsEngine::reseed"><code>DynamicsEngine::reseed</code></a> calls
+placed it.</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1};
+<span class="kw">use </span>rgflux::engine::native::{NativeConfig, NativeEngine};
+<span class="kw">use </span>rgflux::engine::{DynamicsEngine, ThermostatConfig};
+<span class="kw">use </span>rgflux::ffs::{FfsConfig, forward_flux_rate};
+
+<span class="kw">struct </span>DoubleWell1D;
+<span class="kw">impl </span>rgsaddle::PointSurface <span class="kw">for </span>DoubleWell1D {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), rgsaddle::SaddleError&gt; {
+        <span class="kw">let </span>dx = x[<span class="number">0</span>] * x[<span class="number">0</span>] - <span class="number">1.0</span>;
+        <span class="prelude-val">Ok</span>((dx * dx, Array1::from_vec(<span class="macro">vec!</span>[<span class="number">4.0 </span>* x[<span class="number">0</span>] * dx])))
+    }
+}
+
+<span class="kw">let </span>cfg = NativeConfig::default()
+    .with_masses(Array1::from_vec(<span class="macro">vec!</span>[<span class="number">1.0</span>]))
+    .with_thermostat(ThermostatConfig::default().with_gamma(<span class="number">2.0</span>).with_temperature(<span class="number">0.9</span>))
+    .with_seed(<span class="number">11</span>);
+<span class="kw">let </span><span class="kw-2">mut </span>engine = NativeEngine::new(DoubleWell1D, cfg)<span class="question-mark">?</span>;
+engine.set_positions(Array1::from_vec(<span class="macro">vec!</span>[-<span class="number">1.0</span>]).view())<span class="question-mark">?</span>;
+engine.shoot_velocities(<span class="number">11</span>)<span class="question-mark">?</span>;
+
+<span class="kw">let </span>ffs_cfg = FfsConfig::default()
+    .with_interfaces(<span class="macro">vec!</span>[-<span class="number">0.8</span>, -<span class="number">0.3</span>, <span class="number">0.2</span>])
+    .with_points_per_interface(<span class="number">8</span>)
+    .with_trials_per_interface(<span class="number">24</span>)
+    .with_max_trial_steps(<span class="number">2_000</span>)
+    .with_max_flux_steps(<span class="number">100_000</span>)
+    .with_time_step(<span class="number">0.01</span>)
+    .with_seed(<span class="number">11</span>);
+<span class="kw">let </span>est = forward_flux_rate(<span class="kw-2">&amp;mut </span>engine, |x| x[<span class="number">0</span>], <span class="kw-2">&amp;</span>ffs_cfg)<span class="question-mark">?</span>;
+<span class="macro">assert!</span>(est.initial_flux &gt; <span class="number">0.0</span>);
+<span class="macro">assert_eq!</span>(est.interface_probabilities.len(), <span class="number">2</span>);
+<span class="macro">assert!</span>(est.rate &gt; <span class="number">0.0 </span>&amp;&amp; est.standard_error.is_finite());</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
+arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
+<li>Allen, R. J., Warren, P. B., and ten Wolde, P. R. (2005). <em>Sampling Rare
+Switching Events in Biochemical Networks</em>. Physical Review Letters, 94,
+018104. <a href="https://doi.org/10.1103/PhysRevLett.94.018104">https://doi.org/10.1103/PhysRevLett.94.018104</a></li>
+<li>Allen, R. J., Frenkel, D., and ten Wolde, P. R. (2006). <em>Simulating rare
+events in equilibrium or nonequilibrium stochastic systems</em>. The Journal
+of Chemical Physics, 124, 024102. <a href="https://doi.org/10.1063/1.2140273">https://doi.org/10.1063/1.2140273</a></li>
+<li>Allen, R. J., Frenkel, D., and ten Wolde, P. R. (2006). <em>Forward flux
+sampling-type schemes for simulating rare events: Efficiency analysis</em>.
+The Journal of Chemical Physics, 124, 194111.
+<a href="https://doi.org/10.1063/1.2198827">https://doi.org/10.1063/1.2198827</a></li>
+<li>Allen, R. J., Valeriani, C., and ten Wolde, P. R. (2009). <em>Forward flux
+sampling for rare event simulations</em>. Journal of Physics: Condensed
+Matter, 21, 463102. <a href="https://doi.org/10.1088/0953-8984/21/46/463102">https://doi.org/10.1088/0953-8984/21/46/463102</a></li>
+</ul>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.FfsConfig.html" title="struct rgflux::ffs::FfsConfig">FfsConfig</a></dt><dd>Configuration for direct Forward Flux Sampling across ordered interfaces.</dd><dt><a class="struct" href="struct.FfsCountsEstimate.html" title="struct rgflux::ffs::FfsCountsEstimate">FfsCounts<wbr>Estimate</a></dt><dd>Forward flux rate from a flux and per-stage counts, with log-normal bounds.</dd><dt><a class="struct" href="struct.FfsEstimate.html" title="struct rgflux::ffs::FfsEstimate">FfsEstimate</a></dt><dd>Forward Flux Sampling rate and per-interface conditional advancement probabilities.</dd><dt><a class="struct" href="struct.InterfaceCounts.html" title="struct rgflux::ffs::InterfaceCounts">Interface<wbr>Counts</a></dt><dd>Trials launched from one interface and those that reached the next one
+before returning to basin <code>A</code>.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.LOG_NORMAL_95.html" title="constant rgflux::ffs::LOG_NORMAL_95">LOG_<wbr>NORMAL_<wbr>95</a></dt><dd>Normal quantile of the two-sided 95% bounds of
+<a href="fn.forward_flux_rate_from_counts.html" title="fn rgflux::ffs::forward_flux_rate_from_counts"><code>forward_flux_rate_from_counts</code></a>.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.forward_flux_rate.html" title="fn rgflux::ffs::forward_flux_rate">forward_<wbr>flux_<wbr>rate</a></dt><dd>Run Forward Flux Sampling on <code>engine</code> using order parameter <code>order_param</code>.</dd><dt><a class="fn" href="fn.forward_flux_rate_from_counts.html" title="fn rgflux::ffs::forward_flux_rate_from_counts">forward_<wbr>flux_<wbr>rate_<wbr>from_<wbr>counts</a></dt><dd>Forward flux rate from a measured flux and per-stage trial counts.</dd></dl></section></div></main></body></html>

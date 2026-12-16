@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Check convergence of a PAFI or OH-TST run - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Explanation" href="../explanation.html" /><link rel="prev" title="Parallel sampling for PAFI and OH-TST" href="pafi-ohtst-parallel-sampling.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/pafi-ohtst-checking-convergence.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/pafi-ohtst-checking-convergence.html"/>
+  <meta property="og:title" content="Check convergence of a PAFI or OH-TST run"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#pafi-tau-and-n-eff">PAFI: <code class="docutils literal notranslate"><span class="pre">tau</span></code> and <code class="docutils literal notranslate"><span class="pre">n_eff</span></code></a></li>
+<li><a class="reference internal" href="#oh-tst-the-virial-check-and-quadrature-overlap">OH-TST: the virial check and quadrature overlap</a></li>
+<li><a class="reference internal" href="#next">Next</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/pafi-ohtst-checking-convergence.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Check convergence of a PAFI or OH-TST run</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="check-convergence-of-a-pafi-or-oh-tst-run">
+<h1>Check convergence of a PAFI or OH-TST run<a class="headerlink" href="#check-convergence-of-a-pafi-or-oh-tst-run" title="Link to this heading">#</a></h1>
+<p>Neither method runs to completion: a sampler reports whether its own records behaved like independent draws, not whether the answer is physically right. This how-to reads the diagnostics each result carries. On PAFI’s side it compares a short run that the sampler refuses against a longer one that it accepts, and on OH-TST’s a quadrature that does not have enough nodes against one that does.</p>
+<section id="pafi-tau-and-n-eff">
+<h2>PAFI: <code class="docutils literal notranslate"><span class="pre">tau</span></code> and <code class="docutils literal notranslate"><span class="pre">n_eff</span></code><a class="headerlink" href="#pafi-tau-and-n-eff" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::tau</span></code> is the integrated autocorrelation time, in records; <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::n_eff</span></code> is <code class="docutils literal notranslate"><span class="pre">(samples</span> <span class="pre">-</span> <span class="pre">discard)</span> <span class="pre">/</span> <span class="pre">max(1,</span> <span class="pre">2</span> <span class="pre">tau)</span></code>, the number of effectively independent draws the retained tail carries. A block standard error computed from a chain with <code class="docutils literal notranslate"><span class="pre">n_eff</span></code> in the single digits is not trustworthy, whatever number it prints, so <code class="docutils literal notranslate"><span class="pre">pafi_profile</span></code> does not print one: it returns <code class="docutils literal notranslate"><span class="pre">SaddleError::InsufficientEffectiveSamples</span></code> for a plane whose tail has fewer effective samples than <code class="docutils literal notranslate"><span class="pre">PafiConfig::blocks</span></code>, 5 by default. The example below sets <code class="docutils literal notranslate"><span class="pre">blocks</span></code> to 10:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">pafi_tau_and_n_eff</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArcPath</span><span class="p">::</span><span class="n">from_positions</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">]])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">arcs</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="n">last</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="n">bounds</span><span class="p">();</span>
+</span><span data-line="5"><span class="w">        </span><span class="p">(</span><span class="mi">0</span><span class="o">..</span><span class="mi">9</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">            </span><span class="p">.</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="n">k</span><span class="o">|</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">first</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">8.0</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">            </span><span class="p">.</span><span class="n">collect</span><span class="p">()</span>
+</span><span data-line="8"><span class="w">    </span><span class="p">};</span>
+</span><span data-line="9"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">samples</span><span class="p">,</span><span class="w"> </span><span class="n">stride</span><span class="p">)</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="p">[(</span><span class="s">"under-sampled"</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="s">"settled"</span><span class="p">,</span><span class="w"> </span><span class="mi">6_000</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)]</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="10"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PafiConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="11"><span class="w">            </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+</span><span data-line="12"><span class="w">            </span><span class="p">.</span><span class="n">with_samples</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span>
+</span><span data-line="13"><span class="w">            </span><span class="p">.</span><span class="n">with_stride</span><span class="p">(</span><span class="n">stride</span><span class="p">)</span>
+</span><span data-line="14"><span class="w">            </span><span class="p">.</span><span class="n">with_blocks</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+</span><span data-line="15"><span class="w">            </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">9</span><span class="p">);</span>
+</span><span data-line="16"><span class="w">        </span><span class="k">match</span><span class="w"> </span><span class="n">pafi_profile</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">arcs</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">config</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="17"><span class="w">            </span><span class="nb">Ok</span><span class="p">((</span><span class="n">profile</span><span class="p">,</span><span class="w"> </span><span class="n">planes</span><span class="p">))</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="18"><span class="w">                </span><span class="kd">let</span><span class="w"> </span><span class="n">tau_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">planes</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">fold</span><span class="p">(</span><span class="mf">0.0_</span><span class="k">f64</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="o">|</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">max</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">tau</span><span class="p">));</span>
+</span><span data-line="19"><span class="w">                </span><span class="kd">let</span><span class="w"> </span><span class="n">n_eff_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">planes</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">fold</span><span class="p">(</span><span class="kt">f64</span><span class="p">::</span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="o">|</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">min</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">n_eff</span><span class="p">));</span>
+</span><span data-line="20"><span class="w">                </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="21"><span class="w">                    </span><span class="s">"PAFI {label}: barrier {:.5} +/- {:.5}, worst tau {:.2}, worst n_eff {:.1}"</span><span class="p">,</span>
+</span><span data-line="22"><span class="w">                    </span><span class="n">profile</span><span class="p">.</span><span class="n">barrier</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="p">.</span><span class="n">barrier_error</span><span class="p">,</span><span class="w"> </span><span class="n">tau_max</span><span class="p">,</span><span class="w"> </span><span class="n">n_eff_min</span>
+</span><span data-line="23"><span class="w">                </span><span class="p">);</span>
+</span><span data-line="24"><span class="w">            </span><span class="p">}</span>
+</span><span data-line="25"><span class="w">            </span><span class="nb">Err</span><span class="p">(</span><span class="n">error</span><span class="w"> </span><span class="o">@</span><span class="w"> </span><span class="n">SaddleError</span><span class="p">::</span><span class="n">InsufficientEffectiveSamples</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="26"><span class="w">                </span><span class="fm">println!</span><span class="p">(</span><span class="s">"PAFI {label}: refused, {error}"</span><span class="p">);</span>
+</span><span data-line="27"><span class="w">            </span><span class="p">}</span>
+</span><span data-line="28"><span class="w">            </span><span class="nb">Err</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">error</span><span class="p">),</span>
+</span><span data-line="29"><span class="w">        </span><span class="p">}</span>
+</span><span data-line="30"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="31"><span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+</span></pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>howto_convergence
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">PAFI</span> <span class="n">under</span><span class="o">-</span><span class="n">sampled</span><span class="p">:</span> <span class="n">refused</span><span class="p">,</span> <span class="n">constrained</span> <span class="n">ensemble</span> <span class="n">has</span> <span class="n">only</span> <span class="mf">9.023</span> <span class="n">effective</span> <span class="n">samples</span> <span class="n">after</span> <span class="mi">225</span> <span class="n">steps</span><span class="p">;</span> <span class="n">at</span> <span class="n">least</span> <span class="mf">10.000</span> <span class="n">are</span> <span class="n">required</span>
+</span><span data-line="2"><span class="n">PAFI</span> <span class="n">settled</span><span class="p">:</span> <span class="n">barrier</span> <span class="mf">0.97572</span> <span class="o">+/-</span> <span class="mf">0.00268</span><span class="p">,</span> <span class="n">worst</span> <span class="n">tau</span> <span class="mf">61.87</span><span class="p">,</span> <span class="n">worst</span> <span class="n">n_eff</span> <span class="mf">48.5</span>
+</span></pre></div>
+</div>
+<p>The under-sampled run, 60 samples a step apart, is refused: its tail carries 9.02 effective samples behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run’s worst <code class="docutils literal notranslate"><span class="pre">n_eff</span></code>, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low <code class="docutils literal notranslate"><span class="pre">n_eff</span></code> means the run needs to be longer; the sampler enforces that for a plane below <code class="docutils literal notranslate"><span class="pre">blocks</span></code>, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least <code class="docutils literal notranslate"><span class="pre">ceil(2</span> <span class="pre">tau)</span></code> records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code>, 1.04418 at the same <code class="docutils literal notranslate"><span class="pre">kT</span></code>: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial’s 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial’s own number.)</p>
+</section>
+<section id="oh-tst-the-virial-check-and-quadrature-overlap">
+<h2>OH-TST: the virial check and quadrature overlap<a class="headerlink" href="#oh-tst-the-virial-check-and-quadrature-overlap" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PlaneSample::virial</span></code> is the in-plane virial <span class="math notranslate nohighlight">\(\langle (P \nabla V) \cdot (q - p) \rangle\)</span>, where <span class="math notranslate nohighlight">\(P\)</span> projects onto the plane’s free directions; at equilibrium on an unconstrained plane it should sit within error of <code class="docutils literal notranslate"><span class="pre">free_dimensions</span> <span class="pre">*</span> <span class="pre">kT</span></code> (equipartition), and a run that misses it by several standard errors has a time step too large or a chain that has not equilibrated:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">ohtst_virial_and_overlap</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">plane</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hyperplane</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">sampler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LangevinConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="4"><span class="w">        </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">        </span><span class="p">.</span><span class="n">with_time_step</span><span class="p">(</span><span class="mf">0.02</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">        </span><span class="p">.</span><span class="n">with_friction</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">        </span><span class="p">.</span><span class="n">with_burn_in</span><span class="p">(</span><span class="mi">500</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">        </span><span class="p">.</span><span class="n">with_records</span><span class="p">(</span><span class="mi">4_000</span><span class="p">)</span>
+</span><span data-line="9"><span class="w">        </span><span class="p">.</span><span class="n">with_seed</span><span class="p">(</span><span class="mi">13</span><span class="p">);</span>
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">sample</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample_plane</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">plane</span><span class="p">,</span><span class="w"> </span><span class="nb">None</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sampler</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">expected_virial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">free_dimensions</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">thermal</span><span class="p">;</span>
+</span><span data-line="12"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="13"><span class="w">        </span><span class="s">"OH-TST virial: {:.5} ± {:.5} against free_dimensions * kT = {:.5} (tau {:.2}, effective samples {:.1})"</span><span class="p">,</span>
+</span><span data-line="14"><span class="w">        </span><span class="n">sample</span><span class="p">.</span><span class="n">virial</span><span class="p">,</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">virial_error</span><span class="p">,</span><span class="w"> </span><span class="n">expected_virial</span><span class="p">,</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">tau</span><span class="p">,</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">effective_samples</span>
+</span><span data-line="15"><span class="w">    </span><span class="p">);</span>
+</span><span data-line="16"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">deviation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">sample</span><span class="p">.</span><span class="n">virial</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">expected_virial</span><span class="p">).</span><span class="n">abs</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">virial_error</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 6.08, effective samples 222.4)
+</span><span data-line="2">deviation from equipartition: 0.56 standard errors
+</span></pre></div>
+</div>
+<p>0.56 standard errors from the expected virial is an unremarkable sampling fluctuation; a run reporting several standard errors off this check, instead, points at the time step or burn-in before the sampled free energy itself is trusted.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ReversibleWorkConfig::min_overlap</span></code> and <code class="docutils literal notranslate"><span class="pre">ReversibleWork::warnings</span></code> are the other convergence signal: when neighbouring nodes along a <code class="docutils literal notranslate"><span class="pre">PlanePath</span></code> share too little configuration-space overlap, BAR and MBAR run out of the shared support their estimators need, and a node pair below the threshold is named in <code class="docutils literal notranslate"><span class="pre">warnings</span></code>. A separate, equally common failure needs no overlap warning at all: too few nodes to resolve the curve between them. <code class="docutils literal notranslate"><span class="pre">V</span> <span class="pre">=</span> <span class="pre">(x^2</span> <span class="pre">-</span> <span class="pre">1)^2</span></code> has zero slope at both the reactant, <span class="math notranslate nohighlight">\(x=-1\)</span>, and the saddle, <span class="math notranslate nohighlight">\(x=0\)</span>, so a two-node trapezoid, which only sees the slope at the two endpoints, badly underestimates everything the curve does between them:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">reactant_plane</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hyperplane</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="n">array</span><span class="o">!</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PlanePath</span><span class="p">::</span><span class="n">legs</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">reactant_plane</span><span class="p">,</span><span class="w"> </span><span class="n">plane</span><span class="p">.</span><span class="n">clone</span><span class="p">()])</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="3"><span class="k">for</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="p">[</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ReversibleWorkConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="5"><span class="w">        </span><span class="p">.</span><span class="n">with_sampler</span><span class="p">(</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">with_records</span><span class="p">(</span><span class="mi">1_000</span><span class="p">))</span>
+</span><span data-line="6"><span class="w">        </span><span class="p">.</span><span class="n">with_nodes</span><span class="p">(</span><span class="n">nodes</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">        </span><span class="p">.</span><span class="n">with_simpson</span><span class="p">(</span><span class="n">nodes</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">        </span><span class="p">.</span><span class="n">with_bar_samples</span><span class="p">(</span><span class="mi">128</span><span class="p">);</span>
+</span><span data-line="9"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">work_sampler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AnalyticSurfaceSampler</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">CurvedWell</span><span class="p">,</span><span class="w"> </span><span class="n">config</span><span class="p">.</span><span class="n">sampler</span><span class="p">.</span><span class="n">clone</span><span class="p">());</span>
+</span><span data-line="10"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">work</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reversible_work_along</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">work_sampler</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">config</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="11"><span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">worst_overlap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">work</span>
+</span><span data-line="12"><span class="w">        </span><span class="p">.</span><span class="n">nodes</span>
+</span><span data-line="13"><span class="w">        </span><span class="p">.</span><span class="n">iter</span><span class="p">()</span>
+</span><span data-line="14"><span class="w">        </span><span class="p">.</span><span class="n">filter_map</span><span class="p">(</span><span class="o">|</span><span class="n">n</span><span class="o">|</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">overlap</span><span class="p">)</span>
+</span><span data-line="15"><span class="w">        </span><span class="p">.</span><span class="n">fold</span><span class="p">(</span><span class="kt">f64</span><span class="p">::</span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="kt">f64</span><span class="p">::</span><span class="n">min</span><span class="p">);</span>
+</span><span data-line="16"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span>
+</span><span data-line="17"><span class="w">        </span><span class="s">"reactant -&gt; saddle, {nodes} node(s): integrated {:.5} ± {:.5}, worst neighbour overlap {:.3}, warnings: {:?}"</span><span class="p">,</span>
+</span><span data-line="18"><span class="w">        </span><span class="n">work</span><span class="p">.</span><span class="n">integrated_work</span><span class="p">,</span><span class="w"> </span><span class="n">work</span><span class="p">.</span><span class="n">integrated_error</span><span class="p">,</span><span class="w"> </span><span class="n">worst_overlap</span><span class="p">,</span><span class="w"> </span><span class="n">work</span><span class="p">.</span><span class="n">warnings</span>
+</span><span data-line="19"><span class="w">    </span><span class="p">);</span>
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">reactant -&gt; saddle, 2 node(s): integrated 0.04503 ± 0.00606, worst neighbour overlap 0.473, warnings: []
+</span><span data-line="2">reactant -&gt; saddle, 3 node(s): integrated 1.04012 ± 0.00376, worst neighbour overlap 0.490, warnings: []
+</span><span data-line="3">reactant -&gt; saddle, 9 node(s): integrated 1.04531 ± 0.00283, worst neighbour overlap 0.487, warnings: []
+</span></pre></div>
+</div>
+<p>Two nodes gives 0.04503, wildly short of the true barrier; three nodes, enough for Simpson’s rule to see the curve bend once in the middle, already recovers 1.04012; nine nodes gets to 1.04531, close to the 1.04581 closed form <code class="docutils literal notranslate"><span class="pre">tutorials/oh-tst</span></code> checks its own reversible work against. None of the three runs prints an overlap warning: the worst overlaps are 0.473, 0.490 and 0.487, all above the configured threshold, since the plane is normal to a single, smooth direction here. A low node count is a quadrature error, not an overlap failure, and <code class="docutils literal notranslate"><span class="pre">warnings</span></code> being empty does not mean the integral converged; only comparing node counts against each other, the way this how-to does, or against a closed form when one exists, shows that.</p>
+</section>
+<section id="next">
+<h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
+<p><a class="reference internal" href="pafi-ohtst-restarting.html"><span class="doc">Restart a PAFI or OH-TST run</span></a> extends a chain that this page’s diagnostics say needs more samples, instead of discarding it and starting over. <a class="reference internal" href="../tutorials/pafi.html"><span class="doc">PAFI: a free-energy profile and a rate</span></a> and <a class="reference internal" href="../tutorials/oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> use sample counts and node counts chosen to already be in the regime this how-to calls settled, without walking through why.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="pafi-ohtst-parallel-sampling.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Parallel sampling for PAFI and OH-TST</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../explanation.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Explanation</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+</html>

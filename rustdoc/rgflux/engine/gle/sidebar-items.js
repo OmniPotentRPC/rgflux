@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ATOMIC_UNIT_OF_TIME_S","GLE_DIM","SMART_SAMPLING_A_AU"],"enum":["ColoredNoise"],"fn":["atomic_units_per_engine_time"],"struct":["GleThermostat"]};

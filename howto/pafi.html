@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="gold" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Free-energy profile along a path (PAFI) - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Optimal hyperplanar transition state theory" href="oh-tst.html" /><link rel="prev" title="How-to guides" href="../howto.html" />
+      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/pafi.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"dark");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/pafi.html"/>
+  <meta property="og:title" content="Free-energy profile along a path (PAFI)"/>
+    <meta name="twitter:card" content="summary"/>
+  <meta name="theme-color" content="#0B0B0A" />
+<meta name="color-scheme" content="dark light" />
+<style>
+.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
+.seat-bar a{color:#e6a23c;text-decoration:none}
+</style>
+<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+ · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
+ · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/mark.svg" alt="rgflux" height="28" loading="lazy" />
+      <strong>rgflux</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
+          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
+            <span>Rust API</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link">
+          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
+            <span>Source</span><i class="i-lucide external-link"></i></a>
+        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-is-computed">What is computed</a></li>
+<li><a class="reference internal" href="#what-the-surface-must-provide">What the surface must provide</a></li>
+<li><a class="reference internal" href="#the-path">The path</a><ul>
+<li><a class="reference internal" href="#tangents-and-why-the-path-is-a-spline">Tangents and why the path is a spline</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#the-configuration">The configuration</a></li>
+<li><a class="reference internal" href="#thermalization-and-equilibration">Thermalization and equilibration</a></li>
+<li><a class="reference internal" href="#choosing-the-arcs">Choosing the arcs</a></li>
+<li><a class="reference internal" href="#a-profile-in-one-call">A profile in one call</a><ul>
+<li><a class="reference internal" href="#reading-freeenergyprofile">Reading FreeEnergyProfile</a></li>
+<li><a class="reference internal" href="#reading-hyperplaneaverage">Reading HyperplaneAverage</a><ul>
+<li><a class="reference internal" href="#how-the-standard-error-is-computed">How the standard error is computed</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#a-sanity-check-at-zero-temperature">A sanity check at zero temperature</a></li>
+<li><a class="reference internal" href="#what-the-tests-check">What the tests check</a><ul>
+<li><a class="reference internal" href="#against-tomswinburne-pafi">Against tomswinburne/pafi</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#related-methods">Related methods</a></li>
+<li><a class="reference internal" href="#limits">Limits</a></li>
+</ul>
+</div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
+  data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>rgflux</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <iconify-icon icon="lucide:star"></iconify-icon>
+        <strong class="js-repo-stars ml-1">0</strong>
+      </span>
+      <span class="flex items-center">
+        <iconify-icon icon="lucide:git-fork"></iconify-icon>
+        <strong class="js-repo-forks ml-1">0</strong>
+      </span>
+    </span>
+  </span>
+</a><div class="edit-this-page">
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/pafi.rst">Edit this page</a>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">rgflux</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Free-energy profile along a path (PAFI)</strong>
+        <meta itemprop="position" content="2" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="free-energy-profile-along-a-path-pafi">
+<h1>Free-energy profile along a path (PAFI)<a class="headerlink" href="#free-energy-profile-along-a-path-pafi" title="Link to this heading">#</a></h1>
+<section id="what-is-computed">
+<h2>What is computed<a class="headerlink" href="#what-is-computed" title="Link to this heading">#</a></h2>
+<p>Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a free-energy profile at a temperature. Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>, introduced it. The profile needs no collective variable. The path is the collective variable, and the system is sampled in the hyperplanes normal to it.</p>
+<p><span class="bibtex-citation" id="id1">[<a class="reference internal" href="../reference/bibliography.html#id54" title="Benedict Leimkuhler and Charles Matthews. Rational construction of stochastic numerical methods for molecular sampling. Applied Mathematics Research eXpress, 2013:34–56, 2013. doi:10.1093/amrx/abs010.">LM13</a>, <a class="reference internal" href="../reference/bibliography.html#id10" title="Thomas D. Swinburne and Mihai-Cosmin Marinica. Unsupervised calculation of free energy barriers in large crystalline systems. Physical Review Letters, 120:135503, 2018. doi:10.1103/PhysRevLett.120.135503.">SM18</a>]</span></p>
+<p>Let <code class="docutils literal notranslate"><span class="pre">X(s)</span></code> be the path with parameter <code class="docutils literal notranslate"><span class="pre">s</span></code>. The hyperplane at <code class="docutils literal notranslate"><span class="pre">s</span></code> is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">(x - X(s)) · n = 0
+</span></pre></div>
+</div>
+<p>with <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">=</span> <span class="pre">X'(s)</span></code>, less its center-of-mass part when the center of mass is held. The module <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code> samples the system confined to that plane at temperature <code class="docutils literal notranslate"><span class="pre">T</span></code> and averages</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">dF/ds = ⟨ (∇E · n) (1 - ψ) ⟩,    ψ = (x - X) · X'' / |n|²
+</span></pre></div>
+</div>
+<p>The average is over the Boltzmann distribution on the plane. <code class="docutils literal notranslate"><span class="pre">ψ</span></code> corrects for the curvature of the path: the planes of a curved path converge on one side, and <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> is the condition that they do not cross where the system is sampled. The potential of mean force is the integral of <code class="docutils literal notranslate"><span class="pre">dF/ds</span></code> from the first plane. Its maximum is the free-energy barrier, and the plane of the maximum is the dividing surface.</p>
+<p>By default the Jacobian term of the paper’s Eq. (8) is left out, as it is in LAMMPS <code class="docutils literal notranslate"><span class="pre">fix</span> <span class="pre">pafi</span></code> and in the reference code of Swinburne and Marinica (<code class="docutils literal notranslate"><span class="pre">PafiMeanForce::ReferenceCode</span></code>). What is integrated is then the free energy of the flat hyperplanes, <code class="docutils literal notranslate"><span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">∫</span> <span class="pre">δ((x</span> <span class="pre">-</span> <span class="pre">X)</span> <span class="pre">·</span> <span class="pre">n</span> <span class="pre">/</span> <span class="pre">|n|)</span> <span class="pre">exp(-E/kT)</span> <span class="pre">dx</span></code>, which does not depend on how the path is parametrized. <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::PublishedEquation8</span></code> adds the second term, <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">d/ds</span> <span class="pre">ln(|ψ|</span> <span class="pre">/</span> <span class="pre">|X'|)</span></code>, evaluated analytically from the third derivative of the spline, and refuses a sample where the locality condition <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> fails.</p>
+<p>PAFI gives a barrier and a profile. It does not give a rate prefactor. <code class="docutils literal notranslate"><span class="pre">defect_pair_rates</span></code> (see <code class="docutils literal notranslate"><span class="pre">howto/defect-pair-rates</span></code>) builds a rate on a PAFI barrier. The section Related methods says how PAFI differs from optimal hyperplanar TST.</p>
+<p>The built-in walk of this module is the analytic-surface reference. A production engine, such as LAMMPS through <code class="docutils literal notranslate"><span class="pre">LammpsHyperplaneSampler</span></code>, supplies the samples through the <code class="docutils literal notranslate"><span class="pre">HyperplaneSampler</span></code> trait and <code class="docutils literal notranslate"><span class="pre">average_hyperplane_with_sampler</span></code>, which applies the same estimator, equilibration test and block errors (see <code class="docutils literal notranslate"><span class="pre">explanation/hyperplane-methods</span></code>).</p>
+</section>
+<section id="what-the-surface-must-provide">
+<h2>What the surface must provide<a class="headerlink" href="#what-the-surface-must-provide" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">rgsaddle::PointSurface</span></code> is the caller’s surface for one geometry. PAFI uses only <code class="docutils literal notranslate"><span class="pre">eval</span></code>:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">fn</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">x</span></code> is a flat coordinate vector. The gradient has the same length as <code class="docutils literal notranslate"><span class="pre">x</span></code> and is <code class="docutils literal notranslate"><span class="pre">dE/dx</span></code>, not the force. A gradient of another length, or one that is not finite, ends the run with an error.</p></li>
+<li><p>Units are the caller’s. <code class="docutils literal notranslate"><span class="pre">kT</span></code> (<code class="docutils literal notranslate"><span class="pre">PafiConfig::thermal</span></code>) is in the energy unit of the surface and the path parameter has the length unit of the positions. For energies in eV, <code class="docutils literal notranslate"><span class="pre">kT</span></code> is <code class="docutils literal notranslate"><span class="pre">BOLTZMANN_EV_PER_K</span> <span class="pre">*</span> <span class="pre">T</span></code>.</p></li>
+<li><p>The surface is called from several threads at once, one per plane, so it must be <code class="docutils literal notranslate"><span class="pre">Sync</span></code>. <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> already requires that.</p></li>
+<li><p>With the center of mass held, the vector is read as <code class="docutils literal notranslate"><span class="pre">x₀,</span> <span class="pre">y₀,</span> <span class="pre">z₀,</span> <span class="pre">x₁,</span> <span class="pre">…</span></code>, three entries per atom, and needs at least two atoms.</p></li>
+<li><p>The walk uses only the gradient. The in-plane quench of <code class="docutils literal notranslate"><span class="pre">PafiConfig::max_jump</span></code> also uses the energy, so the two must be consistent.</p></li>
+<li><p>The surface handles its own periodic cell. The frames of the path are not wrapped (see below), so it must accept coordinates outside the cell.</p></li>
+</ul>
+</section>
+<section id="the-path">
+<h2>The path<a class="headerlink" href="#the-path" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ArcPath</span></code> is the curve <code class="docutils literal notranslate"><span class="pre">X(s)</span></code> through ordered frames. Two ways build it.</p>
+<p>From NEB images, reactant first, with <code class="docutils literal notranslate"><span class="pre">ArcPath::from_positions</span></code>:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArcPath</span><span class="p">::</span><span class="n">from_positions</span><span class="p">(</span><span class="o">&amp;</span><span class="n">images</span><span class="p">)</span><span class="o">?</span><span class="p">;</span><span class="w">   </span><span class="c1">// images: Vec&lt;Array1&lt;f64&gt;&gt;</span>
+</span></pre></div>
+</div>
+<p>The parameter of a frame is the sum of the straight chord lengths from the first frame, taken over the whole coordinate vector. <code class="docutils literal notranslate"><span class="pre">s</span></code> has the length unit of the positions and <code class="docutils literal notranslate"><span class="pre">dF/ds</span></code> is an energy per length. Neighboring images must be finite and distinct.</p>
+<p>From frames with parameters of your own, with <code class="docutils literal notranslate"><span class="pre">ArcPath::new</span></code>:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArcPath</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="fm">vec!</span><span class="p">[</span><span class="n">PathFrame</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">positions</span><span class="p">,</span><span class="w"> </span><span class="n">arc</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="cm">/* ... */</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+</span></pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">arc</span></code> values must strictly increase. The reference code of Swinburne and Marinica uses each frame’s distance from the first over that of the last, so that <code class="docutils literal notranslate"><span class="pre">s</span></code> runs from 0 to 1. <code class="docutils literal notranslate"><span class="pre">tests/pafi_reference.rs</span></code> builds its path that way.</p>
+<p>In a periodic cell, unwrap every frame against the first by the minimum image before building the path. The path is interpolated coordinate by coordinate, and a frame that jumped a cell length would send the curve across the cell.</p>
+<p>The first frame is the zero of the profile, so it should be a relaxed minimum. The last should be one too if the reverse barrier is wanted.</p>
+<section id="tangents-and-why-the-path-is-a-spline">
+<h3>Tangents and why the path is a spline<a class="headerlink" href="#tangents-and-why-the-path-is-a-spline" title="Link to this heading">#</a></h3>
+<p>The arc length is the polyline arc length of the images, the sum of the chords. The curve is not the polyline. Every coordinate is the not-a-knot cubic spline of the frames over that parameter, which is the interpolation of the paper and the default of scipy’s <code class="docutils literal notranslate"><span class="pre">CubicSpline</span></code>, used by the reference code. The tangent <code class="docutils literal notranslate"><span class="pre">X'</span></code>, the curvature <code class="docutils literal notranslate"><span class="pre">X''</span></code> and the jerk <code class="docutils literal notranslate"><span class="pre">X'''</span></code> are the first three derivatives of the spline, evaluated by <code class="docutils literal notranslate"><span class="pre">ArcPath::geometry(s)</span></code> at any <code class="docutils literal notranslate"><span class="pre">s</span></code> in <code class="docutils literal notranslate"><span class="pre">ArcPath::bounds</span></code> and returned in <code class="docutils literal notranslate"><span class="pre">PathGeometry</span></code>. Two frames give the straight line and three the parabola through them. <code class="docutils literal notranslate"><span class="pre">X</span></code>, <code class="docutils literal notranslate"><span class="pre">X'</span></code> and <code class="docutils literal notranslate"><span class="pre">X''</span></code> are continuous.</p>
+<p>A polyline cannot be used. Its tangent is the chord, which jumps at every image, and its curvature is zero between the images, so <code class="docutils literal notranslate"><span class="pre">ψ</span></code> is zero everywhere. The planes of neighboring segments then do not form one family, and the integral is not the free energy of any set of hyperplanes. An earlier version of this module took the chords. The spline regression now checks all nine zero-temperature gradients of the Fe self-interstitial reference path within 1e-3, and <code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code> checks the sampled spline-plane gradients against independent quadrature of each plane’s free energy.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ArcPath::arcs</span></code> gives the parameter of every frame, <code class="docutils literal notranslate"><span class="pre">bounds</span></code> the first and the last, and <code class="docutils literal notranslate"><span class="pre">reversed</span></code> the same curve from the last frame, with parameter <code class="docutils literal notranslate"><span class="pre">first</span> <span class="pre">+</span> <span class="pre">last</span> <span class="pre">-</span> <span class="pre">s</span></code>. A profile integrated over the reversed path starts from the other end, and comparing the two shows the drift of the integration.</p>
+</section>
+</section>
+<section id="the-configuration">
+<h2>The configuration<a class="headerlink" href="#the-configuration" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PafiConfig</span></code> is non-exhaustive. Start from <code class="docutils literal notranslate"><span class="pre">PafiConfig::default()</span></code> and chain setters. Each field has a <code class="docutils literal notranslate"><span class="pre">with_*</span></code> setter of the same name. The setters of <code class="docutils literal notranslate"><span class="pre">target_error</span></code> and <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> take a bare value or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">thermal</span></code></p></td>
+<td><p>0.02585</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">kT</span></code> in the energy unit of the surface (300 K in eV)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mobility</span></code></p></td>
+<td><p>1.0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">μ</span></code> in <code class="docutils literal notranslate"><span class="pre">dx</span> <span class="pre">=</span> <span class="pre">-μ</span> <span class="pre">∇E</span> <span class="pre">dt</span> <span class="pre">+</span> <span class="pre">sqrt(2</span> <span class="pre">μ</span> <span class="pre">kT</span> <span class="pre">dt)</span> <span class="pre">ξ</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></td>
+<td><p>1e-3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dt</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">thermalize</span></code></p></td>
+<td><p>200</p></td>
+<td><p>minimum warm-up steps discarded before the first sample; the equilibration test may discard more</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stride</span></code></p></td>
+<td><p>5</p></td>
+<td><p>steps between samples</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">samples</span></code></p></td>
+<td><p>200</p></td>
+<td><p>recorded samples per plane, at least <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">blocks</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">blocks</span></code></p></td>
+<td><p>5</p></td>
+<td><p>blocks for the standard error, at least 2</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">trajectories</span></code></p></td>
+<td><p>1</p></td>
+<td><p>independent trajectories per plane; with more than one, the error is the spread of their means, as in the reference code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">integrator</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LeimkuhlerMatthews</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PafiIntegrator::EulerMaruyama</span></code> is the direct step of the paper’s Eq. (9)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mean_force</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ReferenceCode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PafiMeanForce::PublishedEquation8</span></code> adds the Jacobian term of the paper’s Eq. (8)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">seed</span></code></p></td>
+<td><p>1</p></td>
+<td><p>seed of the noise; trajectory <code class="docutils literal notranslate"><span class="pre">i</span></code> takes <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">+</span> <span class="pre">i</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fix_com</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>hold the center of mass, when the vector has at least two atoms</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">retain</span></code></p></td>
+<td><p>16</p></td>
+<td><p>configurations kept per plane, evenly spaced from sample 0 through <code class="docutils literal notranslate"><span class="pre">samples</span></code> minus one; both ends are kept when this is above 1, and it must not exceed <code class="docutils literal notranslate"><span class="pre">samples</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">target_error</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>stop when the barrier error is at or below this; <code class="docutils literal notranslate"><span class="pre">None</span></code> runs one pass</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_rounds</span></code></p></td>
+<td><p>4</p></td>
+<td><p>most passes, the first included, to reach <code class="docutils literal notranslate"><span class="pre">target_error</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">region</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>hard region the walk must stay in, set with <code class="docutils literal notranslate"><span class="pre">with_region</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> leaves the plane unrestricted</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_jump</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Some(0.4)</span></code></p></td>
+<td><p>largest per-atom displacement, in the length unit, before a plane is taken to have left the basin; <code class="docutils literal notranslate"><span class="pre">None</span></code> skips the test</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">quench</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RelaxConfig</span></code> with <code class="docutils literal notranslate"><span class="pre">Method::Ode12r</span></code></p></td>
+<td><p>the in-plane quench of <code class="docutils literal notranslate"><span class="pre">max_jump</span></code>: method, force tolerance, step cap, per-atom step</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>By default the step is the one of Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), <a class="reference external" href="https://doi.org/10.1093/amrx/abs010">https://doi.org/10.1093/amrx/abs010</a>, Eq. (3), the high-friction limit of BAOAB: the noise of a step is the sum of two consecutive draws. Averages are second order in <code class="docutils literal notranslate"><span class="pre">time_step</span></code>, and on a harmonic plane at <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">k</span> <span class="pre">dt</span> <span class="pre">=</span> <span class="pre">1.2</span></code> the tests find <code class="docutils literal notranslate"><span class="pre">⟨y²⟩</span></code> within four errors of its exact value. <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">dt</span> <span class="pre">∇E</span></code> is a length, so <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">dt</span></code> is length² per energy. The step must be small against the stiffest mode of the plane. <code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code> runs a harmonic plane at <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">k</span> <span class="pre">dt</span> <span class="pre">=</span> <span class="pre">1.2</span></code>, where an Euler-Maruyama step samples <code class="docutils literal notranslate"><span class="pre">⟨y²⟩</span></code> 2.5 times too wide. Set <code class="docutils literal notranslate"><span class="pre">integrator</span></code> to <code class="docutils literal notranslate"><span class="pre">PafiIntegrator::EulerMaruyama</span></code> to take that step anyway.</p>
+<p>A configuration is checked on entry. <code class="docutils literal notranslate"><span class="pre">thermal</span></code>, <code class="docutils literal notranslate"><span class="pre">mobility</span></code> and <code class="docutils literal notranslate"><span class="pre">time_step</span></code> must be finite and positive, <code class="docutils literal notranslate"><span class="pre">stride</span></code> and <code class="docutils literal notranslate"><span class="pre">trajectories</span></code> positive, <code class="docutils literal notranslate"><span class="pre">blocks</span></code> at least 2, <code class="docutils literal notranslate"><span class="pre">samples</span></code> at least <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">blocks</span></code>, <code class="docutils literal notranslate"><span class="pre">retain</span></code> at most <code class="docutils literal notranslate"><span class="pre">samples</span></code>, and a given <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> finite and positive. A bad value is <code class="docutils literal notranslate"><span class="pre">SaddleError::Invalid</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">max_jump</span></code> keeps the walk in the basin of the path. The production run is cut into <code class="docutils literal notranslate"><span class="pre">blocks</span></code> stretches. The thermalized configuration and the end of every stretch are quenched within the plane and compared with the minimum of the plane quenched from the path. If one atom is farther than <code class="docutils literal notranslate"><span class="pre">max_jump</span></code>, the configuration has left the basin. A stretch that left it is dropped and sampled again from the end of the last kept one, and a thermalization is sampled again from the path. The reference code drops such a trajectory the same way, at 0.4 Å. More dropped stretches than <code class="docutils literal notranslate"><span class="pre">blocks</span></code> is an error, because walks keep leaving the basin on that plane. <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::rejected</span></code> counts them.</p>
+</section>
+<section id="thermalization-and-equilibration">
+<h2>Thermalization and equilibration<a class="headerlink" href="#thermalization-and-equilibration" title="Link to this heading">#</a></h2>
+<p>Each plane starts at <code class="docutils literal notranslate"><span class="pre">X(s)</span></code> on the path. It runs <code class="docutils literal notranslate"><span class="pre">thermalize</span></code> steps (default 200) and then records <code class="docutils literal notranslate"><span class="pre">samples</span></code> values, one every <code class="docutils literal notranslate"><span class="pre">stride</span></code> steps. <code class="docutils literal notranslate"><span class="pre">thermalize</span></code> is a minimum warm-up floor, not a statement that equilibrium has been reached. The recorded series is then passed to the automated equilibration test of Chodera, J. Chem. Theory Comput. 12, 1799 (2016). It discards the head of the series that maximizes the number of independent samples of what remains, <code class="docutils literal notranslate"><span class="pre">N_eff</span> <span class="pre">=</span> <span class="pre">(N</span> <span class="pre">-</span> <span class="pre">t₀)</span> <span class="pre">/</span> <span class="pre">max(1,</span> <span class="pre">2</span> <span class="pre">τ)</span></code>, and keeps the tail. A second guard splits the tail in half and requires the means to agree within four block standard errors. The gradient, its error, <code class="docutils literal notranslate"><span class="pre">psi</span></code>, <code class="docutils literal notranslate"><span class="pre">tau</span></code> and <code class="docutils literal notranslate"><span class="pre">n_eff</span></code> come from the tail only. <code class="docutils literal notranslate"><span class="pre">retained</span></code> is a separate even subset of the full recorded series, from the first sample through the last. Both ends are kept when <code class="docutils literal notranslate"><span class="pre">retain</span></code> is greater than one. When <code class="docutils literal notranslate"><span class="pre">target_error</span></code> asks for more passes, each added pass starts again from the path point, thermalizes for <code class="docutils literal notranslate"><span class="pre">thermalize</span> <span class="pre">/</span> <span class="pre">2</span></code> steps, and records more samples.</p>
+<p>The test can refuse a plane. <code class="docutils literal notranslate"><span class="pre">SaddleError::InsufficientEffectiveSamples</span></code> means the tail has fewer than <code class="docutils literal notranslate"><span class="pre">blocks</span></code> independent samples, so raise <code class="docutils literal notranslate"><span class="pre">samples</span></code> or <code class="docutils literal notranslate"><span class="pre">stride</span></code>. <code class="docutils literal notranslate"><span class="pre">SaddleError::NotEquilibrated</span></code> means the two halves of the tail disagree beyond four standard errors, so raise <code class="docutils literal notranslate"><span class="pre">thermalize</span></code> and <code class="docutils literal notranslate"><span class="pre">samples</span></code>. No gradient is returned for a plane that fails either.</p>
+<p>What to read, on every plane, in <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">equilibration</span></code> is the <code class="docutils literal notranslate"><span class="pre">EquilibrationReport</span></code>: <code class="docutils literal notranslate"><span class="pre">discard</span></code> records and <code class="docutils literal notranslate"><span class="pre">equilibration_steps</span></code> steps were dropped, with the split-half drift and its error. A discard that is a large part of <code class="docutils literal notranslate"><span class="pre">samples</span></code> says the start at the path point is far from the equilibrium of the plane, so raise <code class="docutils literal notranslate"><span class="pre">thermalize</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tau</span></code> is the integrated autocorrelation time of the tail, in samples, so one <code class="docutils literal notranslate"><span class="pre">tau</span></code> is <code class="docutils literal notranslate"><span class="pre">tau</span> <span class="pre">*</span> <span class="pre">stride</span></code> steps.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">n_eff</span></code> is <code class="docutils literal notranslate"><span class="pre">(samples</span> <span class="pre">-</span> <span class="pre">discard)</span> <span class="pre">/</span> <span class="pre">max(1,</span> <span class="pre">2</span> <span class="pre">τ)</span></code>, the number of independent samples the error is worth. A small <code class="docutils literal notranslate"><span class="pre">n_eff</span></code> means a large <code class="docutils literal notranslate"><span class="pre">tau</span></code> against the tail: raise <code class="docutils literal notranslate"><span class="pre">samples</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rejected</span></code> above zero means walks left the basin of the path on this plane, and were sampled again (see <code class="docutils literal notranslate"><span class="pre">max_jump</span></code>).</p></li>
+</ul>
+</section>
+<section id="choosing-the-arcs">
+<h2>Choosing the arcs<a class="headerlink" href="#choosing-the-arcs" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pafi_profile</span></code> takes the parameters of the planes. They must be at least two, strictly increasing, and inside <code class="docutils literal notranslate"><span class="pre">ArcPath::bounds</span></code>; a value outside is <code class="docutils literal notranslate"><span class="pre">SaddleError::Invalid</span></code>. The integral is the trapezoid rule over the planes, so the spacing must resolve the changes of <code class="docutils literal notranslate"><span class="pre">dF/ds</span></code>.</p>
+<p>One plane per image:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">arcs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="n">arcs</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p>Evenly spaced planes, which need not be the images, 33 here:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="n">last</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="n">bounds</span><span class="p">();</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">arcs</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="mi">0</span><span class="o">..</span><span class="mi">33</span><span class="p">)</span>
+</span><span data-line="3"><span class="w">    </span><span class="p">.</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="n">k</span><span class="o">|</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">first</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">32.0</span><span class="p">)</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">.</span><span class="n">collect</span><span class="p">();</span>
+</span></pre></div>
+</div>
+<p>The reference examples of the next section use 9 and 33 planes, evenly spaced in the normalized distance from the first frame. At <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">→</span> <span class="pre">0</span></code> the gradient on a plane through a minimum is zero: the first and last of the nine iron gradients of the next section are 0.0.</p>
+</section>
+<section id="a-profile-in-one-call">
+<h2>A profile in one call<a class="headerlink" href="#a-profile-in-one-call" title="Link to this heading">#</a></h2>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArcPath</span><span class="p">::</span><span class="n">from_positions</span><span class="p">(</span><span class="o">&amp;</span><span class="n">images</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="2"><span class="kd">let</span><span class="w"> </span><span class="n">kt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">BOLTZMANN_EV_PER_K</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1000.0</span><span class="p">;</span>
+</span><span data-line="3"><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PafiConfig</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+</span><span data-line="4"><span class="w">    </span><span class="p">.</span><span class="n">with_thermal</span><span class="p">(</span><span class="n">kt</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">    </span><span class="p">.</span><span class="n">with_thermalize</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+</span><span data-line="6"><span class="w">    </span><span class="p">.</span><span class="n">with_samples</span><span class="p">(</span><span class="mi">2000</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">    </span><span class="p">.</span><span class="n">with_blocks</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">    </span><span class="p">.</span><span class="n">with_target_error</span><span class="p">(</span><span class="mf">0.2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kt</span><span class="p">);</span>
+</span><span data-line="9"><span class="kd">let</span><span class="w"> </span><span class="n">arcs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="n">arcs</span><span class="p">();</span>
+</span><span data-line="10"><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">profile</span><span class="p">,</span><span class="w"> </span><span class="n">planes</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pafi_profile</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">arcs</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">config</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="11"><span class="fm">println!</span><span class="p">(</span><span class="s">"barrier {} ± {} at plane {}"</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="p">.</span><span class="n">barrier</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="p">.</span><span class="n">barrier_error</span><span class="p">,</span><span class="w"> </span><span class="n">profile</span><span class="p">.</span><span class="n">dividing</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>The planes are sampled in parallel. Plane <code class="docutils literal notranslate"><span class="pre">k</span></code> takes the seed <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">+</span> <span class="pre">k</span> <span class="pre">+</span> <span class="pre">1</span></code>, so a run is reproducible and the planes do not share noise. An error from any plane ends the call.</p>
+<p>The rustdoc of <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code> has a complete program of this kind that is compiled as a doc-test. It runs a path along the floor of <code class="docutils literal notranslate"><span class="pre">V</span> <span class="pre">=</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">k(x)</span> <span class="pre">y²</span></code> with <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">1.5</span> <span class="pre">+</span> <span class="pre">x/2</span></code>, where the free-energy barrier is the potential barrier of 1 plus <code class="docutils literal notranslate"><span class="pre">½</span> <span class="pre">kT</span> <span class="pre">ln</span> <span class="pre">1.5</span></code>, and checks the barrier against that value.</p>
+<p>To rerun until the barrier is known to a given error, set <code class="docutils literal notranslate"><span class="pre">target_error</span></code>. Passes after the first take between 2 and 8 times <code class="docutils literal notranslate"><span class="pre">samples</span></code>, by the square of the ratio of the barrier error to the target, with half the thermalization and fresh noise, and are combined with the earlier ones by inverse variance. <code class="docutils literal notranslate"><span class="pre">max_rounds</span></code> bounds the passes. Reaching it is not an error, so read <code class="docutils literal notranslate"><span class="pre">barrier_error</span></code> afterwards.</p>
+<section id="reading-freeenergyprofile">
+<h3>Reading FreeEnergyProfile<a class="headerlink" href="#reading-freeenergyprofile" title="Link to this heading">#</a></h3>
+<p>The vectors have one entry per plane, in the order of <code class="docutils literal notranslate"><span class="pre">arcs</span></code>.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">arc</span></code></p></td>
+<td><p>the parameter of each plane</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gradient</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dF/ds</span></code> on each plane, in energy per unit of <code class="docutils literal notranslate"><span class="pre">s</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gradient_error</span></code></p></td>
+<td><p>its standard error</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">free_energy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">F(s)</span></code>, trapezoid-integrated from the first plane, so zero at the first</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">free_energy_error</span></code></p></td>
+<td><p>its propagated standard error</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">barrier</span></code></p></td>
+<td><p>the maximum of <code class="docutils literal notranslate"><span class="pre">free_energy</span></code>; zero when it never rises above the first</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">barrier_error</span></code></p></td>
+<td><p>the standard error of <code class="docutils literal notranslate"><span class="pre">barrier</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dividing</span></code></p></td>
+<td><p>the index of that maximum, the first if there are ties</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">samples</span></code></p></td>
+<td><p>recorded samples summed over planes and passes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The errors of the planes are added in quadrature with the trapezoid weights, as if the planes were independent. They do not contain the error of the quadrature over the planes, so a profile on a coarse set of planes can carry a small error and a bias.</p>
+<p>The reverse barrier is <code class="docutils literal notranslate"><span class="pre">free_energy[dividing]</span> <span class="pre">-</span> <span class="pre">free_energy[last]</span></code>. If the last plane is the product minimum it is the reverse hop from the same samples. A path between two equivalent states should give the two barriers equal, and the difference measures how far the integration has drifted. Integrating <code class="docutils literal notranslate"><span class="pre">path.reversed()</span></code> from the other end gives the same check on a second set of planes.</p>
+</section>
+<section id="reading-hyperplaneaverage">
+<h3>Reading HyperplaneAverage<a class="headerlink" href="#reading-hyperplaneaverage" title="Link to this heading">#</a></h3>
+<p>One entry per plane.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gradient</span></code></p></td>
+<td><p>the average of <code class="docutils literal notranslate"><span class="pre">(∇E</span> <span class="pre">·</span> <span class="pre">n)(1</span> <span class="pre">-</span> <span class="pre">ψ)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">error</span></code></p></td>
+<td><p>its standard error</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">psi</span></code></p></td>
+<td><p>the mean of <code class="docutils literal notranslate"><span class="pre">ψ</span></code>; the paper’s locality condition is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">samples</span></code></p></td>
+<td><p>recorded samples</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tau</span></code></p></td>
+<td><p>integrated autocorrelation time of the retained tail, in samples</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">n_eff</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(samples</span> <span class="pre">-</span> <span class="pre">discard)</span> <span class="pre">/</span> <span class="pre">max(1,</span> <span class="pre">2</span> <span class="pre">τ)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">equilibration</span></code></p></td>
+<td><p>the <code class="docutils literal notranslate"><span class="pre">EquilibrationReport</span></code> of the series: discard, drift test and its outcome</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">evaluations</span></code></p></td>
+<td><p>force evaluations on this plane, the quenches of <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> included, summed over passes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">retained</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">retain</span></code> configurations from the recorded series, evenly spaced from the first sample through the last</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rejected</span></code></p></td>
+<td><p>thermalizations and stretches sampled again for leaving the basin, summed over passes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="how-the-standard-error-is-computed">
+<h4>How the standard error is computed<a class="headerlink" href="#how-the-standard-error-is-computed" title="Link to this heading">#</a></h4>
+<p>The recorded gradients are a correlated series. After the equilibration test drops its head, the autocorrelation time <code class="docutils literal notranslate"><span class="pre">τ</span></code> of the tail is Sokal’s integrated one, summed over lags until the autocorrelation first goes non-positive. The tail is cut into blocks. The block length is the larger of its length over <code class="docutils literal notranslate"><span class="pre">blocks</span></code> and <code class="docutils literal notranslate"><span class="pre">ceil(2</span> <span class="pre">τ)</span></code>, and the number of blocks is the tail length divided by that length, but never fewer than 2. The error is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sqrt</span><span class="p">(</span> <span class="n">var</span><span class="p">(</span><span class="n">block</span> <span class="n">means</span><span class="p">)</span> <span class="o">/</span> <span class="n">number</span> <span class="n">of</span> <span class="n">blocks</span> <span class="p">)</span>
+</span></pre></div>
+</div>
+<p>with the variance over the block means, divided by one less than their number. So when <code class="docutils literal notranslate"><span class="pre">τ</span></code> is large, the blocks are longer and fewer than <code class="docutils literal notranslate"><span class="pre">blocks</span></code>. Before returning an error estimate, the equilibration check also requires at least two complete blocks whose width is <code class="docutils literal notranslate"><span class="pre">ceil(2</span> <span class="pre">τ)</span></code>; otherwise it returns <code class="docutils literal notranslate"><span class="pre">SaddleError::InsufficientEffectiveSamples</span></code> with twice that width as the reported requirement. An accepted error can therefore still come from only a few block means. Read <code class="docutils literal notranslate"><span class="pre">error</span></code> together with <code class="docutils literal notranslate"><span class="pre">n_eff</span></code>.</p>
+<p>With several passes, the gradients are combined by inverse variance, the errors as <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">sqrt(Σ</span> <span class="pre">1/error²)</span></code>, <code class="docutils literal notranslate"><span class="pre">samples</span></code> and <code class="docutils literal notranslate"><span class="pre">n_eff</span></code> are summed, and <code class="docutils literal notranslate"><span class="pre">tau</span></code> is the largest of the passes. The <code class="docutils literal notranslate"><span class="pre">equilibration</span></code> report is that of the first pass.</p>
+</section>
+</section>
+</section>
+<section id="a-sanity-check-at-zero-temperature">
+<h2>A sanity check at zero temperature<a class="headerlink" href="#a-sanity-check-at-zero-temperature" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier(&amp;surface,</span> <span class="pre">&amp;path,</span> <span class="pre">&amp;arcs)</span></code> integrates <code class="docutils literal notranslate"><span class="pre">∇E</span> <span class="pre">·</span> <span class="pre">X'</span></code> along the spline, with 64 points on each span between neighboring <code class="docutils literal notranslate"><span class="pre">arcs</span></code>. That is the energy along the path, <code class="docutils literal notranslate"><span class="pre">E(X(s))</span> <span class="pre">-</span> <span class="pre">E(X(first))</span></code>, up to the quadrature, and it passes through the energies of the images. It samples nothing and returns a <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile</span></code> with zero errors.</p>
+<p>On a converged minimum-energy path the force within each hyperplane vanishes, so this is also the <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">→</span> <span class="pre">0</span></code> limit of the PAFI integral, and its barrier is the potential barrier. Run it before sampling, and compare <code class="docutils literal notranslate"><span class="pre">barrier</span></code> with the highest image energy less the first:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kd">let</span><span class="w"> </span><span class="n">cold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">zero_temperature_barrier</span><span class="p">(</span><span class="o">&amp;</span><span class="n">surface</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">path</span><span class="p">.</span><span class="n">arcs</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="2"><span class="fm">println!</span><span class="p">(</span><span class="s">"potential barrier along the path {}"</span><span class="p">,</span><span class="w"> </span><span class="n">cold</span><span class="p">.</span><span class="n">barrier</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>A barrier well below the highest image energy means the path is not a minimum-energy path, or the surface is not the one the images were relaxed on, or the images are not ordered. Sampling then has nothing to repair. Two tests of <code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code> use it: the potential barrier of a one-dimensional well to 3e-3, and a corner between three images, where the spline passes through the corner image and the integral reaches the corner’s energy within 2e-3 instead of cutting it.</p>
+</section>
+<section id="what-the-tests-check">
+<h2>What the tests check<a class="headerlink" href="#what-the-tests-check" title="Link to this heading">#</a></h2>
+<p>Every reference is computed independently of the sampler: closed forms, quadrature, or the reference code.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Test file</p></th>
+<th class="head"><p>Reference</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code></p></td>
+<td><p>the potential on a line; quadrature of the transverse free energy; line quadrature on a bent valley; a harmonic plane in closed form; quadrature over a plane of two wells</p></td>
+<td><p>the barrier on a line within 2e-3 of 1; on the widening well within 0.02 of <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">kT</span> <span class="pre">ln</span> <span class="pre">1.5</span></code> and within four of its errors (at least 0.005); each plane of the bent valley within four errors plus 2e-3 of the derivative of its quadrature free energy; the harmonic plane at <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">k</span> <span class="pre">dt</span> <span class="pre">=</span> <span class="pre">1.2</span></code> within four errors of <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">/</span> <span class="pre">(4</span> <span class="pre">k)</span></code>; the basin test holds the plane to the basin of the path, and the same plane without it is more than 0.25 above the quadrature</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code></p></td>
+<td><p>cubics and parabolas</p></td>
+<td><p>the spline reproduces a cubic and its first two derivatives to 1e-12, two frames are a line, three a parabola, and the reversed path is the same curve</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/pafi_reference.rs</span></code></p></td>
+<td><p>the reference PAFI code of Swinburne and Marinica</p></td>
+<td><p>see below</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="against-tomswinburne-pafi">
+<h3>Against tomswinburne/pafi<a class="headerlink" href="#against-tomswinburne-pafi" title="Link to this heading">#</a></h3>
+<p>The pinned reference code at github.com/tomswinburne/pafi ships two NEB paths with their embedded-atom tables: a vacancy hop in tungsten on the Marinica04 potential (<code class="docutils literal notranslate"><span class="pre">EAM-VAC-W</span></code>) and a dumbbell hop in iron on the Marinica07 potential (<code class="docutils literal notranslate"><span class="pre">EAM-SIA-Fe</span></code>). <code class="docutils literal notranslate"><span class="pre">tests/pafi_reference.rs</span></code> reads the LAMMPS <code class="docutils literal notranslate"><span class="pre">eam/fs</span></code> tables and data files, builds the path as the reference code does, and runs rgsaddle’s PAFI on it. It makes three comparisons.</p>
+<ul class="simple">
+<li><p>The nine zero-temperature gradients of the iron path, from <code class="docutils literal notranslate"><span class="pre">test_zero_temperature_run</span></code> in the reference <code class="docutils literal notranslate"><span class="pre">tests/test_pafi.py</span></code> (0.0, 0.614145, 0.846192, 0.59226, 0.089912, -0.426347, -0.853405, -0.792713, 0.0), agree within 1e-3. The assertion is in an ignored test.</p></li>
+<li><p>The barriers of the tungsten vacancy hop at 0, 1000 and 2000 K on 9 and 33 planes are compared between the committed <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference.csv</span></code> and <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference_code.csv</span></code>, where the reference file tabulates only the forward integral and σ combines the block error of this estimator with the reference code’s worker-trajectory spread in quadrature. The forward column differs from the reference barrier by up to 1.1e-5 eV at 0 K, and at 1000 and 2000 K by up to 0.29σ on 33 planes and 1.93σ on 9 planes (the largest gap being the 9-plane trapezoid barrier at 2000 K). Against the same forward reference column, the reversed column differs by up to 2.86e-3 eV on 33 planes and 2.94e-2 eV on 9 planes at 0 K, and at 1000 and 2000 K by up to 0.41σ on 33 planes while reaching 0.0513 eV (6.08σ) on 9-plane trapezoid at 1000 K and 0.0504 eV (3.98σ) at 2000 K (9-plane remeshed stays within 0.17σ). That 9-plane reversed gap is a coarse-grid quadrature asymmetry rather than a reversal bug: the reference parameter <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">|X</span> <span class="pre">-</span> <span class="pre">X₀|</span> <span class="pre">/</span> <span class="pre">|X_end</span> <span class="pre">-</span> <span class="pre">X₀|</span></code> shifts interior knots toward <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">1</span></code> on a curved path, so 9 planes leave a non-zero endpoint drift <code class="docutils literal notranslate"><span class="pre">F(1)</span> <span class="pre">-</span> <span class="pre">F(0)</span></code> in both codes (+0.026 eV trapezoid and -0.029 eV remeshed at 0 K; +0.040 to +0.055 eV trapezoid at 1000 K) that separates the reversed barrier <code class="docutils literal notranslate"><span class="pre">F_max</span> <span class="pre">-</span> <span class="pre">F(1)</span></code> from the forward reference <code class="docutils literal notranslate"><span class="pre">F_max</span> <span class="pre">-</span> <span class="pre">F(0)</span></code>. Compared against the reversed integral of the reference plane gradients in <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference_code_planes.csv</span></code>, the reversed column differs by up to 1.4e-5 eV at 0 K and up to 1.20σ on 9 planes (0.52σ on 33 planes) at 1000 and 2000 K. That comparison is read from the CSV files, not asserted in a test. The thermal runs use 5000 thermalization steps, then 400 000 steps recorded every tenth in 40 blocks, with the basin test at 0.4 Å.</p></li>
+<li><p>Six tungsten planes at 1000 K sampled at <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">dt</span></code> of 1e-3 and 8e-3 with other seeds have gradients that agree within four errors in quadrature.</p></li>
+</ul>
+<p>The reference runs need the data of the reference code, which <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference.sh</span></code> fetches at the pinned commit with checksums, and are ignored in a plain <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span></code>. The script writes <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference.csv</span></code> and <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference_planes.csv</span></code>. With <code class="docutils literal notranslate"><span class="pre">PAFI_REFERENCE_CODE=1</span></code> it also runs the reference code itself, which needs its Python package, the LAMMPS Python module and mpi4py, and writes <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference_code.csv</span></code> and <code class="docutils literal notranslate"><span class="pre">benchmarks/pafi_reference_code_planes.csv</span></code>. What does run in CI is the <code class="docutils literal notranslate"><span class="pre">eam/fs</span></code> reader against LAMMPS on a synthetic table, the integral of the reference <code class="docutils literal notranslate"><span class="pre">ResultsProcessor</span></code> against scipy on the nine gradients, and the pipeline on a small hop.</p>
+<p>The test file computes two integrals of a profile. One is the trapezoid sum of <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile</span></code> itself. The other is that of the reference <code class="docutils literal notranslate"><span class="pre">ResultsProcessor</span></code>, a not-a-knot cubic through the plane gradients on <code class="docutils literal notranslate"><span class="pre">10</span> <span class="pre">n</span></code> evenly spaced points, then the cumulative trapezoid and its maximum. The two differ on a coarse set of planes, and the CSV has both.</p>
+</section>
+</section>
+<section id="related-methods">
+<h2>Related methods<a class="headerlink" href="#related-methods" title="Link to this heading">#</a></h2>
+<p>Optimal hyperplanar transition state theory (OH-TST), in <code class="docutils literal notranslate"><span class="pre">rgflux::ohtst</span></code>, also works with free energies on hyperplanes, but it asks a different question. PAFI fixes the path first. It integrates the mean force across a series of planes normal to that path, and the result is a profile along it. OH-TST optimizes one hyperplane variationally, both its position and its orientation, to the maximum of its free energy, which gives the smallest hyperplanar TST rate (Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001); Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005)). Its plane is not tied to a path, though <code class="docutils literal notranslate"><span class="pre">PlanePath</span></code> can integrate along the planes of one. See <a class="reference internal" href="oh-tst.html"><span class="doc">the OH-TST how-to</span></a>.</p>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>The equilibration test is statistical. It refuses a series that drifts beyond four standard errors, and it cannot see a slow mode that the recorded series does not show.</p></li>
+<li><p>The integral over the planes is the trapezoid rule. The standard errors do not include its error, so use enough planes.</p></li>
+<li><p>The Jacobian term of the paper’s Eq. (8) is included only with <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::PublishedEquation8</span></code>. An external sampler that returns no positions and no gradient cannot supply it, and that setting then fails.</p></li>
+<li><p>The path is a spline through the frames. Frames that are far apart, or an unconverged band, give a curve and a set of planes that are not those of the minimum-energy path, and nothing in PAFI repairs that.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fix_com</span></code> needs three entries per atom and at least two atoms; for any other vector it is ignored.</p></li>
+<li><p>The in-plane quench of <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> is a local test. It detects a walk in another basin of the plane.</p></li>
+</ul>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="../howto.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">How-to guides</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="oh-tst.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Optimal hyperplanar transition state theory</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/OmniPotentRPC/rgflux" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["joint_hessian","joint_vineyard_prefactor"],"struct":["JointHessian","JointHessianConfig","JointVineyard","JointVineyardConfig"]};

@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Rare-event kinetics over `rgsaddle` and `rgmin`."><title>rgflux - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="../crates.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc mod crate"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Crate rgflux</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><ul class="block"><li><a id="all-types" href="all.html">All Items</a></li></ul><section id="rustdoc-toc"><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#features" title="Features">Features</a></li><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#quick-example" title="Quick example">Quick example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#reexports">Crate Items</a></h3><ul class="block"><li><a href="#reexports" title="Re-exports">Re-exports</a></li><li><a href="#modules-1" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Crate <span>rgflux</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/rgflux/lib.rs.html#1-125">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Rare-event kinetics over [<code>rgsaddle</code>] and [<code>rgmin</code>].</p>
+<p><code>rgflux</code> separates rate theory and trajectory sampling from potential
+energy surfaces and molecular dynamics codes. Surfaces enter through
+[<code>rgsaddle::PointSurface</code>], [<code>eindir_core::DifferentiableObjective</code>], or
+the optional <code>rgpot</code> feature, while samplers drive <a href="engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>engine::DynamicsEngine</code></a>.</p>
+<h3 id="features"><a class="doc-anchor" href="#features">§</a>Features</h3>
+<ul>
+<li><code>rgpot</code>: static potential surfaces over <code>rgpot-core</code> callbacks.</li>
+<li><code>rgpot-session</code>: engine-agnostic MD session adapter over <code>rgpot-core</code>.</li>
+<li><code>lammpc</code>: direct LAMMPS engine, <code>engine::lammpc::LammpcEngine</code>, over
+<code>liblammpc</code>. It needs the <code>capnp</code> CLI at build time.</li>
+<li><code>capi</code>: C ABI of Cartesian PAFI and OH-TST transmission (<code>include/rgflux.h</code>).</li>
+</ul>
+<h3 id="modules"><a class="doc-anchor" href="#modules">§</a>Modules</h3>
+<ul>
+<li><a href="engine/index.html" title="mod rgflux::engine"><code>engine</code></a>: <a href="engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a> trait, <a href="engine/trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface"><code>ForceSurface</code></a>, the pure-Rust
+<a href="engine/native/index.html" title="mod rgflux::engine::native"><code>engine::native</code></a> BAOAB + RATTLE/SHAKE backend, the optional
+<code>engine::lammpc</code> backend over <code>lammpc_session_*</code> (the <code>lammpc</code> feature),
+and optional <code>rgpot</code> and <code>rgpot-session</code> adapters.</li>
+<li><a href="stats/index.html" title="mod rgflux::stats"><code>stats</code></a>: non-overlapping batch means, Geyer effective sample size
+(<code>n_eff</code>), and Geweke two-window stationarity checks.</li>
+<li><a href="kappa/index.html" title="mod rgflux::kappa"><code>kappa</code></a> and <a href="kappa/bennett_chandler/index.html" title="mod rgflux::kappa::bennett_chandler"><code>kappa::bennett_chandler</code></a>: Bennett-Chandler reactive-flux
+transmission coefficient estimator, generic <a href="engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a> shooter,
+and Kramers spatial-diffusion factor.</li>
+<li><a href="hyperplane/index.html" title="mod rgflux::hyperplane"><code>hyperplane</code></a>: holonomic hyperplane free-energy gradient (<code>dA/dc</code>) and
+dividing-surface configuration sampling via <a href="hyperplane/fn.sample_hyperplane.html" title="fn rgflux::hyperplane::sample_hyperplane"><code>hyperplane::sample_hyperplane</code></a>.</li>
+<li><a href="pafi/index.html" title="mod rgflux::pafi"><code>pafi</code></a>: Projected Average Force Integration along reaction paths
+(<a href="pafi/struct.PafiConfig.html" title="struct rgflux::pafi::PafiConfig"><code>pafi::PafiConfig</code></a>, <a href="pafi/struct.FreeEnergyProfile.html" title="struct rgflux::pafi::FreeEnergyProfile"><code>pafi::FreeEnergyProfile</code></a>, <a href="pafi/fn.pafi_profile.html" title="fn rgflux::pafi::pafi_profile"><code>pafi::pafi_profile</code></a>,
+<a href="pafi/fn.group_displacement_scan.html" title="fn rgflux::pafi::group_displacement_scan"><code>pafi::group_displacement_scan</code></a>, <a href="pafi/trait.MeanForceIntegral.html" title="trait rgflux::pafi::MeanForceIntegral"><code>pafi::MeanForceIntegral</code></a>).</li>
+<li><a href="ohtst/index.html" title="mod rgflux::ohtst"><code>ohtst</code></a>: optimal hyperplanar transition state theory. The plane is
+moved and turned until its free energy is a maximum
+(<a href="ohtst/struct.PlaneOptimizer.html" title="struct rgflux::ohtst::PlaneOptimizer"><code>ohtst::PlaneOptimizer</code></a>), and <a href="ohtst/fn.ohtst_rate.html" title="fn rgflux::ohtst::ohtst_rate"><code>ohtst::ohtst_rate</code></a> combines the basin
+density, the reversible work to the optimum and the flux through it.
+<a href="adaptive_ohtst/index.html" title="mod rgflux::adaptive_ohtst"><code>adaptive_ohtst</code></a> places the sampling along a string of planes.</li>
+<li><a href="ffs/index.html" title="mod rgflux::ffs"><code>ffs</code></a>: direct Forward Flux Sampling across ordered interfaces via
+<a href="ffs/fn.forward_flux_rate.html" title="fn rgflux::ffs::forward_flux_rate"><code>ffs::forward_flux_rate</code></a>.</li>
+<li><a href="opes/index.html" title="mod rgflux::opes"><code>opes</code></a>: multithermal OPES expanded-ensemble bias on the potential
+energy (<a href="opes/struct.OpesMultithermal.html" title="struct rgflux::opes::OpesMultithermal"><code>opes::OpesMultithermal</code></a>), its biased <a href="engine/trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface"><code>ForceSurface</code></a>
+(<a href="opes/struct.OpesMultithermalSurface.html" title="struct rgflux::opes::OpesMultithermalSurface"><code>opes::OpesMultithermalSurface</code></a>), the <a href="engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a> driver
+<a href="opes/fn.run_opes_multithermal.html" title="fn rgflux::opes::run_opes_multithermal"><code>opes::run_opes_multithermal</code></a>, and per-frame temperature reweighting
+(<a href="opes/struct.MultithermalReweighting.html" title="struct rgflux::opes::MultithermalReweighting"><code>opes::MultithermalReweighting</code></a>).</li>
+<li><a href="network/index.html" title="mod rgflux::network"><code>network</code></a>: symmetry-resolved kinetic networks and kMC rate tables
+(<code>build_rate_table</code> is not yet implemented).</li>
+<li><a href="cu_reference/index.html" title="mod rgflux::cu_reference"><code>cu_reference</code></a>: Daw and Chandross copper vacancy mobility. The
+published column is the packaged Table II record. The lattice comes
+from <a href="cu_reference/fn.run_npt_lattice.html" title="fn rgflux::cu_reference::run_npt_lattice"><code>cu_reference::run_npt_lattice</code></a>, which refuses until an
+rgpot-core release exports <code>eam_table_from_file</code> and
+<code>eam_table_from_data</code>.</li>
+</ul>
+<h3 id="quick-example"><a class="doc-anchor" href="#quick-example">§</a>Quick example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>rgflux::kappa::bennett_chandler::{
+    BennettChandlerConfig, ReactiveTrajectory, Side, estimate_bennett_chandler,
+};
+
+<span class="kw">let </span>trajectories = <span class="macro">vec!</span>[
+    ReactiveTrajectory::new(<span class="number">1.2</span>, <span class="macro">vec!</span>[Side::Product; <span class="number">16</span>])<span class="question-mark">?</span>,
+    ReactiveTrajectory::new(-<span class="number">0.9</span>, <span class="macro">vec!</span>[Side::Reactant; <span class="number">16</span>])<span class="question-mark">?</span>,
+    ReactiveTrajectory::new(<span class="number">0.8</span>, <span class="macro">vec!</span>[Side::Product; <span class="number">16</span>])<span class="question-mark">?</span>,
+];
+<span class="kw">let </span>estimate = estimate_bennett_chandler(<span class="kw-2">&amp;</span>trajectories, <span class="kw-2">&amp;</span>BennettChandlerConfig::default())<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(estimate.plateau, <span class="number">1.0</span>);</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
+arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
+<li>Goswami, R., Gunde, M., and Jónsson, H. (2026). <em>Enhanced climbing image
+nudged elastic band method with Hessian eigenmode alignment</em>. Frontiers
+in Chemistry, 14, 1807063. <a href="https://doi.org/10.3389/fchem.2026.1807063">https://doi.org/10.3389/fchem.2026.1807063</a></li>
+<li>Goswami, R., and Jónsson, H. (2026). <em>Adaptive Pruning for Increased
+Robustness and Reduced Computational Overhead in Gaussian Process
+Accelerated Saddle Point Searches</em>. ChemPhysChem, 27, e202500730.
+<a href="https://doi.org/10.1002/cphc.202500730">https://doi.org/10.1002/cphc.202500730</a></li>
+<li>Goswami, R., Masterov, M., Kamath, S., Peña-Torres, A., and Jónsson, H.
+(2025). <em>Efficient Implementation of Gaussian Process Regression
+Accelerated Saddle Point Searches with Application to Molecular
+Reactions</em>. Journal of Chemical Theory and Computation, 21(16),
+7935-7943. <a href="https://doi.org/10.1021/acs.jctc.5c00866">https://doi.org/10.1021/acs.jctc.5c00866</a></li>
+<li>Goswami, R. (2026). <em>Reproducible orchestration of best practices for
+reaction path optimization with the nudged elastic band</em>. MethodsX, 16,
+103899. <a href="https://doi.org/10.1016/j.mex.2026.103899">https://doi.org/10.1016/j.mex.2026.103899</a></li>
+<li>Invernizzi, M., Piaggi, P. M., and Parrinello, M. (2020). <em>Unified
+Approach to Enhanced Sampling</em>. Physical Review X, 10, 041034.
+<a href="https://doi.org/10.1103/PhysRevX.10.041034">https://doi.org/10.1103/PhysRevX.10.041034</a></li>
+<li>Daw, M. S., and Chandross, M. (2021). <em>Sluggish diffusion in random
+equimolar FCC alloys</em>. Physical Review Materials, 5(4), 043603.
+<a href="https://doi.org/10.1103/PhysRevMaterials.5.043603">https://doi.org/10.1103/PhysRevMaterials.5.043603</a></li>
+</ul>
+</div></details><h2 id="reexports" class="section-header">Re-exports<a href="#reexports" class="anchor">§</a></h2><dl class="item-table reexports"><dt id="reexport.DynamicsEngine"><code>pub use engine::<a class="trait" href="engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine">DynamicsEngine</a>;</code></dt><dt id="reexport.EindirSurface"><code>pub use engine::<a class="struct" href="engine/struct.EindirSurface.html" title="struct rgflux::engine::EindirSurface">EindirSurface</a>;</code></dt><dt id="reexport.ForceSurface"><code>pub use engine::<a class="trait" href="engine/trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface">ForceSurface</a>;</code></dt><dt id="reexport.HyperplaneConstraint"><code>pub use engine::<a class="struct" href="engine/struct.HyperplaneConstraint.html" title="struct rgflux::engine::HyperplaneConstraint">HyperplaneConstraint</a>;</code></dt><dt id="reexport.StepReport"><code>pub use engine::<a class="struct" href="engine/struct.StepReport.html" title="struct rgflux::engine::StepReport">StepReport</a>;</code></dt><dt id="reexport.SurfaceVelocityPolicy"><code>pub use engine::<a class="enum" href="engine/enum.SurfaceVelocityPolicy.html" title="enum rgflux::engine::SurfaceVelocityPolicy">SurfaceVelocityPolicy</a>;</code></dt><dt id="reexport.ThermostatConfig"><code>pub use engine::<a class="struct" href="engine/struct.ThermostatConfig.html" title="struct rgflux::engine::ThermostatConfig">ThermostatConfig</a>;</code></dt><dt id="reexport.FluxError"><code>pub use error::<a class="enum" href="error/enum.FluxError.html" title="enum rgflux::error::FluxError">FluxError</a>;</code></dt></dl><h2 id="modules-1" class="section-header">Modules<a href="#modules-1" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="adaptive_ohtst/index.html" title="mod rgflux::adaptive_ohtst">adaptive_<wbr>ohtst</a></dt><dd>Adaptive finite-temperature strings of optimal hyperplanes.</dd><dt><a class="mod" href="capi/index.html" title="mod rgflux::capi">capi</a></dt><dd>C ABI for Cartesian PAFI. See <code>include/rgflux.h</code>.
+Status codes and PAFI wire layouts match <code>rgsaddle</code>.</dd><dt><a class="mod" href="cu_reference/index.html" title="mod rgflux::cu_reference">cu_<wbr>reference</a></dt><dd>Copper vacancy mobility compared with Daw and Chandross.</dd><dt><a class="mod" href="defect_pair/index.html" title="mod rgflux::defect_pair">defect_<wbr>pair</a></dt><dd>Saddles and finite-temperature rates of a defect pair.</dd><dt><a class="mod" href="engine/index.html" title="mod rgflux::engine">engine</a></dt><dd>Engine-agnostic molecular dynamics contract and static potential adapters.</dd><dt><a class="mod" href="error/index.html" title="mod rgflux::error">error</a></dt><dd>Typed errors shared across rare-event kinetics estimators and dynamics engines.</dd><dt><a class="mod" href="ffs/index.html" title="mod rgflux::ffs">ffs</a></dt><dd>Forward Flux Sampling (FFS) across ordered reaction-coordinate interfaces.</dd><dt><a class="mod" href="hyperplane/index.html" title="mod rgflux::hyperplane">hyperplane</a></dt><dd>Constrained hyperplane sampling, mean force, torque, and control variates.</dd><dt><a class="mod" href="kappa/index.html" title="mod rgflux::kappa">kappa</a></dt><dd>Reactive-flux transmission coefficients (<code>kappa</code>) across dividing surfaces.</dd><dt><a class="mod" href="network/index.html" title="mod rgflux::network">network</a></dt><dd>Rate networks, symmetry-resolved defect graphs, and kinetic Monte Carlo rate tables.</dd><dt><a class="mod" href="npt/index.html" title="mod rgflux::npt">npt</a></dt><dd>Isotropic NPT sampling of a cubic crystal lattice: Langevin dynamics
+with a stochastic cell rescaling barostat.</dd><dt><a class="mod" href="ohtst/index.html" title="mod rgflux::ohtst">ohtst</a></dt><dd>Optimal hyperplanar transition state theory (OH-TST).</dd><dt><a class="mod" href="opes/index.html" title="mod rgflux::opes">opes</a></dt><dd>Multithermal on-the-fly probability enhanced sampling (OPES).</dd><dt><a class="mod" href="pafi/index.html" title="mod rgflux::pafi">pafi</a></dt><dd>Projected Average Force Integration (PAFI) along minimum-energy paths.</dd><dt><a class="mod" href="pair_network/index.html" title="mod rgflux::pair_network">pair_<wbr>network</a></dt><dd>Symmetry-resolved kinetic network of a mobile defect next to a fixed one.</dd><dt><a class="mod" href="solid_prefactor/index.html" title="mod rgflux::solid_prefactor">solid_<wbr>prefactor</a></dt><dd>Vineyard analysis on the atom-strain coordinate used by solid-state searches.</dd><dt><a class="mod" href="stats/index.html" title="mod rgflux::stats">stats</a></dt><dd>Batch means, effective sample size (<code>n_eff</code>), and stationarity diagnostics.</dd></dl></section></div></main></body></html>

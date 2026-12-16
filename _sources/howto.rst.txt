@@ -1,0 +1,705 @@
+=============
+How-to guides
+=============
+
+
+
+.. _howto-hyperplane:
+
+Sample holonomic hyperplane mean forces and configurations
+----------------------------------------------------------
+
+Construct a ``HyperplaneConstraint`` from a direction vector and scalar offset :math:`c`, configure ``HyperplaneConfig``, and call ``hyperplane::sample_hyperplane`` over any ``DynamicsEngine`` :cite:`sprikFreeEnergyConstrained1998,leimkuhlerGeodesicIntegration2016`. ``sample_hyperplane`` installs the constraint, runs BAOAB + RATTLE equilibration and production steps, estimates :math:`\langle \lambda \rangle = dA/dc` with a block-averaged standard error, retains dividing-surface configurations every ``retention_stride`` steps, and restores the engine's initial positions, velocities, periodic cell, thermostat, and constraint before returning:
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1};
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{DynamicsEngine, HyperplaneConstraint, ThermostatConfig};
+    use rgflux::hyperplane::{HyperplaneConfig, sample_hyperplane};
+
+    struct DoubleWell2D;
+
+    impl rgsaddle::PointSurface for DoubleWell2D {
+        fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let (x, y) = (r[0], r[1]);
+            let well = x * x - 1.0;
+            Ok((
+                0.25 * well * well + 0.5 * y * y,
+                Array1::from_vec(vec![x * well, y]),
+            ))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let mut engine = NativeEngine::new(
+            DoubleWell2D,
+            NativeConfig::default()
+                .with_masses(Array1::from_vec(vec![1.0, 1.0]))
+                .with_thermostat(
+                    ThermostatConfig::default()
+                        .with_gamma(1.0)
+                        .with_temperature(0.2),
+                )
+                .with_seed(11),
+        )?;
+        engine.set_positions(Array1::from_vec(vec![-0.3, 0.0]).view())?;
+
+        let plane =
+            HyperplaneConstraint::from_direction(Array1::from_vec(vec![1.0, 0.0]).view(), -0.3)?;
+        let cfg = HyperplaneConfig::default()
+            .with_burn_in_steps(100)
+            .with_sample_steps(400)
+            .with_retention_stride(20)
+            .with_time_step(0.01)
+            .with_seed(11);
+
+        let sample = sample_hyperplane(&mut engine, &plane, &cfg)?;
+        assert!(sample.mean_force.is_finite());
+        assert!(sample.standard_error >= 0.0);
+        assert_eq!(sample.configurations.dim(), (20, 2));
+        assert!(engine.constraint().is_none());
+        Ok(())
+    }
+
+.. _howto-stats:
+
+Diagnose correlated samples with batch means, effective sample size, and Geweke windows
+---------------------------------------------------------------------------------------
+
+Use ``stats::batch_means`` for the mean and its correlation-aware standard
+error, ``stats::effective_sample_size`` for the Geyer initial monotone sequence
+estimate, and ``stats::check_stationarity`` before accepting an equilibrium or
+plateau window
+:cite:`goswamiBayesianHierarchical2025,flyvbjergErrorEstimates1989,geyerPracticalMcmc1992,gewekeEvaluatingAccuracy1992,flegalMcmcThirdSignificantFigure2008`.
+
+For :math:`a` non-overlapping batches of width :math:`b`, batch means :math:`Y_j`, and
+:math:`n = ab` retained observations, the asymptotic variance and standard error
+are
+
+
+
+.. math::
+
+    \widehat{\sigma}_{\mathrm{BM}}^2 =
+     \frac{b}{a - 1}\sum_{j=1}^{a}(Y_j-\bar{Y})^2,\qquad
+     \operatorname{SE}(\bar{X}) =
+     \sqrt{\widehat{\sigma}_{\mathrm{BM}}^2/n}.
+
+Geyer's paired initial positive and monotone autocovariance sequence gives the
+statistical inefficiency :math:`g = 2\tau_{\mathrm{int}}` and
+:math:`n_{\mathrm{eff}} = n/g`. The Geweke diagnostic compares leading and
+trailing windows with
+
+
+
+.. math::
+
+    \lvert z\rvert =
+     \frac{|\bar{X}_{\mathrm{first}}-\bar{X}_{\mathrm{last}}|}
+     {\sqrt{\operatorname{SE}_{\mathrm{first}}^2+
+            \operatorname{SE}_{\mathrm{last}}^2}}.
+
+.. code:: rust
+
+    use rgflux::stats::{
+        StatsConfig, batch_means, check_stationarity, effective_sample_size,
+    };
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let samples: Vec<f64> = (0..256)
+            .map(|i| {
+                let phase = (i % 16) as f64;
+                (phase * std::f64::consts::TAU / 16.0).sin()
+            })
+            .collect();
+        let config = StatsConfig::default()
+            .with_min_batches(8)
+            .with_stationarity_first_fraction(0.25)
+            .with_stationarity_last_fraction(0.50)
+            .with_max_z_score(3.0);
+
+        let estimate = batch_means(&samples, &config)?;
+        let n_eff = effective_sample_size(&samples)?;
+        let stationarity = check_stationarity(&samples, &config)?;
+
+        assert!(estimate.standard_error >= 0.0);
+        assert_eq!(estimate.n_eff, n_eff);
+        assert!(n_eff >= 1.0 && n_eff <= samples.len() as f64);
+        assert!(stationarity.is_stationary);
+        Ok(())
+    }
+
+.. _howto-network:
+
+Assemble a rate-network edge and kMC configuration
+--------------------------------------------------
+
+A directed rate network stores non-negative first-order rates :math:`k_{ij}`.
+Its continuous-time master equation is
+
+
+
+.. math::
+
+    \frac{dp_i}{dt} =
+     \sum_{j\ne i} p_j k_{ji} -
+     p_i\sum_{j\ne i}k_{ij}.
+
+
+For a BKL or Gillespie residence-time step in state :math:`i`, define
+:math:`K_i = \sum_j k_{ij}`, select event :math:`j` with probability
+:math:`k_{ij}/K_i`, and draw
+:math:`\Delta t = -\ln u/K_i` for :math:`u` uniform on :math:`(0,1)`
+:cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976,henkelmanLongTimeScale2001`.
+
+``RateEdge::new`` validates one directed edge. ``NetworkConfig`` records thermal
+and detailed-balance policy, while ``RateTableConfig`` records trajectory
+limits. ``build_rate_table`` is deliberately a typed migration boundary in this
+release and returns ``FluxError::Unimplemented`` rather than silently producing
+an incomplete table.
+
+.. code:: rust
+
+    use rgflux::FluxError;
+    use rgflux::network::{
+        NetworkConfig, RateEdge, RateTableConfig, build_rate_table,
+    };
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let edges = vec![
+            RateEdge::new(0, 1, 2.0)?,
+            RateEdge::new(1, 0, 0.5)?,
+        ];
+        let network = NetworkConfig::default()
+            .with_temperature(500.0)
+            .with_boltzmann(1.0)
+            .with_enforce_detailed_balance(true)
+            .with_min_rate(1.0e-12);
+        let trajectory = RateTableConfig::default()
+            .with_max_steps(10_000)
+            .with_seed(7);
+
+        assert_eq!(trajectory.max_steps, 10_000);
+        assert!(matches!(
+            build_rate_table(2, &edges, &network),
+            Err(FluxError::Unimplemented(_))
+        ));
+        Ok(())
+    }
+
+.. _howto-ffs:
+
+Compute a transition rate with direct Forward Flux Sampling (FFS)
+-----------------------------------------------------------------
+
+Initialize the engine inside reactant basin :math:`A` (:math:`\lambda(\mathbf{x}_0) \le \lambda_0`) with positive Langevin friction :math:`\gamma > 0`, specify strictly increasing interfaces :math:`\lambda_0 < \lambda_1 < \dots < \lambda_n` in ``FfsConfig``, and pass an order-parameter closure :math:`\lambda(\mathbf{x})` to ``ffs::forward_flux_rate`` :cite:`goswamiEfficientExploration2025,allenSamplingRareSwitching2005,allenSimulatingRareEvents2006,allenForwardFluxEfficiency2006,allenForwardFluxReview2009`:
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1};
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{DynamicsEngine, ThermostatConfig};
+    use rgflux::ffs::{FfsConfig, forward_flux_rate};
+
+    struct QuarticDoubleWell1D;
+
+    impl rgsaddle::PointSurface for QuarticDoubleWell1D {
+        fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let dx = x[0] * x[0] - 1.0;
+            Ok((dx * dx, Array1::from_vec(vec![4.0 * x[0] * dx])))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let cfg = NativeConfig::default()
+            .with_masses(Array1::from_vec(vec![1.0]))
+            .with_thermostat(
+                ThermostatConfig::default()
+                    .with_gamma(2.0)
+                    .with_temperature(0.9),
+            )
+            .with_seed(11);
+        let mut engine = NativeEngine::new(QuarticDoubleWell1D, cfg)?;
+        engine.set_positions(Array1::from_vec(vec![-1.0]).view())?;
+        engine.shoot_velocities(11)?;
+
+        let ffs_cfg = FfsConfig::default()
+            .with_interfaces(vec![-0.8, -0.4, -0.1, 0.2])
+            .with_points_per_interface(16)
+            .with_trials_per_interface(64)
+            .with_max_trial_steps(3_000)
+            .with_max_flux_steps(400_000)
+            .with_burn_in_steps(50)
+            .with_time_step(0.01)
+            .with_seed(11);
+
+        let est = forward_flux_rate(&mut engine, |x| x[0], &ffs_cfg)?;
+        assert!(est.initial_flux > 0.0);
+        assert_eq!(est.interface_probabilities.len(), 3);
+        assert!(est.rate > 0.0 && est.standard_error > 0.0);
+        assert_eq!(engine.positions()[0], -1.0);
+        Ok(())
+    }
+
+When the flux and the trial counts were measured elsewhere, pass them to ``ffs::forward_flux_rate_from_counts``. It forms the same product, with the binomial error of the counts and log-normal 95% bounds; ``0.0`` is the standard error of a flux taken as exact:
+
+.. code:: rust
+
+    use rgflux::ffs::{InterfaceCounts, forward_flux_rate_from_counts};
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        // 1e9 crossings per second, then 50, 40 and 25 successes of 100 trials.
+        let counts = [
+            InterfaceCounts::new(50, 100),
+            InterfaceCounts::new(40, 100),
+            InterfaceCounts::new(25, 100),
+        ];
+        let est = forward_flux_rate_from_counts(1.0e9, 0.0, &counts)?;
+        assert!((est.rate - 5.0e7).abs() < 1.0);
+        assert_eq!(est.interface_probabilities, vec![0.5, 0.4, 0.25]);
+        let variance = 0.5 / 50.0 + 0.6 / 40.0 + 0.75 / 25.0;
+        assert!((est.log_rate_variance - variance).abs() < 1e-15);
+        assert!(est.lower < est.rate && est.rate < est.upper);
+        Ok(())
+    }
+
+.. _howto-pafi-engine:
+
+Compute a free-energy profile, barrier and rate along a reaction path (PAFI workflow)
+-------------------------------------------------------------------------------------
+
+Projected Average Force Integration (PAFI) :cite:`goswamiEnhancedClimbingImage2026,goswamiReproducibleOrchestration2026,swinburneUnsupervisedCalculation2018` takes the images of a converged minimum-energy path, for example from a nudged elastic band, and returns the free-energy profile :math:`F(s)`, the barrier :math:`\Delta F`, the dividing plane, and the normalized rate :math:`k` through ``pafi::pafi_profile``. The method is described under *Projected Average Force Integration* in the explanation page and the defaults in the reference page.
+
+The example runs a straight path from the minimum :math:`x = -1` to the saddle :math:`x = 0` of the widening double well :math:`V(x, y) = (1 - x^2)^2 + \tfrac{1}{2}(1.5 + 0.5x)y^2` at :math:`k_{\mathrm{B}}T = 0.2`, where the exact barrier is :math:`\Delta F = 1 + \tfrac{1}{2}k_{\mathrm{B}}T \ln 1.5`. It uses 33 planes. The free-energy profile is the cubic Hermite integral of the plane means, so the trapezoid bias of about :math:`0.0156\,(8/(\text{planes} - 1))^2` (0.025 with the default 9 planes, 0.0016 with 33) is the scale of the zero-temperature guard and is not left in :math:`\Delta F`. The run checks the barrier within five standard errors.
+
+.. code:: rust
+
+    use ndarray::{Array1, Array2, ArrayView1};
+    use rgflux::engine::ThermostatConfig;
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::pafi::{PafiConfig, pafi_profile};
+    use rgflux::stats::StatsConfig;
+
+    struct WideningWell2D;
+
+    impl rgsaddle::PointSurface for WideningWell2D {
+        fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let (x, y) = (r[0], r[1]);
+            let well = 1.0 - x * x;
+            let k = 1.5 + 0.5 * x;
+            Ok((
+                well * well + 0.5 * k * y * y,
+                Array1::from_vec(vec![-4.0 * x * well + 0.25 * y * y, k * y]),
+            ))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let temperature = 0.2;
+        let mut engine = NativeEngine::new(
+            WideningWell2D,
+            NativeConfig::default()
+                .with_masses(Array1::from_vec(vec![1.0, 1.0]))
+                .with_thermostat(
+                    ThermostatConfig::default()
+                        .with_gamma(1.5)
+                        .with_temperature(temperature),
+                )
+                .with_seed(19),
+        )?;
+
+        // PAFI samples at `config.planes` planes along a spline through these
+        // images. Two images would do for a straight path; a curved path needs
+        // the images of the converged band.
+        let config = PafiConfig::default()
+            .with_planes(33)
+            .with_burn_in_steps(500)
+            .with_sample_steps(8_000)
+            .with_stats(StatsConfig::default().with_min_batches(4))
+            .with_seed(19);
+        let images = 5;
+        let mut path = Array2::<f64>::zeros((images, 2));
+        for k in 0..images {
+            path[[k, 0]] = -1.0 + (k as f64) / ((images - 1) as f64);
+        }
+
+        let profile = pafi_profile(&mut engine, path.view(), &config)?;
+        assert_eq!(profile.arc_lengths.len(), config.planes);
+        assert_eq!(profile.free_energy[0], 0.0);
+        assert_eq!(profile.dividing_index, config.planes - 1);
+
+        let analytic = 1.0 + 0.5 * temperature * 1.5_f64.ln();
+        assert!(profile.barrier_error > 0.0);
+        assert!((profile.barrier - analytic).abs() < 5.0 * profile.barrier_error);
+        assert!(
+            profile.normalized_rate.is_some_and(|rate| rate > 0.0)
+                && profile
+                    .normalized_rate_error
+                    .is_some_and(|error| error > 0.0)
+        );
+        Ok(())
+    }
+
+Points to adapt for a real path:
+
+- **Images**: ``path_images`` has one row per image and one column per degree of freedom, in the units and ordering of the engine. The planes are placed by the spline, not at the images, so the number of images and ``planes`` are independent.
+
+- **Planes and tolerance**: The zero-temperature check compares :math:`\lvert I_T - \Delta E_0\rvert / \max(E_{\mathrm{unit}}, \lvert\Delta E_0\rvert)` with a dimensionless tolerance. Here :math:`I_T` is the trapezoid integral of :math:`dV/ds`, :math:`\Delta E_0` is the endpoint energy change and :math:`E_{\mathrm{unit}}` is one energy unit of the engine. ``zero_temperature_tol`` is ``Option<f64>``. ``None``, the default, uses :math:`2 (\pi^2 / 12) / (\text{planes} - 1)^2`, about 2.6% at 9 planes, and scales when ``planes`` changes. ``with_zero_temperature_tol`` sets a value used at every plane count, including a value equal to the 9-plane tolerance. A sharper path can require a larger explicit tolerance. A failing check returns ``FluxError::InvalidConfig`` before any sampling.
+
+- **Statistical error**: Set ``with_target_error(0.01)`` and ``with_max_rounds(8)`` to repeat sampling in rounds of ``sample_steps`` until ``barrier_error`` reaches the target. Reaching ``max_rounds`` first is not an error, so compare ``barrier_error`` with the target yourself.
+
+- **Reproducibility**: The seed of plane :math:`k` in round :math:`r` is ``seed + 4099 * k + 1000003 * r``, so a fixed ``with_seed`` gives the same profile for a deterministic engine.
+
+- **Thermostat**: The engine needs a supported canonical thermostat. White noise requires :math:`\gamma > 0`; its :math:`\gamma = 0` NVE mode returns ``FluxError::InvalidConfig``. A supported colored-noise thermostat can remain canonical at :math:`\gamma = 0`. Any canonical setting targets the same profile, so choose the thermostat parameters for the standard error and the burn-in.
+
+- **Engine**: ``pafi_profile_dyn`` accepts ``&mut dyn DynamicsEngine``. The engine is restored on return, with the stochastic stream the only exception.
+
+.. _howto-group-displacement:
+
+Scan the displacement between two atom groups
+---------------------------------------------
+
+``pafi::group_displacement_scan`` fixes :math:`s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)` on each window and lets the other degrees of freedom relax. Indices are 0-based atom indices. Pass ``&[]`` for ``rigid_groups`` when no rigid constraint is installed. The sampling arguments are a ``HyperplaneConfig``. The reported mean force is the hyperplane multiplier divided by the Euclidean norm of :math:`\nabla s`, and ``free_energy`` is its cubic Hermite integral :cite:`sprikFreeEnergyConstrained1998,swinburneUnsupervisedCalculation2018`.
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1};
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{DynamicsEngine, ThermostatConfig};
+    use rgflux::hyperplane::HyperplaneConfig;
+    use rgflux::pafi::group_displacement_scan;
+
+    struct PairSpring;
+
+    impl rgsaddle::PointSurface for PairSpring {
+        fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let s = x[3] - x[0];
+            let mut gradient = Array1::zeros(6);
+            gradient[0] = -s;
+            gradient[3] = s;
+            Ok((0.5 * s * s, gradient))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let mut engine = NativeEngine::new(
+            PairSpring,
+            NativeConfig::default()
+                .with_masses(Array1::from_elem(6, 1.0))
+                .with_thermostat(ThermostatConfig::default().with_gamma(1.0).with_temperature(0.0)),
+        )?;
+        engine.set_positions(Array1::from_vec(vec![0.0, 0.0, 0.0, 0.5, 0.0, 0.0]).view())?;
+        let config = HyperplaneConfig::default()
+            .with_burn_in_steps(0)
+            .with_sample_steps(2)
+            .with_time_step(0.05);
+        let profile = group_displacement_scan(
+            &mut engine,
+            &[0],
+            &[1],
+            Array1::from_vec(vec![1.0, 0.0, 0.0]).view(),
+            &[0.0, 0.5],
+            &[],
+            &config,
+        )?;
+        assert!((profile.mean_forces[1] - 0.5).abs() < 1.0e-8);
+        assert!(engine.constraint().is_none());
+        Ok(())
+    }
+
+.. _howto-kappa:
+
+Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers
+--------------------------------------------------------------------------
+
+Combine ``hyperplane::sample_hyperplane`` (to harvest thermalized configurations on the dividing surface :math:`x = 0`) with ``kappa::bennett_chandler::shoot_bennett_chandler`` and compare the resulting plateau transmission coefficient against ``kappa::kramers_transmission_coefficient`` :cite:`goswamiEfficientExploration2025,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,kramersBrownianMotion1940`:
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1};
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+    use rgflux::hyperplane::{HyperplaneConfig, sample_hyperplane};
+    use rgflux::kappa::bennett_chandler::{
+        KappaConfig, ShootingConfig, shoot_bennett_chandler,
+    };
+    use rgflux::kappa::kramers_transmission_coefficient;
+
+    struct SeparableDoubleWell2D;
+
+    impl rgsaddle::PointSurface for SeparableDoubleWell2D {
+        fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let (x, y) = (r[0], r[1]);
+            let dx = x * x - 1.0;
+            Ok((dx * dx + y * y, Array1::from_vec(vec![4.0 * x * dx, 2.0 * y])))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let gamma = 6.0;
+        let omega_b = 2.0;
+        let kramers = kramers_transmission_coefficient(gamma, omega_b)?;
+
+        let dividing_surface =
+            HyperplaneConstraint::new(Array1::from_vec(vec![1.0, 0.0]), 0.0)?;
+        let mut engine = NativeEngine::new(
+            SeparableDoubleWell2D,
+            NativeConfig::default()
+                .with_masses(Array1::from_vec(vec![1.0, 1.0]))
+                .with_thermostat(
+                    ThermostatConfig::default()
+                        .with_gamma(gamma)
+                        .with_temperature(0.08),
+                )
+                .with_seed(42),
+        )?;
+
+        let surface_sample = sample_hyperplane(
+            &mut engine,
+            &dividing_surface,
+            &HyperplaneConfig::default()
+                .with_burn_in_steps(100)
+                .with_sample_steps(400)
+                .with_retention_stride(10)
+                .with_time_step(0.02)
+                .with_seed(42),
+        )?;
+
+        let shoot_cfg = ShootingConfig::default()
+            .with_steps(120)
+            .with_time_step(0.05)
+            .with_antithetic(true)
+            .with_kappa(
+                KappaConfig::default()
+                    .with_commit_checkpoints(64)
+                    .with_commitment_distance(0.25),
+            )
+            .with_seed(99);
+        let bc = shoot_bennett_chandler(
+            &mut engine,
+            &dividing_surface,
+            surface_sample.configurations.view(),
+            &shoot_cfg,
+        )?;
+
+        assert!(bc.plateau > 0.0 && bc.standard_error > 0.0);
+        assert!(kramers > 0.3 && kramers < 0.31);
+        Ok(())
+    }
+
+The default integrates every half to ``steps``. This example opts into early commitment only after specifying both parts of the criterion: ``commit_checkpoints = 64`` requires 64 consecutive steps (:math:`64 \times 0.05 = 3.2 > 1 / \lambda_+ \approx 1.65`), while ``commitment_distance = 0.25`` requires every counted point to lie at least 0.25 length units from the dividing surface on the same side. Choose the distance inside a physically characterized basin and the window beyond its recrossing time. If either condition is uncertain, keep the default fixed-length shooting: even a long, deep excursion can return, and early commitment would hide that return.
+
+.. _howto-opes:
+
+Sample a temperature range with multithermal OPES and reweight frames
+---------------------------------------------------------------------
+
+Multithermal OPES :cite:`invernizziUnifiedApproach2020,invernizziRethinkingMetadynamics2020` biases the potential energy :math:`U` so that one run at the thermostat temperature :math:`T_0` samples every canonical ensemble between :math:`T_{\min}` and :math:`T_{\max}`. It is the method PLUMED provides as ``OPES_EXPANDED`` over ``ECV_MULTITHERMAL`` :cite:`tribelloPlumed2014,plumedConsortium2019`, with the same defaults and the same state file. The method and its equations are under *Multithermal OPES* in the explanation page.
+
+1. Build an ``opes::OpesMultithermal`` from an ``OpesMultithermalConfig`` and the engine ``ThermostatConfig``, which supplies :math:`k_{\mathrm{B}}` and, unless ``temperature`` is set, :math:`T_0`. Give the range with ``OpesMultithermalConfig::range``, fix the count with ``with_temp_steps`` or leave it ``None`` to estimate it from the ``observation_steps`` unbiased samples, or list the temperatures with ``OpesMultithermalConfig::set_all``.
+
+2. Share it with ``SharedOpesMultithermal::new``, wrap the unbiased surface in ``OpesMultithermalSurface``, and build the engine over that surface.
+
+3. Call ``run_opes_multithermal`` with an ``OpesRunConfig``. Every ``frame_stride`` steps it stores the unbiased energy :math:`U_t`, the bias in force :math:`V_t`, the force factor :math:`1 + dV/dU`, and the positions.
+
+4. Read ``OpesTrajectory::delta_f`` for :math:`\Delta F(T_k)`, and call ``OpesTrajectory::weights`` with any target temperature in :math:`[T_{\min}, T_{\max}]`. The returned ``Vec<f64>`` sums to one and has one entry per stored frame, so it can be passed as ``&[f64]`` to downstream covariance, clustering, or Markov state model code. A target outside the range returns ``FluxError::InvalidConfig``.
+
+The frame weights are
+
+
+
+.. math::
+
+    w_t(T) = \frac{\exp\bigl(\beta_0 V_t + (\beta_0 - \beta) U_t\bigr)}{\sum_s \exp\bigl(\beta_0 V_s + (\beta_0 - \beta) U_s\bigr)}, \qquad \beta = \frac{1}{k_{\mathrm{B}} T},
+
+the product of the PLUMED ``REWEIGHT_BIAS`` and ``REWEIGHT_TEMP_PRESS`` weights. ``MultithermalReweighting::average`` returns the weighted mean of an observable with a batch-means standard error and the Kish effective sample size :math:`(\sum_t w_t)^2 / \sum_t w_t^2` :cite:`kishSurveySampling1965`. Discard an initial stretch of frames by building ``MultithermalReweighting::from_bias`` over a slice of the stored energies and biases.
+
+The example samples the 2D double well :math:`U = (x^2 - 1)^2 + y^2/2` at :math:`T_0 = 0.3` over :math:`[0.3, 1.2]` and reweights the frames to :math:`T = 0.8`. There :math:`\langle y^2 \rangle = k_{\mathrm{B}} T` exactly, because :math:`y` is a harmonic coordinate.
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1};
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{DynamicsEngine, ThermostatConfig};
+    use rgflux::opes::{
+        OpesMultithermal, OpesMultithermalConfig, OpesMultithermalSurface, OpesRunConfig,
+        SharedOpesMultithermal, run_opes_multithermal,
+    };
+
+    struct DoubleWell2D;
+
+    impl rgsaddle::PointSurface for DoubleWell2D {
+        fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let a = r[0] * r[0] - 1.0;
+            Ok((
+                a * a + 0.5 * r[1] * r[1],
+                Array1::from_vec(vec![4.0 * r[0] * a, r[1]]),
+            ))
+        }
+    }
+
+    /// Weighted covariance of two per-frame features, as downstream code takes it.
+    fn weighted_covariance(weights: &[f64], a: &[f64], b: &[f64]) -> f64 {
+        let mean = |v: &[f64]| weights.iter().zip(v).map(|(w, x)| w * x).sum::<f64>();
+        let (ma, mb) = (mean(a), mean(b));
+        weights
+            .iter()
+            .zip(a.iter().zip(b))
+            .map(|(w, (x, y))| w * (x - ma) * (y - mb))
+            .sum()
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let thermostat = ThermostatConfig::default()
+            .with_temperature(0.3)
+            .with_gamma(1.0);
+        let config = OpesMultithermalConfig::range(0.3, 1.2)
+            .with_temp_steps(6)
+            .with_pace(50);
+        let shared = SharedOpesMultithermal::new(OpesMultithermal::new(config, &thermostat)?);
+        let surface = OpesMultithermalSurface::new(DoubleWell2D, shared.clone());
+        let mut engine = NativeEngine::new(
+            surface,
+            NativeConfig::default()
+                .with_masses(Array1::from_vec(vec![1.0, 1.0]))
+                .with_thermostat(thermostat)
+                .with_seed(11),
+        )?;
+        engine.set_positions(Array1::from_vec(vec![-1.0, 0.0]).view())?;
+        engine.shoot_velocities(11)?;
+
+        let run = OpesRunConfig::default()
+            .with_steps(1_000_000)
+            .with_time_step(0.01)
+            .with_frame_stride(50);
+        let trajectory = run_opes_multithermal(&mut engine, &shared, &run)?;
+        assert_eq!(trajectory.temperatures().len(), 6);
+        assert_eq!(trajectory.delta_f().len(), 6);
+
+        let weights: Vec<f64> = trajectory.weights(0.8)?;
+        assert_eq!(weights.len(), trajectory.positions.len());
+        let y: Vec<f64> = trajectory.positions.iter().map(|p| p[1]).collect();
+        let y_variance = weighted_covariance(&weights, &y, &y);
+        assert!((y_variance - 0.8).abs() < 0.05, "<y^2> = {y_variance}");
+        assert!(trajectory.weights(1.5).is_err());
+        Ok(())
+    }
+
+To continue a run, write ``OpesMultithermal::write_state`` at the end of one segment and rebuild the bias with ``OpesMultithermal::from_state`` and the same configuration and thermostat. The file has the layout of the PLUMED ``STATE_WFILE``, with the temperature column named ``ecv.ene``, so PLUMED can restart from an ``rgflux`` state and ``rgflux`` can restart from a PLUMED state.
+
+The restart keeps the update cadence and the thermodynamic reference:
+
+- The bias absorbs a sample only at MD steps that are multiples of ``pace``, counted from step 0, so a continuation must keep the absolute step. The state records the last step the bias saw, ``from_state`` restores it as ``OpesMultithermal::last_step``, and ``run_opes_multithermal`` with the default ``OpesRunConfig::start_step`` of ``None`` continues from it. An explicit ``start_step`` that differs from the restored step returns ``FluxError::InvalidConfig`` before any step is integrated, and so does an update at an earlier step. The configuration at the restored step is not absorbed a second time.
+
+- :math:`\Delta F` and ``rct`` are free energies at :math:`T_0` in the energy units of :math:`U` and :math:`k_{\mathrm{B}}T_0`, so they do not carry over to another :math:`T_0`, :math:`k_{\mathrm{B}}`, or ladder. The state records :math:`T_0`, :math:`k_{\mathrm{B}}`, and the reweighting range :math:`(T_{\min}, T_{\max})` at full precision, and ``from_state`` returns ``FluxError::InvalidConfig`` when the configuration and thermostat differ from them beyond a relative :math:`64\varepsilon`, or when only some of the entries are present.
+
+These entries are comment lines of the form ``# rgflux temperature 3e-1``, which PLUMED skips, so the file stays a valid PLUMED state. A state written by PLUMED has none of them, and its six-digit temperature labels can match a ladder built at another :math:`T_0` or :math:`k_{\mathrm{B}}`, so ``from_state`` returns ``FluxError::InvalidConfig`` for it. Read it with ``OpesMultithermal::from_plumed_state``, which takes the :math:`T_0` and :math:`k_{\mathrm{B}}` the PLUMED run used, for example its ``TEMP`` and the :math:`k_{\mathrm{B}}` of its ``UNITS``, and refuses them when they differ from the configuration and thermostat as ``from_state`` does for recorded entries. ``run_opes_multithermal`` then requires an explicit ``start_step``, since ``last_step`` is ``None``.
+
+.. code:: rust
+
+    use ndarray::{Array1, ArrayView1};
+    use rgflux::FluxError;
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{DynamicsEngine, ThermostatConfig};
+    use rgflux::opes::{
+        OpesMultithermal, OpesMultithermalConfig, OpesMultithermalSurface, OpesRunConfig,
+        SharedOpesMultithermal, run_opes_multithermal,
+    };
+
+    struct DoubleWell;
+
+    impl rgsaddle::PointSurface for DoubleWell {
+        fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let a = x[0] * x[0] - 1.0;
+            Ok((a * a, Array1::from_vec(vec![4.0 * x[0] * a])))
+        }
+    }
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let thermostat = ThermostatConfig::default().with_temperature(0.3);
+        let config = OpesMultithermalConfig::range(0.3, 1.0)
+            .with_temp_steps(4)
+            .with_pace(10)
+            .with_observation_steps(10);
+        let shared = SharedOpesMultithermal::new(OpesMultithermal::new(config.clone(), &thermostat)?);
+        let surface = OpesMultithermalSurface::new(DoubleWell, shared.clone());
+        let native = NativeConfig::default()
+            .with_thermostat(thermostat)
+            .with_seed(3);
+        let mut engine = NativeEngine::new(surface, native)?;
+        engine.set_positions(Array1::from_vec(vec![-1.0]).view())?;
+        let run = OpesRunConfig::default().with_steps(1_005).with_time_step(0.01);
+        let first = run_opes_multithermal(&mut engine, &shared, &run)?;
+
+        let mut state = Vec::new();
+        first.bias.write_state(&mut state, 1_005.0 * 0.01)?;
+
+        // Same configuration and thermostat; `start_step` stays `None`, so the
+        // second segment continues at the stored step 1005.
+        let restored = OpesMultithermal::from_state(config.clone(), &thermostat, &state[..])?;
+        assert_eq!(restored.last_step(), Some(1_005));
+        shared.with_bias_mut(|bias| *bias = restored)?;
+        let second = run_opes_multithermal(&mut engine, &shared, &run)?;
+        assert_eq!(second.steps[0], 1_005);
+        assert_eq!(second.last_step, 2_010);
+
+        // Restarting the step count or changing T0 is refused.
+        let shifted = run.clone().with_start_step(0);
+        assert!(matches!(
+            run_opes_multithermal(&mut engine, &shared, &shifted),
+            Err(FluxError::InvalidConfig(_))
+        ));
+        let warmer = thermostat.with_temperature(0.4);
+        assert!(matches!(
+            OpesMultithermal::from_state(config.clone(), &warmer, &state[..]),
+            Err(FluxError::InvalidConfig(_))
+        ));
+
+        // A PLUMED state has no rgflux entries; attest T0 and k_B to read it.
+        let text = String::from_utf8(state).expect("utf8");
+        let plumed: String = text
+            .lines()
+            .filter(|line| !line.starts_with("# rgflux"))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        assert!(OpesMultithermal::from_state(config.clone(), &thermostat, plumed.as_bytes()).is_err());
+        let from_plumed =
+            OpesMultithermal::from_plumed_state(config, &thermostat, plumed.as_bytes(), 0.3, 1.0)?;
+        assert_eq!(from_plumed.last_step(), None);
+        Ok(())
+    }
+
+``tests/opes_plumed_oracle.rs`` checks the implementation against PLUMED 2.10.2 built with ``--enable-modules=opes``, using the input in ``tests/data/opes_plumed/plumed.dat``. Set ``RGFLUX_PLUMED`` to a ``plumed`` executable to run it. Without one the test skips and prints why; with ``RGFLUX_REQUIRE_PLUMED=1`` it fails instead. The ``plumed-oracle`` CI job builds PLUMED from the release tarball, because the conda-forge package leaves out the ``opes`` module, and runs the test with skips disallowed. On the replayed double-well frames the two codes agree exactly on every printed :math:`\Delta F` and every bias value, to :math:`4 \times 10^{-16}` on the bias force, and to :math:`10^{-14}` on the reweighted averages, both with fixed, automatic, and listed ladders and across restarts in either direction. PLUMED is needed only for that test.
+
+.. _howto-eindir:
+
+Wrap an ``rgmin`` objective with ``EindirSurface``
+--------------------------------------------------
+
+Any ``eindir_core::DifferentiableObjective<f64>`` (such as ``rgmin::Oracle``) can be adapted into a ``ForceSurface`` via ``engine::EindirSurface`` and passed to ``NativeEngine``:
+
+.. code:: rust
+
+    use ndarray::Array1;
+    use rgflux::engine::native::{NativeConfig, NativeEngine};
+    use rgflux::engine::{DynamicsEngine, EindirSurface};
+
+    fn main() -> Result<(), rgflux::FluxError> {
+        let oracle = rgmin::Oracle::unbounded(2, |x| {
+            let energy = 0.5 * (x[0] * x[0] + 4.0 * x[1] * x[1]);
+            let grad = Array1::from_vec(vec![x[0], 4.0 * x[1]]);
+            (energy, grad)
+        });
+        let surface = EindirSurface::new(oracle);
+        let mut engine = NativeEngine::new(
+            surface,
+            NativeConfig::default()
+                .with_masses(Array1::from_vec(vec![1.0, 2.0]))
+                .with_seed(7),
+        )?;
+        engine.shoot_velocities(7)?;
+        let report = engine.step(0.01)?;
+        assert!(report.potential_energy.is_finite() && report.kinetic_energy.is_finite());
+        Ok(())
+    }

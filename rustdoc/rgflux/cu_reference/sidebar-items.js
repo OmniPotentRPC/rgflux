@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BOLTZMANN_EV_PER_K","CAMPAIGN_UNAVAILABLE"],"fn":["cu_vacancy_comparison","mobility_a2_per_ps","published_copper_mobility","published_mobility_a2_per_ps","run_npt_lattice"],"struct":["MobilityComparison","NptLatticeRecord","PublishedMobility"]};

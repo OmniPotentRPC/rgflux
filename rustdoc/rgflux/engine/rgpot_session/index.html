@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Engine-agnostic MD session backend over `rgpot`’s session C ABI and Rust bindings."><title>rgflux::engine::rgpot_session - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module rgpot_session</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module rgpot_<wbr>session</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#mapping-onto-rgpot-md-session-calls" title="Mapping onto `rgpot` MD session calls">Mapping onto <code>rgpot</code> MD session calls</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In rgflux::<wbr>engine</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">engine</a></div><h1>Module <span>rgpot_<wbr>session</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/engine/rgpot_session.rs.html#1-605">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Engine-agnostic MD session backend over <code>rgpot</code>’s session C ABI and Rust bindings.</p>
+<p>External molecular dynamics packages (OpenMM, GROMACS <code>nblib</code>, and LAMMPS)
+share one engine-neutral session interface in <code>OmniPotentRPC/rgpot</code>
+(<code>CppCore/rgpot/ExternalPot/external_potentials.h</code> and
+<code>rgpot_core::md_session</code>, on the <code>feat/md-session-openmm</code>,
+<code>feat/md-session-neighbours</code>, and <code>feat/md-session-nblib-engine</code> branches).
+<a href="struct.RgpotSessionEngine.html" title="struct rgflux::engine::rgpot_session::RgpotSessionEngine"><code>RgpotSessionEngine</code></a> is the <a href="../trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a>
+skeleton that selects an engine by <a href="enum.SessionEngineKind.html" title="enum rgflux::engine::rgpot_session::SessionEngineKind"><code>SessionEngineKind</code></a> (<code>"openmm"</code>,
+<code>"nblib"</code>, or <code>"lammps"</code>).</p>
+<h3 id="mapping-onto-rgpot-md-session-calls"><a class="doc-anchor" href="#mapping-onto-rgpot-md-session-calls">§</a>Mapping onto <code>rgpot</code> MD session calls</h3>
+<p>All quantities cross <code>rgpot</code>’s MD session boundary in <code>rgpot</code> units:
+positions and plane/wall coordinates in Angstrom, velocities in Angstrom/ps,
+forces in eV/Angstrom, potential and kinetic energies and <code>kT</code> in eV,
+time steps in ps, Langevin friction in <code>1/ps</code>, and masses in amu.
+Kinetic energy and Maxwell-Boltzmann draws multiply those masses by the
+metal-unit factor <code>0.00010364269656262175</code>, so <code>amu * (Å/ps)^2</code> is eV.
+SHAKE and RATTLE keep the bare masses, because a global mass scale cancels.</p>
+<ul>
+<li><strong>Lifecycle and engine dispatch</strong>:
+<code>rgpot_md_session_create(engine, engine_path, spec, spec_len, options, err, err_len)</code>,
+<code>rgpot_md_session_from_ops</code>, and <code>rgpot_md_session_destroy</code> in C;
+<code>rgpot_core::md_session::{CAbiMdSession, MdSession, MdSessionOps}</code>
+(<code>CAbiMdSession::open_engine</code>, <code>CAbiMdSession::from_ops</code>, and
+<code>MdSession::initialize</code>) in Rust.</li>
+<li><strong>Degrees of freedom and masses</strong>:
+<code>rgpot_md_session_n_atoms</code> and <code>rgpot_md_session_get_masses</code>
+(<code>MdSession::dof</code> returning <code>3 * n_atoms</code>, and <code>MdSession::masses</code>
+returning per-atom masses in amu expanded across <code>(x, y, z)</code>).</li>
+<li><strong>State and periodic box</strong>:
+<code>rgpot_md_session_set_positions</code>, <code>rgpot_md_session_set_velocities</code>,
+<code>rgpot_md_session_ops::set_periodic_box</code>, and <code>rgpot_md_session_get_state</code>
+(<code>MdSession::{set_positions, set_velocities, set_periodic_box, state}</code>
+yielding <code>MdSessionState { positions, velocities, forces, potential_energy, kinetic_energy }</code>).</li>
+<li><strong>Projected BAOAB Langevin, wall reflection, seeded runs, and NVE</strong>:
+<code>rgpot_md_session_step_langevin(session, kT, friction, time_step, plane_point, plane_normal, wall_points, wall_normals, n_walls, n3, steps, seed, &amp;wall_hits, err, err_len)</code>
+(<code>MdSession::step_langevin</code> with <code>MdLangevinConfig</code>) on the <code>3N</code>
+mass-metric hyperplane, and <code>rgpot_md_session_step_nve</code>
+(<code>MdSession::step_nve</code>) when <code>gamma == 0</code> and no hyperplane or reflecting
+wall is active.</li>
+<li><strong>Neighbour-list exchange slots</strong>:
+<code>rgpot_md_session_get_neighbors</code> and <code>rgpot_md_session_set_neighbors</code>
+(<code>rgpot_md_session_ops::{get_neighbors, set_neighbors}</code>).</li>
+</ul>
+<h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
+arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
+<li>Goswami, R., et al. (2026). <em>TheochemUI/eOn: v2.9.0.1</em>. Zenodo.
+<a href="https://doi.org/10.5281/zenodo.18529496">https://doi.org/10.5281/zenodo.18529496</a></li>
+<li>Leimkuhler, B., and Matthews, C. (2016). <em>Efficient molecular dynamics
+using geodesic integration and solvent-solute splitting</em>. Proceedings of
+the Royal Society A, 472, 20160138. <a href="https://doi.org/10.1098/rspa.2016.0138">https://doi.org/10.1098/rspa.2016.0138</a></li>
+</ul>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.RgpotSessionConfig.html" title="struct rgflux::engine::rgpot_session::RgpotSessionConfig">Rgpot<wbr>Session<wbr>Config</a></dt><dd>Configuration for <a href="struct.RgpotSessionEngine.html" title="struct rgflux::engine::rgpot_session::RgpotSessionEngine"><code>RgpotSessionEngine</code></a>.</dd><dt><a class="struct" href="struct.RgpotSessionEngine.html" title="struct rgflux::engine::rgpot_session::RgpotSessionEngine">Rgpot<wbr>Session<wbr>Engine</a></dt><dd>Skeleton <a href="../trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a> wrapping <code>rgpot</code>’s MD session ABI.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.SessionEngineKind.html" title="enum rgflux::engine::rgpot_session::SessionEngineKind">Session<wbr>Engine<wbr>Kind</a></dt><dd>Engine selector passed to <code>rgpot_md_session_create</code>.</dd></dl></section></div></main></body></html>

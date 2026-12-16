@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Rate networks, symmetry-resolved defect graphs, and kinetic Monte Carlo rate tables."><title>rgflux::network - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module network</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module network</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>network</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/network.rs.html#1-162">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Rate networks, symmetry-resolved defect graphs, and kinetic Monte Carlo rate tables.</p>
+<p>Organizes elementary transition rates <code>k_{i -&gt; j}(T)</code> into master-equation
+graphs, first-passage / absorbing-boundary reductions, and BKL / Gillespie
+kinetic Monte Carlo (kMC) event tables.</p>
+<p>Note: <code>RateEdge::new</code> and the configuration types are implemented, but
+<code>build_rate_table</code> is not yet implemented and returns
+<a href="../error/enum.FluxError.html#variant.Unimplemented" title="variant rgflux::error::FluxError::Unimplemented"><code>FluxError::Unimplemented</code></a>.</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>rgflux::FluxError;
+<span class="kw">use </span>rgflux::network::{NetworkConfig, RateEdge, RateTableConfig, build_rate_table};
+
+<span class="kw">let </span>edge = RateEdge::new(<span class="number">0</span>, <span class="number">1</span>, <span class="number">2.5e9</span>)<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(edge.from, <span class="number">0</span>);
+<span class="macro">assert_eq!</span>(edge.to, <span class="number">1</span>);
+<span class="macro">assert_eq!</span>(edge.rate, <span class="number">2.5e9</span>);
+
+<span class="kw">let </span>net_cfg = NetworkConfig::default().with_temperature(<span class="number">500.0</span>).with_min_rate(<span class="number">1e-6</span>);
+<span class="kw">let </span>kmc_cfg = RateTableConfig::default().with_max_steps(<span class="number">10_000</span>).with_seed(<span class="number">42</span>);
+<span class="macro">assert_eq!</span>(kmc_cfg.max_steps, <span class="number">10_000</span>);
+<span class="kw">let </span>err = build_rate_table(<span class="number">2</span>, <span class="kw-2">&amp;</span>[edge], <span class="kw-2">&amp;</span>net_cfg).unwrap_err();
+<span class="macro">assert!</span>(<span class="macro">matches!</span>(err, FluxError::Unimplemented(<span class="string">"network::build_rate_table"</span>)));
+<span class="macro">assert_eq!</span>(err.to_string(), <span class="string">"not yet implemented: network::build_rate_table"</span>);</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
+arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
+<li>Goswami, R. (2025). <em>Managing concurrency for high throughput adaptive
+kinetic monte carlo</em>. ACS SciMeetings.
+<a href="https://doi.org/10.1021/scimeetings.5c11344">https://doi.org/10.1021/scimeetings.5c11344</a></li>
+<li>Goswami, R., et al. (2026). <em>TheochemUI/eOn: v2.9.0.1</em>. Zenodo.
+<a href="https://doi.org/10.5281/zenodo.18529496">https://doi.org/10.5281/zenodo.18529496</a></li>
+<li>Bortz, A. B., Kalos, M. H., and Lebowitz, J. L. (1975). <em>A new algorithm
+for Monte Carlo simulation of Ising spin systems</em>. Journal of
+Computational Physics, 17, 10-18.
+<a href="https://doi.org/10.1016/0021-9991(75)90060-1">https://doi.org/10.1016/0021-9991(75)90060-1</a></li>
+<li>Gillespie, D. T. (1976). <em>A general method for numerically simulating the
+stochastic time evolution of coupled chemical reactions</em>. Journal of
+Computational Physics, 22, 403-434.
+<a href="https://doi.org/10.1016/0021-9991(76)90041-3">https://doi.org/10.1016/0021-9991(76)90041-3</a></li>
+<li>Henkelman, G., and Jónsson, H. (2001). <em>Long time scale kinetic Monte
+Carlo simulations without lattice approximation and predefined event
+table</em>. The Journal of Chemical Physics, 115, 9657-9666.
+<a href="https://doi.org/10.1063/1.1415500">https://doi.org/10.1063/1.1415500</a></li>
+<li>Vineyard, G. H. (1957). <em>Frequency factors and isotope effects in solid
+state rate processes</em>. Journal of Physics and Chemistry of Solids, 3,
+121-127. <a href="https://doi.org/10.1016/0022-3697(57)90059-8">https://doi.org/10.1016/0022-3697(57)90059-8</a></li>
+</ul>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.NetworkConfig.html" title="struct rgflux::network::NetworkConfig">Network<wbr>Config</a></dt><dd>Configuration for assembling a master-equation rate network.</dd><dt><a class="struct" href="struct.RateEdge.html" title="struct rgflux::network::RateEdge">Rate<wbr>Edge</a></dt><dd>Directed elementary transition edge in a kinetic rate network.</dd><dt><a class="struct" href="struct.RateTableConfig.html" title="struct rgflux::network::RateTableConfig">Rate<wbr>Table<wbr>Config</a></dt><dd>Configuration for kinetic Monte Carlo (kMC) residence-time rate tables.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table">build_<wbr>rate_<wbr>table</a></dt><dd>Build a cumulative kMC rate table from <code>edges</code>.</dd></dl></section></div></main></body></html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Multithermal on-the-fly probability enhanced sampling (OPES)."><title>rgflux::opes - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module opes</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module opes</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#equations" title="Equations">Equations</a></li><li><a href="#engine-wiring" title="Engine wiring">Engine wiring</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>opes</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/opes.rs.html#1-2789">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Multithermal on-the-fly probability enhanced sampling (OPES).</p>
+<p><a href="struct.OpesMultithermal.html" title="struct rgflux::opes::OpesMultithermal"><code>OpesMultithermal</code></a> is the expanded-ensemble OPES bias of Invernizzi,
+Piaggi, and Parrinello (2020) with the multithermal expansion, the method
+PLUMED provides as <code>OPES_EXPANDED</code> over <code>ECV_MULTITHERMAL</code>. A simulation
+thermostatted at <code>T0</code> (inverse temperature <code>beta0 = 1 / (k_B T0)</code>) samples
+a uniform mixture of the canonical ensembles at <code>T_1 &lt;= ... &lt;= T_N</code>.</p>
+<h3 id="equations"><a class="doc-anchor" href="#equations">§</a>Equations</h3>
+<p>The expansion collective variables are <code>Delta u_k(x) = (beta_k - beta0) U(x)</code>
+with <code>U</code> the potential energy. After <code>n</code> updates the bias is</p>
+<div class="example-wrap"><pre class="language-text"><code>V_n(U) = -(1 / beta0) ln[ (1 / N) sum_k exp(-Delta u_k + beta0 Delta F_n(k)) ]</code></pre></div>
+<p>and the free-energy differences are the reweighted estimates</p>
+<div class="example-wrap"><pre class="language-text"><code>exp(-beta0 Delta F_n(k)) = sum_t exp(beta0 V_t) exp(-Delta u_k(t)) / sum_t exp(beta0 V_t)</code></pre></div>
+<p>over the samples taken every <code>pace</code> steps, with <code>V_t</code> the bias in force
+when sample <code>t</code> was taken. <code>Delta F(k)</code> is in energy units, as in the PLUMED
+<code>DELTAFS</code> file, and converges to <code>-(1 / beta0) ln(Z(beta_k) / Z(beta0))</code>
+for configurational partition functions <code>Z</code>. Before the first update the
+estimates are initialized from <code>observation_steps</code> unbiased samples with
+the same expression at <code>V_t = 0</code>. The running constant
+<code>rct = (1 / beta0) ln &lt;exp(beta0 V)&gt;</code> is kept only for restarts.</p>
+<p>The bias depends on the coordinates only through <code>U</code>, so</p>
+<div class="example-wrap"><pre class="language-text"><code>-grad(U + V(U)) = (1 + dV/dU) F,   1 + dV/dU = sum_k w_k beta_k / beta0,</code></pre></div>
+<p>with <code>F = -grad U</code>, <code>w_k</code> the normalized mixture weights
+<code>w_k proportional to exp(-Delta u_k + beta0 Delta F(k))</code>, and no collective
+variable gradient. PLUMED applies the same factor as <code>1 - f_U</code>, where
+<code>f_U = -dV/dU</code> is the force on its <code>ENERGY</code> value.</p>
+<p>A frame sampled with bias <code>V_t</code> reweights to any <code>T = 1 / (k_B beta)</code> in
+<code>[T_1, T_N]</code> with the logarithmic weight</p>
+<div class="example-wrap"><pre class="language-text"><code>ln w_t(T) = beta0 V_t + (beta0 - beta) U_t,</code></pre></div>
+<p>which is the sum of the PLUMED <code>REWEIGHT_BIAS</code> and <code>REWEIGHT_TEMP_PRESS</code>
+log weights.</p>
+<h3 id="engine-wiring"><a class="doc-anchor" href="#engine-wiring">§</a>Engine wiring</h3>
+<p><a href="struct.OpesMultithermalSurface.html" title="struct rgflux::opes::OpesMultithermalSurface"><code>OpesMultithermalSurface</code></a> wraps any <a href="../engine/trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface"><code>ForceSurface</code></a> and shares one
+<a href="struct.SharedOpesMultithermal.html" title="struct rgflux::opes::SharedOpesMultithermal"><code>SharedOpesMultithermal</code></a> with <a href="fn.run_opes_multithermal.html" title="fn rgflux::opes::run_opes_multithermal"><code>run_opes_multithermal</code></a>, which steps a
+<a href="../engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a> built over that surface (for example
+<a href="../engine/native/struct.NativeEngine.html" title="struct rgflux::engine::native::NativeEngine"><code>crate::engine::native::NativeEngine</code></a>), feeds the unbiased energy of
+every step to <a href="struct.OpesMultithermal.html#method.update" title="method rgflux::opes::OpesMultithermal::update"><code>OpesMultithermal::update</code></a>, and records frames for
+<a href="struct.MultithermalReweighting.html" title="struct rgflux::opes::MultithermalReweighting"><code>MultithermalReweighting</code></a>.</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1};
+<span class="kw">use </span>rgflux::engine::native::{NativeConfig, NativeEngine};
+<span class="kw">use </span>rgflux::engine::{DynamicsEngine, ThermostatConfig};
+<span class="kw">use </span>rgflux::opes::{
+    OpesMultithermal, OpesMultithermalConfig, OpesMultithermalSurface, OpesRunConfig,
+    SharedOpesMultithermal, run_opes_multithermal,
+};
+
+<span class="kw">struct </span>DoubleWell;
+<span class="kw">impl </span>rgsaddle::PointSurface <span class="kw">for </span>DoubleWell {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), rgsaddle::SaddleError&gt; {
+        <span class="kw">let </span>a = x[<span class="number">0</span>] * x[<span class="number">0</span>] - <span class="number">1.0</span>;
+        <span class="prelude-val">Ok</span>((a * a, Array1::from_vec(<span class="macro">vec!</span>[<span class="number">4.0 </span>* x[<span class="number">0</span>] * a])))
+    }
+}
+
+<span class="kw">let </span>thermostat = ThermostatConfig::default().with_temperature(<span class="number">0.3</span>);
+<span class="kw">let </span>config = OpesMultithermalConfig::range(<span class="number">0.3</span>, <span class="number">1.0</span>)
+    .with_temp_steps(<span class="number">4</span>)
+    .with_pace(<span class="number">10</span>)
+    .with_observation_steps(<span class="number">10</span>);
+<span class="kw">let </span>shared = SharedOpesMultithermal::new(OpesMultithermal::new(config, <span class="kw-2">&amp;</span>thermostat)<span class="question-mark">?</span>);
+<span class="kw">let </span>surface = OpesMultithermalSurface::new(DoubleWell, shared.clone());
+<span class="kw">let </span>native = NativeConfig::default().with_thermostat(thermostat).with_seed(<span class="number">3</span>);
+<span class="kw">let </span><span class="kw-2">mut </span>engine = NativeEngine::new(surface, native)<span class="question-mark">?</span>;
+engine.set_positions(Array1::from_vec(<span class="macro">vec!</span>[-<span class="number">1.0</span>]).view())<span class="question-mark">?</span>;
+<span class="kw">let </span>run = OpesRunConfig::default().with_steps(<span class="number">2_000</span>).with_time_step(<span class="number">0.01</span>);
+<span class="kw">let </span>trajectory = run_opes_multithermal(<span class="kw-2">&amp;mut </span>engine, <span class="kw-2">&amp;</span>shared, <span class="kw-2">&amp;</span>run)<span class="question-mark">?</span>;
+<span class="kw">let </span>weights = trajectory.weights(<span class="number">0.6</span>)<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(weights.len(), trajectory.potential_energies.len());
+<span class="macro">assert_eq!</span>(trajectory.delta_f().len(), <span class="number">4</span>);</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Invernizzi, M., Piaggi, P. M., and Parrinello, M. (2020). <em>Unified
+Approach to Enhanced Sampling</em>. Physical Review X, 10, 041034.
+<a href="https://doi.org/10.1103/PhysRevX.10.041034">https://doi.org/10.1103/PhysRevX.10.041034</a></li>
+<li>Invernizzi, M., and Parrinello, M. (2020). <em>Rethinking Metadynamics:
+From Bias Potentials to Probability Distributions</em>. The Journal of
+Physical Chemistry Letters, 11, 2731-2736.
+<a href="https://doi.org/10.1021/acs.jpclett.0c00497">https://doi.org/10.1021/acs.jpclett.0c00497</a></li>
+<li>Tribello, G. A., Bonomi, M., Branduardi, D., Camilloni, C., and Bussi, G.
+(2014). <em>PLUMED 2: New feathers for an old bird</em>. Computer Physics
+Communications, 185, 604-613. <a href="https://doi.org/10.1016/j.cpc.2013.09.018">https://doi.org/10.1016/j.cpc.2013.09.018</a></li>
+<li>Kish, L. (1965). <em>Survey Sampling</em>. John Wiley and Sons, New York.</li>
+</ul>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.BiasEvaluation.html" title="struct rgflux::opes::BiasEvaluation">Bias<wbr>Evaluation</a></dt><dd>Bias value and energy derivative at one potential energy.</dd><dt><a class="struct" href="struct.DeltaFRecord.html" title="struct rgflux::opes::DeltaFRecord">DeltaF<wbr>Record</a></dt><dd><code>Delta F</code> estimates at one recorded update.</dd><dt><a class="struct" href="struct.MultithermalReweighting.html" title="struct rgflux::opes::MultithermalReweighting">Multithermal<wbr>Reweighting</a></dt><dd>Temperature reweighting of frames sampled under a multithermal OPES bias.</dd><dt><a class="struct" href="struct.OpesMultithermal.html" title="struct rgflux::opes::OpesMultithermal">Opes<wbr>Multithermal</a></dt><dd>Multithermal OPES bias state: temperature ladder, <code>Delta F</code>, and counters.</dd><dt><a class="struct" href="struct.OpesMultithermalConfig.html" title="struct rgflux::opes::OpesMultithermalConfig">Opes<wbr>Multithermal<wbr>Config</a></dt><dd>Configuration of <a href="struct.OpesMultithermal.html" title="struct rgflux::opes::OpesMultithermal"><code>OpesMultithermal</code></a>.</dd><dt><a class="struct" href="struct.OpesMultithermalSurface.html" title="struct rgflux::opes::OpesMultithermalSurface">Opes<wbr>Multithermal<wbr>Surface</a></dt><dd><a href="../engine/trait.ForceSurface.html" title="trait rgflux::engine::ForceSurface"><code>ForceSurface</code></a> adding the multithermal OPES bias to an inner surface.</dd><dt><a class="struct" href="struct.OpesRunConfig.html" title="struct rgflux::opes::OpesRunConfig">Opes<wbr>RunConfig</a></dt><dd>Integration and recording settings of <a href="fn.run_opes_multithermal.html" title="fn rgflux::opes::run_opes_multithermal"><code>run_opes_multithermal</code></a>.</dd><dt><a class="struct" href="struct.OpesTrajectory.html" title="struct rgflux::opes::OpesTrajectory">Opes<wbr>Trajectory</a></dt><dd>Frames and final bias state of <a href="fn.run_opes_multithermal.html" title="fn rgflux::opes::run_opes_multithermal"><code>run_opes_multithermal</code></a>.</dd><dt><a class="struct" href="struct.ReweightedAverage.html" title="struct rgflux::opes::ReweightedAverage">Reweighted<wbr>Average</a></dt><dd>Reweighted mean of one observable at a target temperature.</dd><dt><a class="struct" href="struct.SharedOpesMultithermal.html" title="struct rgflux::opes::SharedOpesMultithermal">Shared<wbr>Opes<wbr>Multithermal</a></dt><dd>Thread-safe handle shared by <a href="struct.OpesMultithermalSurface.html" title="struct rgflux::opes::OpesMultithermalSurface"><code>OpesMultithermalSurface</code></a> and
+<a href="fn.run_opes_multithermal.html" title="fn rgflux::opes::run_opes_multithermal"><code>run_opes_multithermal</code></a>; clones refer to the same bias.</dd><dt><a class="struct" href="struct.SurfaceEvaluation.html" title="struct rgflux::opes::SurfaceEvaluation">Surface<wbr>Evaluation</a></dt><dd>One evaluation of <a href="struct.OpesMultithermalSurface.html" title="struct rgflux::opes::OpesMultithermalSurface"><code>OpesMultithermalSurface</code></a>.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.OpesUpdate.html" title="enum rgflux::opes::OpesUpdate">Opes<wbr>Update</a></dt><dd>Effect of one <a href="struct.OpesMultithermal.html#method.update" title="method rgflux::opes::OpesMultithermal::update"><code>OpesMultithermal::update</code></a> call.</dd><dt><a class="enum" href="enum.TemperatureSpacing.html" title="enum rgflux::opes::TemperatureSpacing">Temperature<wbr>Spacing</a></dt><dd>Spacing of an automatic or <code>temp_steps</code> temperature ladder.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.DEFAULT_OBSERVATION_STEPS.html" title="constant rgflux::opes::DEFAULT_OBSERVATION_STEPS">DEFAULT_<wbr>OBSERVATION_<wbr>STEPS</a></dt><dd>Default count of unbiased <code>pace</code> samples before the first bias, PLUMED’s
+<code>OBSERVATION_STEPS</code> default.</dd><dt><a class="constant" href="constant.DEFAULT_PACE.html" title="constant rgflux::opes::DEFAULT_PACE">DEFAULT_<wbr>PACE</a></dt><dd>Default bias update stride in MD steps.</dd><dt><a class="constant" href="constant.DEFAULT_PRINT_STRIDE.html" title="constant rgflux::opes::DEFAULT_PRINT_STRIDE">DEFAULT_<wbr>PRINT_<wbr>STRIDE</a></dt><dd>Default stride, in bias updates, between recorded <code>Delta F</code> estimates,
+PLUMED’s <code>PRINT_STRIDE</code> default.</dd><dt><a class="constant" href="constant.STATE_ENERGY_FIELD.html" title="constant rgflux::opes::STATE_ENERGY_FIELD">STATE_<wbr>ENERGY_<wbr>FIELD</a></dt><dd>Field name of the temperature column in a state file.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.run_opes_multithermal.html" title="fn rgflux::opes::run_opes_multithermal">run_<wbr>opes_<wbr>multithermal</a></dt><dd>Run multithermal OPES dynamics on <code>engine</code> with forces from an
+<a href="struct.OpesMultithermalSurface.html" title="struct rgflux::opes::OpesMultithermalSurface"><code>OpesMultithermalSurface</code></a> sharing <code>shared</code>.</dd></dl></section></div></main></body></html>
