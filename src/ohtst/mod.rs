@@ -104,7 +104,7 @@ mod rate;
 mod reactant;
 mod sample;
 mod ti;
-mod transmission;
+pub(crate) mod transmission;
 mod transport;
 mod work;
 
@@ -123,8 +123,8 @@ pub use rgsaddle::projector::Hyperplane;
 pub use rgsaddle::{FixedCell, MassWeighted, mass_weighted_rigid_translations};
 pub(crate) use sample::sample_plane_pilot_with_sampler;
 pub use sample::{
-    AnalyticSurfaceSampler, LangevinConfig, PlaneIntegrator, PlaneSample, Uncontrolled,
-    sample_plane, sample_plane_with_sampler,
+    AnalyticSurfaceSampler, LangevinConfig, PlaneIntegrator, PlaneSample, SamplingMetric,
+    Uncontrolled, sample_plane, sample_plane_with_sampler,
 };
 pub use ti::{
     AnalyticThermodynamicSampler, HarmonicExpansion, THERMODYNAMIC_DERIVATIVE,

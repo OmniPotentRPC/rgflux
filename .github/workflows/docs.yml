@@ -87,7 +87,7 @@ jobs:
           while read -r page; do
             test -s "docs/build/$page" || { echo "docs/build/$page is missing"; exit 1; }
           done < target/rustdoc-links.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e82b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: documentation
           path: docs/build

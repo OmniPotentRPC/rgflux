@@ -482,7 +482,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 1984 qualified public item paths.
+This inventory lists 2013 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -534,6 +534,9 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::FluxError::Lammpc=
 - =rgflux::FluxError::NoPositiveFlux=
 - =rgflux::FluxError::NonFinite=
+- =rgflux::FluxError::NonLocalPath=
+- =rgflux::FluxError::NonLocalPath::detail=
+- =rgflux::FluxError::NonLocalPath::kind=
 - =rgflux::FluxError::NonStationaryPlateau=
 - =rgflux::FluxError::NonStationaryPlateau::drift_slope=
 - =rgflux::FluxError::NonStationaryPlateau::max_z_score=
@@ -1250,6 +1253,9 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::error::FluxError::Lammpc=
 - =rgflux::error::FluxError::NoPositiveFlux=
 - =rgflux::error::FluxError::NonFinite=
+- =rgflux::error::FluxError::NonLocalPath=
+- =rgflux::error::FluxError::NonLocalPath::detail=
+- =rgflux::error::FluxError::NonLocalPath::kind=
 - =rgflux::error::FluxError::NonStationaryPlateau=
 - =rgflux::error::FluxError::NonStationaryPlateau::drift_slope=
 - =rgflux::error::FluxError::NonStationaryPlateau::max_z_score=
@@ -1341,6 +1347,7 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::hyperplane::HyperplaneSample=
 - =rgflux::hyperplane::HyperplaneSample::configurations=
 - =rgflux::hyperplane::HyperplaneSample::mean_force=
+- =rgflux::hyperplane::HyperplaneSample::metric_weight_mean=
 - =rgflux::hyperplane::HyperplaneSample::plane=
 - =rgflux::hyperplane::HyperplaneSample::standard_error=
 - =rgflux::hyperplane::sample_hyperplane=
@@ -1703,6 +1710,7 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::ohtst::LangevinConfig::friction=
 - =rgflux::ohtst::LangevinConfig::hold_excluded=
 - =rgflux::ohtst::LangevinConfig::integrator=
+- =rgflux::ohtst::LangevinConfig::metric=
 - =rgflux::ohtst::LangevinConfig::records=
 - =rgflux::ohtst::LangevinConfig::region=
 - =rgflux::ohtst::LangevinConfig::retain=
@@ -1716,6 +1724,7 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::ohtst::LangevinConfig::with_friction=
 - =rgflux::ohtst::LangevinConfig::with_hold_excluded=
 - =rgflux::ohtst::LangevinConfig::with_integrator=
+- =rgflux::ohtst::LangevinConfig::with_metric=
 - =rgflux::ohtst::LangevinConfig::with_records=
 - =rgflux::ohtst::LangevinConfig::with_region=
 - =rgflux::ohtst::LangevinConfig::with_retain=
@@ -1945,6 +1954,10 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::ohtst::ReversibleWorkConfig::with_simpson=
 - =rgflux::ohtst::ReversibleWorkConfig::with_transport=
 - =rgflux::ohtst::ReversibleWorkConfig::with_warm_burn_in=
+- =rgflux::ohtst::SamplingMetric=
+- =rgflux::ohtst::SamplingMetric::dim=
+- =rgflux::ohtst::SamplingMetric::from_modes=
+- =rgflux::ohtst::SamplingMetric::harmonic=
 - =rgflux::ohtst::StateDistance=
 - =rgflux::ohtst::StateDistance::Euclidean=
 - =rgflux::ohtst::StateDistance::Permutation=
@@ -2226,6 +2239,8 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::pafi::FreeEnergyProfile::normalized_log_rate=
 - =rgflux::pafi::FreeEnergyProfile::normalized_rate=
 - =rgflux::pafi::FreeEnergyProfile::normalized_rate_error=
+- =rgflux::pafi::FreeEnergyProfile::plane_jacobian_errors=
+- =rgflux::pafi::FreeEnergyProfile::plane_jacobians=
 - =rgflux::pafi::FreeEnergyProfile::quadrature_residual=
 - =rgflux::pafi::FreeEnergyProfile::reactant_frequency=
 - =rgflux::pafi::FreeEnergyProfile::reactant_frequency_error=
@@ -2264,6 +2279,7 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::pafi::PafiConfig=
 - =rgflux::pafi::PafiConfig::burn_in_steps=
 - =rgflux::pafi::PafiConfig::default=
+- =rgflux::pafi::PafiConfig::locality_guard=
 - =rgflux::pafi::PafiConfig::max_rounds=
 - =rgflux::pafi::PafiConfig::planes=
 - =rgflux::pafi::PafiConfig::sample_steps=
@@ -2273,6 +2289,7 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::pafi::PafiConfig::time_step=
 - =rgflux::pafi::PafiConfig::translation_invariance=
 - =rgflux::pafi::PafiConfig::with_burn_in_steps=
+- =rgflux::pafi::PafiConfig::with_locality_guard=
 - =rgflux::pafi::PafiConfig::with_max_rounds=
 - =rgflux::pafi::PafiConfig::with_planes=
 - =rgflux::pafi::PafiConfig::with_sample_steps=
@@ -2283,6 +2300,18 @@ This inventory lists 1984 qualified public item paths.
 - =rgflux::pafi::PafiConfig::with_translation_invariance=
 - =rgflux::pafi::PafiConfig::with_zero_temperature_tol=
 - =rgflux::pafi::PafiConfig::zero_temperature_tol=
+- =rgflux::pafi::PafiLocalityGuard=
+- =rgflux::pafi::PafiLocalityGuard::check_label_permutation=
+- =rgflux::pafi::PafiLocalityGuard::default=
+- =rgflux::pafi::PafiLocalityGuard::max_in_plane_drift=
+- =rgflux::pafi::PafiLocalityGuard::max_in_plane_drift_over_thermal=
+- =rgflux::pafi::PafiLocalityGuard::max_path_length_over_thermal=
+- =rgflux::pafi::PafiLocalityGuard::species=
+- =rgflux::pafi::PafiLocalityGuard::with_check_label_permutation=
+- =rgflux::pafi::PafiLocalityGuard::with_max_in_plane_drift=
+- =rgflux::pafi::PafiLocalityGuard::with_max_in_plane_drift_over_thermal=
+- =rgflux::pafi::PafiLocalityGuard::with_max_path_length_over_thermal=
+- =rgflux::pafi::PafiLocalityGuard::with_species=
 - =rgflux::pafi::SimpsonIntegral=
 - =rgflux::pafi::SimpsonIntegral::cumulative=
 - =rgflux::pafi::SpectralTailReport=

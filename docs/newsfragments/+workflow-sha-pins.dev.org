@@ -1,0 +1,1 @@
+The workflows pin their actions by commit SHA, and the documentation site publishes a =robots.txt= with a =Content-Signal=.

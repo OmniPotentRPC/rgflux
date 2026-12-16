@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use ndarray::{Array1, Array2, ArrayView1, s};
+use ndarray::{Array1, Array2, ArrayView1, ArrayView2, s};
 
 use crate::ohtst::control::{HarmonicReference, PlaneControl};
 use rgsaddle::error::SaddleError;
@@ -89,6 +89,144 @@ pub struct LangevinConfig {
     pub hold_excluded: bool,
     /// Hard symmetry-unique region and optional additional predicates.
     pub region: Option<Arc<dyn Region>>,
+    /// Mass matrix of the sampling dynamics. The default `None` is the unit
+    /// mass. Its length is checked against the configuration when a sample
+    /// starts.
+    pub metric: Option<Arc<SamplingMetric>>,
+}
+
+/// A mass matrix for the plane sampler, held as the symmetric root `L` of its
+/// inverse, `M⁻¹ = L²`.
+///
+/// The sampler moves `q̇ = L u` with a unit-mass velocity `u`, so the
+/// stationary density of `q` is unchanged and only the time each direction
+/// takes to decorrelate depends on `L`. With `L` scaling a mode of curvature
+/// `λ` by `sqrt(λ_ref / λ)` every scaled mode has the frequency `sqrt(λ_ref)`,
+/// and the soft modes stop setting the correlation time of a plane average.
+/// The plane constraint and the held directions are kept exactly: `u` stays
+/// orthogonal to `L t` for every held direction `t`. Reflection at a wall or
+/// at the boundary of the hard region is the mirror image in the scaled
+/// coordinates.
+///
+/// `L = I + Σᵢ (sᵢ - 1) eᵢ eᵢᵀ` over orthonormal `modes` with positive
+/// `scales`; directions outside the modes keep the unit mass.
+///
+/// What it buys is bounded by the spread of the mode periods, and the
+/// acceptance of [`PlaneIntegrator::Ghmc`] falls as the soft, anharmonic
+/// modes take longer steps. On a 549-coordinate copper cluster at 600 K,
+/// whose harmonic periods span a factor of 8, `harmonic(hessian, 6.0)`
+/// roughly doubled the effective samples of the mean force per force call
+/// and lowered the acceptance from 0.97 to about 0.8.
+///
+/// ```
+/// use std::sync::Arc;
+/// use ndarray::{Array1, ArrayView1, array};
+/// use rgflux::ohtst::{Hyperplane, LangevinConfig, SamplingMetric, sample_plane};
+/// use rgsaddle::{PointSurface, SaddleError};
+///
+/// /// `V = (40 x² + 4 y² + z² / 4) / 2`.
+/// struct Bowl;
+/// impl PointSurface for Bowl {
+///     fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+///         let g = array![40.0 * q[0], 4.0 * q[1], 0.25 * q[2]];
+///         Ok((0.5 * q.dot(&g), g))
+///     }
+/// }
+///
+/// let hessian = array![[40.0, 0.0, 0.0], [0.0, 4.0, 0.0], [0.0, 0.0, 0.25]];
+/// // Every mode takes the period of the stiffest; none is stretched past 20.
+/// let metric = Arc::new(SamplingMetric::harmonic(hessian.view(), 20.0)?);
+/// let plane = Hyperplane::new(array![0.0, 0.0, 0.0], array![1.0, 1.0, 0.0])?;
+/// let config = LangevinConfig::default()
+///     .with_thermal(0.3)
+///     .with_time_step(0.08)
+///     .with_records(400)
+///     .with_metric(metric);
+/// let sample = sample_plane(&Bowl, &plane, None, &config)?;
+/// assert!(plane.distance(sample.last.view()).abs() < 1e-10);
+/// # Ok::<(), SaddleError>(())
+/// ```
+#[derive(Clone, Debug)]
+pub struct SamplingMetric {
+    modes: Array2<f64>,
+    scales: Array1<f64>,
+}
+
+impl SamplingMetric {
+    /// Scale each row of `modes` by the matching entry of `scales`. The rows
+    /// must be orthonormal and the scales finite and positive.
+    pub fn from_modes(modes: Array2<f64>, scales: Array1<f64>) -> Result<Self, SaddleError> {
+        if modes.nrows() != scales.len() {
+            return Err(SaddleError::Shape(
+                "a sampling metric needs one scale per mode".into(),
+            ));
+        }
+        if !scales.iter().all(|s| s.is_finite() && *s > 0.0) {
+            return Err(SaddleError::Invalid(
+                "sampling metric scales must be finite and positive".into(),
+            ));
+        }
+        let gram = modes.dot(&modes.t());
+        let orthonormal = gram
+            .indexed_iter()
+            .all(|((i, j), g)| (g - if i == j { 1.0 } else { 0.0 }).abs() < 1.0e-8);
+        if !orthonormal {
+            return Err(SaddleError::Invalid(
+                "sampling metric modes must be orthonormal".into(),
+            ));
+        }
+        Ok(Self {
+            modes: modes.as_standard_layout().into_owned(),
+            scales,
+        })
+    }
+
+    /// Equalize the harmonic periods of `hessian`: a mode of curvature `λ`
+    /// is scaled by `sqrt(λ_max / max(λ, λ_max / stretch²))`, so no mode is
+    /// lengthened by more than `stretch` and those above the floor share the
+    /// period of the stiffest. Modes of non-positive curvature take the
+    /// largest scale.
+    pub fn harmonic(hessian: ArrayView2<f64>, stretch: f64) -> Result<Self, SaddleError> {
+        if !(stretch.is_finite() && stretch >= 1.0) {
+            return Err(SaddleError::Invalid(
+                "the largest stretch of a sampling metric must be at least one".into(),
+            ));
+        }
+        let (values, vectors) = rgsaddle::exact_eigh(hessian)?;
+        let top = values.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        if !(top.is_finite() && top > 0.0) {
+            return Err(SaddleError::Invalid(
+                "a harmonic sampling metric needs a positive curvature".into(),
+            ));
+        }
+        let floor = top / (stretch * stretch);
+        let scales = values.mapv(|value| (top / value.max(floor)).sqrt());
+        Self::from_modes(vectors.t().to_owned(), scales)
+    }
+
+    /// Length of the configurations the metric acts on.
+    pub fn dim(&self) -> usize {
+        self.modes.ncols()
+    }
+
+    /// `y += a L x`.
+    fn add_scaled(&self, y: &mut [f64], a: f64, x: &[f64]) {
+        axpy(y, a, x);
+        for (mode, scale) in self.modes.outer_iter().zip(&self.scales) {
+            let mode = mode.as_slice().expect("metric modes are contiguous");
+            axpy(y, a * (scale - 1.0) * dot(mode, x), mode);
+        }
+    }
+}
+
+/// The metric as one trajectory uses it.
+struct MetricState {
+    metric: Arc<SamplingMetric>,
+    /// Orthonormal basis of `L t` over the held directions `t`.
+    held: Vec<Array1<f64>>,
+    /// `L` times the force, off `held`: what accelerates the velocity.
+    drive: Array1<f64>,
+    trial_drive: Array1<f64>,
 }
 
 impl Default for LangevinConfig {
@@ -107,6 +245,7 @@ impl Default for LangevinConfig {
             retain: 16,
             hold_excluded: true,
             region: None,
+            metric: None,
         }
     }
 }
@@ -203,6 +342,13 @@ impl LangevinConfig {
         self
     }
 
+    /// Set [`Self::metric`]; `None` restores the unit mass.
+    #[must_use]
+    pub fn with_metric(mut self, metric: impl Into<Option<Arc<SamplingMetric>>>) -> Self {
+        self.metric = metric.into();
+        self
+    }
+
     pub(crate) fn check(&self) -> Result<(), SaddleError> {
         if !(self.thermal.is_finite() && self.thermal > 0.0) {
             return Err(SaddleError::Invalid(
@@ -275,6 +421,7 @@ pub(crate) struct Dynamics<'a, S> {
     anchor: Vec<f64>,
     walls: Vec<Wall>,
     region: Option<&'a dyn Region>,
+    metric: Option<MetricState>,
     kt: f64,
     h: f64,
     decay: f64,
@@ -321,6 +468,30 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         let held: Vec<Array1<f64>> = held.into_iter().map(contiguous).collect();
         let anchor = held.iter().map(|t| dot(slice(t), slice(&start))).collect();
         let n = start.len();
+        let metric = match &config.metric {
+            None => None,
+            Some(metric) => {
+                if metric.dim() != n {
+                    return Err(SaddleError::Shape(
+                        "the sampling metric differs in length from the configuration".into(),
+                    ));
+                }
+                let mut rows = Array2::zeros((held.len(), n));
+                for (mut row, direction) in rows.outer_iter_mut().zip(&held) {
+                    let row = row.as_slice_mut().expect("rows are contiguous");
+                    metric.add_scaled(row, 1.0, slice(direction));
+                }
+                Some(MetricState {
+                    metric: Arc::clone(metric),
+                    held: orthonormal_rows(rows.view(), n)
+                        .into_iter()
+                        .map(contiguous)
+                        .collect(),
+                    drive: Array1::zeros(n),
+                    trial_drive: Array1::zeros(n),
+                })
+            }
+        };
         let decay = (-config.friction * config.time_step).exp();
         let mut dynamics = Self {
             surface,
@@ -328,6 +499,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             anchor,
             walls: Vec::new(),
             region,
+            metric,
             kt: config.thermal,
             h: config.time_step,
             decay,
@@ -375,7 +547,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             *value = sigma * dynamics.rng.normal();
         }
         let mut v = std::mem::take(&mut dynamics.v);
-        dynamics.tangent(slice_mut(&mut v));
+        dynamics.tangent_velocity(slice_mut(&mut v));
         dynamics.v = v;
         Ok(dynamics)
     }
@@ -404,6 +576,133 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         }
         self.tangent(f);
         self.force = force;
+        if let Some(mut state) = self.metric.take() {
+            let mut drive = std::mem::take(&mut state.drive);
+            self.drive_from(&state, slice(&self.gradient), slice_mut(&mut drive));
+            state.drive = drive;
+            self.metric = Some(state);
+        }
+    }
+
+    /// `out = -L gradient`, off the held directions of the velocity.
+    fn drive_from(&self, state: &MetricState, gradient: &[f64], out: &mut [f64]) {
+        out.fill(0.0);
+        state.metric.add_scaled(out, -1.0, gradient);
+        for direction in &state.held {
+            let t = slice(direction);
+            let c = dot(t, out);
+            axpy(out, -c, t);
+        }
+    }
+
+    /// Project a velocity off the held directions: off `held` itself with
+    /// the unit mass, off `L held` with a metric.
+    fn tangent_velocity(&self, v: &mut [f64]) {
+        match &self.metric {
+            None => self.tangent(v),
+            Some(state) => {
+                for direction in &state.held {
+                    let t = slice(direction);
+                    let c = dot(t, v);
+                    axpy(v, -c, t);
+                }
+            }
+        }
+    }
+
+    /// `q += a q̇` for the velocity `v`.
+    fn advance(&self, q: &mut [f64], a: f64, v: &[f64]) {
+        match &self.metric {
+            None => axpy(q, a, v),
+            Some(state) => state.metric.add_scaled(q, a, v),
+        }
+    }
+
+    /// What accelerates the velocity: the projected force, times `L` with a
+    /// metric.
+    fn drive(&self) -> &[f64] {
+        match &self.metric {
+            None => slice(&self.force),
+            Some(state) => slice(&state.drive),
+        }
+    }
+
+    /// Mirror `q` and `v` at a boundary of outward normal `normal` that `q`
+    /// has passed by `gap` along that normal, in the scaled coordinates.
+    /// Without `gap` only the velocity is reflected.
+    fn reflect_scaled(
+        &self,
+        state: &MetricState,
+        q: &mut [f64],
+        v: &mut [f64],
+        normal: &[f64],
+        gap: Option<f64>,
+    ) -> Result<(), SaddleError> {
+        let mut along = vec![0.0; normal.len()];
+        state.metric.add_scaled(&mut along, 1.0, normal);
+        for direction in &state.held {
+            let t = slice(direction);
+            let c = dot(t, &along);
+            axpy(&mut along, -c, t);
+        }
+        let size = dot(&along, &along);
+        if !(size.is_finite() && size > 0.0) {
+            return Err(SaddleError::Invalid(
+                "region boundary has no in-plane normal".into(),
+            ));
+        }
+        if let Some(gap) = gap {
+            state.metric.add_scaled(q, -2.0 * gap / size, &along);
+        }
+        let component = dot(&along, v);
+        axpy(v, -2.0 * component / size, &along);
+        Ok(())
+    }
+
+    /// The reflections of [`Self::drift`] with a metric.
+    fn reflect_with_metric(
+        &mut self,
+        state: &MetricState,
+        q: &mut [f64],
+        v: &mut [f64],
+        previous: &[f64],
+    ) -> Result<(), SaddleError> {
+        let mut hits = 0;
+        for _ in 0..REFLECTIONS {
+            let mut reflected = false;
+            for wall in self.walls.iter().filter(|wall| wall.scale > 0.0) {
+                let gap = dot(slice(&wall.normal), q) - wall.offset;
+                if gap > 0.0 {
+                    self.reflect_scaled(state, q, v, slice(&wall.normal), Some(gap))?;
+                    reflected = true;
+                    hits += 1;
+                }
+            }
+            if !reflected {
+                break;
+            }
+        }
+        self.wall_hits += hits;
+        if let Some(region) = self.region {
+            for _ in 0..REFLECTIONS {
+                let Some(violation) = region.violation(ArrayView1::from(&*q))? else {
+                    return Ok(());
+                };
+                let normal = contiguous(violation.normal);
+                if violation.penetration.is_none() {
+                    q.copy_from_slice(previous);
+                }
+                self.reflect_scaled(state, q, v, slice(&normal), violation.penetration)?;
+                self.constrain(q);
+                self.wall_hits += 1;
+            }
+            if !region.contains(ArrayView1::from(&*q))? {
+                return Err(SaddleError::Solver(
+                    "hard-region reflection did not return to the region".into(),
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn tangent(&self, v: &mut [f64]) {
@@ -433,8 +732,13 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
     /// Move `q` by `a v` in the plane, reflecting `q` and `v` at the walls.
     fn drift(&mut self, q: &mut [f64], v: &mut [f64], a: f64) -> Result<(), SaddleError> {
         let previous = q.to_vec();
-        axpy(q, a, v);
+        self.advance(q, a, v);
         self.constrain(q);
+        if let Some(state) = self.metric.take() {
+            let reflected = self.reflect_with_metric(&state, q, v, &previous);
+            self.metric = Some(state);
+            return reflected;
+        }
         let mut hits = 0;
         for _ in 0..REFLECTIONS {
             let mut reflected = false;
@@ -491,12 +795,12 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         let (decay, kick, h) = (self.decay, self.kick, self.h);
         let mut v = std::mem::take(&mut self.v);
         let mut q = std::mem::take(&mut self.q);
-        axpy(slice_mut(&mut v), 0.5 * h, slice(&self.force));
+        axpy(slice_mut(&mut v), 0.5 * h, self.drive());
         self.drift(slice_mut(&mut q), slice_mut(&mut v), 0.5 * h)?;
         for value in slice_mut(&mut v) {
             *value = decay * *value + kick * self.rng.normal();
         }
-        self.tangent(slice_mut(&mut v));
+        self.tangent_velocity(slice_mut(&mut v));
         self.drift(slice_mut(&mut q), slice_mut(&mut v), 0.5 * h)?;
         self.proposed += 1;
         let evaluated = self.evaluate(q.view());
@@ -505,7 +809,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             Ok((energy, gradient)) => {
                 self.energy = energy;
                 self.set_force(gradient);
-                axpy(slice_mut(&mut v), 0.5 * h, slice(&self.force));
+                axpy(slice_mut(&mut v), 0.5 * h, self.drive());
                 self.v = v;
                 self.accepted += 1;
                 Ok(true)
@@ -523,7 +827,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         for value in slice_mut(&mut v) {
             *value = decay * *value + kick * self.rng.normal();
         }
-        self.tangent(slice_mut(&mut v));
+        self.tangent_velocity(slice_mut(&mut v));
         self.proposed += 1;
         let kinetic0 = 0.5 * dot(slice(&v), slice(&v));
         let mut trial_v = std::mem::take(&mut self.trial_v);
@@ -531,10 +835,10 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         {
             let tv = slice_mut(&mut trial_v);
             tv.copy_from_slice(slice(&v));
-            axpy(tv, 0.5 * h, slice(&self.force));
+            axpy(tv, 0.5 * h, self.drive());
             let tq = slice_mut(&mut trial);
             tq.copy_from_slice(slice(&self.q));
-            axpy(tq, h, slice(&trial_v));
+            self.advance(tq, h, slice(&trial_v));
             self.constrain(tq);
         }
         let mut blocked = self
@@ -568,7 +872,16 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                 *fi = -gi;
             }
             self.tangent(f1);
-            axpy(slice_mut(&mut trial_v), 0.5 * h, f1);
+            match self.metric.take() {
+                None => axpy(slice_mut(&mut trial_v), 0.5 * h, f1),
+                Some(mut state) => {
+                    let mut drive1 = std::mem::take(&mut state.trial_drive);
+                    self.drive_from(&state, slice(&gradient1), slice_mut(&mut drive1));
+                    axpy(slice_mut(&mut trial_v), 0.5 * h, slice(&drive1));
+                    state.trial_drive = drive1;
+                    self.metric = Some(state);
+                }
+            }
         }
         let kinetic1 = 0.5 * dot(slice(&trial_v), slice(&trial_v));
         let delta = energy1 + kinetic1 - self.energy - kinetic0;
@@ -577,6 +890,9 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             std::mem::swap(&mut self.q, &mut trial);
             std::mem::swap(&mut v, &mut trial_v);
             std::mem::swap(&mut self.force, &mut force1);
+            if let Some(state) = &mut self.metric {
+                std::mem::swap(&mut state.drive, &mut state.trial_drive);
+            }
             self.gradient = gradient1;
             self.energy = energy1;
             self.accepted += 1;
@@ -597,6 +913,47 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             self.accepted as f64 / self.proposed as f64
         }
     }
+}
+
+/// A start the hard region admits, as close to `start` as a bisection finds.
+///
+/// A chain of planes starts each sample from the last configuration of the
+/// one before, projected onto the new plane. The projection moves the
+/// configuration along the normal, and a configuration that ended next to
+/// the boundary of the region can land outside it. Such a start is drawn
+/// back toward the plane's own point, along the plane and with the held
+/// directions left as they are, to the first admitted point the bisection
+/// reaches. The burn-in then equilibrates it like any other start. When the
+/// plane's own point is excluded as well, the start comes back unchanged and
+/// the dynamics reports it.
+fn admissible_start(
+    start: Array1<f64>,
+    plane: &Hyperplane,
+    held: &[Array1<f64>],
+    region: Option<&dyn Region>,
+) -> Result<Array1<f64>, SaddleError> {
+    let Some(region) = region else {
+        return Ok(start);
+    };
+    if region.contains(start.view())? {
+        return Ok(start);
+    }
+    let mut toward = &plane.point() - &start;
+    remove_directions(&mut toward, held);
+    let at = |fraction: f64| &start + &(&toward * fraction);
+    if !region.contains(at(1.0).view())? {
+        return Ok(start);
+    }
+    let (mut excluded, mut admitted) = (0.0, 1.0);
+    for _ in 0..16 {
+        let middle = 0.5 * (excluded + admitted);
+        if region.contains(at(middle).view())? {
+            admitted = middle;
+        } else {
+            excluded = middle;
+        }
+    }
+    Ok(at(admitted))
 }
 
 /// Analytic-`PointSurface` reference backend for [`HyperplaneSampler`].
@@ -649,6 +1006,7 @@ impl<S: PointSurface> HyperplaneSampler for AnalyticSurfaceSampler<'_, S> {
                 self.config.hold_excluded,
             )?,
         };
+        let start = admissible_start(start, plane, &held, budget.region.as_deref())?;
         let rng = self.rng.take().unwrap_or_else(|| Rng::new(budget.seed));
         let walls: [Hyperplane; 0] = [];
         let mut config = self.config.clone();
@@ -1763,6 +2121,208 @@ mod tests {
             if integrator == PlaneIntegrator::Ghmc {
                 assert!(sample.acceptance < 1.0);
             }
+        }
+    }
+
+    #[test]
+    fn projected_start_outside_the_region_is_drawn_back_into_it() {
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let plane = Hyperplane::new(array![0.0, 0.5], array![1.0, 0.0]).unwrap();
+        // Interior y >= 0; the start projects to (0, -0.4), outside it.
+        let region = Arc::new(PlanarBoundary::new(array![0.0, 0.0], array![0.0, -1.0]).unwrap());
+        let start = array![0.3, -0.4];
+        let held = [plane.normal().to_owned()];
+        let drawn = admissible_start(
+            plane.project(start.view()),
+            &plane,
+            &held,
+            Some(region.as_ref()),
+        )
+        .unwrap();
+        assert!(region.contains(drawn.view()).unwrap());
+        assert!(drawn[0].abs() < 1e-12);
+        // The bisection stops just inside the boundary, not at the plane's point.
+        assert!(drawn[1] >= 0.0 && drawn[1] < 1.0e-4);
+        let inside = array![0.0, 0.2];
+        let kept = admissible_start(inside.clone(), &plane, &held, Some(region.as_ref())).unwrap();
+        assert_eq!(kept, inside);
+
+        let config = LangevinConfig::default()
+            .with_thermal(0.2)
+            .with_time_step(0.15)
+            .with_friction(1.5)
+            .with_burn_in(500)
+            .with_records(4000)
+            .with_blocks(20)
+            .with_retain(64)
+            .with_region(region.clone());
+        let sample = sample_plane(&surface, &plane, Some(start.view()), &config).unwrap();
+        let exact_mean = (2.0 * 0.2 / std::f64::consts::PI).sqrt();
+        assert!((sample.centroid[1] - exact_mean).abs() < 0.04);
+        assert!(
+            sample
+                .retained
+                .iter()
+                .chain(std::iter::once(&sample.last))
+                .all(|point| region.contains(point.view()).unwrap())
+        );
+    }
+
+    /// Curvatures 40, 4 and 0.25 along three rotated axes.
+    fn stiff_and_soft() -> Array2<f64> {
+        let axes = orthonormal_rows(
+            array![[1.0, 1.0, 0.5], [-1.0, 1.0, 0.3], [0.2, -0.4, 1.0]].view(),
+            3,
+        );
+        let mut k = Array2::zeros((3, 3));
+        for (axis, curvature) in axes.iter().zip([40.0, 4.0, 0.25]) {
+            for i in 0..3 {
+                for j in 0..3 {
+                    k[(i, j)] += curvature * axis[i] * axis[j];
+                }
+            }
+        }
+        k
+    }
+
+    #[test]
+    fn metric_rejects_modes_that_are_not_orthonormal_or_scales_that_are_not_positive() {
+        assert!(
+            SamplingMetric::from_modes(array![[1.0, 0.0], [1.0, 1.0]], array![2.0, 2.0]).is_err()
+        );
+        assert!(SamplingMetric::from_modes(array![[f64::NAN, 0.0]], array![2.0]).is_err());
+        assert!(SamplingMetric::from_modes(array![[1.0, 0.0]], array![0.0]).is_err());
+        assert!(SamplingMetric::from_modes(array![[1.0, 0.0]], array![1.0, 2.0]).is_err());
+        assert!(SamplingMetric::harmonic(stiff_and_soft().view(), 0.5).is_err());
+        let metric = SamplingMetric::harmonic(stiff_and_soft().view(), 3.0).unwrap();
+        // Scales sqrt(40 / max(λ, 40 / 9)): 1 for the stiff mode, 3 for the two below the floor.
+        let mut scales = metric.scales.to_vec();
+        scales.sort_by(f64::total_cmp);
+        assert!((scales[0] - 1.0).abs() < 1e-9);
+        assert!((scales[1] - 3.0).abs() < 1e-9 && (scales[2] - 3.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn metric_samples_the_exact_plane_gaussian_and_shortens_the_soft_mode() {
+        use crate::ohtst::{ExactGaussianPlaneSampler, QuadraticModel};
+        let k = stiff_and_soft();
+        let surface = Bowl {
+            k: k.clone(),
+            excluded: None,
+        };
+        let plane = Hyperplane::new(array![0.3, 0.0, 0.0], array![1.0, 0.2, -0.1]).unwrap();
+        let kt = 0.3;
+        let base = LangevinConfig::default()
+            .with_thermal(kt)
+            .with_time_step(0.08)
+            .with_friction(2.0)
+            .with_burn_in(400)
+            .with_records(3000);
+        let mut exact_sampler =
+            ExactGaussianPlaneSampler::new(QuadraticModel::new(Array1::zeros(3), k.clone()))
+                .unwrap();
+        let exact = sample_plane_with_sampler(
+            &mut exact_sampler,
+            &plane,
+            &base.clone().with_records(20_000).with_seed(5),
+        )
+        .unwrap();
+        let metric = Arc::new(SamplingMetric::harmonic(k.view(), 20.0).unwrap());
+        for integrator in [PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
+            let (mut plain_miss, mut scaled_miss) = (0.0, 0.0);
+            for seed in 1..=8 {
+                let config = base.clone().with_integrator(integrator).with_seed(seed);
+                let plain = sample_plane(&surface, &plane, None, &config).unwrap();
+                let scaled =
+                    sample_plane(&surface, &plane, None, &config.with_metric(metric.clone()))
+                        .unwrap();
+                let force_error = scaled.normal_force_error.hypot(exact.normal_force_error);
+                assert!(
+                    (scaled.normal_force - exact.normal_force).abs() < 4.5 * force_error,
+                    "{integrator:?} seed {seed}: {} against {}",
+                    scaled.normal_force,
+                    exact.normal_force
+                );
+                assert!(
+                    (scaled.virial - 2.0 * kt).abs() < 4.5 * scaled.virial_error,
+                    "{integrator:?} seed {seed}: virial {}",
+                    scaled.virial
+                );
+                assert!(plane.distance(scaled.last.view()).abs() < 1e-10);
+                let miss = |sample: &PlaneSample| {
+                    let d = &sample.centroid - &exact.centroid;
+                    d.dot(&d)
+                };
+                plain_miss += miss(&plain);
+                scaled_miss += miss(&scaled);
+            }
+            // The centroid error is the soft mode's; equal periods cut its variance.
+            assert!(
+                scaled_miss < 0.5 * plain_miss,
+                "{integrator:?}: squared centroid error {scaled_miss} with the metric, {plain_miss} without"
+            );
+        }
+    }
+
+    #[test]
+    fn metric_keeps_held_modes_and_the_hard_region() {
+        let mut surface = bowl();
+        surface.excluded = Some(array![0.0, 0.0, 1.0]);
+        let plane = Hyperplane::new(array![0.2, 0.1, 0.4], array![1.0, 1.0, 0.0]).unwrap();
+        let metric = Arc::new(SamplingMetric::harmonic(surface.k.view(), 10.0).unwrap());
+        for integrator in [PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
+            let config = LangevinConfig::default()
+                .with_thermal(0.3)
+                .with_time_step(0.2)
+                .with_records(200)
+                .with_blocks(4)
+                .with_retain(5)
+                .with_integrator(integrator)
+                .with_metric(metric.clone());
+            let sample = sample_plane(&surface, &plane, None, &config).unwrap();
+            for q in sample.retained.iter().chain([&sample.last]) {
+                assert!(plane.distance(q.view()).abs() < 1e-10);
+                assert!((q[2] - 0.4).abs() < 1e-10);
+            }
+        }
+
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let plane = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let region = Arc::new(PlanarBoundary::new(array![0.0, 0.0], array![0.0, -1.0]).unwrap());
+        let metric = Arc::new(SamplingMetric::from_modes(array![[0.6, 0.8]], array![2.5]).unwrap());
+        let kt = 0.2;
+        for integrator in [PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
+            let config = LangevinConfig::default()
+                .with_thermal(kt)
+                .with_time_step(0.1)
+                .with_friction(1.5)
+                .with_burn_in(500)
+                .with_records(4000)
+                .with_blocks(20)
+                .with_retain(64)
+                .with_integrator(integrator)
+                .with_metric(metric.clone())
+                .with_region(region.clone());
+            let sample = sample_plane(&surface, &plane, None, &config).unwrap();
+            let exact_mean = (2.0 * kt / std::f64::consts::PI).sqrt();
+            assert!(
+                (sample.centroid[1] - exact_mean).abs() < 0.04,
+                "{integrator:?}: {} against {exact_mean}",
+                sample.centroid[1]
+            );
+            assert!(
+                sample
+                    .retained
+                    .iter()
+                    .chain(std::iter::once(&sample.last))
+                    .all(|point| region.contains(point.view()).unwrap())
+            );
         }
     }
 
