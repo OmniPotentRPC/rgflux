@@ -12,6 +12,8 @@
 //! - `lammpc`: direct LAMMPS engine, `engine::lammpc::LammpcEngine`, over
 //!   `liblammpc`. It needs the `capnp` CLI at build time.
 //! - `capi`: C ABI of Cartesian PAFI and OH-TST transmission (`include/rgflux.h`).
+//! - `conf`: `rgconf` Cap'n Proto overlays for PAFI, OH-TST, FFS, and the
+//!   LAMMPS MD initialize knobs. An empty message keeps this crate's defaults.
 //!
 //! ## Modules
 //!
@@ -113,6 +115,9 @@ pub mod pafi;
 pub mod pair_network;
 pub mod solid_prefactor;
 pub mod stats;
+
+#[cfg(feature = "conf")]
+pub mod conf;
 
 #[cfg(feature = "capi")]
 #[allow(missing_docs)]

@@ -6047,7 +6047,7 @@ mod tests {
                 0.0,
             )
             .expect("finite-difference estimate");
-            assert_eq!(estimate.value, Array1::zeros(6));
+            assert_eq!(estimate.value, Array1::<f64>::zeros(6));
             assert_abs_diff_eq!(
                 estimate.roundoff_floor,
                 f64::EPSILON / step,
