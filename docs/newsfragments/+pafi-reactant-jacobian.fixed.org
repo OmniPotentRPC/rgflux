@@ -1,1 +1,0 @@
-The PAFI reactant partition function =Z_R= includes the volume Jacobian of the curved path.

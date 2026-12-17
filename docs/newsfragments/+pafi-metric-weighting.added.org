@@ -1,1 +1,0 @@
-=rgflux::pafi= and =rgflux::hyperplane= weight constrained averages by =Z^(-1/2)= and add the metric term to the profile.

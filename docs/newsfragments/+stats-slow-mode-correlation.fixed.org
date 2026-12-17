@@ -1,1 +1,0 @@
-=rgflux::stats= refuses a correlation time that a slow mode leaves unresolved and widens the batches to the blocking plateau.

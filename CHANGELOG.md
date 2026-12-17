@@ -5,6 +5,25 @@ All notable changes to `rgflux` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-17
+
+### Added
+
+- `PafiLocalityGuard` refuses a reaction path that is not local.
+- `rgflux::ohtst::SamplingMetric` and `LangevinConfig::with_metric` give the plane sampler a mass matrix, held as scales on orthonormal modes (`from_modes`) or built from a Hessian so that every mode takes the period of the stiffest, up to a largest stretch (`harmonic`). The sampled density is unchanged; the plane, the held modes, walls and the hard region are kept by both `PlaneIntegrator::Baoab` and `PlaneIntegrator::Ghmc`. On a copper cluster of 549 coordinates at 600 K, `harmonic` with a stretch of 6 about doubled the effective samples of the mean force per force call and lowered the acceptance from 0.97 to about 0.8; the gain is bounded by the spread of the mode periods.
+- `rgflux::pafi` and `rgflux::hyperplane` weight constrained averages by `Z^(-1/2)` and add the metric term to the profile.
+
+### Developer
+
+- The workflows pin their actions by commit SHA, and the documentation site publishes a `robots.txt` with a `Content-Signal`.
+
+### Fixed
+
+- `rgflux::stats` refuses a correlation time that a slow mode leaves unresolved and widens the batches to the blocking plateau.
+- `sample_plane` under `LangevinConfig::with_region` no longer refuses a start that the projection onto the plane carried out of the hard region. A chain of planes (`basin_density`, `reversible_work`, `PlaneOptimizer`) starts each sample from the last configuration of the plane before, and one that ended next to the boundary could project to a point outside it. Such a start is now drawn back along the plane toward the plane's own point, with the held directions unchanged, to the first admitted configuration. A start the region admits, and sampling with no region, are unchanged.
+- The Fortran `pafi_run` and `ohtst_run` wrappers store the point callback in `callback_box%point`. They no longer assign the removed `surface` component, so the binding compiles with `-Werror`.
+- The PAFI reactant partition function `Z_R` includes the volume Jacobian of the curved path.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

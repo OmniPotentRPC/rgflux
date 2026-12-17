@@ -1,1 +1,0 @@
-The Fortran =pafi_run= and =ohtst_run= wrappers store the point callback in =callback_box%point=. They no longer assign the removed =surface= component, so the binding compiles with =-Werror=.
