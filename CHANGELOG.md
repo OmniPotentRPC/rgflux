@@ -5,6 +5,12 @@ All notable changes to `rgflux` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- Add the feature-gated `conf` module (`rgconf` 0.4.0 Cap'n Proto overlay bridge) mapping `rgconf` dynamics, PAFI, and OH-TST schema overlays onto `rgflux` configuration structs while preserving crate defaults for empty messages.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

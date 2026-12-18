@@ -3,6 +3,12 @@
 
 # towncrier release notes start
 
+* 1.2.0 (2026-12-17)
+
+** Added
+
+- Add the feature-gated =conf= module (=rgconf= 0.4.0 Cap'n Proto overlay bridge) mapping =rgconf= dynamics, PAFI, and OH-TST schema overlays onto =rgflux= configuration structs while preserving crate defaults for empty messages.
+
 * 1.1.0 (2026-12-17)
 
 ** Added
