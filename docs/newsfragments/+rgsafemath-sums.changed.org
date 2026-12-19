@@ -1,1 +1,0 @@
-rgflux requires Rust 1.89 and depends on =rgsafemath-core= 0.7, whose compensated sum averages the shots of =displacement_transmission= and sums the diffusion tensor.
