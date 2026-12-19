@@ -28,15 +28,16 @@
     <meta name="twitter:card" content="summary"/>
   <meta name="theme-color" content="#0B0B0A" />
 <meta name="color-scheme" content="dark light" />
+<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
+<script defer src="https://snapper.turtletech.us/sembr.js"></script>
 <style>
 .seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
 .seat-bar a{color:#e6a23c;text-decoration:none}
-</style>
-<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+</style></head>
+<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
  · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
  · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
-<body><div class="sy-head">
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="index.html">
@@ -181,6 +182,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#thermostatconfig"><code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code></a></li>
 <li><a class="reference internal" href="#adaptive-ohtst"><code class="docutils literal notranslate"><span class="pre">adaptive_ohtst</span></code></a></li>
 <li><a class="reference internal" href="#capi"><code class="docutils literal notranslate"><span class="pre">capi</span></code></a></li>
+<li><a class="reference internal" href="#conf"><code class="docutils literal notranslate"><span class="pre">conf</span></code></a></li>
 <li><a class="reference internal" href="#cu-reference"><code class="docutils literal notranslate"><span class="pre">cu_reference</span></code></a></li>
 <li><a class="reference internal" href="#defect-pair"><code class="docutils literal notranslate"><span class="pre">defect_pair</span></code></a></li>
 <li><a class="reference internal" href="#engine"><code class="docutils literal notranslate"><span class="pre">engine</span></code></a></li>
@@ -1825,7 +1827,7 @@ Rust, equations, and literature citations.</p>
 stale, and refuses a hand-written count outside the block.</p>
 <section id="complete-qualified-rust-inventory">
 <h3>Complete qualified Rust inventory<a class="headerlink" href="#complete-qualified-rust-inventory" title="Link to this heading">#</a></h3>
-<p>This inventory lists 2013 qualified public item paths.</p>
+<p>This inventory lists 2095 qualified public item paths.</p>
 <section id="dynamicsengine">
 <h4><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code><a class="headerlink" href="#dynamicsengine" title="Link to this heading">#</a></h4>
 <ul class="simple">
@@ -2082,6 +2084,43 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::ohtst::RgfluxOhtstResult::shots</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::ohtst::RgfluxOhtstResult::unassigned</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::ohtst::RgfluxOhtstResult::version</span></code></p></li>
+</ul>
+</section>
+<section id="conf">
+<h4><code class="docutils literal notranslate"><span class="pre">conf</span></code><a class="headerlink" href="#conf" title="Link to this heading">#</a></h4>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::ConfError</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::ConfError::Capnp</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::ConfError::Invalid</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::ConfError::NotInSchema</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdCoordinates</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdCoordinates::Cartesian</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdCoordinates::MassWeighted</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::coordinates</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::default</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::friction_per_ps</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::seed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::thermal_energy_ev</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::time_step_ps</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::with_coordinates</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::with_friction_per_ps</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::with_seed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::with_thermal_energy_ev</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::LammpcMdOverrides::with_time_step_ps</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::apply_ffs_patch</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::apply_ffs_patch_bytes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::apply_lammpc_md_patch</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::apply_lammpc_md_patch_bytes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::apply_pafi_config</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::common_capnp</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::dynamics_capnp</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::langevin_from_ohtst_capnp_bytes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::pafi_cartesian_from_capnp_bytes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::pafi_from_capnp_bytes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::potential_capnp</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::conf::rate_capnp</span></code></p></li>
 </ul>
 </section>
 <section id="cu-reference">
@@ -3041,6 +3080,27 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::Counting</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::Counting::Final</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::Counting::FirstCrossing</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::dynamics</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::hop</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::new</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::plateau_tail</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::plateau_z</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::with_dynamics</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::with_hop</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::with_plateau_tail</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementConfig::with_plateau_z</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::displacement</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::displacement_error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::error_of_t</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::evaluations</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::kappa</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::kappa_of_t</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::plateau</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::shots</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::DisplacementTransmission::time</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::EndState</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::EndState::Quench</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::EndState::Side</span></code></p></li>
@@ -3078,6 +3138,13 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HarmonicReference::with_hvp_step</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HarmonicReference::with_point</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HarmonicReference::with_tolerance</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel::displacement</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel::hop</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel::new</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel::rate</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel::transformed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HopChannel::transition_state</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::Hyperplane</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HyperplaneDynamics</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::HyperplaneDynamics::shoot_hyperplane</span></code></p></li>
@@ -3114,6 +3181,23 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_thermal</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_time_step</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::MassWeighted</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::anchor</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::baseline</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::excess</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::from_con</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::from_con_frame</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::from_corpus</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::new</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::occupancy</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::reference_occupancy</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::separation</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::site</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::sites</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::with_anchor</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::with_baseline</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::with_masses</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OccupancySites::with_neighbors</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OhTstRate</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OhTstRate::density</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::OhTstRate::density_error</span></code></p></li>
@@ -3339,6 +3423,9 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::SamplingMetric::dim</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::SamplingMetric::from_modes</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::SamplingMetric::harmonic</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::SiteMap</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::SiteMap::separation</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::SiteMap::site</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::StateDistance</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::StateDistance::Euclidean</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::StateDistance::Permutation</span></code></p></li>
@@ -3434,6 +3521,8 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::WorkNode::work</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::anharmonic_correction</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::basin_density</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::displacement_diffusion</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::displacement_transmission</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::harmonic_energy_at</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::mass_weighted_rigid_translations</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::ohtst_rate</span></code></p></li>
@@ -3993,6 +4082,19 @@ stale, and refuses a hand-written count outside the block.</p>
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
+    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
+      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
+        
+      </a>
+      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
+        
+      </a>
+      <a href="citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
+        
+      </a>
+      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
+      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
+    </nav>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -4011,7 +4113,7 @@ stale, and refuses a hand-written count outside the block.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=fc837d61"></script>
+      <script src="_static/documentation_options.js?v=6efca38a"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

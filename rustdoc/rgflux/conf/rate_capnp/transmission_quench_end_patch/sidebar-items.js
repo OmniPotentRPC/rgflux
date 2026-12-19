@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["distance"],"struct":["Builder","Owned","Pipeline","Reader"]};

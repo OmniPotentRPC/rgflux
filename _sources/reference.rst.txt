@@ -843,7 +843,7 @@ stale, and refuses a hand-written count outside the block.
 Complete qualified Rust inventory
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-This inventory lists 2013 qualified public item paths.
+This inventory lists 2095 qualified public item paths.
 
 ``DynamicsEngine``
 ^^^^^^^^^^^^^^^^^^
@@ -1290,6 +1290,73 @@ This inventory lists 2013 qualified public item paths.
 - ``rgflux::capi::ohtst::RgfluxOhtstResult::unassigned``
 
 - ``rgflux::capi::ohtst::RgfluxOhtstResult::version``
+
+``conf``
+^^^^^^^^
+
+- ``rgflux::conf``
+
+- ``rgflux::conf::ConfError``
+
+- ``rgflux::conf::ConfError::Capnp``
+
+- ``rgflux::conf::ConfError::Invalid``
+
+- ``rgflux::conf::ConfError::NotInSchema``
+
+- ``rgflux::conf::LammpcMdCoordinates``
+
+- ``rgflux::conf::LammpcMdCoordinates::Cartesian``
+
+- ``rgflux::conf::LammpcMdCoordinates::MassWeighted``
+
+- ``rgflux::conf::LammpcMdOverrides``
+
+- ``rgflux::conf::LammpcMdOverrides::coordinates``
+
+- ``rgflux::conf::LammpcMdOverrides::default``
+
+- ``rgflux::conf::LammpcMdOverrides::friction_per_ps``
+
+- ``rgflux::conf::LammpcMdOverrides::seed``
+
+- ``rgflux::conf::LammpcMdOverrides::thermal_energy_ev``
+
+- ``rgflux::conf::LammpcMdOverrides::time_step_ps``
+
+- ``rgflux::conf::LammpcMdOverrides::with_coordinates``
+
+- ``rgflux::conf::LammpcMdOverrides::with_friction_per_ps``
+
+- ``rgflux::conf::LammpcMdOverrides::with_seed``
+
+- ``rgflux::conf::LammpcMdOverrides::with_thermal_energy_ev``
+
+- ``rgflux::conf::LammpcMdOverrides::with_time_step_ps``
+
+- ``rgflux::conf::apply_ffs_patch``
+
+- ``rgflux::conf::apply_ffs_patch_bytes``
+
+- ``rgflux::conf::apply_lammpc_md_patch``
+
+- ``rgflux::conf::apply_lammpc_md_patch_bytes``
+
+- ``rgflux::conf::apply_pafi_config``
+
+- ``rgflux::conf::common_capnp``
+
+- ``rgflux::conf::dynamics_capnp``
+
+- ``rgflux::conf::langevin_from_ohtst_capnp_bytes``
+
+- ``rgflux::conf::pafi_cartesian_from_capnp_bytes``
+
+- ``rgflux::conf::pafi_from_capnp_bytes``
+
+- ``rgflux::conf::potential_capnp``
+
+- ``rgflux::conf::rate_capnp``
 
 ``cu_reference``
 ^^^^^^^^^^^^^^^^
@@ -3139,6 +3206,48 @@ This inventory lists 2013 qualified public item paths.
 
 - ``rgflux::ohtst::Counting::FirstCrossing``
 
+- ``rgflux::ohtst::DisplacementConfig``
+
+- ``rgflux::ohtst::DisplacementConfig::dynamics``
+
+- ``rgflux::ohtst::DisplacementConfig::hop``
+
+- ``rgflux::ohtst::DisplacementConfig::new``
+
+- ``rgflux::ohtst::DisplacementConfig::plateau_tail``
+
+- ``rgflux::ohtst::DisplacementConfig::plateau_z``
+
+- ``rgflux::ohtst::DisplacementConfig::with_dynamics``
+
+- ``rgflux::ohtst::DisplacementConfig::with_hop``
+
+- ``rgflux::ohtst::DisplacementConfig::with_plateau_tail``
+
+- ``rgflux::ohtst::DisplacementConfig::with_plateau_z``
+
+- ``rgflux::ohtst::DisplacementTransmission``
+
+- ``rgflux::ohtst::DisplacementTransmission::displacement``
+
+- ``rgflux::ohtst::DisplacementTransmission::displacement_error``
+
+- ``rgflux::ohtst::DisplacementTransmission::error``
+
+- ``rgflux::ohtst::DisplacementTransmission::error_of_t``
+
+- ``rgflux::ohtst::DisplacementTransmission::evaluations``
+
+- ``rgflux::ohtst::DisplacementTransmission::kappa``
+
+- ``rgflux::ohtst::DisplacementTransmission::kappa_of_t``
+
+- ``rgflux::ohtst::DisplacementTransmission::plateau``
+
+- ``rgflux::ohtst::DisplacementTransmission::shots``
+
+- ``rgflux::ohtst::DisplacementTransmission::time``
+
 - ``rgflux::ohtst::EndState``
 
 - ``rgflux::ohtst::EndState::Quench``
@@ -3213,6 +3322,20 @@ This inventory lists 2013 qualified public item paths.
 
 - ``rgflux::ohtst::HarmonicReference::with_tolerance``
 
+- ``rgflux::ohtst::HopChannel``
+
+- ``rgflux::ohtst::HopChannel::displacement``
+
+- ``rgflux::ohtst::HopChannel::hop``
+
+- ``rgflux::ohtst::HopChannel::new``
+
+- ``rgflux::ohtst::HopChannel::rate``
+
+- ``rgflux::ohtst::HopChannel::transformed``
+
+- ``rgflux::ohtst::HopChannel::transition_state``
+
 - ``rgflux::ohtst::Hyperplane``
 
 - ``rgflux::ohtst::HyperplaneDynamics``
@@ -3284,6 +3407,40 @@ This inventory lists 2013 qualified public item paths.
 - ``rgflux::ohtst::LangevinConfig::with_time_step``
 
 - ``rgflux::ohtst::MassWeighted``
+
+- ``rgflux::ohtst::OccupancySites``
+
+- ``rgflux::ohtst::OccupancySites::anchor``
+
+- ``rgflux::ohtst::OccupancySites::baseline``
+
+- ``rgflux::ohtst::OccupancySites::excess``
+
+- ``rgflux::ohtst::OccupancySites::from_con``
+
+- ``rgflux::ohtst::OccupancySites::from_con_frame``
+
+- ``rgflux::ohtst::OccupancySites::from_corpus``
+
+- ``rgflux::ohtst::OccupancySites::new``
+
+- ``rgflux::ohtst::OccupancySites::occupancy``
+
+- ``rgflux::ohtst::OccupancySites::reference_occupancy``
+
+- ``rgflux::ohtst::OccupancySites::separation``
+
+- ``rgflux::ohtst::OccupancySites::site``
+
+- ``rgflux::ohtst::OccupancySites::sites``
+
+- ``rgflux::ohtst::OccupancySites::with_anchor``
+
+- ``rgflux::ohtst::OccupancySites::with_baseline``
+
+- ``rgflux::ohtst::OccupancySites::with_masses``
+
+- ``rgflux::ohtst::OccupancySites::with_neighbors``
 
 - ``rgflux::ohtst::OhTstRate``
 
@@ -3735,6 +3892,12 @@ This inventory lists 2013 qualified public item paths.
 
 - ``rgflux::ohtst::SamplingMetric::harmonic``
 
+- ``rgflux::ohtst::SiteMap``
+
+- ``rgflux::ohtst::SiteMap::separation``
+
+- ``rgflux::ohtst::SiteMap::site``
+
 - ``rgflux::ohtst::StateDistance``
 
 - ``rgflux::ohtst::StateDistance::Euclidean``
@@ -3924,6 +4087,10 @@ This inventory lists 2013 qualified public item paths.
 - ``rgflux::ohtst::anharmonic_correction``
 
 - ``rgflux::ohtst::basin_density``
+
+- ``rgflux::ohtst::displacement_diffusion``
+
+- ``rgflux::ohtst::displacement_transmission``
 
 - ``rgflux::ohtst::harmonic_energy_at``
 

@@ -28,15 +28,16 @@
     <meta name="twitter:card" content="summary"/>
   <meta name="theme-color" content="#0B0B0A" />
 <meta name="color-scheme" content="dark light" />
+<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
+<script defer src="https://snapper.turtletech.us/sembr.js"></script>
 <style>
 .seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
 .seat-bar a{color:#e6a23c;text-decoration:none}
-</style>
-<nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
+</style></head>
+<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
  · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
  · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav></head>
-<body><div class="sy-head">
+ · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="../index.html">
@@ -140,6 +141,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#reactant-normalization">Reactant normalization</a></li>
 <li><a class="reference internal" href="#the-path-between-planes-and-the-work-along-it">The path between planes, and the work along it</a></li>
 <li><a class="reference internal" href="#the-rate-and-the-transmission-correction">The rate and the transmission correction</a></li>
+<li><a class="reference internal" href="#diffusion-the-displacement-transmission-coefficient">Diffusion: the displacement transmission coefficient</a></li>
 <li><a class="reference internal" href="#thermodynamic-integration-on-one-plane">Thermodynamic integration on one plane</a></li>
 <li><a class="reference internal" href="#exact-samples-of-a-quadratic-plane">Exact samples of a quadratic plane</a></li>
 <li><a class="reference internal" href="#what-the-tests-check">What the tests check</a></li>
@@ -456,6 +458,43 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
+<section id="diffusion-the-displacement-transmission-coefficient">
+<h2>Diffusion: the displacement transmission coefficient<a class="headerlink" href="#diffusion-the-displacement-transmission-coefficient" title="Link to this heading">#</a></h2>
+<p>For a hop with vector <code class="docutils literal notranslate"><span class="pre">d</span></code> between two coarse positions, such as lattice sites of a defect, the dynamical correction for diffusion is <code class="docutils literal notranslate"><span class="pre">κ_D(τ)</span> <span class="pre">=</span> <span class="pre">d</span> <span class="pre">·</span> <span class="pre">⟨R(τ)</span> <span class="pre">-</span> <span class="pre">R(-τ)⟩</span> <span class="pre">/</span> <span class="pre">|d|²</span></code>, with <code class="docutils literal notranslate"><span class="pre">R</span></code> the coarse position and the average over shots launched from the plane with the flux-weighted velocity distribution, run forward to <code class="docutils literal notranslate"><span class="pre">τ</span></code> and backward to <code class="docutils literal notranslate"><span class="pre">-τ</span></code>. The diffusion tensor is <code class="docutils literal notranslate"><span class="pre">D_αβ</span> <span class="pre">=</span> <span class="pre">½</span> <span class="pre">Σ_s</span> <span class="pre">k_s</span> <span class="pre">d_{s,α}</span> <span class="pre">⟨R_β(τ)</span> <span class="pre">-</span> <span class="pre">R_β(-τ)⟩_s</span></code> over the directed hops <code class="docutils literal notranslate"><span class="pre">s</span></code> out of one site, with <code class="docutils literal notranslate"><span class="pre">k_s</span></code> the transition state theory rate through the plane of <code class="docutils literal notranslate"><span class="pre">s</span></code>. Hops made after the launch direction is forgotten add noise and no bias, so no commitment window enters. This is the multistate correction of Voter and Doll, J. Chem. Phys. 82, 80 (1985), <a class="reference external" href="https://doi.org/10.1063/1.448739">https://doi.org/10.1063/1.448739</a>, summed over final states with their displacements as weights.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SiteMap</span></code></p></td>
+<td><p>Trait for the coarse position: <code class="docutils literal notranslate"><span class="pre">site(x)</span> <span class="pre">-&gt;</span> <span class="pre">[f64;</span> <span class="pre">3]</span></code> and <code class="docutils literal notranslate"><span class="pre">separation(from,</span> <span class="pre">to)</span></code>, the difference by default and the minimum image for a periodic map</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OccupancySites</span></code></p></td>
+<td><p>Non-exhaustive. The position of a point defect from the occupancy of lattice sites, <code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">=</span> <span class="pre">a</span> <span class="pre">+</span> <span class="pre">(1/e)</span> <span class="pre">Σ_s</span> <span class="pre">(n_s</span> <span class="pre">-</span> <span class="pre">b_s)(r_s</span> <span class="pre">-</span> <span class="pre">a)</span></code> with <code class="docutils literal notranslate"><span class="pre">b_s</span></code> the baseline of the site, <code class="docutils literal notranslate"><span class="pre">e</span> <span class="pre">=</span> <span class="pre">Σ_s</span> <span class="pre">(n_s</span> <span class="pre">-</span> <span class="pre">b_s)</span></code> and <code class="docutils literal notranslate"><span class="pre">a</span></code> the anchor. <code class="docutils literal notranslate"><span class="pre">new(sites,</span> <span class="pre">reference,</span> <span class="pre">cell)</span></code> takes at least two sites, a Cartesian reference configuration and an optional periodic <code class="docutils literal notranslate"><span class="pre">Cell</span></code>; <code class="docutils literal notranslate"><span class="pre">site</span></code> fails while the excess is zero. <code class="docutils literal notranslate"><span class="pre">with_baseline</span></code> (default one atom per site; one count per site, zero for the sites a cluster lists beyond its atoms) resets the excess and the anchor. <code class="docutils literal notranslate"><span class="pre">with_masses</span></code> (default <code class="docutils literal notranslate"><span class="pre">None</span></code>, Cartesian configurations; one positive mass per coordinate for mass-weighted ones), <code class="docutils literal notranslate"><span class="pre">with_anchor</span></code> (default: a site whose reference occupancy is not its baseline), <code class="docutils literal notranslate"><span class="pre">with_neighbors</span></code> (default 18, at least one and fewer than the sites). <code class="docutils literal notranslate"><span class="pre">sites()</span></code>, <code class="docutils literal notranslate"><span class="pre">anchor()</span></code>, <code class="docutils literal notranslate"><span class="pre">excess()</span></code>, <code class="docutils literal notranslate"><span class="pre">baseline()</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_occupancy()</span></code> and <code class="docutils literal notranslate"><span class="pre">occupancy(x)</span></code> read it back. With the <code class="docutils literal notranslate"><span class="pre">readcon</span></code> feature, <code class="docutils literal notranslate"><span class="pre">from_con_frame</span></code> and <code class="docutils literal notranslate"><span class="pre">from_con</span></code> take the sites and cell of a CON frame or file; with <code class="docutils literal notranslate"><span class="pre">readcon-db</span></code>, <code class="docutils literal notranslate"><span class="pre">from_corpus</span></code> takes a frame of a corpus</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DisplacementConfig</span></code></p></td>
+<td><p>Non-exhaustive. <code class="docutils literal notranslate"><span class="pre">new(hop)</span></code> with <code class="docutils literal notranslate"><span class="pre">dynamics</span> <span class="pre">=</span> <span class="pre">TransmissionConfig::default()</span></code> (its <code class="docutils literal notranslate"><span class="pre">commit</span></code>, <code class="docutils literal notranslate"><span class="pre">counting</span></code> and <code class="docutils literal notranslate"><span class="pre">end_state</span></code> are checked and not used; set its <code class="docutils literal notranslate"><span class="pre">masses</span></code> on a Cartesian surface, or <code class="docutils literal notranslate"><span class="pre">OccupancySites::with_masses</span></code> on a mass-weighted one, never both), <code class="docutils literal notranslate"><span class="pre">plateau_z</span> <span class="pre">=</span> <span class="pre">2</span></code> (positive) and <code class="docutils literal notranslate"><span class="pre">plateau_tail</span> <span class="pre">=</span> <span class="pre">3</span></code> (at least one). Setters <code class="docutils literal notranslate"><span class="pre">with_dynamics</span></code>, <code class="docutils literal notranslate"><span class="pre">with_hop</span></code> (finite and not zero), <code class="docutils literal notranslate"><span class="pre">with_plateau_z</span></code>, <code class="docutils literal notranslate"><span class="pre">with_plateau_tail</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">displacement_transmission</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">displacement_transmission(surface,</span> <span class="pre">plane,</span> <span class="pre">starts,</span> <span class="pre">sites,</span> <span class="pre">config)</span></code> shoots from the configurations of the plane’s ensemble and returns a <code class="docutils literal notranslate"><span class="pre">DisplacementTransmission</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DisplacementTransmission</span></code></p></td>
+<td><p>Non-exhaustive. <code class="docutils literal notranslate"><span class="pre">kappa</span></code> at the <code class="docutils literal notranslate"><span class="pre">plateau</span></code> and its <code class="docutils literal notranslate"><span class="pre">error</span></code>, the largest block error over the <code class="docutils literal notranslate"><span class="pre">plateau_tail</span></code> checkpoints after it; the first checkpoint from which no later one differs by more than <code class="docutils literal notranslate"><span class="pre">plateau_z</span></code> standard errors of the paired difference (<code class="docutils literal notranslate"><span class="pre">None</span></code> when the halves are too short, and the last checkpoint is then reported); the mean <code class="docutils literal notranslate"><span class="pre">displacement</span></code> and <code class="docutils literal notranslate"><span class="pre">displacement_error</span></code> there; the <code class="docutils literal notranslate"><span class="pre">time</span></code>, <code class="docutils literal notranslate"><span class="pre">kappa_of_t</span></code> and <code class="docutils literal notranslate"><span class="pre">error_of_t</span></code> series; <code class="docutils literal notranslate"><span class="pre">shots</span></code> and <code class="docutils literal notranslate"><span class="pre">evaluations</span></code>. Implements <code class="docutils literal notranslate"><span class="pre">TransmissionEstimate</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">HopChannel</span></code></p></td>
+<td><p>Non-exhaustive. One directed hop out of a site: its transition state theory <code class="docutils literal notranslate"><span class="pre">rate</span></code>, its <code class="docutils literal notranslate"><span class="pre">hop</span></code> and its mean <code class="docutils literal notranslate"><span class="pre">displacement</span></code>. <code class="docutils literal notranslate"><span class="pre">new</span></code>, <code class="docutils literal notranslate"><span class="pre">transition_state(rate,</span> <span class="pre">hop)</span></code> (the displacement is the hop) and <code class="docutils literal notranslate"><span class="pre">transformed(operation)</span></code> for a symmetry-equivalent hop</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">displacement_diffusion</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">displacement_diffusion(channels)</span></code> returns the symmetric tensor <code class="docutils literal notranslate"><span class="pre">¼</span> <span class="pre">Σ_s</span> <span class="pre">k_s</span> <span class="pre">(d_{s,α}</span> <span class="pre">ΔR_{s,β}</span> <span class="pre">+</span> <span class="pre">d_{s,β}</span> <span class="pre">ΔR_{s,α})</span></code> over every directed hop out of the site; a third of its trace is the isotropic diffusivity</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">tests/ohtst_displacement.rs</span></code> checks <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">a²</span> <span class="pre">κ_D</span></code> on <code class="docutils literal notranslate"><span class="pre">V</span> <span class="pre">=</span> <span class="pre">-A</span> <span class="pre">cos</span> <span class="pre">x</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">c</span> <span class="pre">y²</span></code> at a barrier of <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">kT</span></code> and friction 0.3 against the diffusion constant of Langevin trajectories (1.01406 ± 0.00796 against 1.01024 ± 0.02230, with <code class="docutils literal notranslate"><span class="pre">κ_D</span></code> 1.39227 ± 0.01093), <code class="docutils literal notranslate"><span class="pre">κ_D</span></code> against the Bennett-Chandler coefficient at a barrier of <code class="docutils literal notranslate"><span class="pre">8</span> <span class="pre">kT</span></code> (0.78516 ± 0.00858 against 0.77271 ± 0.00808), and that a run is repeated bit for bit.</p>
+</section>
 <section id="thermodynamic-integration-on-one-plane">
 <h2>Thermodynamic integration on one plane<a class="headerlink" href="#thermodynamic-integration-on-one-plane" title="Link to this heading">#</a></h2>
 <div class="table-wrapper docutils container">
@@ -548,6 +587,19 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
+    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
+      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
+        
+      </a>
+      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
+        
+      </a>
+      <a href="../citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
+        
+      </a>
+      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
+      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
+    </nav>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -566,7 +618,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=fc837d61"></script>
+      <script src="../_static/documentation_options.js?v=6efca38a"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

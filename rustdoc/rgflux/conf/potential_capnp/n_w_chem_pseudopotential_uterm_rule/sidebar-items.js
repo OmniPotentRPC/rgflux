@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["AngularMomentum"],"struct":["Builder","Owned","Pipeline","Reader"]};

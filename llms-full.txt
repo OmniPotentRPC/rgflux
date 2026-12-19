@@ -1315,7 +1315,7 @@ Optimal hyperplanar transition state theory (OH-TST), in `rgflux::ohtst`, also w
 ## What is computed
 OH-TST takes the dividing surface to be a hyperplane and moves it to the maximum of its free energy. By the variational principle of transition state theory that plane gives the smallest hyperplanar TST rate. Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001), doi:10.1063/1.1415499, introduced the method; Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005), doi:10.1016/j.cpc.2005.03.064, follow the same optimum on two-dimensional surfaces where the free energy of a line is a single integral.
 
-:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940`
+:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940,voterDynamicalCorrections1985`
 
 The module `rgflux::ohtst` takes any `PointSurface`. It does not know what a vacancy or a molecule is. Coordinates are mass-weighted, `q = M^{1/2} x`; `MassWeighted` wraps a Cartesian surface with a checked `MassMetric`. A plane is a point `p` and a unit normal `ν` pointing from the reactant to the product, and its free energy is
 
@@ -1370,6 +1370,41 @@ let config = PlaneOptimizerConfig::default().with_sampler(sampler.clone())
 - *Harmonic limit.* `anharmonic_correction` gives the first-order correction to harmonic TST, `ln(k / k_HTST) = c₁ kT + O(kT²)`, and the first-order offset of the optimal plane, from Hessian actions and third and fourth directional derivatives at Gaussian probes. No full Hessian is formed.
 - *Restricted thermodynamic integration.* On a fixed plane, lambda thermodynamic integration estimates the anharmonic factor `F_full - F_harm` from the ensemble average `⟨V_full - V_harm⟩_λ`. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: `V_λ = (1-λ) V_harm + λ V_full`. The stable scalar observable is `THERMODYNAMIC_DERIVATIVE` (`potential.full_minus_harmonic`). `ThermodynamicDerivative` evaluates it on any sampled configuration; `ThermodynamicSurfaceSampler` runs projected BAOAB on `V_λ` for analytic surfaces; `ThermodynamicSampler` attaches the observable to any `HyperplaneSampler` that returns positions; `thermodynamic_integration` and `restricted_thermodynamic_integration` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, `LammpsSamplerConfig::with_thermodynamic_reference` stores the Taylor model in the sampler coordinates. `lammpc_session_md_set_thermodynamic_coupling` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. `lammpc_session_md_potential_energy` supplies the unmixed `V_full`.
 
+## A hop rate for diffusion
+When a site has several exits and the barrier is a few `kT`, a trajectory that has crossed the plane hops again before it has settled, and the Bennett-Chandler `κ` depends on the window that decides commitment. `displacement_transmission` asks for the net displacement instead and needs no window.
+
+```rust
+use rgflux::ohtst::{
+    DisplacementConfig, HopChannel, OccupancySites, TransmissionConfig,
+    displacement_diffusion, displacement_transmission,
+};
+
+// Lattice sites of the perfect crystal, the relaxed defect configuration
+// (Cartesian), and the periodic cell.
+let sites = OccupancySites::new(lattice_sites, reactant.view(), cell)?;
+let dynamics = TransmissionConfig::default()
+    .with_thermal(kt)
+    .with_time_step(dt)
+    .with_steps(400)
+    .with_check_every(20)
+    .with_shots(2048)
+    .with_masses(masses_per_coordinate);
+let config = DisplacementConfig::new(hop).with_dynamics(dynamics);
+let moved = displacement_transmission(&surface, &plane, &sample.retained, &sites, &config)?;
+assert!(moved.plateau.is_some(), "lengthen the halves");
+
+// One channel per directed hop out of the site: one operation of the
+// point group of the site for each distinct hop, not the whole group,
+// with the TST rate of the plane.
+let channels: Vec<HopChannel> = operations
+    .iter()
+    .map(|op| HopChannel::new(rate.rate, hop, moved.displacement).transformed(*op))
+    .collect();
+let diffusion = displacement_diffusion(&channels)?;
+```
+
+`moved.kappa_of_t` with `moved.error_of_t` is the curve to look at: it is level from `moved.plateau` on, and its error grows with the length of the halves, since later hops add noise. The friction and masses must be those of the dynamics the rate is for, as for `κ`. The surface above is Cartesian, so the masses go to `TransmissionConfig::with_masses` and the site map reads Cartesian configurations. On a `MassWeighted` surface leave the masses of the dynamics unset and give them to `OccupancySites::with_masses` instead; setting both divides the coordinates by the root of the mass twice. `moved.error` is the largest error over the `plateau_tail` checkpoints after the plateau: a plateau at the first checkpoints with an error near that of the last ones was accepted for want of shots. The cell must be wider than twice the distance a shot travels, since the displacement is a minimum image. The coarse position may be any `SiteMap`; `OccupancySites` places an interstitial or a vacancy from the occupancy of lattice sites and reads them from a CON file with the `readcon` feature (`OccupancySites::from_con`) or from a readcon-db corpus with `readcon-db` (`OccupancySites::from_corpus`).
+
 ## Fixed volume per temperature
 A crystal at a fixed volume or lattice parameter for each temperature is a surface evaluated in that cell. Wrap it in `FixedCell` with the cell for the temperature, then in `MassWeighted`, and run the same five calls at each temperature. Nothing in the module reads a lattice constant.
 
@@ -1380,6 +1415,7 @@ Every reference is computed independently of the sampler: closed forms, quadratu
 |---------------------------------+------------------------------------------------------------+--------------------------------------------------------------|
 | `tests/ohtst_estimators.rs` | closed forms on a Gaussian, line quadrature on LEPS | force, torque and centroid torque within errors; control variates exact on the Gaussian |
 | `tests/ohtst_transmission.rs` | Kramers' `κ_K` and its value on a turned plane | `κ_K = 0.5` at `γ = 1.5`: 0.48975 ± 0.01139 (Bennett–Chandler), 0.50415 ± 0.00681 (first crossing); turned 25°, 0.88133 without friction: 0.88647 ± 0.00623 and 0.88696 ± 0.00469; with masses, 0.81404: 0.81079 ± 0.00624 and 0.81445 ± 0.00597 |
+| `tests/ohtst_displacement.rs` | diffusion of Langevin trajectories on a periodic potential; the Bennett-Chandler coefficient | barrier `2 kT`, friction 0.3: `κ_D` 1.39227 ± 0.01093, above one since a crossing carries on over further barriers, and `k a² κ_D` 1.01406 ± 0.00796 against 1.01024 ± 0.02230 from the trajectories, where `k a²` alone is 0.72835; barrier `8 kT`, friction 1: `κ_D` 0.78516 ± 0.00858 against `κ` 0.77271 ± 0.00808 |
 | `tests/ohtst_bligaard_jonsson.rs` | the 2005 paper's Eckart model, line quadrature | the paper's angles 1.16°, 43° at 0.1182, 1.33° and 71.2° at 0.2266, 1.43° and 75.6° at 0.3 against quadrature; its 1.24° at 0.01 is 1.170°; `κ(1.405°)/κ(75.6°)` 0.63679 ± 0.01465 against 0.62660 from the quadrature `k_TST` ratio |
 | `tests/ohtst_skewed_well.rs` | two-dimensional quadrature | `Z_H/Z_R` 1.3966 ± 0.0017 against 1.396348 at `kT = 0.1`; `ln κ k_TST` -12.11548 and -12.13886 on lines whose `ln k_TST` are -11.78081 and -10.32538; work along the PAFI planes of the minimum energy path at `kT = 0.4`, 0.87431 ± 0.00679 (Simpson), 0.87673 ± 0.00545 (MBAR) against 0.87272; along the optimizer's trace 0.06295 ± 0.00392 against 0.06199 |
 | `tests/ohtst_coupled_modes.rs` | product quadrature, 48 dimensions | `Z_H/Z_R` 3.4669 ± 0.0035 against 3.466707; the optimizer from the saddle plane turned 0.3 rad ends 0.0022 rad off the axis at the offset 0.068867 ± 0.000224 against 0.068873; `ln κ + ln Z` -47.57538 ± 0.00853 and -47.63150 ± 0.02744 on two planes; work to the saddle plane 2.60477 ± 0.00192 (Simpson), 2.60107 ± 0.00431 (MBAR, rigid) and 2.60063 ± 0.00519 (MBAR, Gaussian) against 2.60354 |
@@ -2366,7 +2402,7 @@ Table II (p. 043603-8) reports the pure-Cu Arrhenius parameters \(M(T) = M_0 \ex
 
 Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the reactant stays in quasi-equilibrium (Boltzmann-weighted) right up to that surface, and the one-way flux of that equilibrium ensemble through the surface is an upper bound on the true rate (the variational principle of TST). Any TST rate built this way can only overestimate the real one, because it counts every crossing as reactive; a trajectory that crosses and comes straight back is still counted once by the flux, so a separate, dynamical correction, the transmission coefficient ~kappa <= 1~, removes that overcount. The three methods below differ only in which dividing surface they use and how they get `kappa`, not in this basic picture.
 
-:cite:`vineyardFrequencyFactors1957,swinburneUnsupervisedCalculation2018,johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,goswamiEnhancedClimbingImage2026,bennettEfficientEstimation1976,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,shirtsStatisticallyOptimal2008,goswamiAdaptivePruning2026`
+:cite:`vineyardFrequencyFactors1957,swinburneUnsupervisedCalculation2018,johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,goswamiEnhancedClimbingImage2026,bennettEfficientEstimation1976,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,shirtsStatisticallyOptimal2008,goswamiAdaptivePruning2026,voterDynamicalCorrections1985`
 
 ## Harmonic TST (Vineyard)
 The cheapest dividing surface is implicit: approximate both wells and the barrier as quadratic and read the rate off their curvatures. `vineyard_prefactor` and `attempt_frequency` are this crate's pieces of it. With `lambda_min` the positive Cartesian Hessian eigenvalues at the minimum (translations removed) and `lambda_sad` those at the saddle (its one negative eigenvalue excluded), each is a set of normal-mode frequencies `nu_i = omega_i / (2 pi)` with `omega_i = sqrt(lambda_i / m)`, and the rate is
@@ -2410,6 +2446,9 @@ k_{\text{OH}} = \sqrt{\frac{kT}{2\pi}} \, \frac{Z_H}{Z_R} \exp\!\left(-\frac{A^\
 with unit mass in these coordinates. `Z_H/Z_R` is the reactant normalization, `basin_density`'s mean-force integral over planes parallel to the optimal one; `A^\ddagger - A_H` is the reversible work `reversible_work_along` integrates between those two planes, by thermodynamic integration, BAR, or MBAR. Unlike PAFI, OH-TST samples a transmission coefficient as part of the same pipeline: `transmission_coefficient` shoots trajectories from the optimal plane's own retained configurations, and `OhTstRate::transmitted` applies `kappa` to `k_OH` directly. Assigning a shot's end state by the basin a quench reaches, rather than by side of the plane, needs a distance between atomic configurations that does not care which identical atom is which; `PermutationDistance`, the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730, is that distance.
 
 OH-TST's plane is still flat: it assumes a hyperplane is a fair stand-in for the true dividing surface (the isocommittor surface, where a trajectory is equally likely to relax to either side), which is only exact when that surface really is flat near the optimum, as it is on the reflection-symmetric surface `tutorials/oh-tst` runs first. A curved true dividing surface still gets a hyperplane fit to its best orientation and position, but `kappa` then has more work to do correcting for it, since every recrossing a flat plane cannot avoid shows up there instead. `PlanePath::curve` reuses PAFI's own plane integral, through a curve of planes along a path rather than one optimized plane, so a host that already has a trusted path and wants OH-TST's transmission-coefficient machinery on top of it, instead of a fixed attempt frequency, is not choosing between the two methods: `howto/oh-tst` shows that combination directly.
+
+## When hops are not separated in time
+The transmission coefficient multiplies either rate by the share of crossings that end in the product. That share has a value only when a trajectory commits to a state long before the next hop. With a barrier of a few `kT` and several exits from a site, the two times are of one order: a trajectory that has crossed turns back, or carries on to a third site, while it is still losing the energy it crossed with, and `κ` then moves with the window that decides commitment. For diffusion the question can be put to the displacement. The diffusion tensor is the Green-Kubo integral of the velocity of the coarse position `R`, and that velocity is a sum of fluxes through the planes, so `D_αβ = ½ Σ_s k_s d_{s,α} ⟨R_β(τ) - R_β(-τ)⟩_s`, with `k_s` the transition state theory rate of the plane and the average over trajectories launched from it. Hops made after the launch direction is forgotten point any way and average out, so the bracket is level in `τ` without a rare-event assumption. `displacement_transmission` measures it; along the hop it is the displacement transmission coefficient `κ_D`, and it reduces to `κ` when hops are rare.
 
 ## Picking one
 Harmonic TST costs two Hessians and no sampling: use it first, as a sanity check or when the wells are known to be close to quadratic and `kT` is small against the curvature scale (low temperature, stiff wells). It has no free-energy sampling and no recrossing correction, so it is also the one most easily and silently wrong on an anharmonic or floppy system.
@@ -2984,7 +3023,7 @@ stale, and refuses a hand-written count outside the block.
 ### Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2013 qualified public item paths.
+This inventory lists 2095 qualified public item paths.
 
 #### `DynamicsEngine`
 
@@ -3223,6 +3262,41 @@ This inventory lists 2013 qualified public item paths.
 - `rgflux::capi::ohtst::RgfluxOhtstResult::shots`
 - `rgflux::capi::ohtst::RgfluxOhtstResult::unassigned`
 - `rgflux::capi::ohtst::RgfluxOhtstResult::version`
+
+#### `conf`
+
+- `rgflux::conf`
+- `rgflux::conf::ConfError`
+- `rgflux::conf::ConfError::Capnp`
+- `rgflux::conf::ConfError::Invalid`
+- `rgflux::conf::ConfError::NotInSchema`
+- `rgflux::conf::LammpcMdCoordinates`
+- `rgflux::conf::LammpcMdCoordinates::Cartesian`
+- `rgflux::conf::LammpcMdCoordinates::MassWeighted`
+- `rgflux::conf::LammpcMdOverrides`
+- `rgflux::conf::LammpcMdOverrides::coordinates`
+- `rgflux::conf::LammpcMdOverrides::default`
+- `rgflux::conf::LammpcMdOverrides::friction_per_ps`
+- `rgflux::conf::LammpcMdOverrides::seed`
+- `rgflux::conf::LammpcMdOverrides::thermal_energy_ev`
+- `rgflux::conf::LammpcMdOverrides::time_step_ps`
+- `rgflux::conf::LammpcMdOverrides::with_coordinates`
+- `rgflux::conf::LammpcMdOverrides::with_friction_per_ps`
+- `rgflux::conf::LammpcMdOverrides::with_seed`
+- `rgflux::conf::LammpcMdOverrides::with_thermal_energy_ev`
+- `rgflux::conf::LammpcMdOverrides::with_time_step_ps`
+- `rgflux::conf::apply_ffs_patch`
+- `rgflux::conf::apply_ffs_patch_bytes`
+- `rgflux::conf::apply_lammpc_md_patch`
+- `rgflux::conf::apply_lammpc_md_patch_bytes`
+- `rgflux::conf::apply_pafi_config`
+- `rgflux::conf::common_capnp`
+- `rgflux::conf::dynamics_capnp`
+- `rgflux::conf::langevin_from_ohtst_capnp_bytes`
+- `rgflux::conf::pafi_cartesian_from_capnp_bytes`
+- `rgflux::conf::pafi_from_capnp_bytes`
+- `rgflux::conf::potential_capnp`
+- `rgflux::conf::rate_capnp`
 
 #### `cu_reference`
 
@@ -4162,6 +4236,27 @@ This inventory lists 2013 qualified public item paths.
 - `rgflux::ohtst::Counting`
 - `rgflux::ohtst::Counting::Final`
 - `rgflux::ohtst::Counting::FirstCrossing`
+- `rgflux::ohtst::DisplacementConfig`
+- `rgflux::ohtst::DisplacementConfig::dynamics`
+- `rgflux::ohtst::DisplacementConfig::hop`
+- `rgflux::ohtst::DisplacementConfig::new`
+- `rgflux::ohtst::DisplacementConfig::plateau_tail`
+- `rgflux::ohtst::DisplacementConfig::plateau_z`
+- `rgflux::ohtst::DisplacementConfig::with_dynamics`
+- `rgflux::ohtst::DisplacementConfig::with_hop`
+- `rgflux::ohtst::DisplacementConfig::with_plateau_tail`
+- `rgflux::ohtst::DisplacementConfig::with_plateau_z`
+- `rgflux::ohtst::DisplacementTransmission`
+- `rgflux::ohtst::DisplacementTransmission::displacement`
+- `rgflux::ohtst::DisplacementTransmission::displacement_error`
+- `rgflux::ohtst::DisplacementTransmission::error`
+- `rgflux::ohtst::DisplacementTransmission::error_of_t`
+- `rgflux::ohtst::DisplacementTransmission::evaluations`
+- `rgflux::ohtst::DisplacementTransmission::kappa`
+- `rgflux::ohtst::DisplacementTransmission::kappa_of_t`
+- `rgflux::ohtst::DisplacementTransmission::plateau`
+- `rgflux::ohtst::DisplacementTransmission::shots`
+- `rgflux::ohtst::DisplacementTransmission::time`
 - `rgflux::ohtst::EndState`
 - `rgflux::ohtst::EndState::Quench`
 - `rgflux::ohtst::EndState::Side`
@@ -4199,6 +4294,13 @@ This inventory lists 2013 qualified public item paths.
 - `rgflux::ohtst::HarmonicReference::with_hvp_step`
 - `rgflux::ohtst::HarmonicReference::with_point`
 - `rgflux::ohtst::HarmonicReference::with_tolerance`
+- `rgflux::ohtst::HopChannel`
+- `rgflux::ohtst::HopChannel::displacement`
+- `rgflux::ohtst::HopChannel::hop`
+- `rgflux::ohtst::HopChannel::new`
+- `rgflux::ohtst::HopChannel::rate`
+- `rgflux::ohtst::HopChannel::transformed`
+- `rgflux::ohtst::HopChannel::transition_state`
 - `rgflux::ohtst::Hyperplane`
 - `rgflux::ohtst::HyperplaneDynamics`
 - `rgflux::ohtst::HyperplaneDynamics::shoot_hyperplane`
@@ -4235,6 +4337,23 @@ This inventory lists 2013 qualified public item paths.
 - `rgflux::ohtst::LangevinConfig::with_thermal`
 - `rgflux::ohtst::LangevinConfig::with_time_step`
 - `rgflux::ohtst::MassWeighted`
+- `rgflux::ohtst::OccupancySites`
+- `rgflux::ohtst::OccupancySites::anchor`
+- `rgflux::ohtst::OccupancySites::baseline`
+- `rgflux::ohtst::OccupancySites::excess`
+- `rgflux::ohtst::OccupancySites::from_con`
+- `rgflux::ohtst::OccupancySites::from_con_frame`
+- `rgflux::ohtst::OccupancySites::from_corpus`
+- `rgflux::ohtst::OccupancySites::new`
+- `rgflux::ohtst::OccupancySites::occupancy`
+- `rgflux::ohtst::OccupancySites::reference_occupancy`
+- `rgflux::ohtst::OccupancySites::separation`
+- `rgflux::ohtst::OccupancySites::site`
+- `rgflux::ohtst::OccupancySites::sites`
+- `rgflux::ohtst::OccupancySites::with_anchor`
+- `rgflux::ohtst::OccupancySites::with_baseline`
+- `rgflux::ohtst::OccupancySites::with_masses`
+- `rgflux::ohtst::OccupancySites::with_neighbors`
 - `rgflux::ohtst::OhTstRate`
 - `rgflux::ohtst::OhTstRate::density`
 - `rgflux::ohtst::OhTstRate::density_error`
@@ -4460,6 +4579,9 @@ This inventory lists 2013 qualified public item paths.
 - `rgflux::ohtst::SamplingMetric::dim`
 - `rgflux::ohtst::SamplingMetric::from_modes`
 - `rgflux::ohtst::SamplingMetric::harmonic`
+- `rgflux::ohtst::SiteMap`
+- `rgflux::ohtst::SiteMap::separation`
+- `rgflux::ohtst::SiteMap::site`
 - `rgflux::ohtst::StateDistance`
 - `rgflux::ohtst::StateDistance::Euclidean`
 - `rgflux::ohtst::StateDistance::Permutation`
@@ -4555,6 +4677,8 @@ This inventory lists 2013 qualified public item paths.
 - `rgflux::ohtst::WorkNode::work`
 - `rgflux::ohtst::anharmonic_correction`
 - `rgflux::ohtst::basin_density`
+- `rgflux::ohtst::displacement_diffusion`
+- `rgflux::ohtst::displacement_transmission`
 - `rgflux::ohtst::harmonic_energy_at`
 - `rgflux::ohtst::mass_weighted_rigid_translations`
 - `rgflux::ohtst::ohtst_rate`
@@ -5204,6 +5328,21 @@ Full API documentation for every item below is in the rustdoc, under `rgflux::oh
 | `anharmonic_correction` | First-order correction to harmonic TST, `ln(k / k_HTST) = c_1 * kT + O(kT^2)`, and the first-order offset of the optimal plane, from Hessian actions and directional derivatives at Gaussian probes; no full Hessian is formed. `AnharmonicConfig` defaults: `probes = 2000`, `step = 1e-2`, `hvp_step = 1e-4`, `krylov = 64`, `krylov_tolerance = 1e-8`, `seed = 1`. `AnharmonicCorrection` holds the first-order anharmonic coefficients `reactant` / `reactant_error` (`A_R` at the minimum) and `saddle` / `saddle_error` (`A^\ddagger` on the saddle plane), `slope` / `slope_error` (`S`), `curvature` (\(\lvert \lambda_u \rvert\)), `coefficient` / `coefficient_error` (`c_1`) and `evaluations`, with methods `log_ratio`, `fixed_log_ratio` and `offset` |
 | `flux_mass` | `flux_mass(normal, masses)` is `1 / sum(n_i^2 / m_i)` for normalized `n`, the Cartesian flux mass along a normal; the 2001 paper's Eq. 24, `mu = sum(m_i n_i^2)`, agrees with it only for equal masses |
 
+## Diffusion: the displacement transmission coefficient
+For a hop with vector `d` between two coarse positions, such as lattice sites of a defect, the dynamical correction for diffusion is `κ_D(τ) = d · ⟨R(τ) - R(-τ)⟩ / |d|²`, with `R` the coarse position and the average over shots launched from the plane with the flux-weighted velocity distribution, run forward to `τ` and backward to `-τ`. The diffusion tensor is `D_αβ = ½ Σ_s k_s d_{s,α} ⟨R_β(τ) - R_β(-τ)⟩_s` over the directed hops `s` out of one site, with `k_s` the transition state theory rate through the plane of `s`. Hops made after the launch direction is forgotten add noise and no bias, so no commitment window enters. This is the multistate correction of Voter and Doll, J. Chem. Phys. 82, 80 (1985), doi:10.1063/1.448739, summed over final states with their displacements as weights.
+
+| Type | Role |
+|------+------|
+| `SiteMap` | Trait for the coarse position: `site(x) -> [f64; 3]` and `separation(from, to)`, the difference by default and the minimum image for a periodic map |
+| `OccupancySites` | Non-exhaustive. The position of a point defect from the occupancy of lattice sites, `R = a + (1/e) Σ_s (n_s - b_s)(r_s - a)` with `b_s` the baseline of the site, `e = Σ_s (n_s - b_s)` and `a` the anchor. `new(sites, reference, cell)` takes at least two sites, a Cartesian reference configuration and an optional periodic `Cell`; `site` fails while the excess is zero. `with_baseline` (default one atom per site; one count per site, zero for the sites a cluster lists beyond its atoms) resets the excess and the anchor. `with_masses` (default `None`, Cartesian configurations; one positive mass per coordinate for mass-weighted ones), `with_anchor` (default: a site whose reference occupancy is not its baseline), `with_neighbors` (default 18, at least one and fewer than the sites). `sites()`, `anchor()`, `excess()`, `baseline()`, `reference_occupancy()` and `occupancy(x)` read it back. With the `readcon` feature, `from_con_frame` and `from_con` take the sites and cell of a CON frame or file; with `readcon-db`, `from_corpus` takes a frame of a corpus |
+| `DisplacementConfig` | Non-exhaustive. `new(hop)` with `dynamics = TransmissionConfig::default()` (its `commit`, `counting` and `end_state` are checked and not used; set its `masses` on a Cartesian surface, or `OccupancySites::with_masses` on a mass-weighted one, never both), `plateau_z = 2` (positive) and `plateau_tail = 3` (at least one). Setters `with_dynamics`, `with_hop` (finite and not zero), `with_plateau_z`, `with_plateau_tail` |
+| `displacement_transmission` | `displacement_transmission(surface, plane, starts, sites, config)` shoots from the configurations of the plane's ensemble and returns a `DisplacementTransmission` |
+| `DisplacementTransmission` | Non-exhaustive. `kappa` at the `plateau` and its `error`, the largest block error over the `plateau_tail` checkpoints after it; the first checkpoint from which no later one differs by more than `plateau_z` standard errors of the paired difference (`None` when the halves are too short, and the last checkpoint is then reported); the mean `displacement` and `displacement_error` there; the `time`, `kappa_of_t` and `error_of_t` series; `shots` and `evaluations`. Implements `TransmissionEstimate` |
+| `HopChannel` | Non-exhaustive. One directed hop out of a site: its transition state theory `rate`, its `hop` and its mean `displacement`. `new`, `transition_state(rate, hop)` (the displacement is the hop) and `transformed(operation)` for a symmetry-equivalent hop |
+| `displacement_diffusion` | `displacement_diffusion(channels)` returns the symmetric tensor `¼ Σ_s k_s (d_{s,α} ΔR_{s,β} + d_{s,β} ΔR_{s,α})` over every directed hop out of the site; a third of its trace is the isotropic diffusivity |
+
+`tests/ohtst_displacement.rs` checks `k a² κ_D` on `V = -A cos x + ½ c y²` at a barrier of `2 kT` and friction 0.3 against the diffusion constant of Langevin trajectories (1.01406 ± 0.00796 against 1.01024 ± 0.02230, with `κ_D` 1.39227 ± 0.01093), `κ_D` against the Bennett-Chandler coefficient at a barrier of `8 kT` (0.78516 ± 0.00858 against 0.77271 ± 0.00808), and that a run is repeated bit for bit.
+
 ## Thermodynamic integration on one plane
 | Type | Role |
 |------+------|
@@ -5415,6 +5554,12 @@ Report issues at https://github.com/OmniPotentRPC/rgflux/issues. Maintainer: Roh
 ## Changelog
 
 # towncrier release notes start
+
+## 1.2.0 (2026-12-17)
+
+### Added
+
+- Add the feature-gated `conf` module (`rgconf` 0.4.0 Cap'n Proto overlay bridge) mapping `rgconf` dynamics, PAFI, and OH-TST schema overlays onto `rgflux` configuration structs while preserving crate defaults for empty messages.
 
 ## 1.1.0 (2026-12-17)
 

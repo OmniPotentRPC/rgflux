@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["observable","operation"],"struct":["Builder","Owned","Pipeline","Reader"]};

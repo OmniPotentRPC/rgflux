@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Direction"],"struct":["Builder","Owned","Pipeline","Reader"]};

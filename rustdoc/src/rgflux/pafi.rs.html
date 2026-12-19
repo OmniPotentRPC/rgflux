@@ -6047,7 +6047,7 @@
 <a href=#6047 id=6047 data-nosnippet>6047</a>                <span class="number">0.0</span>,
 <a href=#6048 id=6048 data-nosnippet>6048</a>            )
 <a href=#6049 id=6049 data-nosnippet>6049</a>            .expect(<span class="string">"finite-difference estimate"</span>);
-<a href=#6050 id=6050 data-nosnippet>6050</a>            <span class="macro">assert_eq!</span>(estimate.value, Array1::zeros(<span class="number">6</span>));
+<a href=#6050 id=6050 data-nosnippet>6050</a>            <span class="macro">assert_eq!</span>(estimate.value, Array1::&lt;f64&gt;::zeros(<span class="number">6</span>));
 <a href=#6051 id=6051 data-nosnippet>6051</a>            <span class="macro">assert_abs_diff_eq!</span>(
 <a href=#6052 id=6052 data-nosnippet>6052</a>                estimate.roundoff_floor,
 <a href=#6053 id=6053 data-nosnippet>6053</a>                f64::EPSILON / step,

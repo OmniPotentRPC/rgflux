@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["metric"],"struct":["Builder","Owned","Pipeline","Reader"]};

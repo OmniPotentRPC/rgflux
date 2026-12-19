@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Convergence"],"struct":["Builder","Owned","Pipeline","Reader"]};
