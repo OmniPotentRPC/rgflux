@@ -30,7 +30,11 @@
 //! shot from the optimal plane, counted at the end or at the first
 //! crossing, with end states from the side of the plane or from a quench
 //! into the basins; [`plane_transmission`] is the plain Bennett–Chandler
-//! `κ`. Planes are sampled by projected BAOAB ([`PlaneIntegrator`]); a
+//! `κ`. [`displacement_transmission`] gives the displacement transmission
+//! coefficient `κ_D`, the net displacement of a coarse position over the
+//! hop vector, which corrects a hop rate for diffusion without a commitment
+//! window, and [`displacement_diffusion`] the diffusion tensor from it.
+//! Planes are sampled by projected BAOAB ([`PlaneIntegrator`]); a
 //! [`HarmonicReference`] adds Stein control variates; and
 //! [`anharmonic_correction`] gives the first-order correction to harmonic
 //! TST from Hessian actions alone. No full Hessian is formed anywhere.
@@ -94,6 +98,7 @@
 mod anharmonic;
 mod basin;
 mod control;
+mod displacement;
 mod gaussian;
 mod mbar;
 mod optimize;
@@ -111,6 +116,10 @@ mod work;
 pub use anharmonic::{AnharmonicConfig, AnharmonicCorrection, anharmonic_correction};
 pub use basin::{BasinConfig, BasinDensity, BasinEnd, basin_density};
 pub use control::HarmonicReference;
+pub use displacement::{
+    DisplacementConfig, DisplacementTransmission, HopChannel, OccupancySites, SiteMap,
+    displacement_diffusion, displacement_transmission,
+};
 pub use gaussian::{ExactGaussianPlaneSampler, HyperplaneObservable, QuadraticModel};
 pub use optimize::{
     PlaneMetric, PlaneOptimizer, PlaneOptimizerConfig, PlaneOptimizerStatus, PlaneOptimum,
