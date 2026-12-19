@@ -651,10 +651,9 @@ pub struct DisplacementTransmission {
     /// [`Self::error`] is therefore the largest error over the
     /// [`DisplacementConfig::plateau_tail`] checkpoints after the
     /// plateau, and a plateau at the first checkpoints with an error
-    /// near that of the last calls for more shots. Also `None` when there
-    /// are no more checkpoints than the tail.
-    /// `None` when every checkpoint with enough later ones fails, so the
-    /// halves are too short.
+    /// near that of the last calls for more shots. `None` when every
+    /// checkpoint with enough later ones fails, so the halves are too
+    /// short, or when there are no more checkpoints than the tail.
     pub plateau: Option<usize>,
     /// Times `τ` of the checkpoints.
     pub time: Vec<f64>,
