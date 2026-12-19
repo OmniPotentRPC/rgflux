@@ -172,6 +172,73 @@ fn u64_as_usize(value: u64, field: &'static str) -> Result<usize, ConfError> {
     usize::try_from(value).map_err(|_| ConfError::Invalid(format!("{field} does not fit usize")))
 }
 
+fn u32_at_least(value: u32, min: u32, field: &'static str) -> Result<usize, ConfError> {
+    if value < min {
+        return Err(ConfError::Invalid(format!(
+            "{field} must be at least {min}"
+        )));
+    }
+    u32_as_usize(value, field)
+}
+
+fn u64_at_least(value: u64, min: u64, field: &'static str) -> Result<usize, ConfError> {
+    if value < min {
+        return Err(ConfError::Invalid(format!(
+            "{field} must be at least {min}"
+        )));
+    }
+    u64_as_usize(value, field)
+}
+
+fn open_unit_interval(value: f64, field: &'static str) -> Result<f64, ConfError> {
+    if value.is_finite() && value > 0.0 && value < 1.0 {
+        Ok(value)
+    } else {
+        Err(ConfError::Invalid(format!(
+            "{field} must be finite and in (0, 1)"
+        )))
+    }
+}
+
+/// Reject Geweke windows whose fractions sum to more than 1.
+///
+/// A sum of exactly 1 is kept. [`crate::stats::SERIES_FLAT_TOL`] is the
+/// same slack the stats validator uses. Each fraction is checked on its own
+/// before this runs.
+fn stationarity_windows_fit(first: f64, last: f64) -> Result<(), ConfError> {
+    let sum = first + last;
+    if sum >= 1.0 && (sum - 1.0) > crate::stats::SERIES_FLAT_TOL {
+        return Err(ConfError::Invalid(
+            "stationarity fractions must sum to at most 1".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+fn set_opt_u32_at_least(
+    slot: &mut usize,
+    value: Option<u32>,
+    min: u32,
+    field: &'static str,
+) -> Result<(), ConfError> {
+    if let Some(value) = value {
+        *slot = u32_at_least(value, min, field)?;
+    }
+    Ok(())
+}
+
+fn set_opt_u64_at_least(
+    slot: &mut usize,
+    value: Option<u64>,
+    min: u64,
+    field: &'static str,
+) -> Result<(), ConfError> {
+    if let Some(value) = value {
+        *slot = u64_at_least(value, min, field)?;
+    }
+    Ok(())
+}
+
 fn opt_f64(reader: common_capnp::opt_float64::Reader<'_>) -> Result<Option<f64>, ConfError> {
     match reader.which()? {
         common_capnp::opt_float64::Unset(()) => Ok(None),
@@ -282,7 +349,13 @@ fn apply_pafi_header(
     seed: &mut u64,
     target_error: &mut Option<f64>,
 ) -> Result<(), ConfError> {
-    *max_rounds = usize::from(reader.get_max_rounds());
+    let rounds = reader.get_max_rounds();
+    if rounds < 1 {
+        return Err(ConfError::Invalid(
+            "maxRounds must be at least 1".to_string(),
+        ));
+    }
+    *max_rounds = usize::from(rounds);
     *seed = reader.get_seed();
     overlay_opt_f64(
         target_error,
@@ -297,20 +370,24 @@ fn apply_stats(
     stats: &mut crate::stats::StatsConfig,
     reader: rate_capnp::stats_config::Reader<'_>,
 ) -> Result<(), ConfError> {
-    stats.min_batches = u32_as_usize(reader.get_min_batches(), "minBatches")?;
-    stats.stationarity_first_fraction = positive_finite(
+    stats.min_batches = u32_at_least(reader.get_min_batches(), 2, "minBatches")?;
+    stats.stationarity_first_fraction = open_unit_interval(
         reader.get_stationarity_first_fraction(),
         "stationarityFirstFraction",
     )?;
-    stats.stationarity_last_fraction = positive_finite(
+    stats.stationarity_last_fraction = open_unit_interval(
         reader.get_stationarity_last_fraction(),
         "stationarityLastFraction",
+    )?;
+    stationarity_windows_fit(
+        stats.stationarity_first_fraction,
+        stats.stationarity_last_fraction,
     )?;
     stats.max_z_score = positive_finite(reader.get_max_z_score(), "maxZScore")?;
     if reader.has_batch_size() {
         match opt_u32(reader.get_batch_size()?)? {
             None => stats.batch_size = None,
-            Some(width) => stats.batch_size = Some(u32_as_usize(width, "batchSize")?),
+            Some(width) => stats.batch_size = Some(u32_at_least(width, 1, "batchSize")?),
         }
     }
     Ok(())
@@ -320,9 +397,22 @@ fn apply_mass_weighted(
     cfg: &mut PafiConfig,
     reader: rate_capnp::pafi_mass_weighted_config::Reader<'_>,
 ) -> Result<(), ConfError> {
-    cfg.burn_in_steps = u32_as_usize(reader.get_burn_in_steps(), "burnInSteps")?;
-    cfg.sample_steps = u32_as_usize(reader.get_sample_steps(), "sampleSteps")?;
+    let mut next = cfg.clone();
+    write_mass_weighted(&mut next, reader)?;
+    *cfg = next;
+    Ok(())
+}
+
+fn write_mass_weighted(
+    cfg: &mut PafiConfig,
+    reader: rate_capnp::pafi_mass_weighted_config::Reader<'_>,
+) -> Result<(), ConfError> {
+    cfg.burn_in_steps = u32_at_least(reader.get_burn_in_steps(), 1, "burnInSteps")?;
+    cfg.sample_steps = u32_at_least(reader.get_sample_steps(), 2, "sampleSteps")?;
     if reader.has_time_step_fs() {
+        // The schema names this field femtoseconds. `PafiConfig::time_step`
+        // is the engine step in engine time units, so the number is stored
+        // unchanged. Do not rescale it.
         set_opt_positive(
             &mut cfg.time_step,
             opt_f64(reader.get_time_step_fs()?)?,
@@ -353,7 +443,11 @@ fn apply_mass_weighted(
     }
     match reader.get_placement().which()? {
         rate_capnp::pafi_mass_weighted_config::placement::Fixed(fixed) => {
-            cfg.planes = usize::from(fixed?.get_planes());
+            let planes = fixed?.get_planes();
+            if planes < 2 {
+                return Err(ConfError::Invalid("planes must be at least 2".to_string()));
+            }
+            cfg.planes = usize::from(planes);
         }
         rate_capnp::pafi_mass_weighted_config::placement::Adaptive(adaptive) => {
             let _adaptive = adaptive?;
@@ -544,7 +638,8 @@ fn read_f64_list(reader: capnp::primitive_list::Reader<'_, f64>) -> Result<Vec<f
 /// starting value, which [`pafi_from_capnp_bytes`] sets from
 /// [`PafiConfig::default`] (9 planes, 4000 samples, `time_step` 0.002).
 /// `timeStepFs` and `zeroTemperatureRelTol` are written only when their
-/// optional arm is `value`.
+/// optional arm is `value`. `timeStepFs` is copied into `time_step` with
+/// no unit conversion: the engine reads that number in engine time units.
 ///
 /// # Errors
 ///
@@ -564,11 +659,22 @@ pub fn pafi_from_capnp_bytes(bytes: &[u8]) -> Result<PafiConfig, ConfError> {
 /// See [`pafi_from_capnp_bytes`] for which fields move. Non-optional scalars
 /// on the message (`maxRounds`, `seed`, and the scalars of a present
 /// mass-weighted arm) replace `cfg`. Absent optional fields do not.
+/// On error, `cfg` is left unchanged.
 ///
 /// # Errors
 ///
 /// Same as [`pafi_from_capnp_bytes`].
 pub fn apply_pafi_config(
+    cfg: &mut PafiConfig,
+    reader: rate_capnp::pafi_config::Reader<'_>,
+) -> Result<(), ConfError> {
+    let mut next = cfg.clone();
+    write_pafi_config(&mut next, reader)?;
+    *cfg = next;
+    Ok(())
+}
+
+fn write_pafi_config(
     cfg: &mut PafiConfig,
     reader: rate_capnp::pafi_config::Reader<'_>,
 ) -> Result<(), ConfError> {
@@ -686,14 +792,26 @@ pub fn langevin_from_ohtst_capnp_bytes(bytes: &[u8]) -> Result<LangevinConfig, C
 /// [`FfsConfig::default`]: 256 trials, `time_step` 0.005, and interfaces
 /// `[-0.5, 0.0, 0.5]`. `temperatureK`, `basinEscapeSteps`, and
 /// `thermostatOverride` are not fields of [`FfsConfig`]; a set arm is an
-/// error.
+/// error. `timeStepFs` is copied into `time_step` with no unit conversion.
+/// On error, `cfg` is left unchanged.
 ///
 /// # Errors
 ///
 /// Returns [`ConfError::NotInSchema`] for an unknown discriminant and
 /// [`ConfError::Invalid`] for a non-finite interface, a list that is not
-/// strictly increasing, or a patch field [`FfsConfig`] cannot store.
+/// strictly increasing, a count outside the engine bounds, or a patch
+/// field [`FfsConfig`] cannot store.
 pub fn apply_ffs_patch(
+    cfg: &mut FfsConfig,
+    patch: dynamics_capnp::ffs_patch::Reader<'_>,
+) -> Result<(), ConfError> {
+    let mut next = cfg.clone();
+    write_ffs_patch(&mut next, patch)?;
+    *cfg = next;
+    Ok(())
+}
+
+fn write_ffs_patch(
     cfg: &mut FfsConfig,
     patch: dynamics_capnp::ffs_patch::Reader<'_>,
 ) -> Result<(), ConfError> {
@@ -711,9 +829,10 @@ pub fn apply_ffs_patch(
         }
     }
     if patch.has_trials_per_interface() {
-        set_opt_usize_u32(
+        set_opt_u32_at_least(
             &mut cfg.trials_per_interface,
             opt_u32(patch.get_trials_per_interface()?)?,
+            1,
             "trialsPerInterface",
         )?;
     }
@@ -723,6 +842,8 @@ pub fn apply_ffs_patch(
         ));
     }
     if patch.has_time_step_fs() {
+        // Same rule as mass-weighted PAFI: the schema says femtoseconds,
+        // and the engine consumes `time_step` in engine time units.
         set_opt_positive(
             &mut cfg.time_step,
             opt_f64(patch.get_time_step_fs()?)?,
@@ -735,23 +856,26 @@ pub fn apply_ffs_patch(
         ));
     }
     if patch.has_points_per_interface() {
-        set_opt_usize_u32(
+        set_opt_u32_at_least(
             &mut cfg.points_per_interface,
             opt_u32(patch.get_points_per_interface()?)?,
+            2,
             "pointsPerInterface",
         )?;
     }
     if patch.has_max_trial_steps() {
-        set_opt_usize_u64(
+        set_opt_u64_at_least(
             &mut cfg.max_trial_steps,
             opt_u64(patch.get_max_trial_steps()?)?,
+            1,
             "maxTrialSteps",
         )?;
     }
     if patch.has_flux_steps() {
-        set_opt_usize_u64(
+        set_opt_u64_at_least(
             &mut cfg.max_flux_steps,
             opt_u64(patch.get_flux_steps()?)?,
+            1,
             "fluxSteps",
         )?;
     }
@@ -802,13 +926,24 @@ fn apply_coordinate(
 /// Overlay a `potential.capnp` `LammpcMdPatch` reader onto `cfg`.
 ///
 /// Each arm is written only when it is `value`. An empty patch leaves
-/// seed 1 and [`LammpcMdCoordinates::Cartesian`].
+/// seed 1 and [`LammpcMdCoordinates::Cartesian`]. On error, `cfg` is left
+/// unchanged.
 ///
 /// # Errors
 ///
 /// Returns [`ConfError::NotInSchema`] for an unknown discriminant and
 /// [`ConfError::Invalid`] for a non-finite step, energy, or friction.
 pub fn apply_lammpc_md_patch(
+    cfg: &mut LammpcMdOverrides,
+    patch: potential_capnp::lammpc_md_patch::Reader<'_>,
+) -> Result<(), ConfError> {
+    let mut next = *cfg;
+    write_lammpc_md_patch(&mut next, patch)?;
+    *cfg = next;
+    Ok(())
+}
+
+fn write_lammpc_md_patch(
     cfg: &mut LammpcMdOverrides,
     patch: potential_capnp::lammpc_md_patch::Reader<'_>,
 ) -> Result<(), ConfError> {
@@ -1035,5 +1170,254 @@ mod tests {
         assert_eq!(cfg.time_step_ps, 0.004);
         assert_eq!(cfg.thermal_energy_ev, 0.1);
         assert_eq!(cfg.friction_per_ps, 3.0);
+    }
+
+    fn caller_pafi() -> crate::pafi::PafiConfig {
+        crate::pafi::PafiConfig::default()
+            .with_max_rounds(8)
+            .with_seed(3)
+            .with_planes(11)
+            .with_sample_steps(90)
+            .with_burn_in_steps(7)
+            .with_time_step(0.03)
+    }
+
+    fn assert_pafi_rejected(fill: impl FnOnce(rate_capnp::pafi_config::Builder<'_>)) {
+        let mut message = capnp::message::Builder::new_default();
+        fill(message.init_root());
+        let mut cfg = caller_pafi();
+        let snapshot = cfg.clone();
+        let bytes = framed(&message);
+        let decoded = super::message_from_bytes(&bytes).unwrap();
+        let err = super::apply_pafi_config(&mut cfg, decoded.get_root().unwrap()).unwrap_err();
+        assert!(matches!(err, super::ConfError::Invalid(_)), "{err}");
+        assert_eq!(cfg, snapshot);
+    }
+
+    #[test]
+    fn time_step_fs_is_stored_in_engine_units() {
+        let mut message = capnp::message::Builder::new_default();
+        {
+            let mut root = message.init_root::<rate_capnp::pafi_config::Builder>();
+            let mut mass = root
+                .reborrow()
+                .get_estimator()
+                .init_mass_weighted_multiplier();
+            mass.set_sample_steps(80);
+            mass.reborrow().init_time_step_fs().set_value(1.25);
+            let mut stats = mass.reborrow().init_stats();
+            stats.set_min_batches(4);
+            stats.set_stationarity_first_fraction(0.2);
+            stats.set_stationarity_last_fraction(0.3);
+            stats.set_max_z_score(2.5);
+            stats.init_batch_size().set_value(8);
+        }
+        let cfg = pafi_from_capnp_bytes(&framed(&message)).unwrap();
+        assert_eq!(cfg.time_step, 1.25);
+        assert_eq!(cfg.sample_steps, 80);
+        assert_eq!(cfg.stats.min_batches, 4);
+        assert_eq!(cfg.stats.stationarity_first_fraction, 0.2);
+        assert_eq!(cfg.stats.stationarity_last_fraction, 0.3);
+        assert_eq!(cfg.stats.max_z_score, 2.5);
+        assert_eq!(cfg.stats.batch_size, Some(8));
+
+        let mut ffs_message = capnp::message::Builder::new_default();
+        ffs_message
+            .init_root::<dynamics_capnp::ffs_patch::Builder>()
+            .init_time_step_fs()
+            .set_value(1.25);
+        let mut ffs = FfsConfig::default();
+        apply_ffs_patch_bytes(&mut ffs, &framed(&ffs_message)).unwrap();
+        assert_eq!(ffs.time_step, 1.25);
+    }
+
+    #[test]
+    fn rejected_mass_weighted_overlay_keeps_the_caller_config() {
+        assert_pafi_rejected(|mut root| {
+            root.set_max_rounds(2);
+            root.set_seed(99);
+            let mut mass = root
+                .reborrow()
+                .get_estimator()
+                .init_mass_weighted_multiplier();
+            mass.set_sample_steps(1);
+            mass.reborrow().init_time_step_fs().set_value(1.25);
+            mass.reborrow().get_placement().init_fixed().set_planes(3);
+        });
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .set_burn_in_steps(0);
+        });
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .get_placement()
+                .init_fixed()
+                .set_planes(1);
+        });
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0] {
+            assert_pafi_rejected(|root| {
+                root.get_estimator()
+                    .init_mass_weighted_multiplier()
+                    .init_time_step_fs()
+                    .set_value(bad);
+            });
+        }
+        for bad in [f64::NAN, f64::INFINITY, -0.1] {
+            assert_pafi_rejected(|root| {
+                root.get_estimator()
+                    .init_mass_weighted_multiplier()
+                    .init_zero_temperature_rel_tol()
+                    .set_value(bad);
+            });
+        }
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .init_stats()
+                .set_min_batches(1);
+        });
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .init_stats()
+                .set_stationarity_first_fraction(1.0);
+        });
+        assert_pafi_rejected(|root| {
+            let mut stats = root
+                .get_estimator()
+                .init_mass_weighted_multiplier()
+                .init_stats();
+            stats.set_stationarity_first_fraction(0.6);
+            stats.set_stationarity_last_fraction(0.6);
+        });
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .init_stats()
+                .init_batch_size()
+                .set_value(0);
+        });
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .init_thermostat_override();
+        });
+        assert_pafi_rejected(|root| {
+            root.get_estimator()
+                .init_mass_weighted_multiplier()
+                .get_placement()
+                .init_adaptive();
+        });
+        assert_pafi_rejected(|mut root| {
+            root.set_max_rounds(0);
+            root.set_seed(99);
+        });
+        assert_pafi_rejected(|mut root| {
+            root.set_max_rounds(2);
+            root.get_estimator().init_cartesian_projected_gradient();
+        });
+    }
+
+    fn caller_ffs() -> FfsConfig {
+        FfsConfig::default()
+            .with_trials_per_interface(9)
+            .with_time_step(0.008)
+            .with_points_per_interface(12)
+            .with_max_trial_steps(40)
+            .with_max_flux_steps(50)
+            .with_interfaces(vec![-1.0, 1.0])
+    }
+
+    fn assert_ffs_rejected(fill: impl FnOnce(dynamics_capnp::ffs_patch::Builder<'_>)) {
+        let mut message = capnp::message::Builder::new_default();
+        fill(message.init_root());
+        let mut cfg = caller_ffs();
+        let snapshot = cfg.clone();
+        let err = apply_ffs_patch_bytes(&mut cfg, &framed(&message)).unwrap_err();
+        assert!(matches!(err, super::ConfError::Invalid(_)), "{err}");
+        assert_eq!(cfg, snapshot);
+    }
+
+    #[test]
+    fn rejected_ffs_patch_keeps_the_caller_config() {
+        assert_ffs_rejected(|mut root| {
+            root.reborrow().init_trials_per_interface().set_value(0);
+            root.init_time_step_fs().set_value(1.25);
+        });
+        assert_ffs_rejected(|root| {
+            root.init_points_per_interface().set_value(1);
+        });
+        assert_ffs_rejected(|root| {
+            root.init_max_trial_steps().set_value(0);
+        });
+        assert_ffs_rejected(|root| {
+            root.init_flux_steps().set_value(0);
+        });
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -0.004] {
+            assert_ffs_rejected(|root| {
+                root.init_time_step_fs().set_value(bad);
+            });
+        }
+        assert_ffs_rejected(|mut root| {
+            root.reborrow().init_trials_per_interface().set_value(4);
+            let mut levels = root.init_lambda_interfaces().init_value(2);
+            levels.set(0, f64::NAN);
+            levels.set(1, 1.0);
+        });
+        assert_ffs_rejected(|mut root| {
+            root.reborrow().init_trials_per_interface().set_value(4);
+            let mut levels = root.init_lambda_interfaces().init_value(2);
+            levels.set(0, 0.5);
+            levels.set(1, 0.5);
+        });
+        assert_ffs_rejected(|root| {
+            root.init_lambda_interfaces().init_value(1).set(0, 0.0);
+        });
+        assert_ffs_rejected(|mut root| {
+            root.reborrow().init_trials_per_interface().set_value(4);
+            root.init_basin_escape_steps().set_value(3);
+        });
+        assert_ffs_rejected(|mut root| {
+            root.reborrow().init_trials_per_interface().set_value(4);
+            root.init_thermostat_override();
+        });
+        assert_ffs_rejected(|mut root| {
+            root.reborrow().init_trials_per_interface().set_value(4);
+            root.init_temperature_k().set_value(300.0);
+        });
+    }
+
+    #[test]
+    fn ffs_burn_in_zero_is_a_real_step_count() {
+        let mut message = capnp::message::Builder::new_default();
+        {
+            let mut root = message.init_root::<dynamics_capnp::ffs_patch::Builder>();
+            root.reborrow().init_burn_in_steps().set_value(0);
+            root.init_time_step_fs().set_value(1.25);
+        }
+        let mut cfg = FfsConfig::default().with_burn_in_steps(12);
+        apply_ffs_patch_bytes(&mut cfg, &framed(&message)).unwrap();
+        assert_eq!(cfg.burn_in_steps, 0);
+        assert_eq!(cfg.time_step, 1.25);
+    }
+
+    #[test]
+    fn rejected_lammpc_patch_keeps_the_caller_config() {
+        let mut message = capnp::message::Builder::new_default();
+        {
+            let mut root = message.init_root::<potential_capnp::lammpc_md_patch::Builder>();
+            root.reborrow().init_seed().set_value(9);
+            root.reborrow().init_time_step_ps().set_value(0.004);
+            root.init_friction_per_ps().set_value(f64::NAN);
+        }
+        let mut cfg = LammpcMdOverrides::default()
+            .with_seed(4)
+            .with_time_step_ps(0.002);
+        let snapshot = cfg;
+        let err = apply_lammpc_md_patch_bytes(&mut cfg, &framed(&message)).unwrap_err();
+        assert!(matches!(err, super::ConfError::Invalid(_)), "{err}");
+        assert_eq!(cfg, snapshot);
     }
 }

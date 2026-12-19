@@ -1004,9 +1004,9 @@ dependencies = [
 
 [[package]]
 name = "rgconf"
-version = "0.4.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7222d99b67cb12e52bde3566b176a2e01e822d0f6efeb60ca717244506ee1f0a"
+checksum = "f7e133cf638d30f85707ffed6ea98ca2927d5174021d98df822062c3631c731c"
 dependencies = [
  "capnp",
  "capnpc",
