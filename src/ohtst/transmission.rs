@@ -955,36 +955,8 @@ fn analytic_transmission_coefficient<S: PointSurface>(
             "a start differs in length from the plane".into(),
         ));
     }
-    let root = match &config.masses {
-        Some(masses) => {
-            MassMetric::coordinates(ArrayView1::from(masses.as_slice()), n)?.sqrt_vector()
-        }
-        None => MassMetric::unit(n)?.sqrt_vector(),
-    };
-    let normal = plane.normal().to_owned();
-    let mut flux_normal = &normal / &root;
-    flux_normal /= flux_normal.dot(&flux_normal).sqrt();
-    let acceptance = match &config.end_state {
-        EndState::Side => 0.0,
-        EndState::Quench(basins) => basins.acceptance()?,
-    };
-    let mut checkpoints: Vec<usize> = (1..=config.steps / config.check_every)
-        .map(|k| k * config.check_every)
-        .collect();
-    if checkpoints.last() != Some(&config.steps) {
-        checkpoints.push(config.steps);
-    }
-    let shooter = Shooter {
-        surface,
-        config,
-        point: plane.point().to_owned(),
-        normal,
-        inverse_mass: root.mapv(|r| 1.0 / (r * r)),
-        root,
-        flux_normal,
-        acceptance,
-        checkpoints: &checkpoints,
-    };
+    let checkpoints = checkpoint_steps(config);
+    let shooter = Shooter::new(surface, plane, config, &checkpoints)?;
     let shots: Vec<Shot> = (0..config.shots)
         .into_par_iter()
         .map(|shot| {
@@ -1026,6 +998,18 @@ fn analytic_transmission_coefficient<S: PointSurface>(
     })
 }
 
+/// The steps at which a half is examined: every
+/// [`TransmissionConfig::check_every`] steps, and the last step.
+pub(crate) fn checkpoint_steps(config: &TransmissionConfig) -> Vec<usize> {
+    let mut checkpoints: Vec<usize> = (1..=config.steps / config.check_every)
+        .map(|k| k * config.check_every)
+        .collect();
+    if checkpoints.last() != Some(&config.steps) {
+        checkpoints.push(config.steps);
+    }
+    checkpoints
+}
+
 /// One shot: its score at every checkpoint, `None` where a half had no
 /// state.
 struct Shot {
@@ -1048,9 +1032,9 @@ enum Watch {
     Backward,
 }
 
-struct Shooter<'a, S> {
-    surface: &'a S,
-    config: &'a TransmissionConfig,
+pub(crate) struct Shooter<'a, S> {
+    pub(crate) surface: &'a S,
+    pub(crate) config: &'a TransmissionConfig,
     point: Array1<f64>,
     normal: Array1<f64>,
     /// `√m` of every coordinate.
@@ -1060,13 +1044,54 @@ struct Shooter<'a, S> {
     /// frame.
     flux_normal: Array1<f64>,
     acceptance: f64,
-    checkpoints: &'a [usize],
+    pub(crate) checkpoints: &'a [usize],
 }
 
-impl<S: PointSurface> Shooter<'_, S> {
-    fn shot(&self, start: &Array1<f64>, seed: u64) -> Result<Shot, SaddleError> {
+impl<'a, S: PointSurface> Shooter<'a, S> {
+    /// Bind shooting from `plane` on `surface`. The configuration must
+    /// have passed [`TransmissionConfig::check`].
+    pub(crate) fn new(
+        surface: &'a S,
+        plane: &Hyperplane,
+        config: &'a TransmissionConfig,
+        checkpoints: &'a [usize],
+    ) -> Result<Self, SaddleError> {
+        let n = plane.dim();
+        let root = match &config.masses {
+            Some(masses) => {
+                MassMetric::coordinates(ArrayView1::from(masses.as_slice()), n)?.sqrt_vector()
+            }
+            None => MassMetric::unit(n)?.sqrt_vector(),
+        };
+        let normal = plane.normal().to_owned();
+        let mut flux_normal = &normal / &root;
+        flux_normal /= flux_normal.dot(&flux_normal).sqrt();
+        let acceptance = match &config.end_state {
+            EndState::Side => 0.0,
+            EndState::Quench(basins) => basins.acceptance()?,
+        };
+        Ok(Self {
+            surface,
+            config,
+            point: plane.point().to_owned(),
+            normal,
+            inverse_mass: root.mapv(|r| 1.0 / (r * r)),
+            root,
+            flux_normal,
+            acceptance,
+            checkpoints,
+        })
+    }
+
+    /// The held modes at `start` and a launch velocity from the
+    /// flux-weighted Maxwell–Boltzmann distribution, pointing to the
+    /// product.
+    pub(crate) fn launch(
+        &self,
+        start: &Array1<f64>,
+        rng: &mut Rng,
+    ) -> Result<(Array1<f64>, Vec<Array1<f64>>), SaddleError> {
         let config = self.config;
-        let mut rng = Rng::new(seed);
         let held = if config.hold_excluded {
             let modes = self.surface.excluded_modes(start.view())?;
             if modes.nrows() > 0 && modes.ncols() != start.len() {
@@ -1100,7 +1125,54 @@ impl<S: PointSurface> Shooter<'_, S> {
         let mut velocity = &drawn * thermal;
         velocity.scaled_add(rayleigh * thermal, &free);
         velocity /= &self.root;
+        Ok((velocity, held))
+    }
 
+    /// One BAOAB step of `x` and `velocity`, with `gradient` the gradient
+    /// at `x` before and after.
+    pub(crate) fn advance(
+        &self,
+        x: &mut Array1<f64>,
+        velocity: &mut Array1<f64>,
+        gradient: &mut Array1<f64>,
+        scratch: &mut Array1<f64>,
+        held: &[Array1<f64>],
+        rng: &mut Rng,
+    ) -> Result<(), SaddleError> {
+        let config = self.config;
+        let h = config.time_step;
+        let kick_half = |velocity: &mut Array1<f64>, gradient: &Array1<f64>| {
+            Zip::from(velocity)
+                .and(gradient)
+                .and(&self.inverse_mass)
+                .for_each(|v, &g, &w| *v += -0.5 * h * (g * w));
+        };
+        kick_half(velocity, gradient);
+        x.scaled_add(0.5 * h, velocity);
+        if config.friction > 0.0 {
+            let decay = (-config.friction * h).exp();
+            let kick = (config.thermal * (1.0 - decay * decay)).sqrt();
+            scratch.iter_mut().for_each(|n| *n = rng.normal());
+            project(scratch, held);
+            Zip::from(&mut *velocity)
+                .and(&*scratch)
+                .and(&self.root)
+                .for_each(|v, &n, &r| *v = *v * decay + kick * (n / r));
+        }
+        x.scaled_add(0.5 * h, velocity);
+        let (energy, g) = self.surface.eval(x.view())?;
+        if !energy.is_finite() || !g.iter().all(|v| v.is_finite()) {
+            return Err(SaddleError::NonFinite("shooting gradient"));
+        }
+        *gradient = g;
+        kick_half(velocity, gradient);
+        Ok(())
+    }
+
+    fn shot(&self, start: &Array1<f64>, seed: u64) -> Result<Shot, SaddleError> {
+        let config = self.config;
+        let mut rng = Rng::new(seed);
+        let (velocity, held) = self.launch(start, &mut rng)?;
         let backward = self.half(start, -&velocity, &held, &mut rng, Watch::Backward)?;
         let forward = self.half(start, velocity, &held, &mut rng, Watch::Forward)?;
         let product =
@@ -1172,9 +1244,6 @@ impl<S: PointSurface> Shooter<'_, S> {
         watch: Watch,
     ) -> Result<Half, SaddleError> {
         let config = self.config;
-        let h = config.time_step;
-        let decay = (-config.friction * h).exp();
-        let kick = (config.thermal * (1.0 - decay * decay)).sqrt();
         let mut x = start.clone();
         let mut scratch = Array1::zeros(x.len());
         let (_, mut gradient) = self.surface.eval(x.view())?;
@@ -1183,31 +1252,16 @@ impl<S: PointSurface> Shooter<'_, S> {
         let mut recrossed = None;
         let mut next = 0;
         let mut run: (Option<Endpoint>, usize) = (None, 0);
-        let kick_half = |velocity: &mut Array1<f64>, gradient: &Array1<f64>| {
-            Zip::from(velocity)
-                .and(gradient)
-                .and(&self.inverse_mass)
-                .for_each(|v, &g, &w| *v += -0.5 * h * (g * w));
-        };
         for step in 1..=config.steps {
-            kick_half(&mut velocity, &gradient);
-            x.scaled_add(0.5 * h, &velocity);
-            if config.friction > 0.0 {
-                scratch.iter_mut().for_each(|n| *n = rng.normal());
-                project(&mut scratch, held);
-                Zip::from(&mut velocity)
-                    .and(&scratch)
-                    .and(&self.root)
-                    .for_each(|v, &n, &r| *v = *v * decay + kick * (n / r));
-            }
-            x.scaled_add(0.5 * h, &velocity);
-            let (energy, g) = self.surface.eval(x.view())?;
+            self.advance(
+                &mut x,
+                &mut velocity,
+                &mut gradient,
+                &mut scratch,
+                held,
+                rng,
+            )?;
             evaluations += 1;
-            if !energy.is_finite() || !g.iter().all(|v| v.is_finite()) {
-                return Err(SaddleError::NonFinite("shooting gradient"));
-            }
-            gradient = g;
-            kick_half(&mut velocity, &gradient);
             if watch == Watch::Backward && recrossed.is_none() && self.side(&x, &mut scratch) > 0.0
             {
                 recrossed = Some(next);
