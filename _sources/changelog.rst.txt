@@ -4,6 +4,19 @@ Changelog
 
 
 
+1.3.0 (2026-12-19)
+------------------
+
+Added
+~~~~~
+
+- ``ohtst::displacement_transmission`` gives the displacement transmission coefficient :math:`\kappa_D(\tau) = d \cdot \langle R(\tau) - R(-\tau) \rangle / \lvert d \rvert^2` of a dividing plane: the dynamical correction of a hop rate for diffusion, from the same forward and backward shots as the Bennett-Chandler coefficient, with the product indicator replaced by the coarse position :math:`R` of a ``SiteMap``. It needs no commitment window, so it has a value when hops are not separated in time, and it is the multistate correction of Voter and Doll (1985) summed over final states. ``DisplacementConfig`` sets the hop and the plateau test, ``DisplacementTransmission`` holds :math:`\kappa_D(\tau)` with block errors, the plateau and the mean displacement, ``OccupancySites`` places a point defect from the occupancy of lattice sites, and ``HopChannel`` with ``displacement_diffusion`` assemble the diffusion tensor :math:`D_{\alpha\beta} = \tfrac{1}{2} \sum_s k_s d_{s,\alpha} \langle \Delta R_\beta \rangle_s`. The ``readcon`` feature reads the sites from a CON frame or file and ``readcon-db`` from a corpus frame. ``tests/ohtst_displacement.rs`` checks :math:`k a^2 \kappa_D` against Langevin trajectories on a periodic potential with a barrier of :math:`2 k_{\mathrm{B}}T`: 1.01406 ± 0.00796 against 1.01024 ± 0.02230, where transition state theory alone gives 0.72835.
+
+Changed
+~~~~~~~
+
+- rgflux requires Rust 1.89 and depends on ``rgsafemath-core`` 0.7, whose compensated sum averages the shots of ``displacement_transmission`` and sums the diffusion tensor.
+
 1.2.0 (2026-12-17)
 ------------------
 
