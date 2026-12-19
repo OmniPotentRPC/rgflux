@@ -23,8 +23,7 @@
 //! transition state theory rate through the plane of `s`, and the average
 //! is over trajectories launched from that plane with the flux-weighted
 //! velocity distribution, run forward to `τ` and backward to `-τ`. The
-//! factor one half counts each plane once, since it is launched from on
-//! both of its sides. In transition state theory the displacement is the
+//! factor one half is that of `⟨ΔR_α ΔR_β⟩ = 2 D_αβ t`. In transition state theory the displacement is the
 //! hop, `R(τ) - R(-τ) = d`, and the sum is the usual
 //! `D_αβ = ½ Σ_s k_s d_{s,α} d_{s,β}`. The ratio along the hop,
 //!
@@ -157,6 +156,8 @@ pub struct OccupancySites {
     reference: Vec<u32>,
     excess: f64,
     anchor: [f64; 3],
+    /// Whether [`Self::with_anchor`] set the anchor.
+    anchor_set: bool,
 }
 
 fn minimum_image(cell: Option<&Cell>, d: [f64; 3]) -> [f64; 3] {
@@ -201,8 +202,8 @@ fn distances(
 
 impl OccupancySites {
     /// The lattice `sites` and a `reference` configuration of the atoms,
-    /// Cartesian and flat, three coordinates per atom, in which every
-    /// atom is at most a hop from its site. `cell` is the periodic cell,
+    /// Cartesian and flat, three coordinates per atom. `cell` is the
+    /// periodic cell,
     /// `None` for open boundaries. The anchor is a site whose occupancy in
     /// the reference is not its baseline, the first site when there is
     /// none, and every site keeps its 18 nearest sites as neighbours, the
@@ -243,6 +244,7 @@ impl OccupancySites {
             baseline: vec![1; sites.len()],
             reference: Vec::new(),
             anchor: sites[0],
+            anchor_set: false,
             sites,
             cell,
             root: None,
@@ -298,7 +300,7 @@ impl OccupancySites {
     /// and zero for the sites a cluster lists beyond its atoms. One count
     /// per site. The excess becomes the atoms less the sum of the
     /// baseline, and the anchor a site whose occupancy in the reference
-    /// is not its baseline.
+    /// is not its baseline, unless [`Self::with_anchor`] has set one.
     pub fn with_baseline(mut self, baseline: Vec<u32>) -> Result<Self, SaddleError> {
         if baseline.len() != self.sites.len() {
             return Err(SaddleError::Shape(
@@ -308,7 +310,9 @@ impl OccupancySites {
         let held: f64 = baseline.iter().map(|&b| f64::from(b)).sum();
         self.excess = self.home.len() as f64 - held;
         self.baseline = baseline;
-        self.place_anchor();
+        if !self.anchor_set {
+            self.place_anchor();
+        }
         Ok(self)
     }
 
@@ -364,11 +368,14 @@ impl OccupancySites {
         Ok(self)
     }
 
-    /// The point the defect position is measured from. The defect must
-    /// stay within half a cell of it. The default is a site that is not
-    /// singly occupied in the reference.
+    /// The point the defect position is measured from. The default is a
+    /// site whose occupancy in the reference is not its baseline. With
+    /// more than one defect the position is a weighted sum of images
+    /// about the anchor, and the defects must stay within half a cell of
+    /// it.
     #[must_use]
     pub fn with_anchor(mut self, anchor: [f64; 3]) -> Self {
+        self.anchor_set = true;
         self.anchor = anchor;
         self
     }
@@ -476,6 +483,9 @@ impl SiteMap for OccupancySites {
         Ok(position)
     }
 
+    /// The minimum image of `to - from`. A net displacement of half a
+    /// cell or more is folded back, so the cell must be wider than twice
+    /// the distance a shot travels in its two halves.
     fn separation(&self, from: [f64; 3], to: [f64; 3]) -> [f64; 3] {
         minimum_image(
             self.cell.as_ref(),
@@ -544,7 +554,12 @@ pub struct DisplacementConfig {
     /// The dynamics of the shots: temperature, friction, time step, steps
     /// of each half, checkpoint interval, shots, blocks, seed, masses and
     /// held modes. The commitment window, the counting and the end state
-    /// of a [`TransmissionConfig`] do not enter.
+    /// of a [`TransmissionConfig`] are checked as they are for
+    /// [`super::transmission_coefficient`] and are not used. With
+    /// [`TransmissionConfig::masses`] the surface is Cartesian and the
+    /// site map takes Cartesian configurations; on a mass-weighted
+    /// surface leave them unset and give the masses to the site map
+    /// ([`OccupancySites::with_masses`]). Never both.
     pub dynamics: TransmissionConfig,
     /// The hop `d` the plane divides: the coarse position of the product
     /// less that of the reactant. Finite and not zero.
@@ -621,14 +636,23 @@ pub struct DisplacementTransmission {
     /// `κ_D` at [`Self::plateau`], or at the last checkpoint when no
     /// plateau was found.
     pub kappa: f64,
-    /// Block standard error of [`Self::kappa`].
+    /// Block standard error of [`Self::kappa`]: the largest over the
+    /// checkpoint and the [`DisplacementConfig::plateau_tail`] after it.
     pub error: f64,
     /// The mean displacement `⟨R(τ) - R(-τ)⟩` at the same checkpoint.
     pub displacement: [f64; 3],
     /// Block standard error of every component of [`Self::displacement`].
     pub displacement_error: [f64; 3],
     /// The index of the first checkpoint from which no later one differs
-    /// by more than [`DisplacementConfig::plateau_z`] standard errors.
+    /// by more than [`DisplacementConfig::plateau_z`] standard errors of
+    /// the paired difference. The test accepts what it cannot tell apart:
+    /// with few shots an early checkpoint, where nearly every shot still
+    /// scores one, passes because the later ones are noisy.
+    /// [`Self::error`] is therefore the largest error over the
+    /// [`DisplacementConfig::plateau_tail`] checkpoints after the
+    /// plateau, and a plateau at the first checkpoints with an error
+    /// near that of the last calls for more shots. Also `None` when there
+    /// are no more checkpoints than the tail.
     /// `None` when every checkpoint with enough later ones fails, so the
     /// halves are too short.
     pub plateau: Option<usize>,
@@ -741,9 +765,17 @@ pub fn displacement_transmission<S: PointSurface + Sync, M: SiteMap>(
         displacement[axis] = mean(&values);
         displacement_error[axis] = block_mean(&values, dynamics.blocks).1;
     }
+    // The error over the checkpoints the plateau was tested against first,
+    // so that a plateau accepted for want of power does not carry the
+    // small error of a checkpoint where the shots have not left the plane.
+    let last = (at + config.plateau_tail).min(count - 1);
+    let error = error_of_t[at..=last]
+        .iter()
+        .copied()
+        .fold(0.0_f64, f64::max);
     Ok(DisplacementTransmission {
         kappa: kappa_of_t[at],
-        error: error_of_t[at],
+        error,
         displacement,
         displacement_error,
         plateau,
@@ -983,6 +1015,17 @@ mod tests {
         let at = map.site(flat(&atoms).view()).unwrap();
         for axis in 0..3 {
             assert!((at[axis] - sites[13][axis]).abs() < 1e-12);
+        }
+        // An anchor set by hand outlives a later baseline.
+        let kept = OccupancySites::new(sites.clone(), flat(&atoms).view(), None)
+            .unwrap()
+            .with_anchor([1.0, 2.0, 3.0])
+            .with_baseline(map.baseline().to_vec())
+            .unwrap();
+        assert_eq!(kept.anchor(), [1.0, 2.0, 3.0]);
+        let moved = kept.site(flat(&atoms).view()).unwrap();
+        for axis in 0..3 {
+            assert!((moved[axis] - sites[13][axis]).abs() < 1e-12);
         }
         assert!(map.with_baseline(vec![1; 3]).is_err());
     }
