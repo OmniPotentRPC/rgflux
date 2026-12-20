@@ -5,6 +5,12 @@ All notable changes to `rgflux` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-20
+
+### Changed
+
+- Upgrade `rgsafemath-core` to 0.10.0 across PAFI, OH-TST, and hyperplane reductions for SIMD-accelerated `blue_norm2`, `sum2`, `dot2`, and subnormal-safe Kahan angles.
+
 ## [1.3.0] - 2026-12-19
 
 ### Added
