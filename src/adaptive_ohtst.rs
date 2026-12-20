@@ -484,11 +484,7 @@ fn string_step(
                     translation_curvature = secant;
                 }
             }
-            let angle = checked_unit_angle(
-                plane.normal(),
-                planes[neighbor].normal(),
-                plane.dim(),
-            )?;
+            let angle = checked_unit_angle(plane.normal(), planes[neighbor].normal(), plane.dim())?;
             let rotation_distance = scale * angle;
             if rotation_distance > 0.0 {
                 let change = &neighbor_gradient.slice(s![1..]) - &gradient.slice(s![1..]);
