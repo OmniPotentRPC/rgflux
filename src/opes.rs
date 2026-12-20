@@ -1928,14 +1928,13 @@ impl MultithermalReweighting {
 }
 
 fn kish(weights: &[f64]) -> f64 {
-    let sum: f64 = weights.iter().sum();
-    let sum_sq: f64 = weights.iter().map(|w| w * w).sum();
+    let sum = rgsafemath_core::sum2(weights);
+    let sum_sq = rgsafemath_core::dot2(weights, weights);
     sum * sum / sum_sq
 }
 
 fn log_sum_exp(values: &[f64]) -> f64 {
-    let max = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    max + values.iter().map(|v| (v - max).exp()).sum::<f64>().ln()
+    rgsafemath_core::log_sum_exp_certified(values)
 }
 
 #[cfg(test)]

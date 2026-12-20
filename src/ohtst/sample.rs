@@ -378,7 +378,7 @@ impl LangevinConfig {
 }
 
 fn dot(a: &[f64], b: &[f64]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| x * y).sum()
+    rgsafemath_core::dot2(a, b)
 }
 
 fn axpy(y: &mut [f64], a: f64, x: &[f64]) {

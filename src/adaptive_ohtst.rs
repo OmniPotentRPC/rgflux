@@ -484,8 +484,11 @@ fn string_step(
                     translation_curvature = secant;
                 }
             }
-            let angle =
-                checked_cosine(plane.normal().dot(&planes[neighbor].normal()), plane.dim())?.acos();
+            let angle = checked_unit_angle(
+                plane.normal(),
+                planes[neighbor].normal(),
+                plane.dim(),
+            )?;
             let rotation_distance = scale * angle;
             if rotation_distance > 0.0 {
                 let change = &neighbor_gradient.slice(s![1..]) - &gradient.slice(s![1..]);
@@ -696,6 +699,23 @@ fn checked_cosine(cosine: f64, dimension: usize) -> Result<f64, SaddleError> {
     }
 }
 
+fn checked_unit_angle(
+    left: ArrayView1<f64>,
+    right: ArrayView1<f64>,
+    dimension: usize,
+) -> Result<f64, SaddleError> {
+    let _ = checked_cosine(left.dot(&right), dimension)?;
+    if let (Some(u), Some(v)) = (left.as_slice(), right.as_slice()) {
+        let angle = rgsafemath_core::angle_rad(u, v);
+        if angle.is_finite() {
+            return Ok(angle);
+        }
+    }
+    let u: Vec<f64> = left.iter().copied().collect();
+    let v: Vec<f64> = right.iter().copied().collect();
+    Ok(rgsafemath_core::angle_rad(&u, &v))
+}
+
 fn generalized_distance(
     left: &Hyperplane,
     right: &Hyperplane,
@@ -703,7 +723,7 @@ fn generalized_distance(
     right_scale: f64,
 ) -> Result<f64, SaddleError> {
     let displacement = &right.point() - &left.point();
-    let angle = checked_cosine(left.normal().dot(&right.normal()), left.dim())?.acos();
+    let angle = checked_unit_angle(left.normal(), right.normal(), left.dim())?;
     let scale = 0.5 * (left_scale + right_scale);
     let distance = displacement
         .dot(&displacement)
@@ -777,7 +797,7 @@ fn interpolate_plane(
         ));
     }
     let point = &from.point() + &((&to.point() - &from.point()) * fraction);
-    let angle = checked_cosine(from.normal().dot(&to.normal()), from.dim())?.acos();
+    let angle = checked_unit_angle(from.normal(), to.normal(), from.dim())?;
     let normal = if angle == 0.0 {
         from.normal().to_owned()
     } else {

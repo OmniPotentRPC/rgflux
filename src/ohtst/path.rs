@@ -247,7 +247,9 @@ impl Leg {
         }
         let cosine = from.normal().dot(&to.normal()).clamp(-1.0, 1.0);
         let mut w = &to.normal() - &(&from.normal() * cosine);
-        let norm = w.dot(&w).sqrt();
+        let norm = w
+            .as_slice()
+            .map_or_else(|| w.dot(&w).sqrt(), rgsafemath_core::blue_norm2);
         if norm <= 1.0e-12 {
             if cosine < 0.0 {
                 return Err(SaddleError::Invalid(
@@ -259,12 +261,16 @@ impl Leg {
         } else {
             w /= norm;
         }
+        let angle = match (from.normal().as_slice(), to.normal().as_slice()) {
+            (Some(u), Some(v)) => rgsafemath_core::angle_rad(u, v),
+            _ => cosine.acos(),
+        };
         Ok(Self {
             from: from.clone(),
             to: to.clone(),
             dp: &to.point() - &from.point(),
             w,
-            angle: cosine.acos(),
+            angle,
         })
     }
 
