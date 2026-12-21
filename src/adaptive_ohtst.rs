@@ -474,22 +474,24 @@ fn string_step(
         let translation_scale = 0.5 * (left + right);
         let mut translation_curvature = config.sampler.thermal / translation_scale.powi(2);
         let mut rotation_curvature = config.sampler.thermal / scale.powi(2);
+        let normal_roundoff = gamma_n(4 * plane.dim())?;
         for neighbor in [index - 1, index + 1] {
             let neighbor_gradient = scaled_gradient(&samples[neighbor], scales[neighbor]);
             let point_change = &planes[neighbor].point() - &plane.point();
             let point_distance = plane.normal().dot(&point_change).abs();
-            if point_distance > 0.0 {
+            let point_roundoff = normal_roundoff * point_change.dot(&point_change).sqrt();
+            if point_distance > point_roundoff && point_distance > 0.0 {
                 let secant = (neighbor_gradient[0] - gradient[0]).abs() / point_distance;
-                if secant > translation_curvature {
+                if secant.is_finite() && secant > translation_curvature {
                     translation_curvature = secant;
                 }
             }
             let angle = checked_unit_angle(plane.normal(), planes[neighbor].normal(), plane.dim())?;
             let rotation_distance = scale * angle;
-            if rotation_distance > 0.0 {
+            if 2.0 * (0.5 * angle).sin().powi(2) > normal_roundoff && rotation_distance > 0.0 {
                 let change = &neighbor_gradient.slice(s![1..]) - &gradient.slice(s![1..]);
                 let secant = change.dot(&change).sqrt() / rotation_distance;
-                if secant > rotation_curvature {
+                if secant.is_finite() && secant > rotation_curvature {
                     rotation_curvature = secant;
                 }
             }
@@ -701,15 +703,20 @@ fn checked_unit_angle(
     dimension: usize,
 ) -> Result<f64, SaddleError> {
     let _ = checked_cosine(left.dot(&right), dimension)?;
-    if let (Some(u), Some(v)) = (left.as_slice(), right.as_slice()) {
-        let angle = rgsafemath_core::angle_rad(u, v);
-        if angle.is_finite() {
-            return Ok(angle);
-        }
+    let angle = if let (Some(u), Some(v)) = (left.as_slice(), right.as_slice()) {
+        rgsafemath_core::angle_rad(u, v)
+    } else {
+        let u: Vec<f64> = left.iter().copied().collect();
+        let v: Vec<f64> = right.iter().copied().collect();
+        rgsafemath_core::angle_rad(&u, &v)
+    };
+    if angle.is_finite() {
+        Ok(angle)
+    } else {
+        Err(SaddleError::Invalid(
+            "adaptive OH-TST plane normals are not normalized".into(),
+        ))
     }
-    let u: Vec<f64> = left.iter().copied().collect();
-    let v: Vec<f64> = right.iter().copied().collect();
-    Ok(rgsafemath_core::angle_rad(&u, &v))
 }
 
 fn generalized_distance(
@@ -797,14 +804,20 @@ fn interpolate_plane(
     let normal = if angle == 0.0 {
         from.normal().to_owned()
     } else {
-        let sine = angle.sin();
-        if sine == 0.0 {
+        if !angle.is_finite() || (std::f64::consts::PI - angle) <= 1.0e-12 {
             return Err(SaddleError::Invalid(
                 "adaptive OH-TST cannot interpolate antiparallel normals".into(),
             ));
         }
-        &from.normal() * ((1.0 - fraction) * angle).sin() / sine
-            + &to.normal() * (fraction * angle).sin() / sine
+        let sine = angle.sin();
+        if !sine.is_finite() || sine == 0.0 {
+            return Err(SaddleError::Invalid(
+                "adaptive OH-TST cannot interpolate antiparallel normals".into(),
+            ));
+        }
+        let w0 = ((1.0 - fraction) * angle).sin() / sine;
+        let w1 = (fraction * angle).sin() / sine;
+        &from.normal() * w0 + &to.normal() * w1
     };
     Hyperplane::new(point, normal)
 }

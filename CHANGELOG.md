@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Upgrade `rgsafemath-core` to 0.10.0 across PAFI, OH-TST, and hyperplane reductions for SIMD-accelerated `blue_norm2`, `sum2`, `dot2`, and subnormal-safe Kahan angles.
+- Upgrade `rgsafemath-core` to 0.10.1 across OH-TST (`adaptive_ohtst`, `ohtst::path`, `ohtst::sample`, `ohtst::displacement`) and OPES (`opes`) reductions for SIMD-accelerated `blue_norm2`, `sum2`, `dot2`, `log_sum_exp_certified`, and subnormal-safe Kahan `angle_rad`.
 
 ## [1.3.0] - 2026-12-19
 

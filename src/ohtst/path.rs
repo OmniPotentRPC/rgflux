@@ -250,7 +250,7 @@ impl Leg {
         let norm = w
             .as_slice()
             .map_or_else(|| w.dot(&w).sqrt(), rgsafemath_core::blue_norm2);
-        if norm <= 1.0e-12 {
+        let angle = if norm <= 1.0e-12 {
             if cosine < 0.0 {
                 return Err(SaddleError::Invalid(
                     "opposite normals on a work path; orient them with Hyperplane::oriented_toward"
@@ -258,12 +258,23 @@ impl Leg {
                 ));
             }
             w.fill(0.0);
+            0.0
         } else {
             w /= norm;
-        }
-        let angle = match (from.normal().as_slice(), to.normal().as_slice()) {
-            (Some(u), Some(v)) => rgsafemath_core::angle_rad(u, v),
-            _ => cosine.acos(),
+            let raw = match (from.normal().as_slice(), to.normal().as_slice()) {
+                (Some(u), Some(v)) => rgsafemath_core::angle_rad(u, v),
+                _ => {
+                    let u: Vec<f64> = from.normal().iter().copied().collect();
+                    let v: Vec<f64> = to.normal().iter().copied().collect();
+                    rgsafemath_core::angle_rad(&u, &v)
+                }
+            };
+            if !raw.is_finite() {
+                return Err(SaddleError::Invalid(
+                    "non-finite angle between hyperplanes on a work path".into(),
+                ));
+            }
+            raw
         };
         Ok(Self {
             from: from.clone(),
