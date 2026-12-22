@@ -47,6 +47,7 @@
 
 pub mod bennett_chandler;
 pub mod quench;
+mod shooting;
 pub mod surface;
 
 pub use bennett_chandler::{
