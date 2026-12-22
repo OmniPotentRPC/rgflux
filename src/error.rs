@@ -147,7 +147,36 @@ pub enum FluxError {
         directive: &'static str,
     },
 
+    /// A transition edge of a rate network is not usable.
+    #[error("rate edge {index} ({from} -> {to}): {reason}")]
+    InvalidEdge {
+        /// Position of the edge in the input.
+        index: usize,
+        /// Source state of the edge.
+        from: usize,
+        /// Target state of the edge.
+        to: usize,
+        /// Which requirement it violates.
+        reason: &'static str,
+    },
+
+    /// A network quantity needs one connected part and found another number.
+    #[error("{context}: the network splits into {parts} parts and needs exactly one")]
+    NotConnected {
+        /// Quantity or data that needs the connection.
+        context: &'static str,
+        /// Number of parts found.
+        parts: usize,
+    },
+
+    /// An iteration stopped before it reached its tolerance.
+    #[error("no convergence: {0}")]
+    NotConverged(&'static str),
+
     /// A public entry point that is not yet implemented was called.
+    ///
+    /// No entry point of this version returns it. The variant stays so that
+    /// code which matches it keeps compiling.
     #[error("not yet implemented: {0}")]
     Unimplemented(&'static str),
 }

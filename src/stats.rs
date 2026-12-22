@@ -762,11 +762,70 @@ pub fn check_stationarity(
     })
 }
 
+/// Probability that a chi-square variable with `degrees_of_freedom >= 1`
+/// exceeds `statistic`.
+///
+/// This is the regularized incomplete gamma function `Q(a, y)` at
+/// `y = statistic / 2` and integer or half-integer `a`, where it is a finite
+/// sum of positive terms: `Q(m, y) = e^-y sum_{j=0}^{m-1} y^j / j!` and
+/// `Q(m + 1/2, y) = erfc(sqrt y) + e^-y sum_{j=1}^{m} y^{j-1/2} / Gamma(j + 1/2)`.
+/// The terms are built in logarithms, so neither factor over- or underflows.
+pub(crate) fn chi_square_survival(statistic: f64, degrees_of_freedom: usize) -> f64 {
+    let y = 0.5 * statistic;
+    if y <= 0.0 {
+        return 1.0;
+    }
+    let (mut total, mut log_term, order) = if degrees_of_freedom.is_multiple_of(2) {
+        (0.0, -y, 0.0)
+    } else {
+        // Gamma(3/2) = sqrt(pi) / 2.
+        let log_gamma = 0.5 * std::f64::consts::PI.ln() - std::f64::consts::LN_2;
+        (
+            rgsafemath_core::erfc_certified(y.sqrt()),
+            0.5 * y.ln() - y - log_gamma,
+            0.5,
+        )
+    };
+    for j in 1..=degrees_of_freedom / 2 {
+        total += log_term.exp();
+        log_term += (y / (j as f64 + order)).ln();
+    }
+    total.min(1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rand::rngs::StdRng;
     use rand::{Rng, SeedableRng};
+
+    #[test]
+    fn chi_square_tail_matches_tabulated_quantiles() {
+        // 95% and 99.9% points of the chi-square distribution.
+        for (dof, x, p) in [
+            (1, 3.841_458_820_694_124, 0.05),
+            (3, 7.814_727_903_251_179, 0.05),
+            (10, 18.307_038_053_275_146, 0.05),
+            (100, 124.342_113_404_004_07, 0.05),
+            (1, 10.827_566_170_662_733, 0.001),
+            (5, 20.515_005_652_432_873, 0.001),
+        ] {
+            let tail = chi_square_survival(x, dof);
+            assert!((tail / p - 1.0).abs() < 1.0e-12, "dof {dof}: {tail}");
+        }
+        // Two degrees of freedom are exponential.
+        assert!((chi_square_survival(9.0, 2) / (-4.5_f64).exp() - 1.0).abs() < 1.0e-14);
+        assert_eq!(chi_square_survival(0.0, 4), 1.0);
+        // Forty-digit values of the incomplete gamma function. In both cases
+        // e^-y alone underflows.
+        for (dof, x, p) in [
+            (4000, 4000.0, 0.497_026_451_555_797_47),
+            (9001, 10_000.0, 3.198_970_377_890_525e-13),
+        ] {
+            let tail = chi_square_survival(x, dof);
+            assert!((tail / p - 1.0).abs() < 1.0e-11, "dof {dof}: {tail:e}");
+        }
+    }
 
     fn box_muller(rng: &mut StdRng) -> f64 {
         let u1: f64 = 1.0 - rng.random::<f64>();
