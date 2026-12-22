@@ -482,7 +482,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2095 qualified public item paths.
+This inventory lists 2124 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -2054,8 +2054,37 @@ This inventory lists 2095 qualified public item paths.
 - =rgflux::ohtst::ThermodynamicDerivative::reference=
 - =rgflux::ohtst::ThermodynamicDerivative::with_reference=
 - =rgflux::ohtst::ThermodynamicIntegrationConfig=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::blocks=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::default=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::nodes=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::observable=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::samples=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::seed=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::stride=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::thermal=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::thermalize=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_blocks=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_nodes=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_observable=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_samples=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_seed=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_stride=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_thermal=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_thermalize=
 - =rgflux::ohtst::ThermodynamicIntegrationEstimate=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::error=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::evaluations=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::free_energy=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::nodes=
 - =rgflux::ohtst::ThermodynamicIntegrationNode=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::derivative=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::effective_samples=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::equilibration=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::error=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::evaluations=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::lambda=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::tau=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::weight=
 - =rgflux::ohtst::ThermodynamicSampler=
 - =rgflux::ohtst::ThermodynamicSampler::constrained_directions=
 - =rgflux::ohtst::ThermodynamicSampler::energy=
