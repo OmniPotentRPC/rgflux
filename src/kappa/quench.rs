@@ -20,11 +20,11 @@
 //! integrates the flow itself with an error-controlled step.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use ndarray::{Array1, ArrayView1};
-use rgmin::{Control, Method, Oracle, Solver, StopNorm};
+use rgmin::{Control, Error, Method, Oracle, Solver, Status, StopNorm};
 use rgsaddle::error::SaddleError;
 use rgsaddle::mass_metric::MassMetric;
 use rgsaddle::mic::Cell;
@@ -289,15 +289,32 @@ impl QuenchConfig {
     }
 }
 
-/// Quench `start`; the minimum, or `None` when the quench did not
-/// converge, and the evaluations it took.
-fn quench<S: PointSurface>(
-    surface: &S,
+/// The end of a quench.
+pub(crate) struct Quenched {
+    /// Where the minimizer ended.
+    pub(crate) position: Array1<f64>,
+    /// Whether the largest force on an atom there is below the tolerance.
+    /// It is not when the minimizer stalled or spent its steps.
+    pub(crate) converged: bool,
+    /// The evaluations it took.
+    pub(crate) evaluations: usize,
+}
+
+/// Quench `start` on `eval`, an energy and its gradient.
+///
+/// The first failure of `eval`, a gradient of the wrong length and a value
+/// that is not finite each end the quench with that error, as does a
+/// minimizer that cannot run as configured. A minimizer that stalls or
+/// spends its steps ends where it is, not converged.
+pub(crate) fn descend<F>(
+    eval: F,
     start: ArrayView1<f64>,
     config: &QuenchConfig,
-) -> Result<(Option<Array1<f64>>, usize), SaddleError> {
+) -> Result<Quenched, SaddleError>
+where
+    F: Fn(ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> + Send + Sync,
+{
     let n = start.len();
-    let calls = AtomicUsize::new(0);
     let mut solver = Solver::new(
         config.method.clone(),
         Control::default()
@@ -308,20 +325,51 @@ fn quench<S: PointSurface>(
         n,
     );
     solver.set_atom_maxmove(config.max_move);
+    let calls = AtomicUsize::new(0);
+    let failure: Mutex<Option<SaddleError>> = Mutex::new(None);
     let oracle = Oracle::unbounded(n, |x: ArrayView1<f64>| {
         calls.fetch_add(1, Ordering::Relaxed);
-        surface
-            .eval(x)
-            .unwrap_or_else(|_| (f64::NAN, Array1::from_elem(x.len(), f64::NAN)))
+        let outcome = eval(x).and_then(|(energy, gradient)| {
+            if gradient.len() != n {
+                return Err(SaddleError::Shape(
+                    "the quench gradient must match the configuration".into(),
+                ));
+            }
+            if !energy.is_finite() || !gradient.iter().all(|value| value.is_finite()) {
+                return Err(SaddleError::NonFinite("quench energy or gradient"));
+            }
+            Ok((energy, gradient))
+        });
+        outcome.unwrap_or_else(|error| {
+            failure
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .get_or_insert(error);
+            (f64::NAN, Array1::from_elem(n, f64::NAN))
+        })
     });
-    let mut x = start.to_owned();
-    if solver.run(&oracle, &mut x).is_err() {
-        return Ok((None, calls.into_inner()));
+    let mut position = start.to_owned();
+    let outcome = solver.run(&oracle, &mut position);
+    if let Some(error) = failure.into_inner().unwrap_or_else(PoisonError::into_inner) {
+        return Err(error);
     }
-    let (energy, gradient) = surface.eval(x.view())?;
-    let evaluations = calls.into_inner() + 1;
-    let converged = energy.is_finite() && StopNorm::MaxAtom.of(gradient.view()) < config.force_tol;
-    Ok((converged.then_some(x), evaluations))
+    let converged = match outcome {
+        Ok(report) => report.status == Status::Tolerance,
+        Err(
+            Error::FireStalled { .. }
+            | Error::AcceptStalled { .. }
+            | Error::ScgStalled { .. }
+            | Error::TrustCollapsed { .. }
+            | Error::NoDescent { .. }
+            | Error::RestrictedStep,
+        ) => false,
+        Err(error) => return Err(SaddleError::Solver(format!("quench: {error}"))),
+    };
+    Ok(Quenched {
+        position,
+        converged,
+        evaluations: calls.into_inner(),
+    })
 }
 
 /// Reference minima of the two states and the rule that assigns a
@@ -469,6 +517,12 @@ impl Basins {
     /// Quench `q` and classify the minimum it reaches; `None` when the
     /// quench does not converge or reaches neither state. Also returns
     /// the evaluations the quench took.
+    ///
+    /// # Errors
+    ///
+    /// The first error of `surface`, [`SaddleError::Shape`] or
+    /// [`SaddleError::NonFinite`] for a gradient it cannot use, and
+    /// [`SaddleError::Invalid`] for settings out of range.
     pub fn assign<S: PointSurface>(
         &self,
         surface: &S,
@@ -485,12 +539,20 @@ impl Basins {
         q: ArrayView1<f64>,
         acceptance: f64,
     ) -> Result<(Option<Endpoint>, usize), SaddleError> {
-        let (minimum, evaluations) = quench(surface, q, &self.quench)?;
-        let state = match minimum {
-            Some(minimum) => self.classify_within(minimum.view(), acceptance)?,
-            None => None,
-        };
-        Ok((state, evaluations))
+        let reached = descend(|x| surface.eval(x), q, &self.quench)?;
+        Ok((self.state_of(&reached, acceptance)?, reached.evaluations))
+    }
+
+    fn state_of(
+        &self,
+        reached: &Quenched,
+        acceptance: f64,
+    ) -> Result<Option<Endpoint>, SaddleError> {
+        if reached.converged {
+            self.classify_within(reached.position.view(), acceptance)
+        } else {
+            Ok(None)
+        }
     }
 }
 
@@ -534,13 +596,11 @@ impl<S: PointSurface + Send + Sync> Region for QuenchedTransitionRegion<S> {
     ) -> Result<Option<BoundaryViolation>, SaddleError> {
         self.basins.quench.check()?;
         let acceptance = self.basins.acceptance()?;
-        let (reached, _) = quench(self.surface.as_ref(), point, &self.basins.quench)?;
-        let Some(reached) = reached else {
+        let quenched = descend(|x| self.surface.eval(x), point, &self.basins.quench)?;
+        let Some(state) = self.basins.state_of(&quenched, acceptance)? else {
             return Ok(None);
         };
-        let Some(state) = self.basins.classify_within(reached.view(), acceptance)? else {
-            return Ok(None);
-        };
+        let reached = quenched.position;
         let (outside, opposite) = match state {
             Endpoint::Reactant => (&self.basins.reactants, &self.basins.products),
             Endpoint::Product => (&self.basins.products, &self.basins.reactants),
@@ -815,6 +875,90 @@ mod tests {
             assert_eq!(state, expected, "{start:?}");
             assert!(evaluations > 0);
         }
+    }
+
+    enum Fault {
+        /// Every evaluation is an error.
+        Fails,
+        /// The second evaluation and all later ones are errors.
+        FailsLater,
+        /// Every gradient is one entry short.
+        ShortGradient,
+        /// Every energy is infinite.
+        Infinite,
+        /// The gradient reverses on every call, so FIRE never gains speed.
+        Reversing,
+    }
+
+    /// [`TiltedWell`] with a fault.
+    struct Faulty {
+        fault: Fault,
+        calls: AtomicUsize,
+    }
+
+    impl PointSurface for Faulty {
+        fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+            let call = self.calls.fetch_add(1, Ordering::Relaxed);
+            let (energy, gradient) = TiltedWell.eval(x)?;
+            match self.fault {
+                Fault::FailsLater if call == 0 => Ok((energy, gradient)),
+                Fault::Fails | Fault::FailsLater => {
+                    Err(SaddleError::Surface(format!("no energy on call {call}")))
+                }
+                Fault::ShortGradient => Ok((energy, array![gradient[0]])),
+                Fault::Infinite => Ok((f64::INFINITY, gradient)),
+                Fault::Reversing if call % 2 == 1 => Ok((energy, -(gradient + 1.0))),
+                Fault::Reversing => Ok((energy, gradient + 1.0)),
+            }
+        }
+    }
+
+    fn assign_with(
+        fault: Fault,
+        quench: QuenchConfig,
+    ) -> Result<(Option<Endpoint>, usize), SaddleError> {
+        let surface = Faulty {
+            fault,
+            calls: AtomicUsize::new(0),
+        };
+        Basins::new(vec![array![-1.0, 0.25]], vec![array![1.0, -0.25]])
+            .with_quench(quench)
+            .assign(&surface, array![0.5, 2.0].view())
+    }
+
+    /// A surface that fails is not a configuration in neither state.
+    #[test]
+    fn a_failing_surface_ends_a_quench_with_its_own_error() {
+        for (fault, call) in [(Fault::Fails, 0), (Fault::FailsLater, 1)] {
+            match assign_with(fault, QuenchConfig::default()) {
+                Err(SaddleError::Surface(message)) => {
+                    assert_eq!(message, format!("no energy on call {call}"));
+                }
+                other => panic!("the surface error was hidden: {other:?}"),
+            }
+        }
+        let short = assign_with(Fault::ShortGradient, QuenchConfig::default());
+        assert!(matches!(short, Err(SaddleError::Shape(_))), "{short:?}");
+        let infinite = assign_with(Fault::Infinite, QuenchConfig::default());
+        assert!(
+            matches!(infinite, Err(SaddleError::NonFinite(_))),
+            "{infinite:?}"
+        );
+    }
+
+    #[test]
+    fn a_stalled_or_capped_quench_leaves_the_configuration_unassigned() {
+        let fire = QuenchConfig::default().with_method(Method::fire(rgmin::FireKind::V2));
+        let (state, evaluations) = assign_with(Fault::Reversing, fire).unwrap();
+        assert_eq!(state, None);
+        assert!(evaluations > 2, "{evaluations}");
+        let capped = QuenchConfig::default().with_max_steps(2);
+        let (state, evaluations) = Basins::new(vec![array![-1.0, 0.25]], vec![array![1.0, -0.25]])
+            .with_quench(capped)
+            .assign(&TiltedWell, array![0.5, 2.0].view())
+            .unwrap();
+        assert_eq!(state, None);
+        assert!(evaluations >= 2, "{evaluations}");
     }
 
     #[test]
