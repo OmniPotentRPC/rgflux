@@ -37,7 +37,7 @@ Full API documentation for every item below is in the rustdoc, under =rgflux::oh
 | =PlaneOptimizer= | =new(seed, config)= then =run(surface)=: a Riemannian trust region on the product manifold of the sphere of normals and the offset along it, reporting the optimized plane in =PlaneOptimum::plane= |
 | =PlaneOptimum= | The optimized =plane=, outer and inner (truncated conjugate-gradient) iteration counts, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
 | =PlaneTrace= | One of the optimizer's accepted planes along its own iterates: =plane=, =normal_force= and its error, and the length =rotation= of the torque about the pivot, with its =rotation_error= and the =records= sampled. =PlanePath::trace= threads these into a path for =reversible_work_along= |
-| =PlaneOptimizerStatus= | Why =PlaneOptimizer::run= stopped: =Converged= when the accepted-step criterion passed for the configured patience, =MaxIterations= when the outer iteration cap was reached with a finite last estimate, or =MaxEvaluations= when another sample would exceed the evaluation cap |
+| =PlaneOptimizerStatus= | Why =PlaneOptimizer::run= stopped: =Converged= when the gradient blocks and the step to the plane passed the convergence test for the configured patience, or the gradient vanished exactly, =MaxIterations= when the outer iteration cap was reached with a finite last estimate, or =MaxEvaluations= when another sample would exceed the evaluation cap |
 
 * Reactant normalization
 | Type | Role |

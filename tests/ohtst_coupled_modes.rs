@@ -390,11 +390,11 @@ fn coupled_modes_control_variates() {
 /// torque error over the smallest rotational curvature of the harmonic
 /// model, `kT (1 + |λ₁| / max ω_j²)` with `λ₁ = -4 V₀`, and the offset
 /// error the normal-force error over the quadrature curvature of `A`.
-/// The block metric took 13 trust-region iterations and 475146 force
-/// calls to end 0.00218 rad off the axis, with an angle error of 0.00378,
-/// at the offset 0.068867 ± 0.000224; the harmonic metric took 13
-/// iterations and 692733 force calls to 0.00219 rad and
-/// 0.068874 ± 0.000224. The optimum is 0.068873.
+/// The block metric took 14 trust-region iterations and 552237 force
+/// calls to end 0.00208 rad off the axis, with an angle error of 0.00385,
+/// at the offset 0.068819 ± 0.000256; the harmonic metric took 12
+/// iterations and 518346 force calls to 0.00204 rad and
+/// 0.068808 ± 0.000256. The optimum is 0.068873.
 fn assert_optimizer_turns_back_to_the_axis(name: &str, metric: PlaneMetric) {
     let model = CoupledModes::new();
     let kt = 0.2;
