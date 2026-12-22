@@ -588,6 +588,79 @@ fn mean_absorption_time_of_one_hop_is_the_inverse_rate() {
     assert!((time - 0.5).abs() < 1.0e-9, "{time}");
 }
 
+fn kinetic(id: &str, rates: &[(&str, f64)]) -> rgflux::defect_pair::VolumeSite {
+    rgflux::defect_pair::VolumeSite {
+        id: id.into(),
+        count: 1.0,
+        outcome: rgflux::defect_pair::SiteOutcome::Kinetic,
+        rates: rates
+            .iter()
+            .map(|&(destination, rate)| (destination.to_string(), rate))
+            .collect(),
+    }
+}
+
+#[test]
+fn a_slow_network_is_not_singular() {
+    // The unit of the rates is free, so no absolute size is too small.
+    let sites = [kinetic("only", &[("recombined", 1.0e-20)])];
+    let time = rgflux::defect_pair::mean_absorption_time(&sites).expect("time");
+    assert!((time / 1.0e20 - 1.0).abs() < 1.0e-15, "{time:e}");
+}
+
+#[test]
+fn a_deep_pair_of_shells_keeps_its_slow_exits() {
+    // Two shells exchange at 1e13 and leave with 2e-4 into recombination and
+    // 1e-4 into escape: the exits share the pair two to one.
+    let (f, capture, escape) = (1.0e13, 2.0e-4, 1.0e-4);
+    let sites = [
+        kinetic("near", &[("far", f), ("recombined", capture)]),
+        kinetic("far", &[("near", f), ("escaped", escape)]),
+    ];
+    let delta = f * (capture + escape) + capture * escape;
+    let volume = rgflux::defect_pair::kinetic_recombination_volume(&sites, 1.0).expect("volume");
+    for (id, exact) in [
+        ("near", capture * (f + escape) / delta),
+        ("far", capture * f / delta),
+    ] {
+        let got = probability(&volume, id);
+        assert!((got / exact - 1.0).abs() < 1.0e-14, "{id} {got} {exact}");
+    }
+    let time = rgflux::defect_pair::mean_absorption_time(&sites).expect("time");
+    let exact = (2.0 * f + 0.5 * (capture + escape)) / delta;
+    assert!((time / exact - 1.0).abs() < 1.0e-14, "{time} {exact}");
+}
+
+#[test]
+fn a_hop_within_a_shell_changes_nothing() {
+    let mut sites = chain_sites();
+    let plain = rgflux::defect_pair::mean_absorption_time(&sites).expect("time");
+    sites[1].rates.push(("s2".into(), 1.0e6));
+    let volume = rgflux::defect_pair::kinetic_recombination_volume(&sites, 1.0).expect("volume");
+    assert!((probability(&volume, "s2") - 9.0 / 17.0).abs() < 1.0e-15);
+    let time = rgflux::defect_pair::mean_absorption_time(&sites).expect("time");
+    assert_eq!(time, plain);
+}
+
+#[test]
+fn a_shell_without_a_way_out_is_named() {
+    // a and b only exchange, and c can fall into them.
+    let sites = [
+        kinetic("c", &[("a", 1.0), ("escaped", 1.0)]),
+        kinetic("a", &[("b", 1.0)]),
+        kinetic("b", &[("a", 2.0)]),
+    ];
+    let error = rgflux::defect_pair::kinetic_recombination_volume(&sites, 1.0).expect_err("trap");
+    assert!(error.to_string().contains("site c"), "{error}");
+    rgflux::defect_pair::mean_absorption_time(&sites).expect_err("trap");
+    // Hops within the shell are no way out either.
+    let sites = [kinetic("alone", &[("alone", 1.0)])];
+    let error = rgflux::defect_pair::mean_absorption_time(&sites).expect_err("no exit");
+    assert!(error.to_string().contains("no outgoing rate"), "{error}");
+    let sites = [kinetic("bad", &[("recombined", -1.0)])];
+    rgflux::defect_pair::mean_absorption_time(&sites).expect_err("negative rate");
+}
+
 fn fcc_neighbors(a: f64) -> Vec<[f64; 3]> {
     let mut hops = Vec::new();
     for sx in [0.5, -0.5] {

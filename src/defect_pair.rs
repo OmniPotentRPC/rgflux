@@ -43,7 +43,9 @@ use ndarray::{Array1, Array2, ArrayView1, s};
 use rayon::prelude::*;
 use rgmin::{FireKind, Method};
 
+use crate::error::FluxError;
 use crate::kappa::surface::{self as bennett, ShootingConfig, Transmission};
+use crate::network::{NetworkConfig, RateEdge, RateTable, build_rate_table};
 use crate::pafi::cartesian::{self as pafi, FreeEnergyProfile, HyperplaneAverage, PafiConfig};
 use rgsaddle::arc_path::ArcPath;
 use rgsaddle::band::{BandConfig, BandStatus, CiConfig};
@@ -2054,7 +2056,103 @@ pub struct RecombinationVolume {
     pub placements: Vec<VolumePlacement>,
 }
 
+/// The shells as an absorbing chain. States `0..n` are the shells in their
+/// order, `n` stands for recombination and `n + 1` for escape.
+struct ShellChain {
+    table: RateTable,
+    /// Recombination and every spontaneous shell.
+    captured: Vec<usize>,
+    escaped: usize,
+}
+
+impl ShellChain {
+    fn new(sites: &[VolumeSite]) -> Result<Self, SaddleError> {
+        let mut index = std::collections::HashMap::new();
+        for (at, site) in sites.iter().enumerate() {
+            if index.insert(site.id.as_str(), at).is_some() {
+                return Err(SaddleError::Invalid(format!(
+                    "site id {} is repeated",
+                    site.id
+                )));
+            }
+            if !(site.count.is_finite() && site.count >= 0.0) {
+                return Err(SaddleError::Invalid(
+                    "site multiplicity must be finite and non-negative".into(),
+                ));
+            }
+        }
+        let (recombined, escaped) = (sites.len(), sites.len() + 1);
+        let mut captured = vec![recombined];
+        let mut edges = Vec::new();
+        for (from, site) in sites.iter().enumerate() {
+            if site.outcome == SiteOutcome::Spontaneous {
+                captured.push(from);
+                continue;
+            }
+            let before = edges.len();
+            for (destination, rate) in &site.rates {
+                // A spontaneous shell is already captured. Naming it is the
+                // same absorber as "recombined"; it is not an escape.
+                let to = match destination.as_str() {
+                    "recombined" => recombined,
+                    name => index.get(name).copied().unwrap_or(escaped),
+                };
+                let edge = RateEdge::new(from, to, *rate).map_err(|_| {
+                    SaddleError::Invalid("a hop rate must be finite and non-negative".into())
+                })?;
+                // A hop between two sites of one shell changes no probability
+                // and no time.
+                if to != from && *rate > 0.0 {
+                    edges.push(edge);
+                }
+            }
+            if edges.len() == before {
+                return Err(SaddleError::Invalid(format!(
+                    "site {} has no outgoing rate",
+                    site.id
+                )));
+            }
+        }
+        let table = build_rate_table(sites.len() + 2, &edges, &NetworkConfig::default())
+            .map_err(shell_error)?;
+        let chain = Self {
+            table,
+            captured,
+            escaped,
+        };
+        let misses = chain
+            .table
+            .can_miss(&chain.absorbing())
+            .map_err(shell_error)?;
+        if let Some(site) = sites
+            .iter()
+            .zip(misses)
+            .find_map(|(s, miss)| miss.then_some(s))
+        {
+            return Err(SaddleError::Invalid(format!(
+                "a trajectory from site {} can neither recombine nor escape",
+                site.id
+            )));
+        }
+        Ok(chain)
+    }
+
+    fn absorbing(&self) -> Vec<usize> {
+        let mut states = self.captured.clone();
+        states.push(self.escaped);
+        states
+    }
+}
+
+fn shell_error(error: FluxError) -> SaddleError {
+    SaddleError::Invalid(format!("shell rate graph: {error}"))
+}
+
 /// Absorbing-chain recombination volume.
+///
+/// The capture probability of a shell is the committor from escape to
+/// recombination ([`RateTable::committors`]). It keeps its relative accuracy
+/// when a pair crosses between shells many times before it leaves them.
 pub fn kinetic_recombination_volume(
     sites: &[VolumeSite],
     atomic_volume: f64,
@@ -2064,98 +2162,32 @@ pub fn kinetic_recombination_volume(
             "atomic volume must be finite and positive".into(),
         ));
     }
-    let mut seen = std::collections::HashSet::new();
-    for site in sites {
-        if !seen.insert(site.id.as_str()) {
-            return Err(SaddleError::Invalid(format!(
-                "site id {} is repeated",
-                site.id
-            )));
-        }
-    }
-    let mut spontaneous = 0.0;
+    let chain = ShellChain::new(sites)?;
+    let capture = chain
+        .table
+        .committors(&[chain.escaped], &chain.captured)
+        .map_err(shell_error)?;
     let mut placements = Vec::with_capacity(sites.len());
-    let mut transient: Vec<&VolumeSite> = Vec::new();
-    let mut spontaneous_ids = std::collections::HashSet::new();
-    for site in sites {
-        if !(site.count.is_finite() && site.count >= 0.0) {
-            return Err(SaddleError::Invalid(
-                "site multiplicity must be finite and non-negative".into(),
-            ));
-        }
-        if site.outcome == SiteOutcome::Spontaneous {
-            spontaneous += site.count;
-            spontaneous_ids.insert(site.id.as_str());
-            placements.push(VolumePlacement {
-                id: site.id.clone(),
-                count: site.count,
-                outcome: SiteOutcome::Spontaneous,
-                probability: 1.0,
-                sites: site.count,
-            });
-        } else {
-            transient.push(site);
-        }
-    }
-    let n = transient.len();
-    let mut absorption = vec![0.0; n];
-    if n > 0 {
-        let index: std::collections::HashMap<&str, usize> = transient
-            .iter()
-            .enumerate()
-            .map(|(i, site)| (site.id.as_str(), i))
-            .collect();
-        let mut matrix = vec![vec![0.0; n]; n];
-        let mut rhs = vec![0.0; n];
-        for (i, site) in transient.iter().enumerate() {
-            let mut total = 0.0;
-            for (_, rate) in &site.rates {
-                if !(rate.is_finite() && *rate >= 0.0) {
-                    return Err(SaddleError::Invalid(
-                        "a hop rate must be finite and non-negative".into(),
-                    ));
-                }
-                total += *rate;
-            }
-            if total <= 0.0 {
-                return Err(SaddleError::Invalid(format!(
-                    "site {} has no outgoing rate",
-                    site.id
-                )));
-            }
-            matrix[i][i] = 1.0;
-            for (destination, rate) in &site.rates {
-                let probability = *rate / total;
-                // A spontaneous shell is already captured. Naming it is the
-                // same absorber as "recombined"; it is not an escape.
-                if destination == "recombined" || spontaneous_ids.contains(destination.as_str()) {
-                    rhs[i] += probability;
-                } else if let Some(&j) = index.get(destination.as_str()) {
-                    matrix[i][j] -= probability;
-                }
+    let mut totals = [0.0; 2];
+    for (outcome, total) in [SiteOutcome::Spontaneous, SiteOutcome::Kinetic]
+        .into_iter()
+        .zip(&mut totals)
+    {
+        for (site, &probability) in sites.iter().zip(&capture) {
+            if site.outcome == outcome {
+                let captured = site.count * probability;
+                *total += captured;
+                placements.push(VolumePlacement {
+                    id: site.id.clone(),
+                    count: site.count,
+                    outcome,
+                    probability,
+                    sites: captured,
+                });
             }
         }
-        absorption = solve_linear(matrix, rhs)?;
     }
-    let mut kinetic = 0.0;
-    for (site, probability) in transient.iter().zip(&absorption) {
-        if !(probability.is_finite() && *probability >= -1.0e-8 && *probability <= 1.0 + 1.0e-8) {
-            return Err(SaddleError::Invalid(format!(
-                "capture probability for {} is not in [0, 1]",
-                site.id
-            )));
-        }
-        let probability = probability.clamp(0.0, 1.0);
-        let sites = site.count * probability;
-        kinetic += sites;
-        placements.push(VolumePlacement {
-            id: site.id.clone(),
-            count: site.count,
-            outcome: SiteOutcome::Kinetic,
-            probability,
-            sites,
-        });
-    }
+    let [spontaneous, kinetic] = totals;
     let total = spontaneous + kinetic;
     Ok(RecombinationVolume {
         volume: total * atomic_volume,
@@ -2487,74 +2519,21 @@ pub fn product_tangent(
 /// in seconds. This is the mean-time input of a recombination volume: for a
 /// cell of `n_atoms` and a migration frequency `nu`, `n_atoms / (mean_time * nu)`.
 pub fn mean_absorption_time(sites: &[VolumeSite]) -> Result<f64, SaddleError> {
-    let mut transient: Vec<&VolumeSite> = Vec::new();
-    let mut weight = 0.0;
-    for site in sites {
-        if !(site.count.is_finite() && site.count >= 0.0) {
-            return Err(SaddleError::Invalid(
-                "site multiplicity must be finite and non-negative".into(),
-            ));
-        }
-        weight += site.count;
-        if site.outcome != SiteOutcome::Spontaneous {
-            transient.push(site);
-        }
-    }
+    let chain = ShellChain::new(sites)?;
+    let weight: f64 = sites.iter().map(|site| site.count).sum();
     if weight <= 0.0 {
         return Err(SaddleError::Invalid("the cell has no sites".into()));
     }
-    let n = transient.len();
-    let mut times = vec![0.0; sites.len()];
-    if n > 0 {
-        let index: std::collections::HashMap<&str, usize> = transient
-            .iter()
-            .enumerate()
-            .map(|(i, site)| (site.id.as_str(), i))
-            .collect();
-        let mut matrix = vec![vec![0.0; n]; n];
-        let rhs = vec![1.0; n];
-        for (i, site) in transient.iter().enumerate() {
-            let mut total = 0.0;
-            for (_, rate) in &site.rates {
-                if !(rate.is_finite() && *rate >= 0.0) {
-                    return Err(SaddleError::Invalid(
-                        "a hop rate must be finite and non-negative".into(),
-                    ));
-                }
-                total += *rate;
-            }
-            if total <= 0.0 {
-                return Err(SaddleError::Invalid(format!(
-                    "site {} has no outgoing rate",
-                    site.id
-                )));
-            }
-            matrix[i][i] = total;
-            for (destination, rate) in &site.rates {
-                if let Some(&j) = index.get(destination.as_str()) {
-                    matrix[i][j] -= *rate;
-                }
-            }
-            let _ = rhs[i];
-        }
-        let solved = solve_linear(matrix, rhs)?;
-        for (site, time) in transient.iter().zip(&solved) {
-            if !(time.is_finite() && *time >= 0.0) {
-                return Err(SaddleError::Invalid(format!(
-                    "mean time for {} is not finite and non-negative",
-                    site.id
-                )));
-            }
-            if let Some(slot) = sites.iter().position(|item| item.id == site.id) {
-                times[slot] = *time;
-            }
-        }
-    }
-    let mut accum = 0.0;
-    for (site, time) in sites.iter().zip(&times) {
-        accum += site.count * *time;
-    }
-    Ok(accum / weight)
+    let times = chain
+        .table
+        .mean_first_passage_times(&chain.absorbing())
+        .map_err(shell_error)?;
+    let total: f64 = sites
+        .iter()
+        .zip(&times)
+        .map(|(site, time)| site.count * time)
+        .sum();
+    Ok(total / weight)
 }
 
 /// Embed `sites` in free migration.
@@ -2622,42 +2601,6 @@ pub fn embed_free_migration(
         ],
     });
     Ok(out)
-}
-
-fn solve_linear(mut matrix: Vec<Vec<f64>>, mut rhs: Vec<f64>) -> Result<Vec<f64>, SaddleError> {
-    let n = rhs.len();
-    for col in 0..n {
-        let mut pivot = col;
-        for row in col + 1..n {
-            if matrix[row][col].abs() > matrix[pivot][col].abs() {
-                pivot = row;
-            }
-        }
-        if matrix[pivot][col].abs() < 1.0e-14 {
-            return Err(SaddleError::Invalid(
-                "the shell rate graph is singular".into(),
-            ));
-        }
-        matrix.swap(col, pivot);
-        rhs.swap(col, pivot);
-        let scale = matrix[col][col];
-        for value in &mut matrix[col] {
-            *value /= scale;
-        }
-        rhs[col] /= scale;
-        for row in 0..n {
-            if row == col {
-                continue;
-            }
-            let factor = matrix[row][col];
-            let pivot_row = matrix[col].clone();
-            for (target, held) in matrix[row].iter_mut().zip(&pivot_row).skip(col) {
-                *target -= factor * held;
-            }
-            rhs[row] -= factor * rhs[col];
-        }
-    }
-    Ok(rhs)
 }
 
 /// Climbing band from the reactant through `saddle` to a nearby downhill
