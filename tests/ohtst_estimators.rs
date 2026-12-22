@@ -2,9 +2,13 @@
 //! of its free energy: a closed form on a Gaussian, and quadrature of the
 //! line free energy on the LEPS plus harmonic oscillator surface.
 
+use std::sync::Arc;
+
 use ndarray::{Array1, Array2, ArrayView1, array, s};
-use rgflux::ohtst::{HarmonicReference, Hyperplane, LangevinConfig, sample_plane};
-use rgsaddle::{PointSurface, SaddleError};
+use rgflux::ohtst::{
+    HarmonicReference, Hyperplane, LangevinConfig, PlaneIntegrator, QuadraticModel, sample_plane,
+};
+use rgsaddle::{PlanarBoundary, PointSurface, SaddleError};
 
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -347,4 +351,46 @@ fn control_variates_stay_unbiased_on_leps() {
                 < 4.0 * sample.normal_force_error.max(raw.normal_force_error)
         );
     }
+}
+
+/// A hard wall adds a surface term to the identity behind the control
+/// variates. On the plane `x = σ` of a Gaussian with the wall `y ≥ y₀` they
+/// would return the mean force of the uncut plane, `σ / νᵀK⁻¹ν`, without an
+/// error. The sampler refuses the pair, and the plain average is that of
+/// the truncated Gaussian, whose mean `⟨y⟩` lies `kT ρ(y₀)` above the uncut
+/// one for the normalized density `ρ`.
+#[test]
+fn control_variates_refuse_a_hard_wall() {
+    let surface = QuadraticModel::new(array![0.0, 0.0], array![[2.0, 1.2], [1.2, 1.0]]);
+    let (kt, sigma, wall) = (0.3, 0.4, -0.5);
+    let plane = Hyperplane::new(array![sigma, 0.0], array![1.0, 0.0]).unwrap();
+    let config = LangevinConfig::default()
+        .with_thermal(kt)
+        .with_time_step(0.2)
+        .with_integrator(PlaneIntegrator::Ghmc)
+        .with_records(20_000)
+        .with_seed(6)
+        .with_region(Arc::new(
+            PlanarBoundary::new(array![0.0, wall], array![0.0, -1.0]).unwrap(),
+        ));
+    let refused = config
+        .clone()
+        .with_control(HarmonicReference::new(array![0.0, 0.0]));
+    let result = sample_plane(&surface, &plane, None, &refused);
+    assert!(matches!(result, Err(SaddleError::Invalid(_))), "{result:?}");
+
+    let mean = -1.2 * sigma;
+    let density = |y: f64| (-(y - mean).powi(2) / (2.0 * kt)).exp();
+    let weight = ohtst_surfaces::simpson(&density, wall, mean + 9.0 * kt.sqrt(), 1.0e-12);
+    let uncut = 2.0 * sigma + 1.2 * mean;
+    let cut = uncut + 1.2 * kt * density(wall) / weight;
+    let sample = sample_plane(&surface, &plane, None, &config).unwrap();
+    assert!(
+        (sample.normal_force + cut).abs() < 4.0 * sample.normal_force_error,
+        "{} ± {} against {}",
+        sample.normal_force,
+        sample.normal_force_error,
+        -cut
+    );
+    assert!(cut - uncut > 20.0 * sample.normal_force_error);
 }

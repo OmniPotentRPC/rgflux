@@ -69,7 +69,8 @@ pub struct LangevinConfig {
     pub integrator: PlaneIntegrator,
     /// Stein control variates from a fixed Hessian, applied by
     /// [`sample_plane`] to the normal force and the torques. `None` turns
-    /// them off.
+    /// them off. Not with a [`Self::region`]: the identity behind them has a
+    /// surface term on a hard wall.
     pub control: Option<HarmonicReference>,
     /// Minimum engine warm-up floor before automated equilibration detection.
     pub burn_in: usize,
@@ -372,6 +373,11 @@ impl LangevinConfig {
         }
         if let Some(reference) = &self.control {
             reference.check()?;
+            if self.region.is_some() {
+                return Err(SaddleError::Invalid(
+                    "control variates need a plane without a hard region".into(),
+                ));
+            }
         }
         Ok(())
     }

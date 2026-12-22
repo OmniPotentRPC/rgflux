@@ -80,7 +80,7 @@ pub struct BasinConfig {
     pub refinements: usize,
     /// Stein control variates in every plane from the Hessian at the
     /// minimum, unless [`LangevinConfig::control`] already holds a
-    /// reference.
+    /// reference or a [`LangevinConfig::region`] rules them out.
     pub control: bool,
     /// Gradient-difference step for Hessian actions at the minimum when
     /// the surface has no analytic one.
@@ -332,15 +332,16 @@ pub fn basin_density<S: PointSurface>(
     }
     let kt = config.sampler.thermal;
     let spread = (kt * compliance).sqrt();
-    let sampler = if config.control && config.sampler.control.is_none() {
-        config.sampler.clone().with_control(
-            HarmonicReference::new(minimum.to_owned())
-                .with_hvp_step(config.hvp_step)
-                .with_tolerance(config.tolerance),
-        )
-    } else {
-        config.sampler.clone()
-    };
+    let sampler =
+        if config.control && config.sampler.control.is_none() && config.sampler.region.is_none() {
+            config.sampler.clone().with_control(
+                HarmonicReference::new(minimum.to_owned())
+                    .with_hvp_step(config.hvp_step)
+                    .with_tolerance(config.tolerance),
+            )
+        } else {
+            config.sampler.clone()
+        };
     let mut planes = Planes {
         surface,
         minimum,
@@ -688,8 +689,12 @@ fn integrate(knots: &[Knot], ends: [BasinEnd; 2], kt: f64) -> Result<Integral, S
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
+    use crate::ohtst::{PlaneIntegrator, QuadraticModel};
     use ndarray::{Array2, array};
+    use rgsaddle::PlanarBoundary;
 
     /// `V = ½ qᵀ K q` with one excluded direction.
     struct Bowl {
@@ -1013,6 +1018,49 @@ mod tests {
         let exact = 1.0 / integral;
         let miss = (result.density / exact).ln().abs();
         assert!(miss < 1e-5, "{miss}");
+    }
+
+    /// A wall at `y ≥ -½` cuts `V = x² + 1.2 x y + ½ y²`. The plane through
+    /// the minimum keeps the fraction `Φ(½ / s)` of its weight and the basin
+    /// `Φ(½ / s_y)`, with `s² = kT` the variance of `y` in the plane and
+    /// `s_y² = kT (K⁻¹)_yy` that in the basin. The control variates do not
+    /// see the wall and would return the density of the uncut basin, so a
+    /// sampler with a region runs without them.
+    #[test]
+    fn a_region_rules_the_default_control_out() {
+        let surface = QuadraticModel::new(array![0.0, 0.0], array![[2.0, 1.2], [1.2, 1.0]]);
+        let determinant = 2.0 - 1.44;
+        let kt = 0.3;
+        let wall = PlanarBoundary::new(array![0.0, -0.5], array![0.0, -1.0]).unwrap();
+        let config = BasinConfig::default().with_sampler(
+            LangevinConfig::default()
+                .with_thermal(kt)
+                .with_time_step(0.2)
+                .with_integrator(PlaneIntegrator::Ghmc)
+                .with_records(8000)
+                .with_seed(3)
+                .with_region(Arc::new(wall)),
+        );
+        let result = basin_density(
+            &surface,
+            array![0.0, 0.0].view(),
+            array![1.0, 0.0].view(),
+            &config,
+        )
+        .unwrap();
+        let kept =
+            |variance: f64| 0.5 * rgsafemath_core::erfc_certified(-0.5 / (2.0 * variance).sqrt());
+        let uncut = (determinant / (TAU * kt)).sqrt();
+        let exact = uncut * kept(kt) / kept(2.0 * kt / determinant);
+        assert!(result.uncontrolled_errors.is_none());
+        assert!(
+            (result.density - exact).abs()
+                < 4.0 * result.density_error + result.quadrature_error * exact,
+            "{} ± {} against {exact}, {uncut} without the wall",
+            result.density,
+            result.density_error
+        );
+        assert!(exact - uncut > 10.0 * result.density_error);
     }
 
     /// Either refinement threshold may be zero, `-0.0` included, and is
