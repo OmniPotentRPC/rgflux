@@ -110,10 +110,13 @@ mod rate;
 mod reactant;
 mod sample;
 mod ti;
-pub(crate) mod transmission;
+mod transmission;
 mod transport;
 mod work;
 
+pub use crate::kappa::quench::{
+    Basins, Endpoint, PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
+};
 pub use anharmonic::{AnharmonicConfig, AnharmonicCorrection, anharmonic_correction};
 pub use basin::{BasinConfig, BasinDensity, BasinEnd, basin_density};
 pub use control::{GradientRegression, HarmonicReference};
@@ -144,9 +147,8 @@ pub use ti::{
 };
 #[allow(deprecated)]
 pub use transmission::{
-    AnalyticSurfaceDynamics, Basins, Counting, EndState, Endpoint, HyperplaneDynamics,
-    PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
-    TransmissionCoefficient, TransmissionConfig, TransmissionEstimate, transmission_coefficient,
+    AnalyticSurfaceDynamics, Counting, EndState, HyperplaneDynamics, TransmissionCoefficient,
+    TransmissionConfig, TransmissionEstimate, transmission_coefficient,
     transmission_coefficient_on_surface,
 };
 pub use transport::{GaussianTransport, Transport};

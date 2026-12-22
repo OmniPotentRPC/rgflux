@@ -46,11 +46,15 @@
 //!   Chemical Physics, 118, 7762-7774. <https://doi.org/10.1063/1.1562614>
 
 pub mod bennett_chandler;
+pub mod quench;
 pub mod surface;
 
 pub use bennett_chandler::{
     BennettChandlerConfig, BennettChandlerEstimate, ReactiveTrajectory, ShootingConfig, Side,
     estimate_bennett_chandler, shoot_bennett_chandler, shoot_reactive_trajectories,
+};
+pub use quench::{
+    Basins, Endpoint, PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
 };
 
 use crate::error::FluxError;

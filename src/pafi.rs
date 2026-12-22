@@ -1155,7 +1155,7 @@ fn check_image_pair_label_permutation(
                 cost[i * m + j] = atom_euclidean_distance(pi, atom_pos(row_b, kj), cell)?;
             }
         }
-        let (optimal_cost, cols) = crate::ohtst::transmission::assignment(&cost, m);
+        let (optimal_cost, cols) = crate::kappa::quench::assignment(&cost, m);
         let tol = LABEL_PERMUTATION_TOL * (1.0 + identity_cost);
         if optimal_cost + tol < identity_cost {
             let mismatched = cols.iter().enumerate().filter(|&(i, &j)| i != j).count();
