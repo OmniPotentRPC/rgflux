@@ -18,10 +18,16 @@
 //! (Chakravarty, Debenedetti and Stillinger, J. Chem. Phys. 123, 206101
 //! (2005), doi:10.1063/1.2129327). The default, [`Method::Ode12r`],
 //! integrates the flow itself with an error-controlled step.
+//!
+//! [`Basins::assign`] quenches on a [`PointSurface`] and
+//! [`Basins::assign_engine`] on the forces of a [`DynamicsEngine`]. Both run
+//! the same minimizer.
 
 use std::collections::BTreeMap;
+use std::panic::resume_unwind;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::thread;
 
 use ndarray::{Array1, ArrayView1};
 use rgmin::{Control, Error, Method, Oracle, Solver, Status, StopNorm};
@@ -30,6 +36,9 @@ use rgsaddle::mass_metric::MassMetric;
 use rgsaddle::mic::Cell;
 use rgsaddle::minmode::PointSurface;
 use rgsaddle::region::{BoundaryViolation, Region};
+
+use crate::engine::{DynamicsEngine, EngineSnapshot};
+use crate::error::FluxError;
 
 /// The two states a configuration can be assigned to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -372,6 +381,51 @@ where
     })
 }
 
+/// [`descend`] on the forces of `engine`, which must carry no constraint.
+/// The engine is left at the last configuration evaluated.
+///
+/// The minimizer shares its objective between threads, and an engine that
+/// owns a session need not be [`Send`]. The minimizer therefore runs on a
+/// second thread, and the thread of the engine answers its evaluations.
+pub(crate) fn descend_engine<E: DynamicsEngine + ?Sized>(
+    engine: &mut E,
+    start: ArrayView1<f64>,
+    config: &QuenchConfig,
+) -> Result<Quenched, FluxError> {
+    let (ask, asked) = mpsc::channel::<Array1<f64>>();
+    let (answer, answered) = mpsc::channel::<(f64, Array1<f64>)>();
+    let answered = Mutex::new(answered);
+    thread::scope(|scope| {
+        let minimizer = scope.spawn(move || {
+            let stopped = || SaddleError::Solver("the engine stopped answering".into());
+            let eval = |x: ArrayView1<f64>| {
+                ask.send(x.to_owned()).map_err(|_| stopped())?;
+                answered
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .recv()
+                    .map_err(|_| stopped())
+            };
+            descend(eval, start, config)
+        });
+        // The questions end when the minimizer returns. Dropping `answer`,
+        // here or in a panic of the engine, ends a minimizer that waits.
+        let served = asked.iter().try_for_each(|x| {
+            engine.set_positions(x.view())?;
+            let (energy, forces) = engine.energy_and_forces()?;
+            answer
+                .send((energy, -forces))
+                .map_err(|_| FluxError::Surface("the quench stopped listening".into()))
+        });
+        drop(answer);
+        let outcome = minimizer
+            .join()
+            .unwrap_or_else(|panic| resume_unwind(panic));
+        served?;
+        Ok(outcome?)
+    })
+}
+
 /// Reference minima of the two states and the rule that assigns a
 /// quenched configuration to one of them.
 #[non_exhaustive]
@@ -543,6 +597,40 @@ impl Basins {
         Ok((self.state_of(&reached, acceptance)?, reached.evaluations))
     }
 
+    /// [`Self::assign`] on the forces of `engine`, in its Cartesian
+    /// coordinates.
+    ///
+    /// A hyperplane constraint is lifted for the quench. The constraint, the
+    /// positions and the velocities are put back afterwards.
+    ///
+    /// # Errors
+    ///
+    /// The first error of `engine`, unchanged, and [`FluxError::Surface`]
+    /// where [`Self::assign`] has an error of its own.
+    pub fn assign_engine<E: DynamicsEngine + ?Sized>(
+        &self,
+        engine: &mut E,
+        q: ArrayView1<f64>,
+    ) -> Result<(Option<Endpoint>, usize), FluxError> {
+        self.quench.check()?;
+        let acceptance = self.acceptance()?;
+        let snapshot = EngineSnapshot::capture(engine);
+        let outcome = engine
+            .set_constraint(None)
+            .and_then(|()| self.assign_engine_within(engine, q, acceptance));
+        snapshot.restore_result(engine, outcome)
+    }
+
+    pub(crate) fn assign_engine_within<E: DynamicsEngine + ?Sized>(
+        &self,
+        engine: &mut E,
+        q: ArrayView1<f64>,
+        acceptance: f64,
+    ) -> Result<(Option<Endpoint>, usize), FluxError> {
+        let reached = descend_engine(engine, q, &self.quench)?;
+        Ok((self.state_of(&reached, acceptance)?, reached.evaluations))
+    }
+
     fn state_of(
         &self,
         reached: &Quenched,
@@ -689,7 +777,11 @@ pub(crate) fn assignment(cost: &[f64], n: usize) -> (f64, Vec<usize>) {
 
 #[cfg(test)]
 mod tests {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
     use super::*;
+    use crate::engine::native::{NativeConfig, NativeEngine};
+    use crate::engine::{ForceSurface, HyperplaneConstraint};
     use ndarray::array;
     use rgsaddle::projector::Hyperplane;
     use rgsaddle::stats::Rng;
@@ -888,6 +980,8 @@ mod tests {
         Infinite,
         /// The gradient reverses on every call, so FIRE never gains speed.
         Reversing,
+        /// The second evaluation panics.
+        Panics,
     }
 
     /// [`TiltedWell`] with a fault.
@@ -896,12 +990,22 @@ mod tests {
         calls: AtomicUsize,
     }
 
+    impl Faulty {
+        fn new(fault: Fault) -> Self {
+            Self {
+                fault,
+                calls: AtomicUsize::new(0),
+            }
+        }
+    }
+
     impl PointSurface for Faulty {
         fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
             let call = self.calls.fetch_add(1, Ordering::Relaxed);
             let (energy, gradient) = TiltedWell.eval(x)?;
             match self.fault {
-                Fault::FailsLater if call == 0 => Ok((energy, gradient)),
+                Fault::FailsLater | Fault::Panics if call == 0 => Ok((energy, gradient)),
+                Fault::Panics => panic!("the engine stopped on call {call}"),
                 Fault::Fails | Fault::FailsLater => {
                     Err(SaddleError::Surface(format!("no energy on call {call}")))
                 }
@@ -917,13 +1021,9 @@ mod tests {
         fault: Fault,
         quench: QuenchConfig,
     ) -> Result<(Option<Endpoint>, usize), SaddleError> {
-        let surface = Faulty {
-            fault,
-            calls: AtomicUsize::new(0),
-        };
         Basins::new(vec![array![-1.0, 0.25]], vec![array![1.0, -0.25]])
             .with_quench(quench)
-            .assign(&surface, array![0.5, 2.0].view())
+            .assign(&Faulty::new(fault), array![0.5, 2.0].view())
     }
 
     /// A surface that fails is not a configuration in neither state.
@@ -959,6 +1059,100 @@ mod tests {
             .unwrap();
         assert_eq!(state, None);
         assert!(evaluations >= 2, "{evaluations}");
+    }
+
+    /// An engine of unequal masses held on the plane `a = 0`, in motion.
+    fn engine_on_a_plane<S: ForceSurface>(surface: S) -> NativeEngine<S> {
+        let plane = HyperplaneConstraint::new(array![1.0, 0.0], 0.0).unwrap();
+        let config = NativeConfig::default()
+            .with_masses(array![1.0, 2.0])
+            .with_constraint(plane);
+        let mut engine = NativeEngine::new(surface, config).unwrap();
+        engine.set_positions(array![0.0, 0.3].view()).unwrap();
+        engine.set_velocities(array![0.0, -0.7].view()).unwrap();
+        engine
+    }
+
+    /// The minimizer sees the same energies and gradients on both, so it
+    /// takes the same steps. The engine is passed as a trait object, which
+    /// is not [`Send`], as an engine that owns a session is not.
+    #[test]
+    fn an_engine_is_quenched_like_its_surface() {
+        let a = (1.0_f64 + 1.0 / 32.0).sqrt();
+        let converging = QuenchConfig::default();
+        for quench in [
+            converging.clone(),
+            converging.clone().with_method(Method::lbfgs()),
+            converging
+                .clone()
+                .with_method(Method::fire(rgmin::FireKind::V2)),
+            converging.with_max_steps(2),
+        ] {
+            let basins = Basins::new(vec![array![-a, a / 4.0]], vec![array![a, -a / 4.0]])
+                .with_quench(quench);
+            for start in [[-0.4, 0.9], [0.5, 2.0], [-0.02, -1.0], [0.0, 0.0]] {
+                let start = Array1::from_vec(start.to_vec());
+                let on_surface = descend(|x| TiltedWell.eval(x), start.view(), &basins.quench);
+                let on_surface = on_surface.unwrap();
+                let mut free = NativeEngine::new(
+                    TiltedWell,
+                    NativeConfig::default().with_masses(array![1.0, 2.0]),
+                )
+                .unwrap();
+                let on_engine = descend_engine(&mut free, start.view(), &basins.quench).unwrap();
+                assert_eq!(on_engine.position, on_surface.position, "{start}");
+                assert_eq!(on_engine.converged, on_surface.converged, "{start}");
+                assert_eq!(on_engine.evaluations, on_surface.evaluations, "{start}");
+
+                let mut held = engine_on_a_plane(TiltedWell);
+                let engine: &mut dyn DynamicsEngine = &mut held;
+                let state = |engine: &dyn DynamicsEngine| {
+                    (
+                        engine.constraint().cloned(),
+                        engine.positions().to_owned(),
+                        engine.velocities().to_owned(),
+                    )
+                };
+                let before = state(engine);
+                assert_eq!(
+                    basins.assign_engine(engine, start.view()).unwrap(),
+                    basins.assign(&TiltedWell, start.view()).unwrap(),
+                    "{start}"
+                );
+                assert_eq!(state(engine), before);
+            }
+        }
+    }
+
+    #[test]
+    fn a_failing_engine_ends_a_quench_with_its_own_error() {
+        let basins = Basins::new(vec![array![-1.0, 0.25]], vec![array![1.0, -0.25]]);
+        for (fault, call) in [(Fault::Fails, 0), (Fault::FailsLater, 1)] {
+            let mut engine = engine_on_a_plane(Faulty::new(fault));
+            let error = basins
+                .assign_engine(&mut engine, array![0.5, 2.0].view())
+                .unwrap_err();
+            let own = SaddleError::Surface(format!("no energy on call {call}"));
+            assert_eq!(error, FluxError::from(own));
+            assert!(engine.constraint().is_some());
+            assert_eq!(engine.positions(), array![0.0, 0.3]);
+        }
+    }
+
+    /// The minimizer waits for the engine's answer on its own thread, so a
+    /// panic there has to end it rather than leave it waiting.
+    #[test]
+    fn a_panic_of_the_engine_ends_the_quench() {
+        let basins = Basins::new(vec![array![-1.0, 0.25]], vec![array![1.0, -0.25]]);
+        let mut engine = engine_on_a_plane(Faulty::new(Fault::Panics));
+        let outcome = catch_unwind(AssertUnwindSafe(|| {
+            basins.assign_engine(&mut engine, array![0.5, 2.0].view())
+        }));
+        let panic = outcome.expect_err("the panic is passed on");
+        assert_eq!(
+            panic.downcast_ref::<String>().map(String::as_str),
+            Some("the engine stopped on call 1")
+        );
     }
 
     #[test]
