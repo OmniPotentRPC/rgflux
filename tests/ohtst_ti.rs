@@ -3,12 +3,10 @@
 use ndarray::array;
 use rgflux::ohtst::{
     AnalyticThermodynamicSampler, HarmonicReference, Hyperplane, LangevinConfig,
-    ThermodynamicSurfaceSampler, harmonic_energy_at,
+    THERMODYNAMIC_DERIVATIVE, ThermodynamicIntegrationConfig, ThermodynamicSurfaceSampler,
+    harmonic_energy_at, thermodynamic_integration,
 };
-use rgsaddle::{
-    PointSurface, SaddleError, THERMODYNAMIC_DERIVATIVE, ThermodynamicIntegrationConfig,
-    thermodynamic_integration,
-};
+use rgsaddle::{PointSurface, SaddleError};
 
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),
