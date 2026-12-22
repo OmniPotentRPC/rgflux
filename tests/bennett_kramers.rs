@@ -77,3 +77,97 @@ fn high_friction_matches_kramers() {
     );
     assert!(transmission.error < 0.15, "error {}", transmission.error);
 }
+
+/// Free flight for `y < 50` and a push of 100 along `x` beyond. From
+/// `(0, 0)` the coordinate `x` keeps the sign of its velocity, so `κ = 1`.
+/// From `(0, 100)` every shot ends in the product whatever its velocity, and
+/// `κ = 0`. The shots are far too short to cross `y = 50`.
+struct Push;
+
+impl PointSurface for Push {
+    fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+        let push = if x[1] > 50.0 { 100.0 } else { 0.0 };
+        Ok((-push * x[0], Array1::from_vec(vec![-push, 0.0])))
+    }
+}
+
+fn push_config() -> ShootingConfig {
+    ShootingConfig::default()
+        .with_thermal(1.0)
+        .with_time_step(0.05)
+}
+
+#[test]
+fn the_last_record_is_the_end_of_the_trajectory() {
+    let config = push_config()
+        .with_steps(25)
+        .with_record_every(10)
+        .with_plateau_record(2);
+    let transmission = bennett_chandler(
+        &Push,
+        &[Array1::zeros(2)],
+        Array1::zeros(2).view(),
+        Array1::from_vec(vec![1.0, 0.0]).view(),
+        &config,
+    )
+    .expect("shooting");
+    assert_eq!(transmission.kappa_of_t, vec![1.0; 3]);
+    assert_eq!(transmission.kappa, 1.0);
+    for (time, steps) in transmission.time.iter().zip([10.0, 20.0, 25.0]) {
+        assert!((time - steps * 0.05).abs() < 1.0e-12, "{time}");
+    }
+}
+
+/// The starts carry the variance: each has `κ = 1` or `κ = 0` with equal
+/// probability, so 16 of them give `κ` a variance of 1/64. With a fraction
+/// `p` of free starts the velocities of `M` shots add
+/// `2π [(1-p)² + p(1-p)/2] / M`, on average `2π · 0.3828 / 1024`. Over 200
+/// replicas the mean square of an error estimate with 7 degrees of freedom
+/// is known to `sqrt(2 / 1400)` and that of the deviation to
+/// `sqrt(2 / 200)`, 11% together. An error from blocks that all hold the
+/// same starts sees the velocities alone, 0.13 of the variance.
+#[test]
+fn the_error_holds_the_spread_of_the_starts() {
+    let replicas = 200;
+    let (mut reported, mut actual, mut total) = (0.0, 0.0, 0.0);
+    for replica in 0..replicas {
+        let mut coins = rgsaddle::stats::Rng::new(1000 + replica);
+        let starts: Vec<Array1<f64>> = (0..16)
+            .map(|_| {
+                let push = if coins.uniform() < 0.5 { 0.0 } else { 100.0 };
+                Array1::from_vec(vec![0.0, push])
+            })
+            .collect();
+        let config = push_config()
+            .with_steps(10)
+            .with_record_every(10)
+            .with_shots(1024)
+            .with_blocks(8)
+            .with_seed(replica);
+        let transmission = bennett_chandler(
+            &Push,
+            &starts,
+            Array1::zeros(2).view(),
+            Array1::from_vec(vec![1.0, 0.0]).view(),
+            &config,
+        )
+        .expect("shooting");
+        reported += transmission.error.powi(2);
+        actual += (transmission.kappa - 0.5).powi(2);
+        total += transmission.kappa;
+    }
+    let count = replicas as f64;
+    let (reported, actual, mean) = (reported / count, actual / count, total / count);
+    let expected = 1.0 / 64.0 + std::f64::consts::TAU * 0.3828125 / 1024.0;
+    println!(
+        "mean {mean:.4}, variance {actual:.5} (expected {expected:.5}), reported {reported:.5}"
+    );
+    assert!(
+        (mean - 0.5).abs() < 4.0 * (expected / count).sqrt(),
+        "{mean}"
+    );
+    assert!(
+        (reported / actual - 1.0).abs() < 4.0 * 0.11,
+        "{reported} {actual}"
+    );
+}

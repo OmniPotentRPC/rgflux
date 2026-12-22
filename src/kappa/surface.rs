@@ -55,20 +55,26 @@ pub struct ShootingConfig {
     pub time_step: f64,
     /// Integration steps after the initial velocity is drawn. At least one.
     pub steps: usize,
-    /// Steps between stored values of `κ(t)`. At least one.
+    /// Steps between stored values of `κ(t)`. At least one. The last step is
+    /// always stored, so the last interval is shorter when `steps` is not a
+    /// multiple.
     pub record_every: usize,
-    /// Shots. Starts are cycled if there are fewer configurations than
-    /// shots. At least one, and at least `blocks`.
+    /// Shots, spread evenly over the starts in their order: shots from one
+    /// start are consecutive, and with more starts than shots the starts are
+    /// strided. At least one, and at least `blocks`.
     pub shots: usize,
-    /// Blocks of shots for the standard error of the plateau value. At
-    /// least two. Each block holds `shots / blocks` shots; a remainder is not
-    /// used by the error estimate.
+    /// Blocks of consecutive shots for the standard error of the plateau
+    /// value. At least two. Each block holds `shots / blocks` shots; a
+    /// remainder is not used by the error estimate. Blocks hold different
+    /// starts, so the error carries the spread between starts when there are
+    /// at least as many starts as blocks. With fewer it carries only the
+    /// spread of the velocities.
     pub blocks: usize,
     /// Seed of the velocity draws. The result is a function of the seed.
     pub seed: u64,
     /// Index into the stored records that is the plateau. Zero is the
-    /// first record, at time `record_every * time_step`. It must be below
-    /// `ceil(steps / record_every)`.
+    /// first record, at time `min(record_every, steps) * time_step`. It must
+    /// be below `ceil(steps / record_every)`.
     pub plateau_record: usize,
 }
 
@@ -107,8 +113,9 @@ impl Default for ShootingConfig {
 /// `time` and `kappa_of_t` have `ceil(steps / record_every)` entries.
 #[derive(Clone, Debug)]
 pub struct Transmission {
-    /// Times of the stored records, `(r + 1) * record_every * time_step`
-    /// for record `r`, in the unit of [`ShootingConfig::time_step`].
+    /// Times of the stored records,
+    /// `min((r + 1) * record_every, steps) * time_step` for record `r`, in
+    /// the unit of [`ShootingConfig::time_step`].
     pub time: Vec<f64>,
     /// `κ(t)` at those times, dimensionless.
     pub kappa_of_t: Vec<f64>,
@@ -243,7 +250,7 @@ pub fn bennett_chandler<S: PointSurface>(
     let mut side = vec![vec![0.0; n_record]; config.shots];
     let mut forward = 0usize;
     for shot in 0..config.shots {
-        let start = &starts[shot % starts.len()];
+        let start = &starts[shot * starts.len() / config.shots];
         let mut velocity = Array1::zeros(n);
         for value in velocity.iter_mut() {
             *value = sigma_v * rng.normal();
@@ -269,8 +276,8 @@ pub fn bennett_chandler<S: PointSurface>(
             x = &x + &(&velocity * (0.5 * config.time_step));
             force = force_of(surface, x.view())?;
             velocity = &velocity + &(&force * half);
-            if (step + 1).is_multiple_of(config.record_every) {
-                let record = (step + 1) / config.record_every - 1;
+            if (step + 1).is_multiple_of(config.record_every) || step + 1 == config.steps {
+                let record = step / config.record_every;
                 let coordinate = (&x - &reference).dot(&tangent);
                 side[shot][record] = if coordinate > 0.0 { 1.0 } else { 0.0 };
             }
@@ -293,7 +300,7 @@ pub fn bennett_chandler<S: PointSurface>(
             }
         }
         kappa_of_t.push(numer / denom);
-        time.push((record + 1) as f64 * config.record_every as f64 * config.time_step);
+        time.push(((record + 1) * config.record_every).min(config.steps) as f64 * config.time_step);
     }
     let record = config.plateau_record;
     let width = config.shots / config.blocks;
