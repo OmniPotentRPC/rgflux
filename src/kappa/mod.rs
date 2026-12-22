@@ -1,13 +1,20 @@
 //! Reactive-flux transmission coefficients (`kappa`) across dividing surfaces.
 //!
 //! Transition state theory overcounts the reactive rate whenever trajectories
-//! recross the dividing surface before thermalizing in a basin. This module
-//! houses the complete [`bennett_chandler`] estimator (both engine-free over
-//! recorded side histories and generic over [`crate::engine::DynamicsEngine`]),
-//! along with Kramers' analytical barrier-recrossing factor.
+//! recross the dividing surface before thermalizing in a basin. The estimators
+//! shoot trajectories from the surface on any [`crate::engine::DynamicsEngine`],
+//! or read recorded ones, and differ in the crossings they count:
 //!
-//! Note: steepest-descent quench basin classifiers and van Erp first-crossing
-//! effective positive flux estimators are not yet implemented.
+//! - [`shoot_bennett_chandler`] counts every crossing with its sign and
+//!   follows the reactive flux of single trajectories or of antithetic pairs.
+//! - [`shoot_first_crossing`] counts a reactive trajectory once, at its first
+//!   crossing. It needs antithetic pairs and a time step that resolves the
+//!   returns to the surface. Its error is smaller where trajectories recross,
+//!   and it takes fewer steps.
+//!
+//! [`surface::bennett_chandler`] is the signed flux on a plain
+//! [`rgsaddle::PointSurface`], and [`kramers_transmission_coefficient`] the
+//! closed form for a parabolic barrier.
 //!
 //! ## Example
 //!
@@ -46,6 +53,7 @@
 //!   Chemical Physics, 118, 7762-7774. <https://doi.org/10.1063/1.1562614>
 
 pub mod bennett_chandler;
+pub mod first_crossing;
 pub mod quench;
 mod shooting;
 pub mod surface;
@@ -54,6 +62,7 @@ pub use bennett_chandler::{
     BennettChandlerConfig, BennettChandlerEstimate, ReactiveTrajectory, ShootingConfig, Side,
     estimate_bennett_chandler, shoot_bennett_chandler, shoot_reactive_trajectories,
 };
+pub use first_crossing::{estimate_first_crossing, shoot_first_crossing};
 pub use quench::{
     Basins, Endpoint, PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
 };

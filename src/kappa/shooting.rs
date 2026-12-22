@@ -7,6 +7,7 @@ use rgmin::vecops::dot;
 use crate::engine::{DynamicsEngine, HyperplaneConstraint, validate_finite_slice};
 use crate::error::FluxError;
 use crate::kappa::bennett_chandler::{ReactiveTrajectory, ShootingConfig, Side};
+use crate::kappa::first_crossing::{Crossing, returned_at};
 use crate::stats::MIN_STATIONARITY_SAMPLES;
 
 /// SplitMix64 golden-ratio increment separating per-configuration PRNG seeds.
@@ -123,22 +124,28 @@ fn launch_reversed<E: DynamicsEngine + ?Sized>(
     engine.set_velocities(velocity.mapv(|c| -c).view())
 }
 
-/// Follow `engine` for the steps of a half and record its side after each. A
-/// half that commits gives its side to every step left.
+/// Follow `engine` for `steps` and record its side after each. A half that
+/// commits gives its side to every step left; one that reaches `until` ends
+/// there.
 fn half<E: DynamicsEngine + ?Sized>(
     engine: &mut E,
     dividing_surface: &HyperplaneConstraint,
+    steps: usize,
     config: &ShootingConfig,
+    until: Option<Side>,
 ) -> Result<Vec<Side>, FluxError> {
     let commit_checkpoints = config.kappa.commit_checkpoints;
     let commitment_distance = config.kappa.commitment_distance;
-    let mut sides = Vec::with_capacity(config.steps);
+    let mut sides = Vec::with_capacity(steps);
     let mut run: (Option<Side>, usize) = (None, 0);
-    for _ in 0..config.steps {
+    for _ in 0..steps {
         engine.step(config.time_step)?;
         let s = dividing_surface.signed_distance(engine.positions())?;
         let side = Side::from_signed_distance(s);
         sides.push(side);
+        if until == Some(side) {
+            break;
+        }
         let state = if s <= -commitment_distance {
             Some(Side::Reactant)
         } else if s >= commitment_distance {
@@ -152,7 +159,7 @@ fn half<E: DynamicsEngine + ?Sized>(
             (None, _) => (None, 0),
         };
         if commit_checkpoints > 0 && run.1 >= commit_checkpoints {
-            sides.resize(config.steps, side);
+            sides.resize(steps, side);
             break;
         }
     }
@@ -169,7 +176,8 @@ pub(super) fn trajectories<E: DynamicsEngine + ?Sized>(
 ) -> Result<Vec<ReactiveTrajectory>, FluxError> {
     check(engine, dividing_surface, initial_positions, config)?;
     let follow = |engine: &mut E, normal_velocity: f64| {
-        ReactiveTrajectory::new(normal_velocity, half(engine, dividing_surface, config)?)
+        let sides = half(engine, dividing_surface, config.steps, config, None)?;
+        ReactiveTrajectory::new(normal_velocity, sides)
     };
     unconstrained(engine, |engine| {
         let halves = if config.antithetic { 2 } else { 1 };
@@ -186,5 +194,56 @@ pub(super) fn trajectories<E: DynamicsEngine + ?Sized>(
             }
         }
         Ok(trajectories)
+    })
+}
+
+/// The shots of [`trajectories`], one crossing per start with its past half
+/// first. A past half ends where it returns to the product side, and the
+/// future half then stops at the same step.
+pub(super) fn crossings<E: DynamicsEngine + ?Sized>(
+    engine: &mut E,
+    dividing_surface: &HyperplaneConstraint,
+    initial_positions: ArrayView2<'_, f64>,
+    config: &ShootingConfig,
+) -> Result<Vec<Crossing>, FluxError> {
+    check(engine, dividing_surface, initial_positions, config)?;
+    if !config.antithetic {
+        return Err(FluxError::InvalidConfig(
+            "a crossing needs both halves of a shot: turn ShootingConfig::antithetic on",
+        ));
+    }
+    let steps = config.steps;
+    unconstrained(engine, |engine| {
+        let mut crossings = Vec::with_capacity(initial_positions.nrows());
+        for (index, start) in initial_positions.rows().into_iter().enumerate() {
+            let seed = shot_seed(config, index);
+            launch(engine, start, seed)?;
+            let velocity = engine.velocities().to_owned();
+            let normal_velocity = dot(dividing_surface.normal.view(), velocity.view());
+            // The noise goes with the drawn velocity or with its reverse,
+            // whichever of them points to the product.
+            let begin = |engine: &mut E, drawn: bool| {
+                if drawn {
+                    launch(engine, start, seed)?;
+                    engine.set_velocities(velocity.view())
+                } else {
+                    launch_reversed(engine, start, seed, velocity.view())
+                }
+            };
+            let future_is_drawn = normal_velocity > 0.0;
+
+            begin(engine, !future_is_drawn)?;
+            let past = half(engine, dividing_surface, steps, config, Some(Side::Product))?;
+            let first = returned_at(&past).unwrap_or(steps);
+            begin(engine, future_is_drawn)?;
+            let future = half(engine, dividing_surface, first, config, None)?;
+            crossings.push(Crossing {
+                speed: normal_velocity.abs(),
+                steps,
+                first,
+                future,
+            });
+        }
+        Ok(crossings)
     })
 }
