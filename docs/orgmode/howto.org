@@ -70,9 +70,8 @@ estimate, and =stats::check_stationarity= before accepting an equilibrium or
 plateau window
 @@rst::cite:`goswamiBayesianHierarchical2025,flyvbjergErrorEstimates1989,geyerPracticalMcmc1992,gewekeEvaluatingAccuracy1992,flegalMcmcThirdSignificantFigure2008`@@.
 
-For \(a\) non-overlapping batches of width \(b\), batch means \(Y_j\), and
-\(n = ab\) retained observations, the asymptotic variance and standard error
-are
+For \(n\) observations in \(a\) non-overlapping batches of width \(b\) with
+batch means \(Y_j\), the asymptotic variance and standard error are
 
 \[
  \widehat{\sigma}_{\mathrm{BM}}^2 =
@@ -80,6 +79,9 @@ are
  \operatorname{SE}(\bar{X}) =
  \sqrt{\widehat{\sigma}_{\mathrm{BM}}^2/n}.
 \]
+
+When \(b\) does not divide \(n\), the last batch also takes the remaining
+observations, and its square counts with its width over \(b\).
 
 Geyer's paired initial positive and monotone autocovariance sequence gives the
 statistical inefficiency \(g = 2\tau_{\mathrm{int}}\) and
