@@ -4,7 +4,7 @@ module rgflux
   private
 
   integer(c_int), parameter, public :: RGFLUX_ABI_MAJOR = 1_c_int
-  integer(c_int), parameter, public :: RGFLUX_ABI_MINOR = 1_c_int
+  integer(c_int), parameter, public :: RGFLUX_ABI_MINOR = 2_c_int
   integer(c_int), parameter, public :: RGFLUX_OK = 0_c_int
   integer(c_int), parameter, public :: RGFLUX_NULL_SESSION = -1_c_int
   integer(c_int), parameter, public :: RGFLUX_NULL_BAND = -2_c_int

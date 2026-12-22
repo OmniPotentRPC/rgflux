@@ -5,7 +5,8 @@
 //! on `[0, 1]` (Kirkwood, J. Chem. Phys. 3, 300 (1935),
 //! doi:10.1063/1.1749657). The records come from a [`HyperplaneSampler`], so
 //! the engine that holds the plane and mixes the two potentials is the
-//! caller's.
+//! caller's. The C ABI entry `rgflux_hyperplane_thermodynamic_integration`
+//! is this function over a callback sampler.
 
 use ndarray::{Array1, Array2, ArrayView1};
 

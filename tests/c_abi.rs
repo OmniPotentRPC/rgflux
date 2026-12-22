@@ -1,6 +1,13 @@
+//! C programs against the shared library: one links it, one loads it by path,
+//! and the parity programs compare it with an `rgsaddle` library.
+//!
+//! The parity tests need a `librgsaddle.so`: `RGSADDLE_CDYLIB` names it, and
+//! `../rgsaddle/target/debug` is the default. Without one they skip, printing
+//! the reason; with `RGFLUX_REQUIRE_RGSADDLE=1` they fail instead.
 #![cfg(feature = "capi")]
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 use std::sync::OnceLock;
 fn cdylib_dir() -> PathBuf {
     static D: OnceLock<PathBuf> = OnceLock::new();
@@ -88,60 +95,151 @@ fn cc() -> Option<String> {
     .flatten()
     .find(|c| Command::new(c).arg("--version").output().is_ok())
 }
-fn run_linked(src: &str, name: &str) -> String {
+/// A compiled program, removed when dropped.
+struct Program(PathBuf);
+impl Drop for Program {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+/// Compile `tests/c/<name>.c` with `link` as its libraries.
+fn compile(name: &str, link: &[&OsStr]) -> Option<Program> {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/c")
+        .join(name)
+        .with_extension("c");
+    compile_file(name, &source, link)
+}
+fn compile_file(name: &str, source: &Path, link: &[&OsStr]) -> Option<Program> {
     let Some(cc) = cc() else {
         eprintln!("no C compiler; skipping");
-        return String::new();
+        return None;
     };
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let out = std::env::temp_dir().join(format!("{name}_{}", std::process::id()));
-    let lib = cdylib_dir();
-    let b = Command::new(&cc)
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = std::env::temp_dir().join(format!("rgflux_{name}_{}", std::process::id()));
+    let built = Command::new(cc)
         .args(["-std=c11", "-Wall", "-Wextra", "-Werror"])
-        .arg(root.join(src))
-        .args(["-I", root.join("include").to_str().unwrap()])
-        .args(["-I", root.join("tests/c").to_str().unwrap()])
-        .arg("-L")
-        .arg(&lib)
-        .args(["-lrgflux", "-lm", "-o"])
+        .arg(source)
+        .arg("-I")
+        .arg(root.join("include"))
+        .arg("-I")
+        .arg(root.join("tests/c"))
+        .args(link)
+        .arg("-o")
         .arg(&out)
         .output()
         .unwrap();
-    assert!(b.status.success(), "{}", String::from_utf8_lossy(&b.stderr));
-    let o = Command::new(&out)
-        .env("LD_LIBRARY_PATH", &lib)
+    assert!(
+        built.status.success(),
+        "{name}: {}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    Some(Program(out))
+}
+fn text(output: &Output) -> String {
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
+/// Run a program that links the library, and check that it reports each of
+/// `marks`.
+fn run_linked(name: &str, marks: &[&str]) {
+    let library = cdylib_dir();
+    let link = [
+        OsStr::new("-L"),
+        library.as_os_str(),
+        OsStr::new("-lrgflux"),
+        OsStr::new("-lm"),
+    ];
+    let Some(program) = compile(name, &link) else {
+        return;
+    };
+    let output = Command::new(&program.0)
+        .env("LD_LIBRARY_PATH", &library)
         .output()
         .unwrap();
-    let stdout = String::from_utf8_lossy(&o.stdout).into_owned();
-    assert!(
-        o.status.success(),
-        "{stdout}\n{}",
-        String::from_utf8_lossy(&o.stderr)
-    );
-    let _ = std::fs::remove_file(&out);
-    stdout
+    let said = text(&output);
+    assert!(output.status.success(), "{name}: {said}");
+    for mark in marks {
+        assert!(said.contains(mark), "{name} did not report {mark}: {said}");
+    }
 }
 #[test]
-fn pafi_c_smoke_and_layout() {
-    let s = run_linked("tests/c/pafi_smoke.c", "rgflux_pafi_smoke");
-    if s.is_empty() {
-        return;
-    }
-    assert!(
-        s.contains("RGFLUX_PAFI_LAYOUT_OK") && s.contains("RGFLUX_PAFI_SMOKE_OK"),
-        "{s}"
-    );
+fn pafi_c_smoke() {
+    run_linked("pafi_smoke", &["RGFLUX_PAFI_SMOKE_OK"]);
 }
 #[test]
 fn ohtst_c_smoke_and_layout() {
-    let s = run_linked("tests/c/ohtst_smoke.c", "rgflux_ohtst_smoke");
-    if s.is_empty() {
-        return;
-    }
-    assert!(
-        s.contains("RGFLUX_OHTST_LAYOUT_OK") && s.contains("RGFLUX_OHTST_SMOKE_OK"),
-        "{s}"
+    run_linked(
+        "ohtst_smoke",
+        &["RGFLUX_OHTST_LAYOUT_OK", "RGFLUX_OHTST_SMOKE_OK"],
     );
+}
+/// The comparison is made of static assertions: the program compiles only
+/// when every member agrees.
+#[test]
+fn the_wire_layouts_are_those_of_rgsaddle() {
+    if let Some(program) = compile("rgsaddle_layout", &[]) {
+        let output = Command::new(&program.0).output().unwrap();
+        assert!(text(&output).contains("RGFLUX_RGSADDLE_LAYOUT_OK"));
+    }
+}
+#[test]
+fn a_host_that_links_nothing_runs_every_method_from_the_table() {
+    let Some(program) = compile("abi_host", &[OsStr::new("-ldl"), OsStr::new("-lm")]) else {
+        return;
+    };
+    let library = cdylib_dir().join("librgflux.so");
+    let by_argument = Command::new(&program.0)
+        .arg(&library)
+        .env_remove("RGFLUX_LIBRARY")
+        .output()
+        .unwrap();
+    let said = text(&by_argument);
+    assert!(
+        by_argument.status.success() && said.contains("RGFLUX_ABI_HOST_OK"),
+        "{said}"
+    );
+    eprintln!("{said}");
+    let by_environment = Command::new(&program.0)
+        .env("RGFLUX_LIBRARY", &library)
+        .output()
+        .unwrap();
+    assert_eq!(by_environment.stdout, by_argument.stdout);
+}
+/// The program of the C guide prints what the guide says it prints.
+#[test]
+fn the_program_of_the_guide_runs() {
+    let guide = include_str!("../docs/orgmode/howto/c-abi.org");
+    let block = |begin: &str, after: &str| {
+        let text = after.split_once(begin).expect("block of the guide").1;
+        text.split_once("#+end_src")
+            .expect("end of the block")
+            .0
+            .to_owned()
+    };
+    let program = block("#+begin_src C\n", guide);
+    let session = block(
+        "#+begin_src console\n",
+        guide.split_once(program.as_str()).unwrap().1,
+    );
+    let printed = session.lines().last().unwrap();
+    let source =
+        Program(std::env::temp_dir().join(format!("rgflux_guide_{}.c", std::process::id())));
+    std::fs::write(&source.0, &program).unwrap();
+    let Some(built) = compile_file("guide", &source.0, &[OsStr::new("-ldl")]) else {
+        return;
+    };
+    let output = Command::new(&built.0)
+        .arg(cdylib_dir().join("librgflux.so"))
+        .output()
+        .unwrap();
+    let barrier = |line: &str| line.split_once(": ").unwrap().1.trim().to_owned();
+    let said = text(&output);
+    assert!(output.status.success(), "{said}");
+    assert_eq!(barrier(&said), barrier(printed));
 }
 fn saddle_so() -> Option<PathBuf> {
     std::env::var_os("RGSADDLE_CDYLIB")
@@ -155,114 +253,64 @@ fn saddle_so() -> Option<PathBuf> {
                 .filter(|p| p.is_file())
         })
 }
-#[test]
-fn pafi_bit_identical_to_rgsaddle() {
+/// Print the reason a parity test has nothing to compare, or fail when the
+/// comparison is required.
+fn skip(reason: &str) {
+    let required =
+        std::env::var("RGFLUX_REQUIRE_RGSADDLE").is_ok_and(|v| !v.is_empty() && v != "0");
+    assert!(
+        !required,
+        "RGFLUX_REQUIRE_RGSADDLE is set, so the parity tests may not skip: {reason}"
+    );
+    eprintln!("skipping the parity test: {reason}");
+}
+/// `name` prints one text for this library and for `rgsaddle`, to the last
+/// bit of every double. An `rgsaddle` that forwards these calls loads this
+/// build of the library.
+fn same_as_rgsaddle(name: &str) {
     let Some(saddle) = saddle_so() else {
-        eprintln!("librgsaddle.so missing; set RGSADDLE_CDYLIB");
-        return;
+        return skip("no librgsaddle.so; set RGSADDLE_CDYLIB");
     };
-    let Some(cc) = cc() else {
+    let Some(program) = compile(name, &[OsStr::new("-ldl"), OsStr::new("-lm")]) else {
         return;
     };
     let flux = cdylib_dir().join("librgflux.so");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let out = std::env::temp_dir().join(format!("rgflux_parity_{}", std::process::id()));
-    let b = Command::new(cc)
-        .args(["-std=c11", "-Wall", "-Wextra", "-Werror"])
-        .arg(root.join("tests/c/pafi_parity.c"))
-        .args(["-ldl", "-lm", "-o"])
-        .arg(&out)
-        .output()
-        .unwrap();
-    assert!(b.status.success(), "{}", String::from_utf8_lossy(&b.stderr));
-    let dump = |lib: &Path, pre: &str| {
-        let o = Command::new(&out)
-            .args(["dump", lib.to_str().unwrap(), pre, "1"])
+    let dump = |library: &Path, prefix: &str| {
+        Command::new(&program.0)
+            .arg(library)
+            .arg(prefix)
+            .env("RGFLUX_LIBRARY", &flux)
             .output()
-            .unwrap();
-        let s = String::from_utf8_lossy(&o.stdout).into_owned();
-        assert!(
-            o.status.success() && s.contains("RGFLUX_PAFI_DUMP_OK"),
-            "{s}"
-        );
-        s.lines()
-            .filter(|l| !l.contains("DUMP_OK"))
-            .collect::<Vec<_>>()
-            .join("\n")
+            .unwrap()
     };
-    // rgsaddle removed its PAFI sessions after 0.8.0, so a newer build
-    // has nothing to compare.
-    let probe = Command::new(&out)
-        .args(["dump", saddle.to_str().unwrap(), "rgsaddle", "1"])
-        .output()
-        .unwrap();
-    if String::from_utf8_lossy(&probe.stderr).contains("dlsym rgsaddle_") {
-        eprintln!(
-            "{} does not export rgsaddle_pafi_*; the parity check needs rgsaddle 0.8.0 or older",
-            saddle.display()
-        );
-        let _ = std::fs::remove_file(&out);
-        return;
+    let theirs = dump(&saddle, "rgsaddle");
+    if text(&theirs).contains("dlsym rgsaddle_") {
+        return skip(&format!("{} lacks the method", saddle.display()));
     }
-    let a = dump(&saddle, "rgsaddle");
-    let b = dump(&flux, "rgflux");
-    assert_eq!(a, b, "{a}\n---\n{b}");
-    eprintln!("RGFLUX_PAFI_PARITY_OK\n{a}");
-    let _ = std::fs::remove_file(&out);
+    let ours = dump(&flux, "rgflux");
+    for output in [&theirs, &ours] {
+        assert!(
+            output.status.success() && text(output).contains("RGFLUX_PARITY_DUMP_OK"),
+            "{name}: {}",
+            text(output)
+        );
+    }
+    let [theirs, ours] = [theirs, ours].map(|o| String::from_utf8(o.stdout).unwrap());
+    for (theirs, ours) in theirs.lines().zip(ours.lines()) {
+        assert_eq!(theirs, ours, "{name}: rgsaddle left, rgflux right");
+    }
+    assert_eq!(theirs.lines().count(), ours.lines().count());
+    eprintln!("{name}: identical to {}\n{ours}", saddle.display());
 }
 #[test]
-fn ohtst_bit_identical_to_rgsaddle() {
-    let Some(saddle) = saddle_so() else {
-        eprintln!("librgsaddle.so missing; set RGSADDLE_CDYLIB");
-        return;
-    };
-    let Some(cc) = cc() else {
-        return;
-    };
-    let flux = cdylib_dir().join("librgflux.so");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let out = std::env::temp_dir().join(format!("rgflux_ohtst_parity_{}", std::process::id()));
-    let b = Command::new(cc)
-        .args(["-std=c11", "-Wall", "-Wextra", "-Werror"])
-        .arg(root.join("tests/c/ohtst_parity.c"))
-        .args(["-ldl", "-lm", "-o"])
-        .arg(&out)
-        .output()
-        .unwrap();
-    assert!(b.status.success(), "{}", String::from_utf8_lossy(&b.stderr));
-    let dump = |lib: &Path, pre: &str| {
-        let o = Command::new(&out)
-            .args(["dump", lib.to_str().unwrap(), pre, "1"])
-            .output()
-            .unwrap();
-        let s = String::from_utf8_lossy(&o.stdout).into_owned();
-        assert!(
-            o.status.success() && s.contains("RGFLUX_OHTST_DUMP_OK"),
-            "{s}\n{}",
-            String::from_utf8_lossy(&o.stderr)
-        );
-        s.lines()
-            .filter(|l| !l.contains("DUMP_OK"))
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    // rgsaddle removed its OH-TST sessions after 0.8.0, so a newer build
-    // has nothing to compare.
-    let probe = Command::new(&out)
-        .args(["dump", saddle.to_str().unwrap(), "rgsaddle", "1"])
-        .output()
-        .unwrap();
-    if String::from_utf8_lossy(&probe.stderr).contains("dlsym rgsaddle_") {
-        eprintln!(
-            "{} does not export rgsaddle_ohtst_*; the parity check needs rgsaddle 0.8.0 or older",
-            saddle.display()
-        );
-        let _ = std::fs::remove_file(&out);
-        return;
-    }
-    let a = dump(&saddle, "rgsaddle");
-    let b = dump(&flux, "rgflux");
-    assert_eq!(a, b, "{a}\n---\n{b}");
-    eprintln!("RGFLUX_OHTST_PARITY_OK\n{a}");
-    let _ = std::fs::remove_file(&out);
+fn pafi_is_identical_to_rgsaddle() {
+    same_as_rgsaddle("pafi_parity");
+}
+#[test]
+fn ohtst_is_identical_to_rgsaddle() {
+    same_as_rgsaddle("ohtst_parity");
+}
+#[test]
+fn lambda_integration_is_identical_to_rgsaddle() {
+    same_as_rgsaddle("hyperplane_parity");
 }

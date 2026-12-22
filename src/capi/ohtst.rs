@@ -14,10 +14,10 @@ use std::slice;
 use ndarray::Array1;
 use rgsaddle::error::SaddleError;
 
+use super::abi::{Failure, guard, guard_handle};
 use super::{
-    CPointSurface, RGFLUX_ABI_MAJOR, RGFLUX_ABI_MINOR, RGFLUX_INVALID_PARAMETER,
-    RGFLUX_NO_EVALUATION, RGFLUX_NULL_REPORT, RGFLUX_NULL_SESSION, RGFLUX_NULL_SURFACE, RGFLUX_OK,
-    RGFLUX_SHAPE, RgfluxPointSurfaceFn, RgfluxVersion, as_i64_saturated, stamp_version, status_of,
+    CPointSurface, RGFLUX_ABI_MAJOR, RGFLUX_ABI_MINOR, RGFLUX_SHAPE, RgfluxPointSurfaceFn,
+    RgfluxVersion, as_i64_saturated, copy_columns, no_run, stamp_version,
 };
 use crate::ohtst::{
     AnalyticSurfaceDynamics, Counting, Hyperplane, LangevinConfig, PlaneIntegrator,
@@ -44,16 +44,19 @@ pub struct RgfluxOhtstAbiStamp {
 /// `out` is a valid stamp or NULL.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rgflux_ohtst_abi_stamp(out: *mut RgfluxOhtstAbiStamp) -> i32 {
-    if out.is_null() {
-        return RGFLUX_INVALID_PARAMETER;
-    }
-    unsafe {
-        (*out).major = RGFLUX_ABI_MAJOR;
-        (*out).minor = RGFLUX_ABI_MINOR;
-        (*out).sizeof_ohtst_config = size_of::<RgfluxOhtstConfig>() as u64;
-        (*out).sizeof_ohtst_result = size_of::<RgfluxOhtstResult>() as u64;
-    }
-    RGFLUX_OK
+    guard(|| {
+        if out.is_null() {
+            return Err(Failure::parameter("OH-TST ABI stamp"));
+        }
+        let stamp = RgfluxOhtstAbiStamp {
+            major: RGFLUX_ABI_MAJOR,
+            minor: RGFLUX_ABI_MINOR,
+            sizeof_ohtst_config: size_of::<RgfluxOhtstConfig>() as u64,
+            sizeof_ohtst_result: size_of::<RgfluxOhtstResult>() as u64,
+        };
+        unsafe { out.write(stamp) };
+        Ok(())
+    })
 }
 
 const _: () = {
@@ -223,36 +226,28 @@ pub unsafe extern "C" fn rgflux_ohtst_create(
     point: *const f64,
     normal: *const f64,
 ) -> *mut RgfluxOhtst {
-    if config.is_null() || point.is_null() || normal.is_null() || n_dof < 1 {
-        return std::ptr::null_mut();
-    }
-    let n = match usize::try_from(n_dof) {
-        Ok(value) => value,
-        Err(_) => return std::ptr::null_mut(),
-    };
-    if n > isize::MAX as usize / size_of::<f64>() {
-        return std::ptr::null_mut();
-    }
-    let cfg = unsafe { &*config };
-    let (sampler, shooting) = match parse_ohtst_config(cfg, n) {
-        Ok(value) => value,
-        Err(_) => return std::ptr::null_mut(),
-    };
-    let point = unsafe { slice::from_raw_parts(point, n) };
-    let normal = unsafe { slice::from_raw_parts(normal, n) };
-    let plane = match Hyperplane::new(
-        Array1::from_vec(point.to_vec()),
-        Array1::from_vec(normal.to_vec()),
-    ) {
-        Ok(plane) => plane,
-        Err(_) => return std::ptr::null_mut(),
-    };
-    Box::into_raw(Box::new(RgfluxOhtst {
-        sampler,
-        shooting,
-        plane,
-        transmission: None,
-    }))
+    guard_handle(|| {
+        if config.is_null() || point.is_null() || normal.is_null() {
+            return Err(Failure::parameter("OH-TST config, point or normal"));
+        }
+        let n = usize::try_from(n_dof)
+            .ok()
+            .filter(|n| (1..=isize::MAX as usize / size_of::<f64>()).contains(n))
+            .ok_or_else(|| Failure::new(RGFLUX_SHAPE, format!("OH-TST with n_dof {n_dof}")))?;
+        let (sampler, shooting) = parse_ohtst_config(unsafe { &*config }, n)?;
+        let point = unsafe { slice::from_raw_parts(point, n) };
+        let normal = unsafe { slice::from_raw_parts(normal, n) };
+        let plane = Hyperplane::new(
+            Array1::from_vec(point.to_vec()),
+            Array1::from_vec(normal.to_vec()),
+        )?;
+        Ok(RgfluxOhtst {
+            sampler,
+            shooting,
+            plane,
+            transmission: None,
+        })
+    })
 }
 
 /// # Safety
@@ -262,21 +257,18 @@ pub unsafe extern "C" fn rgflux_ohtst_set_config(
     session: *mut RgfluxOhtst,
     config: *const RgfluxOhtstConfig,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    if config.is_null() {
-        return RGFLUX_INVALID_PARAMETER;
-    }
-    let session = unsafe { &mut *session };
-    let (sampler, shooting) = match parse_ohtst_config(unsafe { &*config }, session.plane.dim()) {
-        Ok(value) => value,
-        Err(err) => return status_of(&err),
-    };
-    session.sampler = sampler;
-    session.shooting = shooting;
-    session.transmission = None;
-    RGFLUX_OK
+    guard(|| {
+        let session =
+            unsafe { session.as_mut() }.ok_or_else(|| Failure::session("OH-TST session"))?;
+        if config.is_null() {
+            return Err(Failure::parameter("OH-TST config"));
+        }
+        let (sampler, shooting) = parse_ohtst_config(unsafe { &*config }, session.plane.dim())?;
+        session.sampler = sampler;
+        session.shooting = shooting;
+        session.transmission = None;
+        Ok(())
+    })
 }
 
 /// # Safety
@@ -287,43 +279,33 @@ pub unsafe extern "C" fn rgflux_ohtst_run(
     surface: Option<RgfluxPointSurfaceFn>,
     user: *mut c_void,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    let session = unsafe { &mut *session };
-    // A failed run must not leave the previous transmission for the getter.
-    session.transmission = None;
-    let Some(callback) = surface else {
-        return RGFLUX_NULL_SURFACE;
-    };
-    let n_dof = session.plane.dim();
-    let c_surface = CPointSurface {
-        callback,
-        user,
-        n_dof,
-    };
-    let sample = match sample_plane(
-        &c_surface,
-        &session.plane,
-        Some(session.plane.point()),
-        &session.sampler,
-    ) {
-        Ok(sample) => sample,
-        Err(err) => return status_of(&err),
-    };
-    let mut dynamics = AnalyticSurfaceDynamics::new(&c_surface);
-    match transmission_coefficient(
-        &mut dynamics,
-        &session.plane,
-        &sample.retained,
-        &session.shooting,
-    ) {
-        Ok(transmission) => {
-            session.transmission = Some(transmission);
-            RGFLUX_OK
-        }
-        Err(err) => status_of(&err),
-    }
+    guard(|| {
+        let session =
+            unsafe { session.as_mut() }.ok_or_else(|| Failure::session("OH-TST session"))?;
+        // A failed run must not leave the previous transmission for the getter.
+        session.transmission = None;
+        let callback = surface.ok_or_else(|| Failure::surface("OH-TST point surface"))?;
+        let n_dof = session.plane.dim();
+        let surface = CPointSurface {
+            callback,
+            user,
+            n_dof,
+        };
+        let sample = sample_plane(
+            &surface,
+            &session.plane,
+            Some(session.plane.point()),
+            &session.sampler,
+        )?;
+        let mut dynamics = AnalyticSurfaceDynamics::new(&surface);
+        session.transmission = Some(transmission_coefficient(
+            &mut dynamics,
+            &session.plane,
+            &sample.retained,
+            &session.shooting,
+        )?);
+        Ok(())
+    })
 }
 
 /// # Safety
@@ -333,27 +315,22 @@ pub unsafe extern "C" fn rgflux_ohtst_result(
     session: *const RgfluxOhtst,
     out: *mut RgfluxOhtstResult,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    if out.is_null() {
-        return RGFLUX_NULL_REPORT;
-    }
-    let session = unsafe { &*session };
-    let Some(transmission) = session.transmission.as_ref() else {
-        return RGFLUX_NO_EVALUATION;
-    };
-    let out = unsafe { &mut *out };
-    stamp_version(&mut out.version);
-    out.flags = 0;
-    out.kappa = transmission.kappa;
-    out.error = transmission.error;
-    out.shots = as_i64_saturated(transmission.shots);
-    out.unassigned = as_i64_saturated(transmission.unassigned);
-    out.reactive = as_i64_saturated(transmission.reactive);
-    out.recrossed = as_i64_saturated(transmission.recrossed);
-    out.evaluations = as_i64_saturated(transmission.evaluations);
-    RGFLUX_OK
+    guard(|| {
+        let session =
+            unsafe { session.as_ref() }.ok_or_else(|| Failure::session("OH-TST session"))?;
+        let out = unsafe { out.as_mut() }.ok_or_else(|| Failure::report("OH-TST result"))?;
+        let transmission = session.transmission.as_ref().ok_or_else(no_run)?;
+        stamp_version(&mut out.version);
+        out.flags = 0;
+        out.kappa = transmission.kappa;
+        out.error = transmission.error;
+        out.shots = as_i64_saturated(transmission.shots);
+        out.unassigned = as_i64_saturated(transmission.unassigned);
+        out.reactive = as_i64_saturated(transmission.reactive);
+        out.recrossed = as_i64_saturated(transmission.recrossed);
+        out.evaluations = as_i64_saturated(transmission.evaluations);
+        Ok(())
+    })
 }
 
 /// # Safety
@@ -367,34 +344,21 @@ pub unsafe extern "C" fn rgflux_ohtst_curve(
     capacity: i64,
     written: *mut i64,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    let session = unsafe { &*session };
-    let Some(transmission) = session.transmission.as_ref() else {
-        return RGFLUX_NO_EVALUATION;
-    };
-    let Ok(cap) = usize::try_from(capacity) else {
-        return RGFLUX_SHAPE;
-    };
-    let n = transmission.time.len();
-    if !written.is_null() {
+    guard(|| {
+        let session =
+            unsafe { session.as_ref() }.ok_or_else(|| Failure::session("OH-TST session"))?;
+        let transmission = session.transmission.as_ref().ok_or_else(no_run)?;
         unsafe {
-            *written = as_i64_saturated(n);
+            copy_columns(
+                [
+                    (times, &transmission.time),
+                    (kappa_of_t, &transmission.kappa_of_t),
+                ],
+                capacity,
+                written,
+            )
         }
-    }
-    if cap < n {
-        return RGFLUX_INVALID_PARAMETER;
-    }
-    if !times.is_null() {
-        let out = unsafe { slice::from_raw_parts_mut(times, n) };
-        out.copy_from_slice(&transmission.time);
-    }
-    if !kappa_of_t.is_null() {
-        let out = unsafe { slice::from_raw_parts_mut(kappa_of_t, n) };
-        out.copy_from_slice(&transmission.kappa_of_t);
-    }
-    RGFLUX_OK
+    })
 }
 
 /// # Safety
@@ -416,9 +380,9 @@ mod tests {
     use rgsaddle::stats::EquilibrationReport;
 
     use super::super::{
-        RGFLUX_SURFACE_FAILED, RgfluxPafiConfig, RgfluxPafiResult, rgflux_pafi_create,
-        rgflux_pafi_free, rgflux_pafi_profile, rgflux_pafi_result, rgflux_pafi_run,
-        rgflux_pafi_set_config,
+        RGFLUX_INVALID_PARAMETER, RGFLUX_NO_EVALUATION, RGFLUX_OK, RGFLUX_SURFACE_FAILED,
+        RgfluxPafiConfig, RgfluxPafiResult, rgflux_pafi_create, rgflux_pafi_free,
+        rgflux_pafi_profile, rgflux_pafi_result, rgflux_pafi_run, rgflux_pafi_set_config,
     };
     use crate::pafi::cartesian::{FreeEnergyProfile, HyperplaneAverage};
 

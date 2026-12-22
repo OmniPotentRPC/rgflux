@@ -11,23 +11,23 @@
 
 * Build and test
 
-The default, =rgpot=, and =rgpot-session= feature sets need no external MD
-library:
+The default, =capi=, =rgpot=, and =rgpot-session= feature sets need no external
+MD library. The C ABI tests compile C programs with =cc=:
 
 #+begin_src sh
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
-cargo clippy --locked --all-targets --features rgpot,rgpot-session -- -D warnings
-cargo test --locked --features rgpot,rgpot-session
-cargo test --locked --doc --features rgpot,rgpot-session
+cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
+cargo test --locked --features capi,rgpot,rgpot-session
+cargo test --locked --doc --features capi,rgpot,rgpot-session
 ci/check_rustdoc.sh
 python3 ci/check_dependency_pins.py
 python3 docs/check_paths.py
 python3 ci/check_links.py
 emacs --batch -l docs/export.el
 sphinx-build -b linkcheck -n -W --keep-going docs/source target/docs-linkcheck
-cargo doc --locked --no-deps --features rgpot,rgpot-session
+cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
 sphinx-build -b html -n -W --keep-going docs/source docs/build
 #+end_src
 
