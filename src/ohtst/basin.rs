@@ -79,8 +79,9 @@ pub struct BasinConfig {
     /// Most planes added after the first pass.
     pub refinements: usize,
     /// Stein control variates in every plane from the Hessian at the
-    /// minimum, unless [`LangevinConfig::control`] already holds a
-    /// reference or a [`LangevinConfig::region`] rules them out.
+    /// minimum, unless the sampler already has its own from
+    /// [`LangevinConfig::control`] or [`LangevinConfig::regression`], or a
+    /// [`LangevinConfig::region`], which rules them out.
     pub control: bool,
     /// Gradient-difference step for Hessian actions at the minimum when
     /// the surface has no analytic one.
@@ -332,16 +333,16 @@ pub fn basin_density<S: PointSurface>(
     }
     let kt = config.sampler.thermal;
     let spread = (kt * compliance).sqrt();
-    let sampler =
-        if config.control && config.sampler.control.is_none() && config.sampler.region.is_none() {
-            config.sampler.clone().with_control(
-                HarmonicReference::new(minimum.to_owned())
-                    .with_hvp_step(config.hvp_step)
-                    .with_tolerance(config.tolerance),
-            )
-        } else {
-            config.sampler.clone()
-        };
+    let own = config.sampler.control.is_some() || config.sampler.regression.is_some();
+    let sampler = if config.control && !own && config.sampler.region.is_none() {
+        config.sampler.clone().with_control(
+            HarmonicReference::new(minimum.to_owned())
+                .with_hvp_step(config.hvp_step)
+                .with_tolerance(config.tolerance),
+        )
+    } else {
+        config.sampler.clone()
+    };
     let mut planes = Planes {
         surface,
         minimum,

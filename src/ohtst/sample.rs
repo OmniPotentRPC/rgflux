@@ -15,11 +15,14 @@
 //! reversing the velocity on a rejection or at a wall. That is generalized
 //! hybrid Monte Carlo, exact for any step, and the check on the BAOAB bias.
 
+use std::ops::Range;
 use std::sync::Arc;
 
-use ndarray::{Array1, Array2, ArrayView1, ArrayView2, s};
+use ndarray::{Array1, Array2, ArrayBase, ArrayView1, ArrayView2, DataMut, Ix1, s};
 
-use crate::ohtst::control::{HarmonicReference, PlaneControl};
+use crate::ohtst::control::{
+    BlockEstimates, GradientRegression, HarmonicReference, PlaneControl, PlaneModel, PlaneRecords,
+};
 use rgsaddle::error::SaddleError;
 use rgsaddle::minmode::PointSurface;
 use rgsaddle::projector::{Hyperplane, orthonormal_rows};
@@ -72,6 +75,10 @@ pub struct LangevinConfig {
     /// them off. Not with a [`Self::region`]: the identity behind them has a
     /// surface term on a hard wall.
     pub control: Option<HarmonicReference>,
+    /// Stein control variates fitted to the sampled gradients, for
+    /// [`sample_plane`] and [`sample_plane_with_sampler`]. `None` turns them
+    /// off. Not together with [`Self::control`] or a [`Self::region`].
+    pub regression: Option<GradientRegression>,
     /// Minimum engine warm-up floor before automated equilibration detection.
     pub burn_in: usize,
     /// Steps between records.
@@ -238,6 +245,7 @@ impl Default for LangevinConfig {
             friction: 1.0,
             integrator: PlaneIntegrator::Baoab,
             control: None,
+            regression: None,
             burn_in: 500,
             stride: 5,
             records: 2000,
@@ -277,6 +285,13 @@ impl LangevinConfig {
     #[must_use]
     pub fn with_control(mut self, reference: HarmonicReference) -> Self {
         self.control = Some(reference);
+        self
+    }
+
+    /// Set [`Self::regression`]; `None` turns it off.
+    #[must_use]
+    pub fn with_regression(mut self, regression: impl Into<Option<GradientRegression>>) -> Self {
+        self.regression = regression.into();
         self
     }
 
@@ -373,11 +388,22 @@ impl LangevinConfig {
         }
         if let Some(reference) = &self.control {
             reference.check()?;
-            if self.region.is_some() {
+        }
+        if let Some(regression) = &self.regression {
+            regression
+                .check()
+                .map_err(|reason| SaddleError::Invalid(reason.into()))?;
+            if self.control.is_some() {
                 return Err(SaddleError::Invalid(
-                    "control variates need a plane without a hard region".into(),
+                    "take the control variates from a fixed Hessian or from a regression, not both"
+                        .into(),
                 ));
             }
+        }
+        if self.region.is_some() && (self.control.is_some() || self.regression.is_some()) {
+            return Err(SaddleError::Invalid(
+                "control variates need a plane without a hard region".into(),
+            ));
         }
         Ok(())
     }
@@ -1100,7 +1126,10 @@ pub struct PlaneSample {
     pub centroid_torque_error: Array1<f64>,
     /// [`Self::block_gradients`] with the torque about the centroid. Both
     /// factors of the covariance are centred in every block, so the rows
-    /// leave out the noise of the lever arm `c - p`.
+    /// leave out the noise of the lever arm `c - p`. After a
+    /// [`LangevinConfig::regression`] the block torques do not follow the
+    /// centroid of their block, and the lever arm is that of the whole
+    /// sample.
     pub centroid_block_gradients: Array2<f64>,
     /// Virial `⟨(P∇V) · (q - p)⟩`, `P` the projector onto the free
     /// directions of the plane. At equilibrium on the plane it is
@@ -1132,9 +1161,9 @@ pub struct PlaneSample {
     /// Configurations kept from the records, evenly spaced.
     pub retained: Vec<Array1<f64>>,
     /// The estimates before the control variates of
-    /// [`LangevinConfig::control`], when they were applied. The fields
-    /// above are then the controlled ones; [`Self::effective_samples`]
-    /// stays uncontrolled.
+    /// [`LangevinConfig::control`] or [`LangevinConfig::regression`], when
+    /// they were applied. The fields above are then the controlled ones;
+    /// [`Self::effective_samples`] stays uncontrolled.
     pub uncontrolled: Option<Uncontrolled>,
     /// Automated equilibration, correlation and split-half drift report.
     pub equilibration: EquilibrationReport,
@@ -1228,12 +1257,7 @@ pub(crate) fn held_directions<S: PointSurface>(
     };
     let mut held = Vec::with_capacity(excluded.len() + 1);
     if let Some(normal) = normal {
-        let overlap: f64 = excluded
-            .iter()
-            .map(|t| t.dot(&normal).powi(2))
-            .sum::<f64>()
-            .sqrt();
-        if overlap > 1.0e-6 {
+        if !normal_is_free(normal, &excluded) {
             return Err(SaddleError::Invalid(
                 "the plane normal has a component along a held mode; take Hyperplane::orthogonal_to first"
                     .into(),
@@ -1245,8 +1269,18 @@ pub(crate) fn held_directions<S: PointSurface>(
     Ok(held)
 }
 
-/// The estimates that the control variates of [`LangevinConfig::control`]
-/// correct.
+/// Whether the unit `normal` is orthogonal to the span of the orthonormal
+/// `modes`, to one part in a million.
+pub(crate) fn normal_is_free(normal: ArrayView1<f64>, modes: &[Array1<f64>]) -> bool {
+    let overlap = modes
+        .iter()
+        .map(|t| t.dot(&normal).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    overlap <= 1.0e-6
+}
+
+/// The estimates that the control variates correct.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Controlled {
     /// The normal force and the torques.
@@ -1254,6 +1288,135 @@ pub(crate) enum Controlled {
     /// The normal force only, which spares the linear solve per block that
     /// the torques need. The torques stay uncontrolled.
     NormalForce,
+}
+
+/// The records of whole blocks of `width` as a regression reads them.
+/// `held` is orthonormal and starts with the plane normal.
+fn plane_records(
+    observations: &[HyperplaneObservation],
+    point: ArrayView1<f64>,
+    held: &[Array1<f64>],
+    thermal: f64,
+    width: usize,
+    guard: usize,
+) -> Result<PlaneRecords, SaddleError> {
+    let n = point.len();
+    let mut records = PlaneRecords {
+        along: Vec::with_capacity(observations.len()),
+        arms: Array2::zeros((observations.len(), n)),
+        gradients: Array2::zeros((observations.len(), n)),
+        free: n.saturating_sub(held.len()),
+        thermal,
+        width,
+        guard,
+    };
+    for (i, observation) in observations.iter().enumerate() {
+        let (Some(q), Some(force)) = (&observation.position, &observation.projected_force) else {
+            return Err(SaddleError::Invalid(
+                "a gradient regression needs the position and the projected force of every record"
+                    .into(),
+            ));
+        };
+        let mut arm = q - &point;
+        remove_directions(&mut arm, held);
+        records.arms.row_mut(i).assign(&arm);
+        let mut gradient = -force;
+        remove_directions(&mut gradient, held);
+        records.gradients.row_mut(i).assign(&gradient);
+        records.along.push(-observation.constraint_force);
+    }
+    Ok(records)
+}
+
+/// Where the sample and its blocks sit in the plane.
+struct Centroids {
+    /// Centroid of the sample from the plane's point, on the free directions.
+    lever: Array1<f64>,
+    /// Centroid of every block from that of the sample.
+    shifts: Array2<f64>,
+}
+
+/// Force and torque of every block.
+struct BlockGradients {
+    /// `⟨-ν · ∇V⟩`.
+    forces: Vec<f64>,
+    /// `[∂A/∂p; ∂A/∂ν]` with the plane turning about its point.
+    rows: Array2<f64>,
+    /// The same rows with the plane turning about the centroid of the sample.
+    centroid_rows: Array2<f64>,
+}
+
+impl BlockGradients {
+    /// Blocks whose torque follows their own centroid. Centring both factors
+    /// of the covariance removes that part of the noise.
+    fn new(forces: Vec<f64>, rows: Array2<f64>, centroids: &Centroids) -> Self {
+        let n = centroids.lever.len();
+        let (force, _) = mean_and_error(&forces);
+        let mut centroid_rows = rows.clone();
+        for (block, mut row) in centroid_rows.rows_mut().into_iter().enumerate() {
+            let mut torque = row.slice_mut(s![n..]);
+            torque.scaled_add(-forces[block], &centroids.lever);
+            torque.scaled_add(-force, &centroids.shifts.row(block));
+        }
+        Self {
+            forces,
+            rows,
+            centroid_rows,
+        }
+    }
+
+    /// The blocks of a regression, on top of the uncontrolled ones. Without
+    /// torques in `estimates` those of `raw` stay.
+    fn regressed(
+        estimates: &BlockEstimates,
+        raw: &Self,
+        normal: &Array1<f64>,
+        centroids: &Centroids,
+    ) -> Self {
+        let n = normal.len();
+        let forces: Vec<f64> = estimates.along.iter().map(|along| -along).collect();
+        let mut rows = raw.rows.clone();
+        for (mut row, along) in rows.rows_mut().into_iter().zip(&estimates.along) {
+            row.slice_mut(s![..n]).assign(&(normal * *along));
+        }
+        if estimates.torques.nrows() == 0 {
+            return Self::new(forces, rows, centroids);
+        }
+        rows.slice_mut(s![.., n..]).assign(&estimates.torques);
+        let mut centroid_rows = rows.clone();
+        for (mut row, force) in centroid_rows.rows_mut().into_iter().zip(&forces) {
+            row.slice_mut(s![n..]).scaled_add(-force, &centroids.lever);
+        }
+        Self {
+            forces,
+            rows,
+            centroid_rows,
+        }
+    }
+
+    fn averages(&self) -> Uncontrolled {
+        let n = self.rows.ncols() / 2;
+        let (normal_force, normal_force_error) = mean_and_error(&self.forces);
+        let (grad_normal, grad_normal_error) = column_statistics(&self.rows, n..2 * n);
+        let (centroid_torque, centroid_torque_error) =
+            column_statistics(&self.centroid_rows, n..2 * n);
+        Uncontrolled {
+            normal_force,
+            normal_force_error,
+            grad_normal,
+            grad_normal_error,
+            centroid_torque,
+            centroid_torque_error,
+        }
+    }
+}
+
+/// Mean and block standard error of every column in `columns`.
+fn column_statistics(rows: &Array2<f64>, columns: Range<usize>) -> (Array1<f64>, Array1<f64>) {
+    let (means, errors): (Vec<f64>, Vec<f64>) = columns
+        .map(|column| mean_and_error(&rows.column(column).to_vec()))
+        .unzip();
+    (Array1::from(means), Array1::from(errors))
 }
 
 /// Sample the plane at `config.thermal` and average the gradient blocks
@@ -1305,7 +1468,8 @@ fn sample_plane_with_sampler_policy<E: HyperplaneSampler>(
     config.check()?;
     if config.control.is_some() {
         return Err(SaddleError::Invalid(
-            "external hyperplane samples do not use analytic control variates".into(),
+            "control variates from a fixed Hessian need the surface; an external sampler takes them from LangevinConfig::regression"
+                .into(),
         ));
     }
     let mut budget = HyperplaneSampleBudget::default()
@@ -1348,11 +1512,59 @@ fn independent_constraints(
     Ok(orthonormal_rows(rows.view(), n))
 }
 
-fn remove_directions(vector: &mut Array1<f64>, directions: &[Array1<f64>]) {
+fn remove_directions<V: DataMut<Elem = f64>>(
+    vector: &mut ArrayBase<V, Ix1>,
+    directions: &[Array1<f64>],
+) {
     for direction in directions {
         let along = direction.dot(vector);
         vector.scaled_add(-along, direction);
     }
+}
+
+/// Unit vectors drawn uniformly on the complement of the orthonormal `held`.
+fn random_directions(rng: &mut Rng, n: usize, held: &[Array1<f64>]) -> Vec<Array1<f64>> {
+    let mut directions = Vec::with_capacity(PROJECTIONS);
+    for _ in 0..PROJECTIONS {
+        let mut w: Array1<f64> = (0..n).map(|_| rng.normal()).collect();
+        remove_directions(&mut w, held);
+        let norm = w.dot(&w).sqrt();
+        if norm > 1.0e-12 {
+            directions.push(w / norm);
+        }
+    }
+    directions
+}
+
+/// Largest integrated autocorrelation time, in records, of `ν · ∇V` and of
+/// `(ν · ∇V) (q - p)` along each of `probes`.
+fn correlation_time(
+    observations: &[HyperplaneObservation],
+    point: &Array1<f64>,
+    probes: &[Array1<f64>],
+) -> Result<f64, SaddleError> {
+    let mut series = vec![Vec::with_capacity(observations.len()); 1 + probes.len()];
+    for observation in observations {
+        let q = observation
+            .position
+            .as_ref()
+            .ok_or_else(|| SaddleError::Invalid("OH-TST sampler omitted positions".into()))?;
+        if q.len() != point.len() {
+            return Err(SaddleError::Shape(
+                "OH-TST engine vectors differ from the plane".into(),
+            ));
+        }
+        let d = -observation.constraint_force;
+        let arm = contiguous(q - point);
+        series[0].push(d);
+        for (values, probe) in series[1..].iter_mut().zip(probes) {
+            values.push(d * dot(slice(probe), slice(&arm)));
+        }
+    }
+    Ok(series
+        .iter()
+        .map(|values| autocorr_time(values))
+        .fold(0.5, f64::max))
 }
 
 fn pilot_report(
@@ -1417,7 +1629,9 @@ fn pilot_report(
     Ok(report)
 }
 
-fn estimate_engine_plane(
+/// Averages over the records of an ensemble that some engine sampled on
+/// `plane`, with `constrained` the directions held besides the normal.
+pub(crate) fn estimate_engine_plane(
     plane: &Hyperplane,
     config: &LangevinConfig,
     constrained: &[Array1<f64>],
@@ -1443,17 +1657,28 @@ fn estimate_engine_plane(
     let n = plane.dim();
     let normal = plane.normal().to_owned();
     let point = plane.point().to_owned();
-    let independent = independent_constraints(plane, constrained)?;
+    let mut held = vec![normal.clone()];
+    held.extend(independent_constraints(plane, constrained)?);
+    let independent = &held[1..];
+    // A pilot is sized by its force alone. Elsewhere the torque can stay
+    // correlated for longer than the force, and its error needs the blocks
+    // to cover that.
+    let tau = if pilot.is_some() {
+        equilibration.tau
+    } else {
+        let probes = random_directions(&mut Rng::new(config.seed), n, &held);
+        correlation_time(observations, &point, &probes)?.max(equilibration.tau)
+    };
     // Width is floor(tail / requested blocks), and at least ceil(2 tau).
     // The remainder is dropped so every block has that width. Ceiling the
     // width instead leaves a single block when the tail is odd and two
     // blocks were requested: 15 records would ask for width 8.
-    let correlation_width = ((2.0 * equilibration.tau).ceil() as usize).max(1);
+    let correlation_width = ((2.0 * tau).ceil() as usize).max(1);
     let Some((blocks, width)) = batch_blocks(observations.len(), config.blocks, correlation_width)
     else {
         return Err(SaddleError::InsufficientEffectiveSamples {
             equilibration_steps: equilibration.equilibration_steps,
-            n_eff: equilibration.n_eff,
+            n_eff: observations.len() as f64 / (2.0 * tau).max(1.0),
             required: 2.0 * correlation_width as f64,
         });
     };
@@ -1491,7 +1716,7 @@ fn estimate_engine_plane(
                 virial -= force.dot(&arm);
             } else {
                 let mut tangent = force.clone();
-                remove_directions(&mut tangent, &independent);
+                remove_directions(&mut tangent, independent);
                 virial -= tangent.dot(&arm);
             }
             series.push(d);
@@ -1503,7 +1728,7 @@ fn estimate_engine_plane(
         virial *= scale;
         let along = normal.dot(&torque);
         torque.scaled_add(-along, &normal);
-        remove_directions(&mut torque, &independent);
+        remove_directions(&mut torque, independent);
         let d = -force_sum;
         let mut row = block_gradients.row_mut(block);
         row.slice_mut(s![..n]).assign(&(&normal * d));
@@ -1512,34 +1737,45 @@ fn estimate_engine_plane(
         normal_forces.push(force_sum);
         virials.push(virial);
     }
-    let column_means = |rows: &Array2<f64>, offset: usize| {
-        let mut means = Array1::zeros(n);
-        let mut errors = Array1::zeros(n);
-        for i in 0..n {
-            let column = rows.column(offset + i).to_vec();
-            (means[i], errors[i]) = mean_and_error(&column);
-        }
-        (means, errors)
-    };
-    let (normal_force, normal_force_error) = mean_and_error(&normal_forces);
-    let (grad_point, _) = column_means(&block_gradients, 0);
-    let (grad_normal, grad_normal_error) = column_means(&block_gradients, n);
     let centroid = block_centroids.mean_axis(ndarray::Axis(0)).ok_or_else(|| {
         SaddleError::Invalid("OH-TST sampling produced no centroid blocks".into())
     })?;
-    let mut lever = &centroid - &point;
-    remove_directions(&mut lever, &independent);
-    let mut centroid_block_gradients = block_gradients.clone();
-    for (block, mut row) in centroid_block_gradients.rows_mut().into_iter().enumerate() {
-        let mut shift = (&block_centroids.row(block) - &centroid).to_owned();
-        remove_directions(&mut shift, &independent);
-        let mut torque = row.slice_mut(s![n..]);
-        torque.scaled_add(-normal_forces[block], &lever);
-        torque.scaled_add(-normal_force, &shift);
+    let mut centroids = Centroids {
+        lever: &centroid - &point,
+        shifts: block_centroids - &centroid,
+    };
+    remove_directions(&mut centroids.lever, independent);
+    for mut shift in centroids.shifts.rows_mut() {
+        remove_directions(&mut shift, independent);
     }
-    let (centroid_torque, centroid_torque_error) = column_means(&centroid_block_gradients, n);
+    let raw = BlockGradients::new(normal_forces, block_gradients, &centroids);
+    let regressed = match &config.regression {
+        Some(regression) => {
+            let records = plane_records(
+                observations,
+                point.view(),
+                &held,
+                config.thermal,
+                width,
+                correlation_width,
+            )?;
+            regression
+                .apply(&records, true)?
+                .map(|estimates| BlockGradients::regressed(&estimates, &raw, &normal, &centroids))
+        }
+        None => None,
+    };
+    let raw_averages = raw.averages();
+    let normal_force_error = raw_averages.normal_force_error;
+    let (blocks, averages, uncontrolled) = match regressed {
+        Some(controlled) => {
+            let averages = controlled.averages();
+            (controlled, averages, Some(raw_averages))
+        }
+        None => (raw, raw_averages, None),
+    };
+    let (grad_point, _) = column_statistics(&blocks.rows, 0..n);
     let (virial, virial_error) = mean_and_error(&virials);
-    let tau = equilibration.tau;
     let series_mean = series.iter().sum::<f64>() / records as f64;
     let variance = series
         .iter()
@@ -1569,19 +1805,19 @@ fn estimate_engine_plane(
         .ok_or_else(|| SaddleError::Invalid("OH-TST sampler returned no position".into()))?;
     Ok(PlaneSample {
         plane: plane.clone(),
-        normal_force,
-        normal_force_error,
+        normal_force: averages.normal_force,
+        normal_force_error: averages.normal_force_error,
         grad_point,
-        grad_normal,
-        grad_normal_error,
+        grad_normal: averages.grad_normal,
+        grad_normal_error: averages.grad_normal_error,
         centroid,
-        block_gradients,
-        centroid_torque,
-        centroid_torque_error,
-        centroid_block_gradients,
+        block_gradients: blocks.rows,
+        centroid_torque: averages.centroid_torque,
+        centroid_torque_error: averages.centroid_torque_error,
+        centroid_block_gradients: blocks.centroid_rows,
         virial,
         virial_error,
-        free_dimensions: n.saturating_sub(1 + independent.len()),
+        free_dimensions: n.saturating_sub(held.len()),
         thermal: config.thermal,
         effective_samples,
         tau,
@@ -1590,7 +1826,7 @@ fn estimate_engine_plane(
         acceptance: ensemble.acceptance,
         last,
         retained,
-        uncontrolled: None,
+        uncontrolled,
         equilibration,
     })
 }
@@ -1623,19 +1859,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         config.hold_excluded,
     )?;
     let mut rng = Rng::new(config.seed);
-    let mut probes = Vec::with_capacity(PROJECTIONS);
-    for _ in 0..PROJECTIONS {
-        let mut w: Array1<f64> = (0..n).map(|_| rng.normal()).collect();
-        for direction in &held {
-            let c = direction.dot(&w);
-            w.scaled_add(-c, direction);
-        }
-        let norm = w.dot(&w).sqrt();
-        if norm > 1.0e-12 {
-            probes.push(w / norm);
-        }
-    }
-    let excluded = held[1..].to_vec();
+    let probes = random_directions(&mut rng, n, &held);
     let free_dimensions = n - held.len();
     let mut control = match &config.control {
         Some(reference) => PlaneControl::new(surface, reference, &held)?,
@@ -1656,7 +1880,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         surface,
         config: config.clone(),
         start: Some(start),
-        held: Some(held),
+        held: Some(held.clone()),
         rng: Some(rng),
     };
     let ensemble = backend.sample_hyperplane(plane, &budget)?;
@@ -1671,7 +1895,6 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
     let chunk = record_count.div_ceil(CHUNKS).max(1);
     let mut chunk_sums: Vec<Array1<f64>> = Vec::with_capacity(record_count.div_ceil(chunk));
     let mut sum = Array1::zeros(columns);
-    let mut series = vec![Vec::with_capacity(record_count); 1 + probes.len()];
     let retain_every = record_count
         .checked_div(config.retain)
         .map_or(usize::MAX, |every| every.max(1));
@@ -1698,14 +1921,10 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         axpy(&mut total[n + 1..=2 * n], 1.0, q);
         total[2 * n + 1] -= dot(force, &arm);
         if let Some(control) = &control {
-            let lever = dot(slice(&control.coupling), &arm);
+            let lever = dot(slice(control.coupling()), &arm);
             let (gradient, weighted) = total[2 * n + 2..].split_at_mut(n);
             axpy(gradient, -1.0, force);
             axpy(weighted, -lever, force);
-        }
-        series[0].push(d);
-        for (j, probe) in probes.iter().enumerate() {
-            series[1 + j].push(d * dot(slice(probe), &arm));
         }
         if (record + 1) % chunk == 0 || record + 1 == record_count {
             chunk_sums.push(std::mem::replace(&mut sum, Array1::zeros(columns)));
@@ -1714,10 +1933,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             retained.push(Array1::from(q.to_vec()));
         }
     }
-    let tau = series
-        .iter()
-        .map(|values| autocorr_time(values))
-        .fold(0.5, f64::max);
+    let tau = correlation_time(observations, &point, &probes)?;
     let width = (record_count / config.blocks)
         .max((2.0 * tau).ceil() as usize)
         .div_ceil(chunk)
@@ -1729,14 +1945,6 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         )));
     }
     let per_block = (width * chunk) as f64;
-    let project = |v: &mut Array1<f64>| {
-        let c = normal.dot(v);
-        v.scaled_add(-c, &normal);
-        for t in &excluded {
-            let c = t.dot(v);
-            v.scaled_add(-c, t);
-        }
-    };
     let mut block_gradients = Array2::zeros((n_blocks, 2 * n));
     let mut block_centroids = Array2::zeros((n_blocks, n));
     let mut centroid = Array1::zeros(n);
@@ -1753,7 +1961,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         normal_force.push(-d);
         virials.push(total[2 * n + 1]);
         let mut torque = -total.slice(s![1..=n]).to_owned();
-        project(&mut torque);
+        remove_directions(&mut torque, &held);
         let mut row = block_gradients.row_mut(block);
         row.slice_mut(s![..n]).assign(&(&normal * d));
         row.slice_mut(s![n..]).assign(&torque);
@@ -1764,88 +1972,61 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             block_controls.push(total.slice(s![2 * n + 2..]).to_owned());
         }
     }
-    let mut raw_blocks = None;
-    if let Some(control) = control.as_mut() {
+    let mut centroids = Centroids {
+        lever: &centroid - &point,
+        shifts: block_centroids - &centroid,
+    };
+    remove_directions(&mut centroids.lever, &held);
+    for mut shift in centroids.shifts.rows_mut() {
+        remove_directions(&mut shift, &held);
+    }
+    let raw = BlockGradients::new(normal_force, block_gradients, &centroids);
+    let corrected = if let Some(control) = control.as_mut() {
         let mut forces = Vec::with_capacity(n_blocks);
-        let mut rows = block_gradients.clone();
+        let mut rows = raw.rows.clone();
         for (block, sums) in block_controls.iter().enumerate() {
-            let gradient = sums.slice(s![..n]).to_owned();
-            let correction = match controlled {
-                Controlled::All => {
-                    let weighted = sums.slice(s![n..]).to_owned();
-                    let Some(correction) = control.solve(&weighted)? else {
-                        break;
-                    };
-                    Some(correction)
-                }
-                Controlled::NormalForce => None,
-            };
-            let d = -normal_force[block] - control.coefficient.dot(&gradient);
+            let along = control.force(-raw.forces[block], sums.slice(s![..n]));
             let mut row = rows.row_mut(block);
-            row.slice_mut(s![..n]).assign(&(&normal * d));
-            if let Some(correction) = correction {
+            row.slice_mut(s![..n]).assign(&(&normal * along));
+            if controlled == Controlled::All {
+                let Some(correction) = control.torque(sums.slice(s![n..]), config.thermal)? else {
+                    break;
+                };
                 let mut torque = row.slice_mut(s![n..]);
                 torque += &correction;
-                torque.scaled_add(-config.thermal, &control.coefficient);
             }
-            forces.push(-d);
+            forces.push(-along);
         }
-        if forces.len() == n_blocks {
-            raw_blocks = Some((
-                std::mem::replace(&mut normal_force, forces),
-                std::mem::replace(&mut block_gradients, rows),
-            ));
-        }
-    }
+        (forces.len() == n_blocks).then(|| BlockGradients::new(forces, rows, &centroids))
+    } else if let Some(regression) = &config.regression {
+        let records = plane_records(
+            &observations[..n_blocks * width * chunk],
+            point.view(),
+            &held,
+            config.thermal,
+            width * chunk,
+            (2.0 * tau).ceil() as usize,
+        )?;
+        regression
+            .apply(&records, controlled == Controlled::All)?
+            .map(|estimates| BlockGradients::regressed(&estimates, &raw, &normal, &centroids))
+    } else {
+        None
+    };
     let control_evaluations = control.as_ref().map_or(0, |control| control.evaluations);
-    let mut lever = &centroid - &point;
-    project(&mut lever);
-    let centroid_rows = |gradients: &Array2<f64>, forces: &[f64]| {
-        let (force, _) = mean_and_error(forces);
-        let mut rows = gradients.clone();
-        for (block, mut row) in rows.rows_mut().into_iter().enumerate() {
-            let mut shift = &block_centroids.row(block) - &centroid;
-            project(&mut shift);
-            let mut torque = row.slice_mut(s![n..]);
-            torque.scaled_add(-forces[block], &lever);
-            torque.scaled_add(-force, &shift);
+    let raw_averages = raw.averages();
+    let raw_force_error = raw_averages.normal_force_error;
+    let (blocks, averages, uncontrolled) = match corrected {
+        Some(corrected) => {
+            let averages = corrected.averages();
+            (corrected, averages, Some(raw_averages))
         }
-        rows
+        None => (raw, raw_averages, None),
     };
-    let (force, force_error) = mean_and_error(&normal_force);
-    let centroid_block_gradients = centroid_rows(&block_gradients, &normal_force);
-    let column_means = |rows: &Array2<f64>, offset: usize| {
-        let mut means = Array1::zeros(n);
-        let mut errors = Array1::zeros(n);
-        for i in 0..n {
-            let column: Vec<f64> = rows.column(offset + i).to_vec();
-            (means[i], errors[i]) = mean_and_error(&column);
-        }
-        (means, errors)
-    };
-    let (grad_point, _) = column_means(&block_gradients, 0);
-    let (grad_normal, grad_normal_error) = column_means(&block_gradients, n);
-    let (centroid_torque, centroid_torque_error) = column_means(&centroid_block_gradients, n);
+    let (grad_point, _) = column_statistics(&blocks.rows, 0..n);
     let (virial, virial_error) = mean_and_error(&virials);
-    let uncontrolled = raw_blocks.map(|(forces, gradients)| {
-        let (normal_force, normal_force_error) = mean_and_error(&forces);
-        let (grad_normal, grad_normal_error) = column_means(&gradients, n);
-        let (centroid_torque, centroid_torque_error) =
-            column_means(&centroid_rows(&gradients, &forces), n);
-        Uncontrolled {
-            normal_force,
-            normal_force_error,
-            grad_normal,
-            grad_normal_error,
-            centroid_torque,
-            centroid_torque_error,
-        }
-    });
-    let raw_force_error = uncontrolled
-        .as_ref()
-        .map_or(force_error, |raw| raw.normal_force_error);
     let records = n_blocks * width * chunk;
-    let forces = &series[0][..records];
+    let forces = &force_series[equilibration.discard..][..records];
     let mean = forces.iter().sum::<f64>() / records as f64;
     let variance =
         forces.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (records - 1).max(1) as f64;
@@ -1861,16 +2042,16 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         .ok_or_else(|| SaddleError::Invalid("OH-TST sampler returned no final position".into()))?;
     Ok(PlaneSample {
         plane: plane.clone(),
-        normal_force: force,
-        normal_force_error: force_error,
+        normal_force: averages.normal_force,
+        normal_force_error: averages.normal_force_error,
         grad_point,
-        grad_normal,
-        grad_normal_error,
+        grad_normal: averages.grad_normal,
+        grad_normal_error: averages.grad_normal_error,
         centroid,
-        block_gradients,
-        centroid_torque,
-        centroid_torque_error,
-        centroid_block_gradients,
+        block_gradients: blocks.rows,
+        centroid_torque: averages.centroid_torque,
+        centroid_torque_error: averages.centroid_torque_error,
+        centroid_block_gradients: blocks.centroid_rows,
         virial,
         virial_error,
         free_dimensions,
