@@ -10,6 +10,7 @@
 
 use ndarray::{Array1, Array2, ArrayView1};
 
+use rgmin::quadrature::gauss_legendre;
 pub use rgsaddle::THERMODYNAMIC_DERIVATIVE;
 use rgsaddle::error::SaddleError;
 use rgsaddle::minmode::PointSurface;
@@ -148,12 +149,15 @@ pub fn thermodynamic_integration<E: HyperplaneSampler>(
     config: &ThermodynamicIntegrationConfig,
 ) -> Result<ThermodynamicIntegrationEstimate, SaddleError> {
     config.check()?;
-    let quadrature = gauss_legendre(config.nodes)?;
+    let rule = gauss_legendre(config.nodes)
+        .map_err(|error| SaddleError::Solver(format!("the lambda quadrature: {error}")))?;
     let mut nodes = Vec::with_capacity(config.nodes);
     let mut free_energy = 0.0;
     let mut variance = 0.0;
     let mut evaluations = 0;
-    for (index, (lambda, weight)) in quadrature.into_iter().enumerate() {
+    for (index, (node, weight)) in rule.nodes.iter().zip(&rule.weights).enumerate() {
+        // The rule is on [-1, 1].
+        let (lambda, weight) = (0.5 * (1.0 + node), 0.5 * weight);
         let budget = HyperplaneSampleBudget::default()
             .with_thermal(config.thermal)
             .with_seed(config.seed.wrapping_add(index as u64))
@@ -229,51 +233,6 @@ pub fn restricted_thermodynamic_integration<E: HyperplaneSampler>(
     config: &ThermodynamicIntegrationConfig,
 ) -> Result<ThermodynamicIntegrationEstimate, SaddleError> {
     thermodynamic_integration(sampler, plane, config)
-}
-
-fn gauss_legendre(count: usize) -> Result<Vec<(f64, f64)>, SaddleError> {
-    if count == 0 {
-        return Err(SaddleError::Invalid(
-            "Gauss-Legendre quadrature needs at least one node".into(),
-        ));
-    }
-    let mut nodes = vec![(0.0, 0.0); count];
-    let half = count.div_ceil(2);
-    for index in 0..half {
-        let mut root = (std::f64::consts::PI * (index as f64 + 0.75) / (count as f64 + 0.5)).cos();
-        let mut derivative = 0.0;
-        for _ in 0..64 {
-            let (value, slope) = legendre(count, root);
-            derivative = slope;
-            let next = root - value / slope;
-            if (next - root).abs() <= 4.0 * f64::EPSILON * (1.0 + root.abs()) {
-                root = next;
-                break;
-            }
-            root = next;
-        }
-        let weight = 1.0 / ((1.0 - root * root) * derivative * derivative);
-        let low = 0.5 * (1.0 - root);
-        let high = 0.5 * (1.0 + root);
-        nodes[index] = (low, weight);
-        nodes[count - 1 - index] = (high, weight);
-    }
-    Ok(nodes)
-}
-
-fn legendre(order: usize, x: f64) -> (f64, f64) {
-    let (mut previous, mut current) = (1.0, x);
-    if order == 1 {
-        return (current, 1.0);
-    }
-    for degree in 2..=order {
-        let next = ((2 * degree - 1) as f64 * x * current - (degree - 1) as f64 * previous)
-            / degree as f64;
-        previous = current;
-        current = next;
-    }
-    let derivative = order as f64 * (previous - x * current) / (1.0 - x * x);
-    (current, derivative)
 }
 
 /// Second-order Taylor expansion of a [`PointSurface`] about a
@@ -729,16 +688,41 @@ mod tests {
     use rgsaddle::minmode::PointSurface;
     use rgsaddle::projector::HyperplaneObservation;
 
+    /// Four nodes integrate `lambda^p` over `[0, 1]` exactly up to `p = 7`.
     #[test]
-    fn gauss_legendre_integrates_polynomials_through_its_exact_degree() {
-        let nodes = gauss_legendre(4).unwrap();
-        for power in 0_i32..=7 {
-            let integral: f64 = nodes
-                .iter()
-                .map(|(node, weight)| weight * node.powi(power))
-                .sum();
-            let exact = 1.0 / (power + 1) as f64;
-            assert!((integral - exact).abs() < 1.0e-13);
+    fn polynomials_in_lambda_are_exact_through_the_degree_of_the_rule() {
+        struct Power(i32);
+
+        impl HyperplaneSampler for Power {
+            fn sample_hyperplane(
+                &mut self,
+                _plane: &Hyperplane,
+                budget: &HyperplaneSampleBudget,
+            ) -> Result<HyperplaneEnsemble, SaddleError> {
+                let mut observation = HyperplaneObservation::default();
+                observation.observables.insert(
+                    THERMODYNAMIC_DERIVATIVE.into(),
+                    budget.lambda.unwrap().powi(self.0),
+                );
+                let observations = vec![observation; budget.samples];
+                Ok(HyperplaneEnsemble::new(observations, budget.samples, 1.0))
+            }
+        }
+
+        let plane = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ThermodynamicIntegrationConfig::default()
+            .with_nodes(4)
+            .with_samples(8)
+            .with_blocks(4);
+        for power in 0..=7 {
+            let estimate = thermodynamic_integration(&mut Power(power), &plane, &config).unwrap();
+            let exact = 1.0 / f64::from(power + 1);
+            assert!(
+                (estimate.free_energy - exact).abs() < 1.0e-14,
+                "lambda^{power}: {} against {exact}",
+                estimate.free_energy
+            );
+            assert!(estimate.nodes.is_sorted_by(|a, b| a.lambda < b.lambda));
         }
     }
 

@@ -264,10 +264,22 @@ fn skip(reason: &str) {
     );
     eprintln!("skipping the parity test: {reason}");
 }
-/// `name` prints one text for this library and for `rgsaddle`, to the last
-/// bit of every double. An `rgsaddle` that forwards these calls loads this
-/// build of the library.
-fn same_as_rgsaddle(name: &str) {
+/// The lines agree word for word, a number within the relative `tolerance`.
+fn same_line(theirs: &str, ours: &str, tolerance: f64) -> bool {
+    let words =
+        |line: &str| -> Vec<String> { line.split([' ', '=', ',']).map(str::to_owned).collect() };
+    let (theirs, ours) = (words(theirs), words(ours));
+    theirs.len() == ours.len()
+        && theirs.iter().zip(&ours).all(|(a, b)| {
+            a == b
+                || matches!((a.parse::<f64>(), b.parse::<f64>()), (Ok(a), Ok(b))
+                    if (a - b).abs() <= tolerance * a.abs())
+        })
+}
+/// `name` prints one text for this library and for `rgsaddle`, every double
+/// within the relative `tolerance`, where zero asks for the same bits. An
+/// `rgsaddle` that forwards these calls loads this build of the library.
+fn same_as_rgsaddle(name: &str, tolerance: f64) {
     let Some(saddle) = saddle_so() else {
         return skip("no librgsaddle.so; set RGSADDLE_CDYLIB");
     };
@@ -297,20 +309,31 @@ fn same_as_rgsaddle(name: &str) {
     }
     let [theirs, ours] = [theirs, ours].map(|o| String::from_utf8(o.stdout).unwrap());
     for (theirs, ours) in theirs.lines().zip(ours.lines()) {
-        assert_eq!(theirs, ours, "{name}: rgsaddle left, rgflux right");
+        assert!(
+            same_line(theirs, ours, tolerance),
+            "{name}:\nrgsaddle {theirs}\nrgflux   {ours}"
+        );
     }
     assert_eq!(theirs.lines().count(), ours.lines().count());
-    eprintln!("{name}: identical to {}\n{ours}", saddle.display());
+    eprintln!("{name}: as {}\n{ours}", saddle.display());
 }
 #[test]
 fn pafi_is_identical_to_rgsaddle() {
-    same_as_rgsaddle("pafi_parity");
+    same_as_rgsaddle("pafi_parity", 0.0);
 }
 #[test]
 fn ohtst_is_identical_to_rgsaddle() {
-    same_as_rgsaddle("ohtst_parity");
+    same_as_rgsaddle("ohtst_parity", 0.0);
 }
+/// An `rgsaddle` with its own quadrature rule rounds the nodes `x` on
+/// `[-1, 1]` differently. Newton's method leaves each within one unit of
+/// roundoff of the root, so the two rules differ by at most 2.2e-16 in `x`.
+/// That is 1.1e-16 in `lambda`, or 5.6e-15 of the smallest one here, 0.0199.
+/// A weight moves by the fraction `2 |x| / (1 - x^2)` of the shift of its
+/// node, at most 24.7 for eight nodes, which is 5.5e-15. The records do not
+/// depend on the rule and are not negative, so neither sum cancels, and
+/// 2e-14 covers all of it.
 #[test]
-fn lambda_integration_is_identical_to_rgsaddle() {
-    same_as_rgsaddle("hyperplane_parity");
+fn lambda_integration_agrees_with_rgsaddle() {
+    same_as_rgsaddle("hyperplane_parity", 2.0e-14);
 }
