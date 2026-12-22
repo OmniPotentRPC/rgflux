@@ -131,11 +131,11 @@ pub use rate::{OhTstRate, PlaneDensity, RateMultiplicity, ohtst_rate, plane_tran
 pub use reactant::{ReactantDensity, reactant_density};
 pub use rgsaddle::projector::Hyperplane;
 pub use rgsaddle::{FixedCell, MassWeighted, mass_weighted_rigid_translations};
-pub(crate) use sample::sample_plane_pilot_with_sampler;
 pub use sample::{
     AnalyticSurfaceSampler, LangevinConfig, PlaneIntegrator, PlaneSample, SamplingMetric,
     Uncontrolled, sample_plane, sample_plane_with_sampler,
 };
+pub(crate) use sample::{estimate_engine_plane, normal_is_free, sample_plane_pilot_with_sampler};
 pub use ti::{
     AnalyticThermodynamicSampler, HarmonicExpansion, THERMODYNAMIC_DERIVATIVE,
     ThermodynamicDerivative, ThermodynamicIntegrationConfig, ThermodynamicIntegrationEstimate,
