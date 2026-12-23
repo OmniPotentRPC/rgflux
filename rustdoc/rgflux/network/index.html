@@ -1,25 +1,101 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Rate networks, symmetry-resolved defect graphs, and kinetic Monte Carlo rate tables."><title>rgflux::network - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module network</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.4.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module network</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>network</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/network.rs.html#1-162">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Rate networks, symmetry-resolved defect graphs, and kinetic Monte Carlo rate tables.</p>
-<p>Organizes elementary transition rates <code>k_{i -&gt; j}(T)</code> into master-equation
-graphs, first-passage / absorbing-boundary reductions, and BKL / Gillespie
-kinetic Monte Carlo (kMC) event tables.</p>
-<p>Note: <code>RateEdge::new</code> and the configuration types are implemented, but
-<code>build_rate_table</code> is not yet implemented and returns
-<a href="../error/enum.FluxError.html#variant.Unimplemented" title="variant rgflux::error::FluxError::Unimplemented"><code>FluxError::Unimplemented</code></a>.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Rate networks, reversible rate estimates, and kinetic Monte Carlo tables."><title>rgflux::network - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module network</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">2.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module network</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#event-table" title="Event table">Event table</a></li><li><a href="#states-and-channels" title="States and channels">States and channels</a></li><li><a href="#detailed-balance" title="Detailed balance">Detailed balance</a></li><li><a href="#long-time-quantities" title="Long-time quantities">Long-time quantities</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>network</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/network/mod.rs.html#1-461">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Rate networks, reversible rate estimates, and kinetic Monte Carlo tables.</p>
+<p>Elementary rates <code>k_{i -&gt; j}</code> between numbered states form a master
+equation. <a href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table"><code>build_rate_table</code></a> turns them into a <a href="struct.RateTable.html" title="struct rgflux::network::RateTable"><code>RateTable</code></a>, which
+draws rejection-free kinetic Monte Carlo (kMC) trajectories
+(<a href="struct.RateTable.html#method.walk" title="method rgflux::network::RateTable::walk"><code>RateTable::walk</code></a>), solves the long-time quantities of the same chain
+without sampling (<a href="struct.RateTable.html#method.mean_first_passage_times" title="method rgflux::network::RateTable::mean_first_passage_times"><code>RateTable::mean_first_passage_times</code></a>,
+<a href="struct.RateTable.html#method.committors" title="method rgflux::network::RateTable::committors"><code>RateTable::committors</code></a>, <a href="struct.RateTable.html#method.stationary_distribution" title="method rgflux::network::RateTable::stationary_distribution"><code>RateTable::stationary_distribution</code></a>), and
+exports its rate matrix (<a href="struct.RateTable.html#method.off_diagonal" title="method rgflux::network::RateTable::off_diagonal"><code>RateTable::off_diagonal</code></a>,
+<a href="struct.RateTable.html#method.generator" title="method rgflux::network::RateTable::generator"><code>RateTable::generator</code></a>).</p>
+<h3 id="event-table"><a class="doc-anchor" href="#event-table">§</a>Event table</h3>
+<p>With <code>k_i = sum_j k_{i -&gt; j}</code> and two uniform numbers <code>u_1</code>, <code>u_2</code>, the
+next event out of state <code>i</code> is the channel <code>m</code> with
+<code>C_{m-1} &lt;= u_1 k_i &lt; C_m</code>, where <code>C_m</code> are the running sums of the rates,
+after the time <code>-ln(1 - u_2) / k_i</code> (Bortz, Kalos, and Lebowitz 1975;
+Gillespie 1977).</p>
+<p>The rates of a table do not change, and a state has few channels, so a
+binary search in sorted sums is the fitting choice. An alias table
+(Walker 1977; Vose 1991) draws in constant time, but it stores two numbers
+per channel instead of one and cuts the channels into pieces. A uniform
+number then no longer maps monotonically to a channel, and rare channels
+no longer sit at the lower end, where uniform numbers are finest.
+Composition-rejection (Slepoy, Thompson, and Plimpton 2008) is made for
+thousands of channels whose rates change after every event, and it uses an
+unbounded number of uniform numbers per draw. Where the channels are few,
+simple searches are also the fastest (Mauch and Stalzer 2011).</p>
+<p>The channels of a state are sorted by rate before they are summed, and the
+sums are compensated. A rate of 1 next to one of <code>2^70</code> therefore keeps
+its exact share of the table. <a href="struct.RateTable.html#method.smallest_probability" title="method rgflux::network::RateTable::smallest_probability"><code>RateTable::smallest_probability</code></a> and
+<a href="struct.RateTable.html#method.probability_error_bound" title="method rgflux::network::RateTable::probability_error_bound"><code>RateTable::probability_error_bound</code></a> report how rare the rarest channel
+is and how well its probability is realized.</p>
+<h3 id="states-and-channels"><a class="doc-anchor" href="#states-and-channels">§</a>States and channels</h3>
+<p>Parallel edges between the same two states add up. An edge of rate zero is
+not a channel. An edge from a state to itself, an index outside the
+network and a rate that is negative or not finite are errors
+(<a href="../error/enum.FluxError.html#variant.InvalidEdge" title="variant rgflux::error::FluxError::InvalidEdge"><code>FluxError::InvalidEdge</code></a>). A state without outgoing channels is legal
+and named by <a href="struct.RateTable.html#method.kinds" title="method rgflux::network::RateTable::kinds"><code>RateTable::kinds</code></a>: <a href="enum.StateKind.html#variant.Absorbing" title="variant rgflux::network::StateKind::Absorbing"><code>StateKind::Absorbing</code></a>,
+<a href="enum.StateKind.html#variant.Isolated" title="variant rgflux::network::StateKind::Isolated"><code>StateKind::Isolated</code></a>, or <a href="enum.StateKind.html#variant.Frozen" title="variant rgflux::network::StateKind::Frozen"><code>StateKind::Frozen</code></a> when
+<a href="struct.NetworkConfig.html#structfield.min_rate" title="field rgflux::network::NetworkConfig::min_rate"><code>NetworkConfig::min_rate</code></a> removed all of its exits.</p>
+<h3 id="detailed-balance"><a class="doc-anchor" href="#detailed-balance">§</a>Detailed balance</h3>
+<p>Rates that come from sampling violate <code>p_i k_{i -&gt; j} = p_j k_{j -&gt; i}</code> by
+their errors. Which correction is right depends on what was sampled, so
+the caller supplies one of these:</p>
+<ul>
+<li>rates and the free energy of every state
+(<a href="struct.NetworkConfig.html#structfield.free_energies" title="field rgflux::network::NetworkConfig::free_energies"><code>NetworkConfig::free_energies</code></a>). <a href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table"><code>build_rate_table</code></a> then moves each
+pair onto detailed balance, the direction with the larger
+<a href="struct.RateEdge.html#structfield.log_error" title="field rgflux::network::RateEdge::log_error"><code>RateEdge::log_error</code></a> by more (<a href="fn.fit_reversible_rates.html" title="fn rgflux::network::fit_reversible_rates"><code>fit_reversible_rates</code></a>).</li>
+<li>rates with errors but no free energies. <a href="fn.fit_reversible_rates.html" title="fn rgflux::network::fit_reversible_rates"><code>fit_reversible_rates</code></a>
+estimates the populations from the rates themselves.</li>
+<li>jump counts and residence times of trajectories.
+<a href="fn.fit_reversible_counts.html" title="fn rgflux::network::fit_reversible_counts"><code>fit_reversible_counts</code></a> returns the maximum-likelihood reversible
+rates, with given or estimated populations.</li>
+</ul>
+<p>Rates alone do not determine the populations of a network with cycles
+unless they already obey detailed balance, so without free energies
+<a href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table"><code>build_rate_table</code></a> leaves the rates as they are. Both fits report a
+<a href="struct.BalanceTest.html" title="struct rgflux::network::BalanceTest"><code>BalanceTest</code></a>: a small <a href="struct.BalanceTest.html#structfield.p_value" title="field rgflux::network::BalanceTest::p_value"><code>BalanceTest::p_value</code></a> means that the data
+contradict detailed balance and the correction hides a driven or
+mis-sampled cycle.</p>
+<h3 id="long-time-quantities"><a class="doc-anchor" href="#long-time-quantities">§</a>Long-time quantities</h3>
+<p>Mean first-passage times, committors, and stationary distributions are
+solved by elimination on the off-diagonal rates, with every pivot summed
+afresh instead of being updated by subtraction (Grassmann, Taksar, and
+Heyman 1985). The entrywise relative error is bounded by a cubic
+polynomial in the number of states times the rounding unit, whatever the
+condition number (O’Cinneide 1993; Alfa, Xue, and Ye 2001). A Gaussian
+elimination on the assembled generator has no such bound: on a network
+with rates of <code>1</code> and <code>10^-3</code> it can return a negative time.</p>
 <h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
-<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>rgflux::FluxError;
-<span class="kw">use </span>rgflux::network::{NetworkConfig, RateEdge, RateTableConfig, build_rate_table};
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>rgflux::network::{NetworkConfig, RateEdge, RateTableConfig, StateKind, build_rate_table};
 
-<span class="kw">let </span>edge = RateEdge::new(<span class="number">0</span>, <span class="number">1</span>, <span class="number">2.5e9</span>)<span class="question-mark">?</span>;
-<span class="macro">assert_eq!</span>(edge.from, <span class="number">0</span>);
-<span class="macro">assert_eq!</span>(edge.to, <span class="number">1</span>);
-<span class="macro">assert_eq!</span>(edge.rate, <span class="number">2.5e9</span>);
+<span class="comment">// A shallow and a deep state, and a sink that only the shallow one feeds.
+</span><span class="kw">let </span>edges = [
+    RateEdge::new(<span class="number">0</span>, <span class="number">1</span>, <span class="number">3.0</span>)<span class="question-mark">?</span>,
+    RateEdge::new(<span class="number">1</span>, <span class="number">0</span>, <span class="number">1.0</span>)<span class="question-mark">?</span>,
+    RateEdge::new(<span class="number">0</span>, <span class="number">2</span>, <span class="number">1.0</span>)<span class="question-mark">?</span>,
+];
+<span class="kw">let </span>table = build_rate_table(<span class="number">3</span>, <span class="kw-2">&amp;</span>edges, <span class="kw-2">&amp;</span>NetworkConfig::default())<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(table.escape_rates(), <span class="kw-2">&amp;</span>[<span class="number">4.0</span>, <span class="number">1.0</span>, <span class="number">0.0</span>]);
+<span class="macro">assert_eq!</span>(table.kinds()[<span class="number">2</span>], StateKind::Absorbing);
+<span class="comment">// The rarer channel comes first in the table of state 0.
+</span><span class="macro">assert_eq!</span>(table.select(<span class="number">0</span>, <span class="number">0.2</span>)<span class="question-mark">?</span>, <span class="prelude-val">Some</span>(<span class="number">2</span>));
+<span class="macro">assert_eq!</span>(table.select(<span class="number">0</span>, <span class="number">0.3</span>)<span class="question-mark">?</span>, <span class="prelude-val">Some</span>(<span class="number">1</span>));
 
-<span class="kw">let </span>net_cfg = NetworkConfig::default().with_temperature(<span class="number">500.0</span>).with_min_rate(<span class="number">1e-6</span>);
-<span class="kw">let </span>kmc_cfg = RateTableConfig::default().with_max_steps(<span class="number">10_000</span>).with_seed(<span class="number">42</span>);
-<span class="macro">assert_eq!</span>(kmc_cfg.max_steps, <span class="number">10_000</span>);
-<span class="kw">let </span>err = build_rate_table(<span class="number">2</span>, <span class="kw-2">&amp;</span>[edge], <span class="kw-2">&amp;</span>net_cfg).unwrap_err();
-<span class="macro">assert!</span>(<span class="macro">matches!</span>(err, FluxError::Unimplemented(<span class="string">"network::build_rate_table"</span>)));
-<span class="macro">assert_eq!</span>(err.to_string(), <span class="string">"not yet implemented: network::build_rate_table"</span>);</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<span class="comment">// t_0 = 1/4 + 3/4 t_1 and t_1 = 1 + t_0, so t = (4, 5, 0).
+</span><span class="kw">let </span>times = table.mean_first_passage_times(<span class="kw-2">&amp;</span>[<span class="number">2</span>])<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(times, <span class="macro">vec!</span>[<span class="number">4.0</span>, <span class="number">5.0</span>, <span class="number">0.0</span>]);
+
+<span class="comment">// The same time from trajectories. Its variance is 22 here.
+</span><span class="kw">let </span>replicas = <span class="number">20_000</span>;
+<span class="kw">let </span><span class="kw-2">mut </span>total = <span class="number">0.0</span>;
+<span class="kw">for </span>seed <span class="kw">in </span><span class="number">0</span>..replicas {
+    <span class="kw">let </span><span class="kw-2">mut </span>walk = table.walk(<span class="number">0</span>, <span class="kw-2">&amp;</span>RateTableConfig::default().with_seed(seed))<span class="question-mark">?</span>;
+    walk.run_until(|state| state == <span class="number">2</span>);
+    total += walk.elapsed();
+}
+<span class="kw">let </span>mean = total / replicas <span class="kw">as </span>f64;
+<span class="macro">assert!</span>((mean - <span class="number">4.0</span>).abs() &lt; <span class="number">4.0 </span>* (<span class="number">22.0 </span>/ replicas <span class="kw">as </span>f64).sqrt());</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
 <ul>
 <li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
 arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
@@ -36,6 +112,51 @@ Computational Physics, 17, 10-18.
 stochastic time evolution of coupled chemical reactions</em>. Journal of
 Computational Physics, 22, 403-434.
 <a href="https://doi.org/10.1016/0021-9991(76)90041-3">https://doi.org/10.1016/0021-9991(76)90041-3</a></li>
+<li>Gillespie, D. T. (1977). <em>Exact stochastic simulation of coupled chemical
+reactions</em>. The Journal of Physical Chemistry, 81, 2340-2361.
+<a href="https://doi.org/10.1021/j100540a008">https://doi.org/10.1021/j100540a008</a></li>
+<li>Walker, A. J. (1977). <em>An Efficient Method for Generating Discrete Random
+Variables with General Distributions</em>. ACM Transactions on Mathematical
+Software, 3, 253-256. <a href="https://doi.org/10.1145/355744.355749">https://doi.org/10.1145/355744.355749</a></li>
+<li>Vose, M. D. (1991). <em>A linear algorithm for generating random numbers
+with a given distribution</em>. IEEE Transactions on Software Engineering,
+17, 972-975. <a href="https://doi.org/10.1109/32.92917">https://doi.org/10.1109/32.92917</a></li>
+<li>Slepoy, A., Thompson, A. P., and Plimpton, S. J. (2008). <em>A constant-time
+kinetic Monte Carlo algorithm for simulation of large biochemical
+reaction networks</em>. The Journal of Chemical Physics, 128, 205101.
+<a href="https://doi.org/10.1063/1.2919546">https://doi.org/10.1063/1.2919546</a></li>
+<li>Mauch, S., and Stalzer, M. (2011). <em>Efficient Formulations for Exact
+Stochastic Simulation of Chemical Systems</em>. IEEE/ACM Transactions on
+Computational Biology and Bioinformatics, 8, 27-35.
+<a href="https://doi.org/10.1109/TCBB.2009.47">https://doi.org/10.1109/TCBB.2009.47</a></li>
+<li>Ogita, T., Rump, S. M., and Oishi, S. (2005). <em>Accurate Sum and Dot
+Product</em>. SIAM Journal on Scientific Computing, 26, 1955-1988.
+<a href="https://doi.org/10.1137/030601818">https://doi.org/10.1137/030601818</a></li>
+<li>Albert, A. (1962). <em>Estimating the Infinitesimal Generator of a
+Continuous Time, Finite State Markov Process</em>. The Annals of Mathematical
+Statistics, 33, 727-753. <a href="https://doi.org/10.1214/aoms/1177704594">https://doi.org/10.1214/aoms/1177704594</a></li>
+<li>Hunter, D. R. (2004). <em>MM algorithms for generalized Bradley-Terry
+models</em>. The Annals of Statistics, 32, 384-406.
+<a href="https://doi.org/10.1214/aos/1079120141">https://doi.org/10.1214/aos/1079120141</a></li>
+<li>Trendelkamp-Schroer, B., Wu, H., Paul, F., and Noé, F. (2015).
+<em>Estimation and uncertainty of reversible Markov models</em>. The Journal of
+Chemical Physics, 143, 174101. <a href="https://doi.org/10.1063/1.4934536">https://doi.org/10.1063/1.4934536</a></li>
+<li>Kenney, I. M., and Beckstein, O. (2023). <em>Thermodynamically consistent
+determination of free energies and rates in kinetic cycle models</em>.
+Biophysical Reports, 3, 100120.
+<a href="https://doi.org/10.1016/j.bpr.2023.100120">https://doi.org/10.1016/j.bpr.2023.100120</a></li>
+<li>Grassmann, W. K., Taksar, M. I., and Heyman, D. P. (1985). <em>Regenerative
+Analysis and Steady State Distributions for Markov Chains</em>. Operations
+Research, 33, 1107-1116. <a href="https://doi.org/10.1287/opre.33.5.1107">https://doi.org/10.1287/opre.33.5.1107</a></li>
+<li>O’Cinneide, C. A. (1993). <em>Entrywise perturbation theory and error
+analysis for Markov chains</em>. Numerische Mathematik, 65, 109-120.
+<a href="https://doi.org/10.1007/BF01385743">https://doi.org/10.1007/BF01385743</a></li>
+<li>Alfa, A. S., Xue, J., and Ye, Q. (2001). <em>Accurate computation of the
+smallest eigenvalue of a diagonally dominant M-matrix</em>. Mathematics of
+Computation, 71, 217-236. <a href="https://doi.org/10.1090/S0025-5718-01-01325-4">https://doi.org/10.1090/S0025-5718-01-01325-4</a></li>
+<li>Nguyen, G. T., and Poloni, F. (2015). <em>Componentwise accurate fluid queue
+computations using doubling algorithms</em>. Numerische Mathematik, 130,
+763-792. <a href="https://doi.org/10.1007/s00211-014-0675-4">https://doi.org/10.1007/s00211-014-0675-4</a></li>
 <li>Henkelman, G., and Jónsson, H. (2001). <em>Long time scale kinetic Monte
 Carlo simulations without lattice approximation and predefined event
 table</em>. The Journal of Chemical Physics, 115, 9657-9666.
@@ -44,4 +165,4 @@ table</em>. The Journal of Chemical Physics, 115, 9657-9666.
 state rate processes</em>. Journal of Physics and Chemistry of Solids, 3,
 121-127. <a href="https://doi.org/10.1016/0022-3697(57)90059-8">https://doi.org/10.1016/0022-3697(57)90059-8</a></li>
 </ul>
-</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.NetworkConfig.html" title="struct rgflux::network::NetworkConfig">Network<wbr>Config</a></dt><dd>Configuration for assembling a master-equation rate network.</dd><dt><a class="struct" href="struct.RateEdge.html" title="struct rgflux::network::RateEdge">Rate<wbr>Edge</a></dt><dd>Directed elementary transition edge in a kinetic rate network.</dd><dt><a class="struct" href="struct.RateTableConfig.html" title="struct rgflux::network::RateTableConfig">Rate<wbr>Table<wbr>Config</a></dt><dd>Configuration for kinetic Monte Carlo (kMC) residence-time rate tables.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table">build_<wbr>rate_<wbr>table</a></dt><dd>Build a cumulative kMC rate table from <code>edges</code>.</dd></dl></section></div></main></body></html>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.BalanceTest.html" title="struct rgflux::network::BalanceTest">Balance<wbr>Test</a></dt><dd>How far the input of a reversible fit was from detailed balance.</dd><dt><a class="struct" href="struct.Generator.html" title="struct rgflux::network::Generator">Generator</a></dt><dd>Generator of the chain in compressed sparse row form.</dd><dt><a class="struct" href="struct.Jump.html" title="struct rgflux::network::Jump">Jump</a></dt><dd>One event of a trajectory.</dd><dt><a class="struct" href="struct.NetworkConfig.html" title="struct rgflux::network::NetworkConfig">Network<wbr>Config</a></dt><dd>Configuration for assembling a master-equation rate network.</dd><dt><a class="struct" href="struct.RateEdge.html" title="struct rgflux::network::RateEdge">Rate<wbr>Edge</a></dt><dd>Directed elementary transition edge in a kinetic rate network.</dd><dt><a class="struct" href="struct.RateTable.html" title="struct rgflux::network::RateTable">Rate<wbr>Table</a></dt><dd>Rejection-free event table built by <a href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table"><code>super::build_rate_table</code></a>.</dd><dt><a class="struct" href="struct.RateTableConfig.html" title="struct rgflux::network::RateTableConfig">Rate<wbr>Table<wbr>Config</a></dt><dd>Configuration for kinetic Monte Carlo (kMC) residence-time rate tables.</dd><dt><a class="struct" href="struct.ReversibleFit.html" title="struct rgflux::network::ReversibleFit">Reversible<wbr>Fit</a></dt><dd>Reversible rates with the populations they balance.</dd><dt><a class="struct" href="struct.Walk.html" title="struct rgflux::network::Walk">Walk</a></dt><dd>Kinetic Monte Carlo trajectory over a <a href="struct.RateTable.html" title="struct rgflux::network::RateTable"><code>RateTable</code></a>.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.StateKind.html" title="enum rgflux::network::StateKind">State<wbr>Kind</a></dt><dd>What a state can do in a <a href="struct.RateTable.html" title="struct rgflux::network::RateTable"><code>RateTable</code></a>.</dd><dt><a class="enum" href="enum.WalkEnd.html" title="enum rgflux::network::WalkEnd">WalkEnd</a></dt><dd>Why a <a href="struct.Walk.html" title="struct rgflux::network::Walk"><code>Walk</code></a> stopped.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.build_rate_table.html" title="fn rgflux::network::build_rate_table">build_<wbr>rate_<wbr>table</a></dt><dd>Build the event table of the network with <code>n_states</code> states.</dd><dt><a class="fn" href="fn.fit_reversible_counts.html" title="fn rgflux::network::fit_reversible_counts">fit_<wbr>reversible_<wbr>counts</a></dt><dd>Maximum-likelihood reversible rates of an observed trajectory.</dd><dt><a class="fn" href="fn.fit_reversible_rates.html" title="fn rgflux::network::fit_reversible_rates">fit_<wbr>reversible_<wbr>rates</a></dt><dd>Closest rates in detailed balance to a set of measured rates.</dd></dl></section></div></main></body></html>

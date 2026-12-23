@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Shoot reactive-flux trajectories from `initial_positions` on `dividing_surface` and quench the end of each into `basins`."><title>shoot_quenched_trajectories in rgflux::kappa::end_state - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">shoot_quenched_trajectories</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">2.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">shoot_<wbr>quenched_<wbr>trajectories</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#example" title="Example">Example</a></li><li><a href="#errors" title="Errors">Errors</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In rgflux::<wbr>kappa::<wbr>end_<wbr>state</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">kappa</a>::<wbr><a href="index.html">end_state</a></div><h1>Function <span class="fn">shoot_<wbr>quenched_<wbr>trajectories</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/kappa/end_state.rs.html#234-249">Source</a> </span></div><pre class="rust item-decl"><code>pub fn shoot_quenched_trajectories&lt;E: <a class="trait" href="../../engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine">DynamicsEngine</a> + ?<a class="trait" href="https://doc.rust-lang.org/1.100.1/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>&gt;(
+    engine: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.reference.html">&amp;mut E</a>,
+    dividing_surface: &amp;<a class="struct" href="../../engine/struct.HyperplaneConstraint.html" title="struct rgflux::engine::HyperplaneConstraint">HyperplaneConstraint</a>,
+    initial_positions: <a class="type" href="https://docs.rs/ndarray/0.15/ndarray/aliases/type.ArrayView2.html" title="type ndarray::aliases::ArrayView2">ArrayView2</a>&lt;'_, <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>&gt;,
+    basins: &amp;<a class="struct" href="../quench/struct.Basins.html" title="struct rgflux::kappa::quench::Basins">Basins</a>,
+    config: &amp;<a class="struct" href="../bennett_chandler/struct.ShootingConfig.html" title="struct rgflux::kappa::bennett_chandler::ShootingConfig">ShootingConfig</a>,
+) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="struct" href="https://doc.rust-lang.org/1.100.1/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../bennett_chandler/struct.ReactiveTrajectory.html" title="struct rgflux::kappa::bennett_chandler::ReactiveTrajectory">ReactiveTrajectory</a>&gt;, <a class="enum" href="../../error/enum.FluxError.html" title="enum rgflux::error::FluxError">FluxError</a>&gt;</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Shoot reactive-flux trajectories from <code>initial_positions</code> on
+<code>dividing_surface</code> and quench the end of each into <code>basins</code>.</p>
+<p>The trajectories are those of <a href="../bennett_chandler/fn.shoot_reactive_trajectories.html" title="fn rgflux::kappa::bennett_chandler::shoot_reactive_trajectories"><code>shoot_reactive_trajectories</code></a>, with
+<a href="../bennett_chandler/struct.ReactiveTrajectory.html#structfield.end_state" title="field rgflux::kappa::bennett_chandler::ReactiveTrajectory::end_state"><code>ReactiveTrajectory::end_state</code></a> set where the quench converged in one of
+the states. <a href="../struct.KappaConfig.html#method.basins" title="method rgflux::kappa::KappaConfig::basins"><code>KappaConfig::basins</code></a> makes <code>basins</code> from the quench settings
+in <a href="../bennett_chandler/struct.ShootingConfig.html#structfield.kappa" title="field rgflux::kappa::bennett_chandler::ShootingConfig::kappa"><code>ShootingConfig::kappa</code></a>. The half that an early commitment ends is
+quenched from where it stopped.</p>
+<p>Clears any active hyperplane constraint on <code>engine</code> and restores it before
+returning. The engine is left at the last configuration of a quench.</p>
+<h2 id="example"><a class="doc-anchor" href="#example">§</a>Example</h2>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1, array};
+<span class="kw">use </span>rgflux::engine::native::{NativeConfig, NativeEngine};
+<span class="kw">use </span>rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+<span class="kw">use </span>rgflux::kappa::{
+    Counting, ShootingConfig, estimate_end_states, shoot_quenched_trajectories,
+};
+
+<span class="doccomment">/// `V = 8 (x^2 - 1)^2 + 2 y^2`: saddle at the origin, minima at `x = -1` and `1`.
+</span><span class="kw">struct </span>DoubleWell;
+<span class="kw">impl </span>rgsaddle::PointSurface <span class="kw">for </span>DoubleWell {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), rgsaddle::SaddleError&gt; {
+        <span class="kw">let </span>well = x[<span class="number">0</span>] * x[<span class="number">0</span>] - <span class="number">1.0</span>;
+        <span class="kw">let </span>energy = <span class="number">8.0 </span>* well * well + <span class="number">2.0 </span>* x[<span class="number">1</span>] * x[<span class="number">1</span>];
+        <span class="prelude-val">Ok</span>((energy, <span class="macro">array!</span>[<span class="number">32.0 </span>* x[<span class="number">0</span>] * well, <span class="number">4.0 </span>* x[<span class="number">1</span>]]))
+    }
+}
+
+<span class="kw">let </span>thermostat = ThermostatConfig::default().with_gamma(<span class="number">4.0</span>);
+<span class="kw">let </span>native = NativeConfig::default()
+    .with_masses(<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">1.0</span>])
+    .with_thermostat(thermostat);
+<span class="kw">let </span><span class="kw-2">mut </span>engine = NativeEngine::new(DoubleWell, native)<span class="question-mark">?</span>;
+<span class="kw">let </span>surface = HyperplaneConstraint::new(<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>)<span class="question-mark">?</span>;
+<span class="kw">let </span>starts = ndarray::Array2::from_shape_fn((<span class="number">64</span>, <span class="number">2</span>), |(i, j)| {
+    <span class="kw">if </span>j == <span class="number">0 </span>{ <span class="number">0.0 </span>} <span class="kw">else </span>{ <span class="number">0.5 </span>* (i <span class="kw">as </span>f64 / <span class="number">63.0 </span>- <span class="number">0.5</span>) }
+});
+
+<span class="kw">let </span>config = ShootingConfig::default().with_steps(<span class="number">300</span>);
+<span class="kw">let </span>basins = config.kappa.basins(<span class="macro">vec!</span>[<span class="macro">array!</span>[-<span class="number">1.0</span>, <span class="number">0.0</span>]], <span class="macro">vec!</span>[<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]]);
+<span class="kw">let </span>trajectories =
+    shoot_quenched_trajectories(<span class="kw-2">&amp;mut </span>engine, <span class="kw-2">&amp;</span>surface, starts.view(), <span class="kw-2">&amp;</span>basins, <span class="kw-2">&amp;</span>config)<span class="question-mark">?</span>;
+<span class="kw">let </span>stats = <span class="kw-2">&amp;</span>config.estimator.stats;
+<span class="kw">let </span>first = estimate_end_states(<span class="kw-2">&amp;</span>trajectories, Counting::FirstCrossing, stats)<span class="question-mark">?</span>;
+<span class="kw">let </span>signed = estimate_end_states(<span class="kw-2">&amp;</span>trajectories, Counting::Final, stats)<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>((first.crossings, first.unassigned), (<span class="number">64</span>, <span class="number">0</span>));
+<span class="macro">assert!</span>((first.kappa - signed.kappa).abs() &lt;= <span class="number">3.0 </span>* first.standard_error.hypot(signed.standard_error));</code></pre></div><h2 id="errors"><a class="doc-anchor" href="#errors">§</a>Errors</h2>
+<ul>
+<li>Those of <a href="../bennett_chandler/fn.shoot_reactive_trajectories.html" title="fn rgflux::kappa::bennett_chandler::shoot_reactive_trajectories"><code>shoot_reactive_trajectories</code></a>.</li>
+<li><a href="../../error/enum.FluxError.html#variant.InvalidConfig" title="variant rgflux::error::FluxError::InvalidConfig"><code>FluxError::InvalidConfig</code></a> when the quench of <code>basins</code> has another
+tolerance or step limit than <a href="../bennett_chandler/struct.ShootingConfig.html#structfield.kappa" title="field rgflux::kappa::bennett_chandler::ShootingConfig::kappa"><code>ShootingConfig::kappa</code></a>.</li>
+<li><a href="../../error/enum.FluxError.html#variant.Surface" title="variant rgflux::error::FluxError::Surface"><code>FluxError::Surface</code></a> when <code>basins</code> lacks a state, has a minimum of
+another length than the engine, or a setting out of range.</li>
+</ul>
+</div></details></section></div></main></body></html>

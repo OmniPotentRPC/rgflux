@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["rgflux_abi_compatible","rgflux_capabilities","rgflux_last_error","rgflux_ops_get","rgflux_version"],"struct":["RgfluxCaps","RgfluxOps"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["build_rate_table"],"struct":["NetworkConfig","RateEdge","RateTableConfig"]};
+window.SIDEBAR_ITEMS = {"enum":["StateKind","WalkEnd"],"fn":["build_rate_table","fit_reversible_counts","fit_reversible_rates"],"struct":["BalanceTest","Generator","Jump","NetworkConfig","RateEdge","RateTable","RateTableConfig","ReversibleFit","Walk"]};

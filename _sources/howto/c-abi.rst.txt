@@ -1,40 +1,149 @@
 ===========================================
-Use the C ABI for Cartesian PAFI and OH-TST
+Use the rate and free-energy methods from C
 ===========================================
 
 
-``include/rgflux.h`` (ABI 1.1) exports Cartesian PAFI and, from minor 1, OH-TST transmission. The config, result,
-callback and status layouts match the PAFI types in ``rgsaddle.h``, and the
-estimator behind them is ``pafi::cartesian::pafi_profile``.
+``include/rgflux.h`` (ABI 1.2) exports PAFI, OH-TST transmission, lambda integration on a fixed hyperplane and Bennett-Chandler shooting from the shared library ``librgflux``. A host links the library or opens it at run time.
 
-Build the shared library with the ``capi`` feature:
+.. table::
+
+    +-------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------+-------+
+    | Functions                     | Method                                                                                                                                                                                               | Rust function                                                   | Since |
+    +===============================+======================================================================================================================================================================================================+=================================================================+=======+
+    | ``rgflux_pafi_*``             | Projected average force integration along a path of configurations :cite:`swinburneUnsupervisedCalculation2018`                                                                                      | ``pafi::cartesian::pafi_profile``                               |   1.0 |
+    +-------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------+-------+
+    | ``rgflux_ohtst_*``            | Transmission coefficient of a hyperplane that the library samples :cite:`johannessonOptimizationHyperplanar2001`                                                                                     | ``ohtst::sample_plane`` and ``ohtst::transmission_coefficient`` |   1.1 |
+    +-------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------+-------+
+    | ``rgflux_hyperplane_*``       | Free energy of the full potential against a harmonic one on a fixed hyperplane, by integration over the coupling :math:`\lambda` :cite:`kirkwoodStatisticalMechanics1935` with a sampler of the host | ``ohtst::thermodynamic_integration``                            |   1.2 |
+    +-------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------+-------+
+    | ``rgflux_bennett_chandler_*`` | Transmission coefficient :math:`\kappa(t)` from configurations of the host on the dividing surface :cite:`bennettMolecularDynamics1977,chandlerStatisticalMechanics1978`                             | ``kappa::surface::bennett_chandler``                            |   1.2 |
+    +-------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------+-------+
+
+The config, result, callback and status layouts of the first three are those of the same types in ``rgsaddle.h``. A caller of ``rgsaddle_pafi_*``, ``rgsaddle_ohtst_*`` or ``rgsaddle_hyperplane_*`` renames the prefix and the constants.
+
+Build the library
+-----------------
 
 .. code:: console
 
-    cargo rustc --release --lib --features capi --crate-type cdylib
+    $ cargo build --release --features capi
 
-This writes ``target/release/librgflux.so`` (``.dylib`` on macOS). Call
-``rgflux_abi_stamp`` first: it returns the ABI major and minor and the sizes of
-the wire structs, and a caller refuses a library whose major differs from
-``RGFLUX_ABI_MAJOR``.
+This writes ``target/release/librgflux.so`` (``.dylib`` on macOS, ``rgflux.dll`` on Windows). The library exports the functions of the header only when it is built with the ``capi`` feature.
 
-OH-TST transmission
+Load it at run time
 -------------------
 
-``rgflux_ohtst_create`` takes an ``rgflux_ohtst_config_t``, the number of degrees
-of freedom, and a point and a normal in mass-weighted coordinates.
-``rgflux_ohtst_run`` samples that plane with ``ohtst::sample_plane`` and shoots
-from the retained configurations with ``ohtst::transmission_coefficient``, the
-Bennett-Chandler coefficient counted at the end of the halves
-(``RGFLUX_OHTST_COUNT_FINAL``) or at the first crossing
-(``RGFLUX_OHTST_COUNT_FIRST_CROSSING``). ``rgflux_ohtst_result`` returns :math:`\kappa`,
-its block standard error and the shot counts, and ``rgflux_ohtst_curve`` returns
-:math:`\kappa(t)` at the checkpoints. A failed run drops the previous result, and
-the getters then return ``RGFLUX_NO_EVALUATION``. ``rgflux_ohtst_abi_stamp`` gives
-the sizes of the two OH-TST structs.
+A host that links ``librgflux`` calls every function by name. A host that opens the library by path resolves two functions by name and takes every other operation from a table:
 
-The surface callback is ``rgflux_point_surface_fn``, the one PAFI uses. A run
-may enter it from more than one thread at once, so it must be thread safe.
-The layouts are those of the OH-TST types that ``rgsaddle.h`` carried at its ABI
-minor 72; a caller of ``rgsaddle_ohtst_*`` renames the prefix and the status
-constants.
+1. ``rgflux_abi_compatible`` takes the ABI version and the struct sizes that the host was compiled with. It returns ``RGFLUX_OK`` when the library serves that host, and ``RGFLUX_ABI_MISMATCH`` when it does not. Call it before anything else. ``rgflux_abi_stamp`` gives the values of the library, for the message of a refusal.
+
+2. ``rgflux_ops_get`` fills ``rgflux_ops_t``. The host sets ``size`` to the size of the struct it compiled; the library writes the members that fit and nulls the ones it does not have. A null member is an operation this library lacks.
+
+The layouts of the stamps, the configs, the results and the callbacks do not change within one ``RGFLUX_ABI_MAJOR``, and the minor is informational. ``rgflux_ops_t`` and ``rgflux_caps_t`` grow at their end. ``rgflux_capabilities`` says which methods the library supports, and ``rgflux_ohtst_abi_stamp``, ``rgflux_hyperplane_abi_stamp`` and ``rgflux_bennett_chandler_abi_stamp`` give the struct sizes of one method each.
+
+Keep the library loaded once a method has run: its worker threads outlive the call.
+
+The program below opens the library that its argument names and prints the barrier of :math:`(1 - x^2)^2` from the first well to the top. Along a path of one coordinate the plane is a point, so the result has no sampling error: it is :math:`1 - h^2 = 0.99`, the trapezoid rule at the frame spacing :math:`h = 0.1`.
+
+.. code:: C
+
+    #include <dlfcn.h>
+    #include <stdio.h>
+
+    #include "rgflux.h"
+
+    static rgflux_status_t double_well(void *user, int64_t n_dof, const double *position,
+                                       double *energy, double *gradient) {
+      (void)user;
+      if (n_dof != 1)
+        return RGFLUX_SHAPE;
+      const double x = position[0];
+      *energy = (1.0 - x * x) * (1.0 - x * x);
+      gradient[0] = -4.0 * x * (1.0 - x * x);
+      return RGFLUX_OK;
+    }
+
+    int main(int argc, char **argv) {
+      void *library = argc == 2 ? dlopen(argv[1], RTLD_NOW | RTLD_LOCAL) : NULL;
+      if (library == NULL) {
+        fprintf(stderr, "usage: %s /path/to/librgflux.so\n", argv[0]);
+        return 1;
+      }
+      rgflux_status_t (*abi_compatible)(const rgflux_abi_stamp_t *);
+      rgflux_status_t (*ops_get)(rgflux_ops_t *);
+      *(void **)&abi_compatible = dlsym(library, "rgflux_abi_compatible");
+      *(void **)&ops_get = dlsym(library, "rgflux_ops_get");
+      if (abi_compatible == NULL || ops_get == NULL)
+        return 1;
+
+      const rgflux_abi_stamp_t host = {RGFLUX_ABI_MAJOR, RGFLUX_ABI_MINOR, sizeof(rgflux_version_t),
+                                       sizeof(rgflux_pafi_config_t), sizeof(rgflux_pafi_result_t)};
+      rgflux_ops_t rgflux = {.size = sizeof rgflux};
+      if (abi_compatible(&host) != RGFLUX_OK || ops_get(&rgflux) != RGFLUX_OK ||
+          rgflux.pafi_create == NULL)
+        return 1;
+
+      double frames[11];
+      for (int i = 0; i < 11; ++i)
+        frames[i] = -1.0 + 0.1 * i;
+      const rgflux_pafi_config_t config = {
+          .version = RGFLUX_VERSION_INIT,
+          .thermal = 0.02,
+          .mobility = 1.0,
+          .time_step = 0.01,
+          .thermalize = 5,
+          .stride = 1,
+          .samples = 200,
+          .blocks = 2,
+          .seed = 3,
+          .max_rounds = 1,
+      };
+      RgfluxPafi *session = rgflux.pafi_create(&config, 11, 1, frames, NULL, 0);
+      rgflux_pafi_result_t result;
+      if (session == NULL || rgflux.pafi_run(session, double_well, NULL) != RGFLUX_OK ||
+          rgflux.pafi_result(session, &result) != RGFLUX_OK) {
+        fprintf(stderr, "%s\n", rgflux.last_error());
+        return 1;
+      }
+      printf("library %s: barrier %.4f\n", rgflux.version(), result.barrier);
+      rgflux.pafi_free(session);
+      return 0;
+    }
+
+.. code:: console
+
+    $ cc -std=c11 -I include barrier.c -ldl -o barrier
+    $ ./barrier target/release/librgflux.so
+    library 2.0.0: barrier 0.9900
+
+``tests/c/abi_host.c`` is a host of the same kind that runs all four methods and compares each with an exact value.
+
+``rgsaddle`` is such a host. From version 3.0.0, ``rgsaddle_pafi_*``, ``rgsaddle_ohtst_*`` and ``rgsaddle_hyperplane_*`` forward to the library that the environment variable ``RGFLUX_LIBRARY`` names, or to ``librgflux`` on the search path of the loader.
+
+Status codes, errors and threads
+--------------------------------
+
+Every function that returns a status returns ``RGFLUX_OK`` on success. A ``create`` function returns ``NULL`` when it refuses its arguments. Branch on the code; ``rgflux_last_error`` has the reason of the last call that failed on the calling thread. A failed run drops the previous result, and the getters then return ``RGFLUX_NO_EVALUATION``.
+
+Distinct sessions may run at the same time. One session must not be used by two threads at once.
+
+PAFI and OH-TST
+---------------
+
+Both methods take the surface as a ``rgflux_point_surface_fn``: positions in, energy and gradient out. A run may enter it from more than one thread at once, so it must be thread safe. The positions are finite, and an energy or a gradient that is not finite ends the run with ``RGFLUX_NON_FINITE``.
+
+``rgflux_pafi_create`` takes the path as ``n_frames`` rows of ``n_dof`` doubles and, optionally, the arc lengths of the planes. ``rgflux_pafi_result`` returns the barrier with its standard error, and ``rgflux_pafi_profile`` the mean force and the free energy on every plane.
+
+``rgflux_ohtst_create`` takes a point and a normal in mass-weighted coordinates. ``rgflux_ohtst_run`` samples that plane and shoots from the retained configurations. The coefficient is counted at the end of the halves (``RGFLUX_OHTST_COUNT_FINAL``) or at the first crossing (``RGFLUX_OHTST_COUNT_FIRST_CROSSING``). ``rgflux_ohtst_result`` returns :math:`\kappa`, its block standard error and the shot counts, and ``rgflux_ohtst_curve`` returns :math:`\kappa(t)` at the checkpoints.
+
+Lambda integration on a fixed plane
+-----------------------------------
+
+The host owns the sampler. ``rgflux_hyperplane_sampler_create`` wraps a ``rgflux_sample_hyperplane_fn``, and ``rgflux_hyperplane_thermodynamic_integration`` calls it once for each Gauss-Legendre value of :math:`\lambda`, on the calling thread. A request (``rgflux_hyperplane_budget_t``) carries :math:`\lambda`, the thermal energy, a seed, the warm-up, the stride and the number of records. The callback samples :math:`V_{\mathrm{harmonic}} + \lambda (V_{\mathrm{full}} - V_{\mathrm{harmonic}})` on the plane and hands every record to the emit function, with :math:`V_{\mathrm{full}} - V_{\mathrm{harmonic}}` in ``thermodynamic_derivative``.
+
+The result is :math:`F_{\mathrm{full}} - F_{\mathrm{harmonic}}` with the block standard error of the sampling; the error of the quadrature is not in it. A mean that drifts over the records returns ``RGFLUX_NOT_EQUILIBRATED``, and records that are too correlated for the blocks return ``RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES``.
+
+Bennett-Chandler shooting
+-------------------------
+
+``rgflux_bennett_chandler_create`` takes configurations on the dividing surface, one after another, a reference point on that surface and the direction of the product. ``rgflux_bennett_chandler_run`` draws thermal velocities, integrates every shot with one mass for all coordinates, and stores :math:`\kappa(t)`. ``plateau_record`` is the index of the stored value that ``rgflux_bennett_chandler_result`` returns as :math:`\kappa`; ``rgflux_bennett_chandler_curve`` returns the whole curve, which is how to choose it.

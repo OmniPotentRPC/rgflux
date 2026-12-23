@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="gold" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Use an rgpot potential - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Use the C ABI for Cartesian PAFI and OH-TST" href="c-abi.html" /><link rel="prev" title="NPT lattice sampling" href="npt-lattice.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Use an rgpot potential - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Use the rate and free-energy methods from C" href="c-abi.html" /><link rel="prev" title="NPT lattice sampling" href="npt-lattice.html" />
       <link rel="canonical" href="https://rgflux.rgoswami.me/howto/rgpot.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
@@ -97,7 +97,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
 <li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the rate and free-energy methods from C</a></li>
 <li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
@@ -139,6 +139,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#relax-to-a-minimum-then-find-the-saddle">Relax to a minimum, then find the saddle</a></li>
 <li><a class="reference internal" href="#check-the-barrier-two-ways">Check the barrier two ways</a></li>
 <li><a class="reference internal" href="#run-it">Run it</a></li>
+<li><a class="reference internal" href="#an-embedded-atom-table">An embedded-atom table</a></li>
 <li><a class="reference internal" href="#next">Next</a></li>
 </ul>
 </div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
@@ -198,7 +199,7 @@ data-aria-dark="Switch to auto color mode">
 <p><code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> never ask what kind of potential a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> wraps. This how-to wraps a real one from <a class="reference external" href="https://github.com/OmniPotentRPC/rgpot">rgpot</a>, the sibling potential project, instead of an analytic model, and runs the crate’s usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.</p>
 <section id="which-half-of-rgpot">
 <h2>Which half of rgpot<a class="headerlink" href="#which-half-of-rgpot" title="Link to this heading">#</a></h2>
-<p>rgpot splits into two crates. <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. This how-to uses <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> from crates.io with a caret requirement:</p>
+<p>rgpot splits into two crates. <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> holds the handle through which a potential in another language is called, a C interface on DLPack tensors, and potentials written in Rust, among them the reader of embedded-atom tables. Its default features are empty. The feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> of this crate turns on none of them, so it needs neither the <code class="docutils literal notranslate"><span class="pre">capnp</span></code> compiler nor tokio, which belong to the features <code class="docutils literal notranslate"><span class="pre">schema</span></code> and <code class="docutils literal notranslate"><span class="pre">rpc</span></code>, and no server. <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. <em>An embedded-atom table</em> below uses <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code>. The sections before it use <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> from crates.io with a caret requirement:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">[dev-dependencies]</span>
 </span><span data-line="2"><span class="n">rgpot-pair</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"3.8.0"</span>
 </span></pre></div>
@@ -297,6 +298,48 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <p>The relaxed minimum sits at <span class="math notranslate nohighlight">\(x = -0.372\)</span>, close to the <span class="math notranslate nohighlight">\(A\)</span>-anchored basin predicted by the pair potential’s own shape, and the dimer lands exactly on the midpoint the problem’s symmetry puts the saddle at. The two barrier estimates, 0.449267 directly and 0.449099 along the three-point PAFI path, agree to the third digit: the small difference is the spline path’s own resolution (<code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code> covers checking a path’s resolution this way), not anything specific to using a real potential instead of an analytic one.</p>
 </section>
+<section id="an-embedded-atom-table">
+<h2>An embedded-atom table<a class="headerlink" href="#an-embedded-atom-table" title="Link to this heading">#</a></h2>
+<p>With the feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>, <code class="docutils literal notranslate"><span class="pre">rgpot_core::eam_table</span></code> reads the <code class="docutils literal notranslate"><span class="pre">funcfl</span></code>, <code class="docutils literal notranslate"><span class="pre">setfl</span></code> and Finnis-Sinclair files of LAMMPS. <code class="docutils literal notranslate"><span class="pre">EamTablePotential::force</span></code> returns the energy and the forces of a periodic cell, and a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> returns the gradient, so the wrapper changes the sign:</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="sd">/// Copper atoms on a table, in a periodic cell.</span>
+</span><span data-line="2"><span class="k">struct</span><span class="w"> </span><span class="nc">Copper</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">    </span><span class="n">table</span><span class="p">:</span><span class="w"> </span><span class="nc">EamTablePotential</span><span class="p">,</span>
+</span><span data-line="4"><span class="w">    </span><span class="n">cell</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="kt">f64</span><span class="p">;</span><span class="w"> </span><span class="mi">9</span><span class="p">],</span>
+</span><span data-line="5"><span class="p">}</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="k">impl</span><span class="w"> </span><span class="n">PointSurface</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">Copper</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="8"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;'</span><span class="nb">_</span><span class="p">,</span><span class="w"> </span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="9"><span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">eval_in_cell</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="bp">self</span><span class="p">.</span><span class="n">cell</span><span class="p">)</span>
+</span><span data-line="10"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">eval_in_cell</span><span class="p">(</span>
+</span><span data-line="13"><span class="w">        </span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span>
+</span><span data-line="14"><span class="w">        </span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="nc">ArrayView1</span><span class="o">&lt;'</span><span class="nb">_</span><span class="p">,</span><span class="w"> </span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">,</span>
+</span><span data-line="15"><span class="w">        </span><span class="n">cell</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="kt">f64</span><span class="p">;</span><span class="w"> </span><span class="mi">9</span><span class="p">],</span>
+</span><span data-line="16"><span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(</span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">Array1</span><span class="o">&lt;</span><span class="kt">f64</span><span class="o">&gt;</span><span class="p">),</span><span class="w"> </span><span class="n">SaddleError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="17"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">atoms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="mi">29</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">len</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">3</span><span class="p">];</span>
+</span><span data-line="18"><span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="bp">self</span>
+</span><span data-line="19"><span class="w">            </span><span class="p">.</span><span class="n">table</span>
+</span><span data-line="20"><span class="w">            </span><span class="p">.</span><span class="n">force</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">.</span><span class="n">to_vec</span><span class="p">(),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">atoms</span><span class="p">,</span><span class="w"> </span><span class="n">cell</span><span class="p">)</span>
+</span><span data-line="21"><span class="w">            </span><span class="p">.</span><span class="n">map_err</span><span class="p">(</span><span class="o">|</span><span class="n">error</span><span class="o">|</span><span class="w"> </span><span class="n">SaddleError</span><span class="p">::</span><span class="n">Surface</span><span class="p">(</span><span class="n">error</span><span class="p">.</span><span class="n">to_string</span><span class="p">()))</span><span class="o">?</span><span class="p">;</span>
+</span><span data-line="22"><span class="w">        </span><span class="nb">Ok</span><span class="p">((</span><span class="n">found</span><span class="p">.</span><span class="n">energy</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">Array1</span><span class="p">::</span><span class="n">from_vec</span><span class="p">(</span><span class="n">found</span><span class="p">.</span><span class="n">forces</span><span class="p">)))</span>
+</span><span data-line="23"><span class="w">    </span><span class="p">}</span>
+</span><span data-line="24"><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A potential that comes as a <code class="docutils literal notranslate"><span class="pre">PotentialImpl</span></code> handle, which <code class="docutils literal notranslate"><span class="pre">EamTablePotential::into_potential</span></code> also makes, needs no wrapper: <code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotSurface</span></code> is a <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> over it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">examples/cu_vacancy_adaptive.rs</span></code> goes from such a table to the mobility of a vacancy in copper. A run at zero pressure gives the lattice constant, a nudged elastic band in that lattice gives the path of one hop, and PAFI gives its rate. The example reads the copper table of Foiles, Baskes, and Daw, which LAMMPS ships as <code class="docutils literal notranslate"><span class="pre">potentials/Cu_u3.eam</span></code>. The file has its own licence, so the command takes a path to it:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--features<span class="w"> </span>rgpot<span class="w"> </span>--example<span class="w"> </span>cu_vacancy_adaptive<span class="w"> </span>--<span class="w"> </span>Cu_u3.eam<span class="w"> </span><span class="m">600</span>
+</span></pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">lattice constant at 600 K: 3.6522 Å (± 0.0009), at rest 3.6150 Å
+</span><span data-line="2">hop at rest in that lattice: 0.6432 eV, 59 band steps
+</span><span data-line="3">hop at 600 K: free energy 0.5501 ± 0.0186 eV on 9 planes, rate 3.581e7 ± 2.4e6 Hz
+</span><span data-line="4">mobility 4.78e-4 ± 3.1e-5 Å²/ps, Table II 4.48e-4 Å²/ps, ratio 1.07
+</span></pre></div>
+</div>
+<p>Table II is the simulation of Daw and Chandross with the same functions (<a class="reference internal" href="../explanation.html#explain-copper"><span class="std std-ref">Copper vacancy mobility</span></a>). The errors they quote for its two parameters, taken as independent, come to 28 per cent of the mobility at 600 K. At 700 K and 1000 K another neighbour of the vacancy leaves its site while a plane is sampled, and the run ends with <code class="docutils literal notranslate"><span class="pre">FluxError::NonLocalPath</span></code> instead of a rate.</p>
+</section>
 <section id="next">
 <h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
 <p><a class="reference internal" href="../tutorials/pafi.html"><span class="doc">PAFI: a free-energy profile and a rate</span></a> and <a class="reference internal" href="../tutorials/oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> run the full sampling machinery, on an analytic surface, that this how-to’s potential could equally be dropped into: nothing downstream of <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> distinguishes an rgpot potential from any other.</p>
@@ -318,7 +361,7 @@ data-aria-dark="Switch to auto color mode">
     <a href="c-abi.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Use the C ABI for Cartesian PAFI and OH-TST</div>
+        <div class="title">Use the rate and free-energy methods from C</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -359,7 +402,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=9172181d"></script>
+      <script src="../_static/documentation_options.js?v=51b770b3"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

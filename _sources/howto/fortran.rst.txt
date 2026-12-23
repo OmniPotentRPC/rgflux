@@ -3,7 +3,7 @@ Use the Fortran bindings
 ========================
 
 
-``fortran/rgflux.f90`` is a Fortran 2008 module, ``rgflux``, over ``include/rgflux.h`` (ABI major 1, minor 1) through ``iso_c_binding``. It binds the two session families of the C ABI: Cartesian PAFI and OH-TST transmission. See :doc:`the C ABI how-to <c-abi>` for the C functions behind it.
+``fortran/rgflux.f90`` is a Fortran 2008 module, ``rgflux``, over ``include/rgflux.h`` (ABI major 1, minor 2) through ``iso_c_binding``. It binds two of the session families of the C ABI: Cartesian PAFI and OH-TST transmission. Lambda integration and Bennett-Chandler shooting have no Fortran interface. See :doc:`the C ABI how-to <c-abi>` for the C functions behind it.
 
 Build and link
 --------------

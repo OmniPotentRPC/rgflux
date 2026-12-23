@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Effective positive flux: the transmission coefficient from first crossings."><title>rgflux::kappa::first_crossing - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module first_crossing</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">2.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module first_<wbr>crossing</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#enums">Module Items</a></h3><ul class="block"><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In rgflux::<wbr>kappa</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">kappa</a></div><h1>Module <span>first_<wbr>crossing</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/kappa/first_crossing.rs.html#1-261">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Effective positive flux: the transmission coefficient from first crossings.</p>
+<p>The estimator of Bennett and Chandler counts every crossing of the
+dividing surface with its sign, so the crossings of a trajectory that
+recrosses cancel only on average. The effective positive flux counts that
+trajectory once, at its first crossing since it left the reactant
+(Anderson 1973; van Erp, Moroni and Bolhuis 2003):</p>
+<p><code>kappa(t) = &lt; |v_n(0)| chi_R(-t) theta(s(t)) &gt; / &lt; |v_n(0)| &gt;</code></p>
+<p><code>chi_R(-t)</code> is one while the past of the crossing has stayed on the
+reactant side, and <code>theta(s(t))</code> is one while its future is on the product
+side. Both estimators have the same plateau.</p>
+<p>The dynamics is reversible, so the past of a crossing is the trajectory
+that starts with the reverse velocity. An antithetic pair of
+<a href="../bennett_chandler/struct.ReactiveTrajectory.html" title="struct rgflux::kappa::bennett_chandler::ReactiveTrajectory"><code>ReactiveTrajectory</code></a> halves is therefore one crossing: the half that
+starts toward the product is its future and the other one its past.
+<a href="fn.estimate_first_crossing.html" title="fn rgflux::kappa::first_crossing::estimate_first_crossing"><code>estimate_first_crossing</code></a> reads such pairs. <a href="fn.shoot_first_crossing.html" title="fn rgflux::kappa::first_crossing::shoot_first_crossing"><code>shoot_first_crossing</code></a>
+shoots them and saves the steps that cannot count: a past half ends at its
+first return, and the future half then stops at the same step.</p>
+<p>No term is negative, which makes the error smaller where trajectories
+recross (van Erp and Bolhuis 2005; van Erp 2006). From the same pairs on a
+parabolic barrier of frequency <code>omega</code> with Langevin friction, in halves of
+length <code>10 / (kappa omega)</code>:</p>
+<div class="table"><table><thead><tr><th><code>kappa</code></th><th>variance over that of the signed flux</th><th>share of the steps</th></tr></thead><tbody>
+<tr><td>0.62</td><td>0.80</td><td>0.61</td></tr>
+<tr><td>0.41</td><td>0.65</td><td>0.46</td></tr>
+<tr><td>0.24</td><td>0.44</td><td>0.30</td></tr>
+<tr><td>0.10</td><td>0.21</td><td>0.14</td></tr>
+</tbody></table>
+</div>
+<p>A return that begins and ends within one step is not seen. The crossing
+then counts once too often, so <code>kappa</code> approaches its value for a short
+time step from above. The excess is less than the flux share of the
+crossings that return within a step <code>dt</code>, which is <code>0.19 gamma dt</code> for
+white noise of friction <code>gamma</code> (from McKean 1962). At <code>kappa = 0.62</code> it
+was 0.0114 for <code>gamma dt = 0.32</code> and 0.0047 for 0.16.
+<a href="../bennett_chandler/fn.estimate_bennett_chandler.html" title="fn rgflux::kappa::bennett_chandler::estimate_bennett_chandler"><code>estimate_bennett_chandler</code></a> reads only the side at the end and has no
+such error.</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>rgflux::kappa::{
+    BennettChandlerConfig, ReactiveTrajectory, Side, estimate_bennett_chandler,
+    estimate_first_crossing,
+};
+
+<span class="kw">let </span>(r, p) = (Side::Reactant, Side::Product);
+<span class="comment">// The second pair was launched from the third crossing of its trajectory:
+// the past half has been in the product before.
+</span><span class="kw">let </span>trajectories = <span class="macro">vec!</span>[
+    ReactiveTrajectory::new(<span class="number">1.0</span>, <span class="macro">vec!</span>[p; <span class="number">16</span>])<span class="question-mark">?</span>,
+    ReactiveTrajectory::new(-<span class="number">1.0</span>, <span class="macro">vec!</span>[r; <span class="number">16</span>])<span class="question-mark">?</span>,
+    ReactiveTrajectory::new(-<span class="number">1.0</span>, [<span class="macro">vec!</span>[r; <span class="number">3</span>], <span class="macro">vec!</span>[p; <span class="number">2</span>], <span class="macro">vec!</span>[r; <span class="number">11</span>]].concat())<span class="question-mark">?</span>,
+    ReactiveTrajectory::new(<span class="number">1.0</span>, <span class="macro">vec!</span>[p; <span class="number">16</span>])<span class="question-mark">?</span>,
+];
+<span class="kw">let </span>config = BennettChandlerConfig::default();
+<span class="kw">let </span>first = estimate_first_crossing(<span class="kw-2">&amp;</span>trajectories, <span class="kw-2">&amp;</span>config)<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>((first.kappa_t[<span class="number">0</span>], first.plateau), (<span class="number">1.0</span>, <span class="number">0.5</span>));
+<span class="comment">// The signed flux counts the third crossing too. A launch from the second
+// one would have to cancel it.
+</span><span class="kw">let </span>signed = estimate_bennett_chandler(<span class="kw-2">&amp;</span>trajectories, <span class="kw-2">&amp;</span>config)<span class="question-mark">?</span>;
+<span class="macro">assert_eq!</span>(signed.plateau, <span class="number">1.0</span>);</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>McKean, H. P. (1962). <em>A winding problem for a resonator driven by a
+white noise</em>. Journal of Mathematics of Kyoto University, 2, 227-235.
+<a href="https://doi.org/10.1215/kjm/1250524936">https://doi.org/10.1215/kjm/1250524936</a></li>
+<li>Anderson, J. B. (1973). <em>Statistical theories of chemical reactions.
+Distributions in the transition region</em>. The Journal of Chemical Physics,
+58, 4684-4692. <a href="https://doi.org/10.1063/1.1679032">https://doi.org/10.1063/1.1679032</a></li>
+<li>van Erp, T. S., Moroni, D., and Bolhuis, P. G. (2003). <em>A novel path
+sampling method for the calculation of rate constants</em>. The Journal of
+Chemical Physics, 118, 7762-7774. <a href="https://doi.org/10.1063/1.1562614">https://doi.org/10.1063/1.1562614</a></li>
+<li>van Erp, T. S., and Bolhuis, P. G. (2005). <em>Elaborating transition
+interface sampling methods</em>. Journal of Computational Physics, 205,
+157-181. <a href="https://doi.org/10.1016/j.jcp.2004.11.003">https://doi.org/10.1016/j.jcp.2004.11.003</a></li>
+<li>van Erp, T. S. (2006). <em>Efficiency analysis of reaction rate calculation
+methods using analytical models I: The two-dimensional sharp barrier</em>.
+The Journal of Chemical Physics, 125, 174106.
+<a href="https://doi.org/10.1063/1.2363996">https://doi.org/10.1063/1.2363996</a></li>
+</ul>
+</div></details><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.Counting.html" title="enum rgflux::kappa::first_crossing::Counting">Counting</a></dt><dd>Which crossings count.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.estimate_first_crossing.html" title="fn rgflux::kappa::first_crossing::estimate_first_crossing">estimate_<wbr>first_<wbr>crossing</a></dt><dd>Estimate <code>kappa(t)</code> and its plateau from the first crossings in
+<code>trajectories</code>, with block-averaged uncertainty.</dd><dt><a class="fn" href="fn.shoot_first_crossing.html" title="fn rgflux::kappa::first_crossing::shoot_first_crossing">shoot_<wbr>first_<wbr>crossing</a></dt><dd>Shoot antithetic pairs from <code>initial_positions</code> on <code>dividing_surface</code> and
+estimate the transmission coefficient from their first crossings.</dd></dl></section></div></main></body></html>

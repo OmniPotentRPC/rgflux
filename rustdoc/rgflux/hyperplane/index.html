@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Constrained hyperplane sampling, mean force, torque, and control variates."><title>rgflux::hyperplane - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module hyperplane</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">1.4.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module hyperplane</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#theory" title="Theory">Theory</a></li><li><a href="#assumptions" title="Assumptions">Assumptions</a></li><li><a href="#units" title="Units">Units</a></li><li><a href="#engine-wiring" title="Engine wiring">Engine wiring</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#reexports">Module Items</a></h3><ul class="block"><li><a href="#reexports" title="Re-exports">Re-exports</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>hyperplane</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/hyperplane.rs.html#1-752">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Constrained hyperplane sampling, mean force, torque, and control variates.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Constrained hyperplane sampling, mean force, torque, and control variates."><title>rgflux::hyperplane - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module hyperplane</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">2.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module hyperplane</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#theory" title="Theory">Theory</a></li><li><a href="#assumptions" title="Assumptions">Assumptions</a></li><li><a href="#units" title="Units">Units</a></li><li><a href="#engine-wiring" title="Engine wiring">Engine wiring</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#reexports">Module Items</a></h3><ul class="block"><li><a href="#reexports" title="Re-exports">Re-exports</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>hyperplane</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/hyperplane.rs.html#1-1112">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Constrained hyperplane sampling, mean force, torque, and control variates.</p>
 <p>Samples configurations restricted to a hyperplane <code>sigma(x) = n · x - c = 0</code>
 through <a href="../engine/trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>crate::engine::DynamicsEngine</code></a> to estimate the hyperplane
 free-energy derivative <code>dA/dc = &lt;lambda&gt;_c</code> and collect dividing-surface
-configurations for reactive-flux shooting or free-energy integration.</p>
-<p>Note: the mean holonomic constraint force <code>&lt;lambda&gt;</code> and retained
-configurations are implemented here via <a href="fn.sample_hyperplane.html" title="fn rgflux::hyperplane::sample_hyperplane"><code>sample_hyperplane</code></a>; the in-plane
-virial, rotational torque <code>dA/dn</code>, and Assaraf-Caffarel / Stein zero-variance
-harmonic control variates are not yet implemented.</p>
+configurations for reactive-flux shooting or free-energy integration.
+<a href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient"><code>plane_gradient</code></a> takes the retained configurations and their gradients
+to the full derivative of the free energy, with the offset and with the
+orientation of the plane, and to the in-plane virial that checks the
+sampling. Zero-variance control variates cut the noise of both derivatives.</p>
 <h3 id="theory"><a class="doc-anchor" href="#theory">§</a>Theory</h3>
 <p>For a unit normal <code>n</code> (<code>||n||_2 = 1</code>) and scalar offset <code>c</code>, the hyperplane
 <code>sigma(x) = n · x - c = 0</code> carries the canonical constrained free energy
@@ -21,6 +21,35 @@ enforcing <code>sigma(x) = 0</code> and <code>n · v = 0</code> is (Sprik and Ci
 <code>sample_steps</code> steps, and computes its mean and block-averaged standard
 error via <a href="../stats/fn.batch_means.html" title="fn rgflux::stats::batch_means"><code>crate::stats::batch_means</code></a>, while retaining configurations
 every <code>retention_stride</code> steps.</p>
+<p>The free energy depends on the orientation of the plane as well. Turning
+<code>n</code> toward an in-plane unit vector <code>t</code> about a point <code>p</code> of the plane
+changes it at the rate (Jóhannesson and Jónsson 2001)</p>
+<p><code>t · dA/dn = -&lt;(n · grad V) t · (x - p)&gt;_c</code>,</p>
+<p>next to <code>dA/dc = &lt;n · grad V&gt;_c</code> for the offset. <code>lambda</code> differs from
+<code>n · grad V</code> by an in-plane component of the gradient, which averages to
+zero, so the two give one <code>dA/dc</code>. Their torques differ by
+<code>k_B T (t · M^-1 n) / z</code>: with <code>lambda</code> the average is the tilt derivative
+of <code>A - (k_B T / 2) ln z</code>, the free energy behind the transition-state
+rate, which holds the mean speed <code>sqrt(z)</code> across the plane as well.</p>
+<p>In the plane the density decays at infinity, so a smooth in-plane field
+<code>phi</code> satisfies <code>&lt;phi · P grad V&gt;_c = k_B T &lt;div phi&gt;_c</code>, with <code>P</code> the
+projector onto the <code>d</code> free directions of the plane. <a href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient"><code>plane_gradient</code></a>
+uses that identity twice.</p>
+<ul>
+<li><code>phi = x - p</code> gives the virial <code>&lt;(P grad V) · (x - p)&gt;_c = d k_B T</code>. A
+departure flags a run that has not equilibrated, or a time step whose
+bias shows.</li>
+<li>A linear model of the plane, <code>n · grad V ~ u + h · r</code> and
+<code>r ~ B P grad V</code> for the arm <code>r</code> from a reference point, gives fields
+whose average is known and whose fluctuation follows that of the two
+derivatives. Subtracting them leaves the mean alone and takes the
+variance away as far as the model holds, all of it on a harmonic plane
+(Assaraf and Caffarel 1999; Mira, Solgi and Imparato 2013).
+<a href="../ohtst/struct.GradientRegression.html" title="struct rgflux::ohtst::GradientRegression"><code>crate::ohtst::GradientRegression</code></a> fits the model to the gradients by
+cross-fitted ridge regression, so it needs no Hessian, and a run too
+short to support a fit keeps the plain averages (South, Oates, Mira and
+Drovandi 2023).</li>
+</ul>
 <h3 id="assumptions"><a class="doc-anchor" href="#assumptions">§</a>Assumptions</h3>
 <ul>
 <li>The hyperplane normal <code>n</code> has unit Euclidean norm (<code>||n||_2 = 1</code> within
@@ -33,6 +62,9 @@ samples an energy shell and returns <a href="../error/enum.FluxError.html#varian
 <li>Every constrained <a href="../engine/trait.DynamicsEngine.html#tymethod.step" title="method rgflux::engine::DynamicsEngine::step"><code>crate::engine::DynamicsEngine::step</code></a> call, including
 burn-in, populates <a href="../engine/struct.StepReport.html#structfield.constraint_force" title="field rgflux::engine::StepReport::constraint_force"><code>crate::engine::StepReport::constraint_force</code></a> with a
 finite <code>Some(lambda)</code>.</li>
+<li><a href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient"><code>plane_gradient</code></a> needs unwrapped configurations, a potential that
+confines every direction of the plane it is not told to leave out, no
+hard wall in the plane, and no rigid constraints.</li>
 </ul>
 <h3 id="units"><a class="doc-anchor" href="#units">§</a>Units</h3>
 <ul>
@@ -40,7 +72,10 @@ finite <code>Some(lambda)</code>.</li>
 <li><code>time_step</code> has engine time unit <code>[T]</code>.</li>
 <li><code>mean_force</code> and <code>standard_error</code> have force units <code>[E] / [L]</code> (energy per
 unit offset along <code>n</code>, e.g. <code>eV / Angstrom</code> or reduced units).</li>
-<li><code>configurations</code> has shape <code>(n_retained, dof)</code> in <code>[L]</code>.</li>
+<li><code>configurations</code> has shape <code>(n_retained, dof)</code> in <code>[L]</code>; <code>gradients</code> has
+the same shape in <code>[E] / [L]</code>.</li>
+<li>The tilt derivative and the virial of <a href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient"><code>plane_gradient</code></a> are energies, the
+first per radian.</li>
 </ul>
 <h3 id="engine-wiring"><a class="doc-anchor" href="#engine-wiring">§</a>Engine wiring</h3>
 <p><a href="fn.sample_hyperplane.html" title="fn rgflux::hyperplane::sample_hyperplane"><code>sample_hyperplane</code></a> accepts <code>&amp;mut E</code> for any <code>E: DynamicsEngine + ?Sized</code>.
@@ -97,7 +132,50 @@ engine.set_positions(Array1::from_vec(<span class="macro">vec!</span>[<span clas
     .with_seed(<span class="number">11</span>);
 <span class="kw">let </span>sample = sample_hyperplane(<span class="kw-2">&amp;mut </span>engine, <span class="kw-2">&amp;</span>plane, <span class="kw-2">&amp;</span>hp_cfg)<span class="question-mark">?</span>;
 <span class="macro">assert!</span>((sample.mean_force - <span class="number">0.4</span>).abs() &lt; <span class="number">1e-12</span>);
-<span class="macro">assert_eq!</span>(sample.configurations.dim(), (<span class="number">10</span>, <span class="number">2</span>));</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<span class="macro">assert_eq!</span>(sample.configurations.dim(), (<span class="number">10</span>, <span class="number">2</span>));</code></pre></div>
+<p>With the gradients retained as well, <a href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient"><code>plane_gradient</code></a> adds the tilt. The
+plane <code>x = c</code> of <code>V = x^2 + 0.6 x y + y^2 / 2</code> has <code>dA/dc = 1.64 c</code>, and
+turning it toward <code>y</code> about its foot on the origin changes <code>A</code> at the rate
+<code>0.984 c^2 - 0.6 k_B T</code>. The surface is harmonic, so the control variates
+leave nothing but roundoff and the smallest ridge.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1, array};
+<span class="kw">use </span>rgflux::engine::native::{NativeConfig, NativeEngine};
+<span class="kw">use </span>rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+<span class="kw">use </span>rgflux::hyperplane::{
+    HyperplaneConfig, PlaneGradientConfig, plane_gradient, sample_hyperplane,
+};
+
+<span class="kw">struct </span>Coupled;
+<span class="kw">impl </span>rgsaddle::PointSurface <span class="kw">for </span>Coupled {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), rgsaddle::SaddleError&gt; {
+        <span class="kw">let </span>gradient = <span class="macro">array!</span>[<span class="number">2.0 </span>* x[<span class="number">0</span>] + <span class="number">0.6 </span>* x[<span class="number">1</span>], <span class="number">0.6 </span>* x[<span class="number">0</span>] + x[<span class="number">1</span>]];
+        <span class="prelude-val">Ok</span>((<span class="number">0.5 </span>* x.dot(<span class="kw-2">&amp;</span>gradient), gradient))
+    }
+}
+
+<span class="kw">let </span>(c, kbt) = (<span class="number">0.4</span>, <span class="number">0.2</span>);
+<span class="kw">let </span>engine = NativeConfig::default()
+    .with_masses(<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">4.0</span>])
+    .with_thermostat(ThermostatConfig::default().with_temperature(kbt));
+<span class="kw">let </span><span class="kw-2">mut </span>engine = NativeEngine::new(Coupled, engine)<span class="question-mark">?</span>;
+<span class="kw">let </span>plane = HyperplaneConstraint::from_direction(<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>].view(), c)<span class="question-mark">?</span>;
+<span class="kw">let </span>config = HyperplaneConfig::default()
+    .with_time_step(<span class="number">0.1</span>)
+    .with_retain_gradients(<span class="bool-val">true</span>);
+<span class="kw">let </span>sample = sample_hyperplane(<span class="kw-2">&amp;mut </span>engine, <span class="kw-2">&amp;</span>plane, <span class="kw-2">&amp;</span>config)<span class="question-mark">?</span>;
+
+<span class="kw">let </span>gradients = sample.gradients.as_ref().expect(<span class="string">"retained above"</span>);
+<span class="kw">let </span>derivative = plane_gradient(
+    <span class="kw-2">&amp;</span>plane,
+    sample.configurations.view(),
+    gradients.view(),
+    kbt,
+    <span class="kw-2">&amp;</span>PlaneGradientConfig::default(),
+)<span class="question-mark">?</span>;
+<span class="macro">assert!</span>((-derivative.normal_force - <span class="number">1.64 </span>* c).abs() &lt; <span class="number">1e-6</span>);
+<span class="macro">assert!</span>((derivative.grad_normal[<span class="number">1</span>] - (<span class="number">0.984 </span>* c * c - <span class="number">0.6 </span>* kbt)).abs() &lt; <span class="number">1e-6</span>);
+<span class="macro">assert!</span>((derivative.virial - kbt).abs() &lt; <span class="number">4.0 </span>* derivative.virial_error);</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
 <ul>
 <li>Goswami, R. (2025). <em>Efficient Exploration of Chemical Kinetics</em>.
 arXiv:2510.21368. <a href="https://doi.org/10.48550/arXiv.2510.21368">https://doi.org/10.48550/arXiv.2510.21368</a></li>
@@ -123,5 +201,13 @@ the Royal Society A, 472, 20160138. <a href="https://doi.org/10.1098/rspa.2016.0
 <li>Assaraf, R., and Caffarel, M. (1999). <em>Zero-Variance Principle for Monte
 Carlo Algorithms</em>. Physical Review Letters, 83, 4682-4685.
 <a href="https://doi.org/10.1103/PhysRevLett.83.4682">https://doi.org/10.1103/PhysRevLett.83.4682</a></li>
+<li>Mira, A., Solgi, R., and Imparato, D. (2013). <em>Zero variance Markov chain
+Monte Carlo for Bayesian estimators</em>. Statistics and Computing, 23,
+653-662. <a href="https://doi.org/10.1007/s11222-012-9344-6">https://doi.org/10.1007/s11222-012-9344-6</a></li>
+<li>South, L. F., Oates, C. J., Mira, A., and Drovandi, C. (2023).
+<em>Regularized Zero-Variance Control Variates</em>. Bayesian Analysis, 18,
+865-888. <a href="https://doi.org/10.1214/22-BA1328">https://doi.org/10.1214/22-BA1328</a></li>
 </ul>
-</div></details><h2 id="reexports" class="section-header">Re-exports<a href="#reexports" class="anchor">§</a></h2><dl class="item-table reexports"><dt id="reexport.HyperplaneConstraint"><code>pub use crate::engine::<a class="struct" href="../engine/struct.HyperplaneConstraint.html" title="struct rgflux::engine::HyperplaneConstraint">HyperplaneConstraint</a>;</code></dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.HyperplaneConfig.html" title="struct rgflux::hyperplane::HyperplaneConfig">Hyperplane<wbr>Config</a></dt><dd>Configuration for sampling free-energy gradients and configurations on a hyperplane.</dd><dt><a class="struct" href="struct.HyperplaneSample.html" title="struct rgflux::hyperplane::HyperplaneSample">Hyperplane<wbr>Sample</a></dt><dd>Summary of a constrained hyperplane sampling trajectory.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.sample_hyperplane.html" title="fn rgflux::hyperplane::sample_hyperplane">sample_<wbr>hyperplane</a></dt><dd>Sample a hyperplane through <code>engine</code>.</dd></dl></section></div></main></body></html>
+</div></details><h2 id="reexports" class="section-header">Re-exports<a href="#reexports" class="anchor">§</a></h2><dl class="item-table reexports"><dt id="reexport.HyperplaneConstraint"><code>pub use crate::engine::<a class="struct" href="../engine/struct.HyperplaneConstraint.html" title="struct rgflux::engine::HyperplaneConstraint">HyperplaneConstraint</a>;</code></dt></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.HyperplaneConfig.html" title="struct rgflux::hyperplane::HyperplaneConfig">Hyperplane<wbr>Config</a></dt><dd>Configuration for sampling free-energy gradients and configurations on a hyperplane.</dd><dt><a class="struct" href="struct.HyperplaneSample.html" title="struct rgflux::hyperplane::HyperplaneSample">Hyperplane<wbr>Sample</a></dt><dd>Summary of a constrained hyperplane sampling trajectory.</dd><dt><a class="struct" href="struct.PlaneGradientConfig.html" title="struct rgflux::hyperplane::PlaneGradientConfig">Plane<wbr>Gradient<wbr>Config</a></dt><dd>Settings of <a href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient"><code>plane_gradient</code></a>.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.plane_gradient.html" title="fn rgflux::hyperplane::plane_gradient">plane_<wbr>gradient</a></dt><dd>Derivative of the free energy <code>A(n, c)</code> of <code>plane</code> from <code>configurations</code>
+on it and the potential <code>gradients</code> there, one row each in the order of
+the trajectory.</dd><dt><a class="fn" href="fn.sample_hyperplane.html" title="fn rgflux::hyperplane::sample_hyperplane">sample_<wbr>hyperplane</a></dt><dd>Sample a hyperplane through <code>engine</code>.</dd></dl></section></div></main></body></html>

@@ -97,7 +97,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
 <li class="toctree-l1"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
 <li class="toctree-l1"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
 <li class="toctree-l1"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
 <li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
 <li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
@@ -231,11 +231,11 @@ data-aria-dark="Switch to auto color mode">
 <td><p><a class="reference internal" href="explanation.html#explain-ohtst"><span class="std std-ref">OH-TST</span></a>, <a class="reference internal" href="explanation/pafi-ohtst.html"><span class="doc">comparison with harmonic TST</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Transmission coefficient <span class="math notranslate nohighlight">\(\kappa\)</span></p></td>
-<td><p>Bennett-Chandler reactive flux</p></td>
-<td><p><a class="reference internal" href="howto.html#howto-kappa"><span class="std std-ref">Shooting and the Kramers check</span></a></p></td>
+<td><p>Bennett-Chandler reactive flux, first crossings, quenched end states</p></td>
+<td><p><a class="reference internal" href="howto.html#howto-kappa"><span class="std std-ref">Shooting and the Kramers check</span></a>, <a class="reference internal" href="howto.html#howto-kappa-end-states"><span class="std std-ref">first crossings and quenches</span></a></p></td>
 <td><p><a class="reference internal" href="explanation.html#explain-kappa"><span class="std std-ref">Reactive flux</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Mean force <span class="math notranslate nohighlight">\(\partial A / \partial c\)</span> on a dividing plane</p></td>
+<tr class="row-odd"><td><p>Mean force <span class="math notranslate nohighlight">\(\partial A / \partial c\)</span> on a dividing plane, and the torque that turns it</p></td>
 <td><p>Constrained hyperplane sampling</p></td>
 <td><p><a class="reference internal" href="howto.html#howto-hyperplane"><span class="std std-ref">Sample a hyperplane</span></a></p></td>
 <td><p><a class="reference internal" href="explanation.html#explain-hyperplane"><span class="std std-ref">Hyperplane sampling</span></a></p></td>
@@ -255,7 +255,12 @@ data-aria-dark="Switch to auto color mode">
 <td><p><a class="reference internal" href="howto/defect-pair-rates.html"><span class="doc">Defect-pair rates</span></a></p></td>
 <td><p><a class="reference internal" href="explanation.html#explain-pafi"><span class="std std-ref">PAFI</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Standard errors of correlated series</p></td>
+<tr class="row-odd"><td><p>Long-time kinetics of a network of states</p></td>
+<td><p>Rejection-free kinetic Monte Carlo, exact passage times and committors</p></td>
+<td><p><a class="reference internal" href="howto.html#howto-network"><span class="std std-ref">Build a rate table</span></a></p></td>
+<td><p><a class="reference internal" href="explanation.html#explain-network"><span class="std std-ref">Rate networks</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Standard errors of correlated series</p></td>
 <td><p>Batch means, effective sample size</p></td>
 <td><p><a class="reference internal" href="howto.html#howto-stats"><span class="std std-ref">Diagnose a series</span></a></p></td>
 <td><p><a class="reference internal" href="explanation.html#explain-stats"><span class="std std-ref">Diagnostics</span></a></p></td>
@@ -330,7 +335,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=9172181d"></script>
+      <script src="_static/documentation_options.js?v=51b770b3"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

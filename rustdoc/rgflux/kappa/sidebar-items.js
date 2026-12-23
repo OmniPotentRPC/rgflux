@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["DEFAULT_COMMIT_CHECKPOINTS"],"fn":["kramers_transmission_coefficient"],"mod":["bennett_chandler","surface"],"struct":["KappaConfig"]};
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_COMMIT_CHECKPOINTS"],"fn":["kramers_transmission_coefficient"],"mod":["bennett_chandler","end_state","first_crossing","quench","surface"],"struct":["KappaConfig"]};

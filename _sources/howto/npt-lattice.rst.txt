@@ -95,7 +95,8 @@ The example is ``examples/npt_lattice.rs``.
 .. code:: rust
 
     use ndarray::Array1;
-    use rgsaddle::{BOLTZMANN_EV_PER_K, Cell, NptConfig, SaddleError, npt_lattice};
+    use rgflux::npt::{NptConfig, npt_lattice};
+    use rgsaddle::{BOLTZMANN_EV_PER_K, Cell, SaddleError};
 
     fn main() -> Result<(), SaddleError> {
         let per_side = 5;
@@ -144,4 +145,9 @@ The example is ``examples/npt_lattice.rs``.
 
 It prints the pressure of 125 non-interacting atoms against ``(N - 1) k T / V``. Run it with ``cargo run --release --example npt_lattice``.
 
-:cite:`flyvbjergErrorEstimates1989`
+Copper on a surface that returns no stress
+------------------------------------------
+
+``npt_lattice`` needs a stress from its evaluator. A ``ForceSurface`` returns the energy and the forces only, and ``cu_reference::run_npt_lattice`` runs the same dynamics on one for a crystal of fcc copper. It reads the pressure from the energies of the cell scaled by ``1 ± 1e-5``, so a step costs four evaluations. The run starts from the lattice constant at which the energy of the perfect crystal is stationary, and is refused when an atom ends nearer to another site than to its own. :ref:`Copper vacancy mobility <explain-copper>` derives the pressure and compares long runs with LAMMPS, and :doc:`the rgpot how-to <rgpot>` runs it on an embedded-atom table.
+
+:cite:`flyvbjergErrorEstimates1989,bernettiPressureControl2020`

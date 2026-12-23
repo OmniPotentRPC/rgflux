@@ -108,6 +108,8 @@ The catalogue
 
 amsel is the absorbing-Markov selector for superbasin exit distributions. It does not parse this file itself. A loader groups entries that share a shell, a cell and a temperature, and passes ``rate_Hz`` to the FPTA or MRM kernel as the first-order exit rate of that channel. ``hop`` and ``direction`` are the channel name. ``dE0``, ``dF``, ``dF_error``, ``dF_harmonic``, ``nu``, ``vineyard``, ``kappa``, the saddle Cauchy stress and the elastic dipole ``P = -V (σ - σ_bulk)`` are stored beside the rate so a later run can see what entered ``k(T)``.
 
+When the hops connect a network of states, ``network::build_rate_table`` takes them as ``RateEdge`` values. It adds up parallel channels, refuses a rate that is negative or not finite, and can impose detailed balance. ``RateTable::off_diagonal`` then returns the ``(from, to, rate)`` triplets from which amsel builds its problem. :ref:`Build a kinetic Monte Carlo rate table <howto-network>` has a runnable example.
+
 Placements
 ----------
 
@@ -212,6 +214,8 @@ The lattice parameter in the table is from a zero-pressure Langevin run with the
 The slope matches Table 1 and the offset is 0.0005 to 0.0025 Å. Each entry is one 4000 step run (2000 discarded) with seed ``17 T + 11``, so it carries the scatter of a short run. At 600 K, eight seeds of that length (1 to 8) gave a spread of 0.0006 Å in the lattice parameter. That spread is smaller than the offsets at 300, 400, 600 and 700 K (0.00095, 0.00117, 0.00195 and 0.00247 Å, the differences of the two columns above) and larger only than the 500 K offset (0.00049 Å), so it does not show that the offsets are unresolved. The standard errors that ``npt_lattice`` reports for those runs, 0.00004 to 0.00013 Å, are smaller than that spread because the blocking estimate had not reached a plateau (``lattice_error_resolved`` is false); they are lower bounds. Only the 500 K run passes the pressure screen at 4000 steps (see the rgsaddle NPT lattice guide, `https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org <https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org>`_).
 
 To see what the run length leaves in ``a``, the 600 K system was run with eight seeds at 4000 steps and four seeds at 40000 steps, 2000 discarded in both, with the settings above. The means are 3.650662 Å (spread 0.000606 Å, standard error 0.000214 Å) and 3.650629 Å (spread 0.000161 Å, standard error 0.000081 Å). They differ by 0.00003 ± 0.00023 Å, so the run length leaves no bias that this comparison can resolve, and none of the four 40000 step runs misses the pressure screen. ``cargo test --release --test mishin_cu npt_lattice_run_length -- --ignored --nocapture`` repeats it.
+
+The offset from Table 1 does not come from the integration either. LAMMPS gives 3.631847, 3.637848, 3.644080, 3.650546 and 3.657306 Å for the same functions at the five temperatures, with errors of at most 0.000023 Å, and long runs of this crate agree with these values within 0.000043 Å (:ref:`Copper vacancy mobility <explain-copper>`). Both programs lie 0.0008 to 0.0023 Å above Table 1.
 
 The table before this one read 3.62831, 3.63371, 3.63867, 3.64416 and 3.64979 Å. Those runs left the kinetic pressure out of the barostat, which accounts for most of the 0.004 Å offset it showed. Benchmark files and figures produced with the older lattice constants are stale until they are rerun. ``cargo test --release --test mishin_cu npt_lattice_table -- --ignored --nocapture`` regenerates the table.
 

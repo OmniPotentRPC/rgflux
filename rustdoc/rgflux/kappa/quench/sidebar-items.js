@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Endpoint","StateDistance"],"struct":["Basins","PermutationDistance","QuenchConfig","QuenchedTransitionRegion"]};

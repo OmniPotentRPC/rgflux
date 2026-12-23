@@ -147,14 +147,43 @@
 <a href=#147 id=147 data-nosnippet>147</a>        </span>directive: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str,
 <a href=#148 id=148 data-nosnippet>148</a>    },
 <a href=#149 id=149 data-nosnippet>149</a>
-<a href=#150 id=150 data-nosnippet>150</a>    <span class="doccomment">/// A public entry point that is not yet implemented was called.
-<a href=#151 id=151 data-nosnippet>151</a>    </span><span class="attr">#[error(<span class="string">"not yet implemented: {0}"</span>)]
-<a href=#152 id=152 data-nosnippet>152</a>    </span>Unimplemented(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str),
-<a href=#153 id=153 data-nosnippet>153</a>}
-<a href=#154 id=154 data-nosnippet>154</a>
-<a href=#155 id=155 data-nosnippet>155</a><span class="kw">impl </span>From&lt;rgsaddle::SaddleError&gt; <span class="kw">for </span>FluxError {
-<a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">fn </span>from(err: rgsaddle::SaddleError) -&gt; <span class="self">Self </span>{
-<a href=#157 id=157 data-nosnippet>157</a>        <span class="self">Self</span>::Surface(err.to_string())
-<a href=#158 id=158 data-nosnippet>158</a>    }
-<a href=#159 id=159 data-nosnippet>159</a>}
+<a href=#150 id=150 data-nosnippet>150</a>    <span class="doccomment">/// A transition edge of a rate network is not usable.
+<a href=#151 id=151 data-nosnippet>151</a>    </span><span class="attr">#[error(<span class="string">"rate edge {index} ({from} -&gt; {to}): {reason}"</span>)]
+<a href=#152 id=152 data-nosnippet>152</a>    </span>InvalidEdge {
+<a href=#153 id=153 data-nosnippet>153</a>        <span class="doccomment">/// Position of the edge in the input.
+<a href=#154 id=154 data-nosnippet>154</a>        </span>index: usize,
+<a href=#155 id=155 data-nosnippet>155</a>        <span class="doccomment">/// Source state of the edge.
+<a href=#156 id=156 data-nosnippet>156</a>        </span>from: usize,
+<a href=#157 id=157 data-nosnippet>157</a>        <span class="doccomment">/// Target state of the edge.
+<a href=#158 id=158 data-nosnippet>158</a>        </span>to: usize,
+<a href=#159 id=159 data-nosnippet>159</a>        <span class="doccomment">/// Which requirement it violates.
+<a href=#160 id=160 data-nosnippet>160</a>        </span>reason: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str,
+<a href=#161 id=161 data-nosnippet>161</a>    },
+<a href=#162 id=162 data-nosnippet>162</a>
+<a href=#163 id=163 data-nosnippet>163</a>    <span class="doccomment">/// A network quantity needs one connected part and found another number.
+<a href=#164 id=164 data-nosnippet>164</a>    </span><span class="attr">#[error(<span class="string">"{context}: the network splits into {parts} parts and needs exactly one"</span>)]
+<a href=#165 id=165 data-nosnippet>165</a>    </span>NotConnected {
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="doccomment">/// Quantity or data that needs the connection.
+<a href=#167 id=167 data-nosnippet>167</a>        </span>context: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str,
+<a href=#168 id=168 data-nosnippet>168</a>        <span class="doccomment">/// Number of parts found.
+<a href=#169 id=169 data-nosnippet>169</a>        </span>parts: usize,
+<a href=#170 id=170 data-nosnippet>170</a>    },
+<a href=#171 id=171 data-nosnippet>171</a>
+<a href=#172 id=172 data-nosnippet>172</a>    <span class="doccomment">/// An iteration stopped before it reached its tolerance.
+<a href=#173 id=173 data-nosnippet>173</a>    </span><span class="attr">#[error(<span class="string">"no convergence: {0}"</span>)]
+<a href=#174 id=174 data-nosnippet>174</a>    </span>NotConverged(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str),
+<a href=#175 id=175 data-nosnippet>175</a>
+<a href=#176 id=176 data-nosnippet>176</a>    <span class="doccomment">/// A public entry point that is not yet implemented was called.
+<a href=#177 id=177 data-nosnippet>177</a>    ///
+<a href=#178 id=178 data-nosnippet>178</a>    /// No entry point of this version returns it. The variant stays so that
+<a href=#179 id=179 data-nosnippet>179</a>    /// code which matches it keeps compiling.
+<a href=#180 id=180 data-nosnippet>180</a>    </span><span class="attr">#[error(<span class="string">"not yet implemented: {0}"</span>)]
+<a href=#181 id=181 data-nosnippet>181</a>    </span>Unimplemented(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str),
+<a href=#182 id=182 data-nosnippet>182</a>}
+<a href=#183 id=183 data-nosnippet>183</a>
+<a href=#184 id=184 data-nosnippet>184</a><span class="kw">impl </span>From&lt;rgsaddle::SaddleError&gt; <span class="kw">for </span>FluxError {
+<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">fn </span>from(err: rgsaddle::SaddleError) -&gt; <span class="self">Self </span>{
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="self">Self</span>::Surface(err.to_string())
+<a href=#187 id=187 data-nosnippet>187</a>    }
+<a href=#188 id=188 data-nosnippet>188</a>}
 </code></pre></div></section></main></body></html>

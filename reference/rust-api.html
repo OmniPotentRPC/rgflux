@@ -97,7 +97,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the C ABI for Cartesian PAFI and OH-TST</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
@@ -237,7 +237,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Finite-temperature strings of optimal hyperplanes</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/hyperplane/index.html">rgflux::hyperplane</a></p></td>
-<td><p>Constrained hyperplane sampling and the mean constraint force</p></td>
+<td><p>Constrained hyperplane sampling, the mean constraint force, and the derivatives of the free energy with the offset and the tilt of the plane</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/index.html">rgflux::kappa</a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">KappaConfig</span></code> and the Kramers transmission factor</p></td>
@@ -245,14 +245,26 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/bennett_chandler/index.html">rgflux::kappa::bennett_chandler</a></p></td>
 <td><p>Bennett-Chandler estimator and trajectory shooting</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/surface/index.html">rgflux::kappa::surface</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/first_crossing/index.html">rgflux::kappa::first_crossing</a></p></td>
+<td><p>Effective positive flux from the first crossing of every trajectory</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/end_state/index.html">rgflux::kappa::end_state</a></p></td>
+<td><p>Transmission coefficient from the states that the ends of the shots quench to</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/quench/index.html">rgflux::kappa::quench</a></p></td>
+<td><p>Quench classifiers on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> or on the forces of a <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/surface/index.html">rgflux::kappa::surface</a></p></td>
 <td><p>Bennett-Chandler transmission coefficient on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/ffs/index.html">rgflux::ffs</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/ffs/index.html">rgflux::ffs</a></p></td>
 <td><p>Direct forward flux sampling</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/opes/index.html">rgflux::opes</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/opes/index.html">rgflux::opes</a></p></td>
 <td><p>Multithermal OPES bias, driver, state files, and reweighting</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/capi/index.html">rgflux::capi</a></p></td>
+<td><p>C ABI of <code class="docutils literal notranslate"><span class="pre">include/rgflux.h</span></code> (feature <code class="docutils literal notranslate"><span class="pre">capi</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/stats/index.html">rgflux::stats</a></p></td>
 <td><p>Batch means, effective sample size, and stationarity checks</p></td>
@@ -264,12 +276,15 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Symmetry-resolved kinetic network of a mobile defect next to a fixed one</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/network/index.html">rgflux::network</a></p></td>
-<td><p>Rate-network edges and kinetic Monte Carlo table configuration</p></td>
+<td><p>Rejection-free kinetic Monte Carlo tables and reversible rates</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/cu_reference/index.html">rgflux::cu_reference</a></p></td>
-<td><p>Published copper vacancy mobility record</p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/npt/index.html">rgflux::npt</a></p></td>
+<td><p>Lattice constant of a cubic crystal at constant temperature and pressure</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/error/index.html">rgflux::error</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/cu_reference/index.html">rgflux::cu_reference</a></p></td>
+<td><p>Vacancy mobility of copper beside a published table, with the lattice constant of an NPT run</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/error/index.html">rgflux::error</a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FluxError</span></code> variants</p></td>
 </tr>
 </tbody>
@@ -277,7 +292,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <section id="build-it-from-a-checkout">
 <h2>Build it from a checkout<a class="headerlink" href="#build-it-from-a-checkout" title="Link to this heading">#</a></h2>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>doc<span class="w"> </span>--locked<span class="w"> </span>--no-deps<span class="w"> </span>--features<span class="w"> </span>rgpot,rgpot-session<span class="w"> </span>--open
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>doc<span class="w"> </span>--locked<span class="w"> </span>--no-deps<span class="w"> </span>--features<span class="w"> </span>capi,rgpot,rgpot-session<span class="w"> </span>--open
 </span></pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature runs a build script that looks for <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code>, so <code class="docutils literal notranslate"><span class="pre">--all-features</span></code> needs that library, or <code class="docutils literal notranslate"><span class="pre">LAMMPC_LIB_DIR</span></code> set to any existing directory when only the documentation is built. <code class="docutils literal notranslate"><span class="pre">sphinx-build</span></code> copies <code class="docutils literal notranslate"><span class="pre">target/doc</span></code> into the site as <code class="docutils literal notranslate"><span class="pre">rustdoc/</span></code> when that directory exists.</p>
@@ -340,7 +355,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=9172181d"></script>
+      <script src="../_static/documentation_options.js?v=51b770b3"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

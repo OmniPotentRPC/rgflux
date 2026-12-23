@@ -92,10 +92,46 @@ where :math:`\mu` is the effective directional flux mass along :math:`\mathbf{n}
 
 ``hyperplane::sample_hyperplane`` equilibrates the constrained system for ``burn_in_steps``, records :math:`\lambda_t` over ``sample_steps`` steps, and estimates :math:`\langle \lambda \rangle_c` and its block-averaged standard error :math:`\sigma_\lambda` via ``stats::batch_means`` :cite:`flyvbjergErrorEstimates1989,flegalMcmcThirdSignificantFigure2008` while retaining dividing-surface configurations every ``retention_stride`` steps. The average is a canonical expectation only when the dynamics samples the canonical ensemble, so ``sample_hyperplane`` requires a supported canonical thermostat. White noise requires :math:`\gamma > 0`; the smart-sampling GLE remains thermostatted at :math:`\gamma = 0` on engines that implement it. NVE dynamics started from the anchor samples an energy shell and returns ``FluxError::InvalidConfig``; the mean it gave before this check was biased with no error. In the canonical regime the mean does not depend on :math:`\gamma`, the constraint scheme (``ConstraintProjection::Rattle`` or ``Shake``), or the mass distribution, only its standard error and the burn-in it needs do.
 
+Tilt of the plane
+~~~~~~~~~~~~~~~~~
+
+The free energy depends on the orientation of the plane as well as on its offset. Turning :math:`\mathbf{n}` toward a unit vector :math:`\mathbf{t}` of the plane, about a point :math:`\mathbf{p}` on it, changes :math:`A` at the rate :cite:`johannessonOptimizationHyperplanar2001`
+
+
+
+.. math::
+
+    \mathbf{t} \cdot \frac{\partial A}{\partial \mathbf{n}} = -\bigl\langle (\mathbf{n} \cdot \nabla V)\; \mathbf{t} \cdot (\mathbf{x} - \mathbf{p}) \bigr\rangle_c, \qquad \frac{\partial A}{\partial c} = \langle \mathbf{n} \cdot \nabla V \rangle_c.
+
+``hyperplane::plane_gradient`` computes both derivatives from configurations on the plane and the gradients there. The point :math:`\mathbf{p}` is the foot :math:`c\,\mathbf{n}` of the perpendicular from the origin unless ``PlaneGradientConfig::pivot`` names another one. The multiplier :math:`\lambda` and :math:`\mathbf{n} \cdot \nabla V` differ by an in-plane component of the gradient, which averages to zero, so they give the same :math:`\partial A / \partial c`. Their torques differ by :math:`k_{\mathrm{B}} T\,(\mathbf{t} \cdot \mathbf{M}^{-1} \mathbf{n}) / z`. With :math:`\lambda` in the average, the result is the tilt of :math:`A - \tfrac{1}{2} k_{\mathrm{B}} T \ln z`, the free energy behind a transition state rate, which contains the mean speed :math:`\sqrt{z}` across the plane.
+
+Virial and control variates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The density on the plane decays at infinity. For every smooth field :math:`\boldsymbol{\varphi}` in the plane, integration by parts gives :cite:`barpRiemannStein2022`
+
+
+
+.. math::
+
+    \langle \boldsymbol{\varphi} \cdot P \nabla V \rangle_c = k_{\mathrm{B}} T\, \langle \nabla_{\parallel} \cdot \boldsymbol{\varphi} \rangle_c,
+
+with :math:`P` the projector onto the :math:`d` free directions of the plane. ``plane_gradient`` uses this identity twice:
+
+- With :math:`\boldsymbol{\varphi} = \mathbf{x} - \mathbf{p}` it is the in-plane virial, :math:`\langle P \nabla V \cdot (\mathbf{x} - \mathbf{p}) \rangle_c = d\, k_{\mathrm{B}} T`. The right side is known before the run. A ``PlaneSample::virial`` that misses it by more than its error shows a run that has not equilibrated, or a time step that biases the sampling.
+
+- A field whose average is known can be subtracted from an estimator without moving its mean. Zero-variance control variates subtract the fields whose fluctuations follow those of the estimator :cite:`assarafZeroVariance1999,miraZeroVariance2013`. For the two derivatives they come from a linear model of the plane, which ``ohtst::GradientRegression`` fits to the sampled gradients. No Hessian is needed. On a harmonic plane the model is exact and no variance is left.
+
+A model fitted to the records it corrects would bias the average, and a fit to few records can add more noise than it takes away. The model for one part of the run is therefore fitted to the other parts, by ridge regression whose strength is chosen on records the fit has not seen, with no correction at all among the choices :cite:`southRegularizedZeroVariance2023`. The fits that chose the ridge are averaged :cite:`jungFoldAveraging2015`. On an anharmonic plane with 12 coordinates, 400 independent records gave 5.9 times less variance for the offset and 10.4 times less for the tilt. With 24 records the factors were 2.3 and 2.8, and the largest error of 1000 runs was smaller than that of the plain averages.
+
 Assumptions and scope
 ~~~~~~~~~~~~~~~~~~~~~
 
 - Positive thermal energy :math:`k_{\mathrm{B}} T > 0`, a supported canonical thermostat, and strictly positive masses :math:`m_i > 0`. White noise needs :math:`\gamma > 0`.
+
+- ``plane_gradient`` needs unwrapped coordinates and a potential that confines every direction of the plane. Name the directions without a restoring force, such as rigid translations, in ``PlaneGradientConfig::excluded``.
+
+- A hard wall in the plane adds a surface term to the identity above, and rigid constraints change its metric. Neither is supported.
 
 Engine wiring
 ~~~~~~~~~~~~~
@@ -237,7 +273,7 @@ What :math:`k` is not: it is not a dynamical rate, because recrossing is not est
 What ``pafi_profile`` does
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-1. **Spline**: The images become a cubic spline in the chord-length parameter, the sum of :math:`\sqrt{\sum_j m_j \Delta x_j^2}` between neighbours. The end second derivatives follow from linear extrapolation of the second derivative, the not-a-knot condition, so the first and last planes keep the curvature of the path. Natural end conditions (zero second derivative) would set :math:`\mathbf{n}'` to zero on the end planes and bias the end increments of the profile. Three images give one parabola, two images a straight line. Coincident images are rejected.
+1. **Spline**: The images, less the free translations of the whole system (see the assumptions below), become a cubic spline in the chord-length parameter, the sum of :math:`\sqrt{\sum_j m_j \Delta x_j^2}` between neighbours. The end second derivatives follow from linear extrapolation of the second derivative, the not-a-knot condition, so the first and last planes keep the curvature of the path. Natural end conditions (zero second derivative) would set :math:`\mathbf{n}'` to zero on the end planes and bias the end increments of the profile. Three images give one parabola, two images a straight line. Coincident images are rejected.
 
 2. **Planes**: ``planes`` planes sit at equal values of the parameter from the first to the last image. Each has an anchor :math:`\mathbf{X}(s_k)`, the normal :math:`\mathbf{n}`, and :math:`\mathbf{n}'`.
 
@@ -267,7 +303,9 @@ Assumptions, units, and engine wiring
 
 - Every plane starts at its anchor, so a plane whose thermal centre lies far from the anchor needs a long ``burn_in_steps``. The first image represents the reactant basin: its forces must be finite, its mass-weighted Hessian off the zero modes must be positive definite when dense certification is performed at :math:`\text{dof} \le 128`, and its normal curvature must be positive at every size. Above 128 coordinates dense certification is skipped rather than rejected, and the returned ``reactant_hessian_certified`` diagnostic is ``false``.
 
-- Path images, masses and positions use the engine units :math:`[L]` and :math:`[M]`; the arc length :math:`s` is mass-weighted, :math:`[M]^{1/2}[L]`, and equals a length for unit masses. ``free_energy``, ``standard_error``, ``barrier``, ``barrier_error``, ``target_error``, ``quadrature_residual`` and :math:`k_{\mathrm{B}}T` are in :math:`[E]`, ``time_step`` in :math:`[T]`, ``reactant_frequency``, ``reactant_frequency_error`` and ``normalized_rate`` in :math:`[T]^{-1}`, and ``dividing_arc`` in the units of :math:`s`. For Cartesian systems with at least two atoms, the reactant Hessian is probed along each mass-weighted rigid translation and only numerically verified zero modes are projected. Tethered or externally confined translations remain in the curvature, while a path tangent lying entirely in a true translational zero-mode subspace is rejected explicitly. One-dimensional analytic models and single-particle Cartesian confinement are left unprojected.
+- Path images, masses and positions use the engine units :math:`[L]` and :math:`[M]`; the arc length :math:`s` is mass-weighted, :math:`[M]^{1/2}[L]`, and equals a length for unit masses. ``free_energy``, ``standard_error``, ``barrier``, ``barrier_error``, ``target_error``, ``quadrature_residual`` and :math:`k_{\mathrm{B}}T` are in :math:`[E]`, ``time_step`` in :math:`[T]`, ``reactant_frequency``, ``reactant_frequency_error`` and ``normalized_rate`` in :math:`[T]^{-1}`, and ``dividing_arc`` in the units of :math:`s`.
+
+- For Cartesian systems with at least two atoms, the reactant Hessian is probed along each mass-weighted rigid translation and only numerically verified zero modes are projected; ``translation_invariance`` declares them instead. The projection covers the reactant curvature, the displacement :math:`\mathbf{x} - \mathbf{X}` in the Jacobian, and the path itself: every image is moved back along the free translations onto the first one, so :math:`s` is the length of a path whose centre of mass rests. A plane with a share of a free translation in its normal does not hold the path coordinate. When one atom of a crystal hops, for example, the crystal as a whole would drift within the plane while the atom slides off the barrier, and the mean force would decay with the length of the run. A field can be flat around the reactant only, so a probed translation stays in the path and in the Jacobian when taking it out changes the energy of an image by more than :math:`10^{-3} k_{\mathrm{B}}T`. Tethered or externally confined translations remain everywhere. A path that does nothing but translate the system is rejected explicitly. One-dimensional analytic models and single-particle Cartesian confinement are left unprojected.
 
 - ``pafi_profile`` accepts any ``E: DynamicsEngine + ?Sized``, and ``pafi_profile_dyn`` takes ``&mut dyn DynamicsEngine``. The engine must report ``StepReport::constraint_force`` on constrained steps and implement ``energy_and_forces`` for the zero-temperature check and for the reactant Hessian.
 
@@ -315,7 +353,7 @@ Transition state theory overcounts the true transition rate whenever trajectorie
 
 - ``kappa::bennett_chandler::estimate_bennett_chandler`` is completely engine-free: it evaluates :math:`\kappa(t)` at every step over recorded ``ReactiveTrajectory`` slices, tests stationarity across the plateau window :math:`[\lfloor f_{\mathrm{start}} T \rfloor, \lceil f_{\mathrm{end}} T \rceil)` combining temporal batch-means variance with paired trajectory-ensemble early-minus-late shift variance, and computes the plateau standard error from linearized ratio influence values (automatically pairing antithetic :math:`(+\mathbf{v}, -\mathbf{v})` shots into even batch widths). Values of :math:`\kappa(t)` and the plateau are never clamped into :math:`[0, 1]`.
 
-- ``kappa::bennett_chandler::shoot_reactive_trajectories`` and ``shoot_bennett_chandler`` clear any active hyperplane constraint on a ``DynamicsEngine``, shoot trajectories (including antithetic pairs with independent Langevin noise streams when ``ShootingConfig::antithetic`` is ``true``) from dividing-surface configurations retained by ``sample_hyperplane``, restore the engine's constraint, and reduce the ensemble via ``estimate_bennett_chandler``. Fixed-length shooting is the default: ``KappaConfig::commit_checkpoints = 0`` integrates every half to ``ShootingConfig::steps`` and preserves the full side history. Early commitment is an opt-in optimization. Set a nonzero checkpoint count no greater than ``steps`` and a strictly positive ``KappaConfig::commitment_distance``. Every configuration requires a finite ``commitment_distance``. A checkpoint counts toward product commitment only when :math:`s \ge \text{commitment\_distance}`, toward reactant commitment only when :math:`s \le -\text{commitment\_distance}`, and otherwise resets the streak. Once the configured number of consecutive checkpoints agrees, that side fills the remaining history. This is safe only when the distance lies inside a physically defined thermalized basin and the window exceeds every relevant recrossing time (for a parabolic Langevin barrier, a conservative scale is several :math:`1/\lambda_+`, :math:`\lambda_+ = \sqrt{\gamma^2/4 + \omega_b^2} - \gamma/2`). A signed-distance threshold is not a proof of irreversible commitment: a trajectory can penetrate deeply and return later, so uncertain systems must retain fixed-length shooting. Steepest-descent endpoint quenching is not yet implemented, so ``KappaConfig::quench_force_tol`` and ``quench_max_steps`` remain reserved.
+- ``kappa::bennett_chandler::shoot_reactive_trajectories`` and ``shoot_bennett_chandler`` clear any active hyperplane constraint on a ``DynamicsEngine``, shoot trajectories (including antithetic pairs with independent Langevin noise streams when ``ShootingConfig::antithetic`` is ``true``) from dividing-surface configurations retained by ``sample_hyperplane``, restore the engine's constraint, and reduce the ensemble via ``estimate_bennett_chandler``. Fixed-length shooting is the default: ``KappaConfig::commit_checkpoints = 0`` integrates every half to ``ShootingConfig::steps`` and preserves the full side history. Early commitment is an opt-in optimization. Set a nonzero checkpoint count no greater than ``steps`` and a strictly positive ``KappaConfig::commitment_distance``. Every configuration requires a finite ``commitment_distance``. A checkpoint counts toward product commitment only when :math:`s \ge \text{commitment\_distance}`, toward reactant commitment only when :math:`s \le -\text{commitment\_distance}`, and otherwise resets the streak. Once the configured number of consecutive checkpoints agrees, that side fills the remaining history. This is safe only when the distance lies inside a physically defined thermalized basin and the window exceeds every relevant recrossing time (for a parabolic Langevin barrier, a conservative scale is several :math:`1/\lambda_+`, :math:`\lambda_+ = \sqrt{\gamma^2/4 + \omega_b^2} - \gamma/2`). A signed-distance threshold is not a proof of irreversible commitment: a trajectory can penetrate deeply and return later, so uncertain systems must retain fixed-length shooting.
 
 - ``kappa::kramers_transmission_coefficient`` evaluates Kramers' analytical spatial-diffusion barrier-recrossing factor across a parabolic barrier of unstable frequency :math:`\omega_b > 0` under Langevin friction :math:`\gamma \ge 0` :cite:`kramersBrownianMotion1940`:
 
@@ -324,6 +362,60 @@ Transition state theory overcounts the true transition rate whenever trajectorie
   .. math::
 
       \kappa_{\mathrm{K}} = \sqrt{1 + \alpha^2} - \alpha = \frac{1}{\sqrt{1 + \alpha^2} + \alpha}, \qquad \alpha = \frac{\gamma}{2 \omega_b}.
+
+.. _explain-first-crossings:
+
+First crossings
+~~~~~~~~~~~~~~~
+
+The estimator above counts every crossing with its sign, so the crossings of a trajectory that recrosses cancel only on average. The effective positive flux counts such a trajectory once, at its first crossing since it left the reactant :cite:`andersonStatisticalTheories1973,vanErpNovelPath2003`:
+
+
+
+.. math::
+
+    \kappa(t) = \frac{\langle \lvert v_n(0)\rvert\,\chi_R(-t)\,\theta(s(t)) \rangle}{\langle \lvert v_n(0)\rvert \rangle},
+
+where :math:`\chi_R(-t)` is one while the past of the crossing has stayed on the reactant side. The past is the trajectory with the reverse velocity, so an antithetic pair of shots is one crossing with its past and its future. ``kappa::estimate_first_crossing`` reads recorded pairs. ``kappa::shoot_first_crossing`` shoots them and stops a pair when its past half returns to the product side, because the pair cannot count after that.
+
+Both estimators have the same plateau. No term of the second one is negative, which makes its error smaller where trajectories recross :cite:`vanErpElaboratingTransition2005,vanErpEfficiencyAnalysis2006`. From the same pairs on a parabolic barrier with Langevin friction:
+
+.. table::
+
+    +----------------+---------------------------------------+--------------------+
+    | :math:`\kappa` | Variance over that of the signed flux | Share of the steps |
+    +================+=======================================+====================+
+    |           0.62 |                                  0.80 |               0.61 |
+    +----------------+---------------------------------------+--------------------+
+    |           0.41 |                                  0.65 |               0.46 |
+    +----------------+---------------------------------------+--------------------+
+    |           0.24 |                                  0.44 |               0.30 |
+    +----------------+---------------------------------------+--------------------+
+    |           0.10 |                                  0.21 |               0.14 |
+    +----------------+---------------------------------------+--------------------+
+
+The price is an error of the time step :math:`\Delta t`. A return that begins and ends within one step is not seen, and its crossing counts once too often. With white noise of friction :math:`\gamma` the excess of :math:`\kappa` is less than :math:`0.19\,\gamma\,\Delta t`, the share of the flux that returns within a step :cite:`mckeanWindingProblem1962`. At :math:`\kappa = 0.62` the excess was 0.0114 for :math:`\gamma\,\Delta t = 0.32` and 0.0047 for 0.16. The signed flux reads only the side at the end and has no such error.
+
+.. _explain-end-states:
+
+End states from quenches
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The side of the dividing surface says little about a configuration that is still near the surface, and it is wrong in a basin that the surface cuts. ``kappa::shoot_quenched_trajectories`` ends every half with a quench. The minimum that it reaches, the inherent structure :cite:`stillingerPackingStructures1984`, decides whether the half is in the reactant or in the product. The quench is a steepest descent in small steps, because faster minimizers can end in another minimum from the same start :cite:`chakravartyGeneratingInherent2005`.
+
+With :math:`h_P` one in the product and zero in the reactant, ``kappa::estimate_end_states`` gives
+
+
+
+.. math::
+
+    \kappa_{\mathrm{Final}} = \frac{\langle \lvert v_n(0)\rvert\,[h_P(t) - h_P(-t)] \rangle}{\langle \lvert v_n(0)\rvert \rangle},
+    \qquad
+    \kappa_{\mathrm{FirstCrossing}} = \frac{\langle \lvert v_n(0)\rvert\,\chi_R(-t)\,[1 - h_P(-t)]\,h_P(t) \rangle}{\langle \lvert v_n(0)\rvert \rangle}
+
+for the two values of ``kappa::Counting``. They agree once the halves are long enough to commit every trajectory to a state, so their difference checks ``ShootingConfig::steps``. A quench replaces the commitment distance, not the length of the halves: at finite temperature a trajectory can still leave the minimum that its quench finds.
+
+A crossing that needs its states is left out when a quench does not converge or finds neither. With :math:`f` the share of the flux that these crossings carry (``EndStateEstimate::unassigned_flux``), :math:`\kappa` over all crossings lies between :math:`\kappa(1-f)` and :math:`\kappa(1-f)+f` for first crossings, and within :math:`f` of :math:`\kappa(1-f)` for the signed flux.
 
 .. _explain-stats:
 
@@ -334,7 +426,9 @@ Correlated MD and Markov-chain observables underestimate uncertainty when treate
 
 - ``stats::effective_sample_size`` estimates the integrated autocorrelation time :math:`\tau_{\mathrm{int}}` and statistical inefficiency :math:`g = 2\tau_{\mathrm{int}} \ge 1` via Geyer's initial positive and monotone sequence estimator :cite:`geyerPracticalMcmc1992`, returning :math:`n_{\mathrm{eff}} = n / g \in [1, n]`.
 
-- ``stats::batch_means`` partitions a series of length :math:`n` into :math:`a` non-overlapping batches of width :math:`b` (automatically choosing :math:`\max(\lceil 2\tau_{\mathrm{int}} \rceil, \lfloor \sqrt{n} \rfloor)` subject to ``min_batches`` when ``batch_size`` is ``None``) :cite:`flegalMcmcThirdSignificantFigure2008`. Series whose spread from the first sample lies within :math:`\text{SERIES\_FLAT\_TOL}\,(1 + |x_0|)` return :math:`x_0` directly with zero standard error so repeated non-dyadic IEEE-754 floats are never rounded to a neighboring value by summation.
+- ``stats::batch_means`` partitions a series of length :math:`n` into :math:`a` non-overlapping batches of width :math:`b` (automatically choosing :math:`\max(\lceil 2\tau_{\mathrm{int}} \rceil, \lfloor \sqrt{n} \rfloor)` subject to ``min_batches`` when ``batch_size`` is ``None``) :cite:`flegalMcmcThirdSignificantFigure2008`. The last batch also takes the :math:`n - ab` records that do not fill another one, and its square counts with its width over :math:`b`, so no record is missing from the error. Series whose spread from the first sample lies within :math:`\text{SERIES\_FLAT\_TOL}\,(1 + |x_0|)` return :math:`x_0` directly with zero standard error so repeated non-dyadic IEEE-754 floats are never rounded to a neighboring value by summation.
+
+- ``stats::check_correlation_time`` says whether a correlated series is long enough for that error. The autocorrelation has to decay within half the series, at least two correlation widths :math:`\lceil 2\tau_{\mathrm{int}} \rceil` and ``min_effective_samples`` independent samples have to fit, and the error has to stop rising with the width of the blocks :cite:`flyvbjergErrorEstimates1989`. ``batch_means`` applies the same test and returns ``UnresolvedCorrelation`` when it fails, because the error of a series that is too short comes out too small. ``require_resolved_correlation = false`` turns the test off.
 
 - ``stats::check_stationarity`` compares the leading ``stationarity_first_fraction`` (:math:`0.25`) and trailing ``stationarity_last_fraction`` (:math:`0.50`) sub-windows via Geweke's two-window :math:`z`-score :cite:`gewekeEvaluatingAccuracy1992,choderaAutomatedEquilibration2016` alongside the ordinary-least-squares linear drift slope.
 
@@ -426,18 +520,122 @@ Assumptions and engine wiring
 
 - The weights are only as good as the overlap between the sampled energies and each target. Read the Kish effective sample size at each target before trusting an average there. The frames before initialization are unbiased samples at :math:`T_0` and reweight correctly, but an early stretch with a rapidly changing bias is usually discarded by reweighting a slice.
 
-- No ``rgflux`` module consumed reweighting weights before this one. ``network::build_rate_table`` is still unimplemented, so the per-frame weights are returned as plain ``Vec<f64>`` for downstream estimators.
+- The per-frame weights are returned as plain ``Vec<f64>`` for downstream estimators.
 
 .. _explain-network:
 
 Kinetic rate networks (``network``)
 -----------------------------------
 
-``network`` defines ``NetworkConfig``, ``RateTableConfig``, ``RateEdge``, and ``build_rate_table`` for assembling elementary transition rates :math:`k_{i \to j}(T)` :cite:`vineyardFrequencyFactors1957,henkelmanLongTimeScale2001` into master-equation graphs and Bortz-Kalos-Lebowitz / Gillespie kinetic Monte Carlo (kMC) residence-time tables :cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,eon2901,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976`. ``RateEdge::new`` validates finite non-negative rate constants, while ``build_rate_table`` is not yet implemented and returns ``FluxError::Unimplemented``.
+``network::build_rate_table`` turns elementary transition rates :math:`k_{ij}(T)` :cite:`vineyardFrequencyFactors1957,henkelmanLongTimeScale2001` between numbered states into a ``RateTable`` for rejection-free kinetic Monte Carlo (kMC) :cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,eon2901,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976`. The same table gives the long-time quantities of the network without sampling, and its rate matrix for other solvers.
 
-Copper vacancy mobility reference (``cu_reference``)
-----------------------------------------------------
+Event selection
+~~~~~~~~~~~~~~~
+
+The channels of state :math:`i` are sorted by rate. With their running sums :math:`C_m` and the total :math:`K_i = \sum_j k_{ij}`, two uniform numbers :math:`u_1, u_2 \in [0,1)` give the event and the residence time :cite:`gillespieExactSimulation1977`:
+
+
+
+.. math::
+
+    C_{m-1} \le u_1 K_i < C_m, \qquad \Delta t = -\frac{\ln(1-u_2)}{K_i}.
+
+The rates of a table are fixed and a state has few channels, which is why the event is found by a binary search. Alias tables :cite:`walkerDiscreteRandomVariables1977,voseLinearAlgorithm1991` draw in constant time, but they store twice as many numbers, and rare channels no longer sit at the lower end of the interval, where uniform numbers are finest. Composition-rejection :cite:`slepoyConstantTimeKmc2008` is made for thousands of channels whose rates change after every event. For few channels simple searches are the fastest :cite:`mauchEfficientFormulations2011`.
+
+The sums are compensated :cite:`ogitaAccurateSum2005` and run from the smallest rate to the largest. The :math:`m`-th smallest rate is then at least :math:`1/m` of the sum it completes, so no channel is lost in a large sum. A trajectory realizes the probability of any of :math:`n` channels with a relative error below :math:`8n\,2^{-53}`, whatever the spread of the rates (``RateTable::probability_error_bound``).
+
+Detailed balance
+~~~~~~~~~~~~~~~~
+
+At equilibrium :math:`p_i k_{ij} = p_j k_{ji}`. Rates from sampling violate it by their errors, and the right correction depends on what is known:
+
+- Rates and free energies (``NetworkConfig::free_energies``): with the violation :math:`r_{ij} = \ln(k_{ij}/k_{ji}) - \ln(p_j/p_i)` and the variance :math:`s_{ij}` of :math:`\ln k_{ij}` from ``RateEdge::log_error``, the closest balanced rates are
+
+
+
+  .. math::
+
+      \ln \hat{k}_{ij} = \ln k_{ij} - \frac{s_{ij}}{s_{ij}+s_{ji}}\, r_{ij}.
+
+- Rates without free energies (``fit_reversible_rates``): the populations are estimated by the same weighted least squares :cite:`kenneyKineticCycleModels2023`. ``build_rate_table`` does not do this on its own, because on a network with cycles rates that violate detailed balance do not have a unique set of populations.
+
+- Jump counts and residence times (``fit_reversible_counts``): with the jumps :math:`C_{ij}` in both directions and the times :math:`T_i` spent in the states, the likelihood of the observed path :cite:`albertInfinitesimalGenerator1962` under given populations is largest at
+
+
+
+  .. math::
+
+      \hat{k}_{ij} = \frac{C_{ij}}{T_i + T_j\,p_i/p_j}, \qquad \operatorname{Var}(\ln \hat{k}_{ij}) = \frac{1}{C_{ij}}.
+
+  Unknown populations maximize the likelihood of a Bradley-Terry comparison model :cite:`hunterBradleyTerry2004`, which has one maximum when the jumps lead from every state to every other. Averaging the counts of both directions instead is biased when the times are not in proportion to the populations :cite:`trendelkampReversibleMarkov2015`.
+
+Both fits return a ``BalanceTest``. Its statistic follows a chi-square law with one degree of freedom for every pair measured in both directions, less the :math:`n-1` free populations of :math:`n` states when they are estimated. A small ``p_value`` means that the data contradict detailed balance.
+
+Passage times, committors, and stationary weights
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The mean first-passage times :math:`t_i` solve :math:`\sum_j k_{ij}(t_i - t_j) = 1` with :math:`t = 0` on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of :math:`1` and :math:`10^{-3}` can return a negative time. ``RateTable`` eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs :cite:`grassmannRegenerativeAnalysis1985`. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number :cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`.
+
+Assumptions and scope
+~~~~~~~~~~~~~~~~~~~~~
+
+- The states are memoryless: a state must forget how it was entered before it is left.
+
+- The table is static. Rebuild it when the environment, and with it a rate, changes.
+
+- Elimination takes :math:`O(n^3)` operations in the worst case for :math:`n` states.
+
+- ``NetworkConfig::min_rate`` drops negligible channels after parallel edges are summed. ``RateTable::pruned_rates`` reports what was dropped, and a balanced pair is dropped only as a whole.
+
+.. _explain-copper:
+
+Copper vacancy mobility (``cu_reference``)
+------------------------------------------
 
 ``cu_reference`` packages the pure-Cu vacancy mobility column from Table II of Daw and Chandross (2021) :cite:`dawSluggishDiffusion2021` (Physical Review Materials 5, 043603, `https://doi.org/10.1103/PhysRevMaterials.5.043603 <https://doi.org/10.1103/PhysRevMaterials.5.043603>`_) strictly as a comparison denominator rather than an input to any rate computed by ``rgflux``. In Eq. (5) of that paper, the mean-square displacement :math:`\operatorname{MSD}(t) = \langle\lvert\Delta \mathbf{u}(t)\rvert^2\rangle` has long-time slope :math:`6\tilde{M}` and total vacancy mobility :math:`M = N_{\mathrm{at}}\tilde{M}`. On an FCC lattice with nearest-neighbour coordination :math:`z = 12` and jump distance :math:`a / \sqrt{2}`, a total vacancy hop rate :math:`\Gamma` converts to mobility by :math:`M = \Gamma a^2 / z` using the lattice constant :math:`a(T)` measured at the simulation temperature.
 
-Table II (p. 043603-8) reports the pure-Cu Arrhenius parameters :math:`M(T) = M_0 \exp(-Q_m / k_{\mathrm{B}}T)` (Eq. 3) with :math:`M_0 = 190\,\text{Å}^2/\text{ps}` and :math:`Q_m = 0.67\,\text{eV}` (matching the FBD static saddle-point energy), together with pure-element statistical sampling errors of :math:`13\%` (:math:`0.13`) on :math:`\ln M_0` and :math:`0.013\,\text{eV}` on :math:`Q_m`. ``cu_reference::run_npt_lattice`` and ``cu_reference::cu_vacancy_comparison`` (exercised by ``examples/cu_vacancy_adaptive.rs``) refuse explicitly until ``rgpot-core`` exports ``eam_table_from_file`` and ``eam_table_from_data``, rather than substituting a stored lattice.
+Table II (p. 043603-8) reports the pure-Cu Arrhenius parameters :math:`M(T) = M_0 \exp(-Q_m / k_{\mathrm{B}}T)` (Eq. 3) with :math:`M_0 = 190\,\text{Å}^2/\text{ps}` and :math:`Q_m = 0.67\,\text{eV}` (matching the FBD static saddle-point energy), together with pure-element statistical sampling errors of :math:`13\%` (:math:`0.13`) on :math:`\ln M_0` and :math:`0.013\,\text{eV}` on :math:`Q_m`. The table belongs to the copper functions of Foiles, Baskes, and Daw :cite:`foilesEmbeddedAtomMethod1986`, so the ratio to it tests a rate only when the rate comes from the same functions. LAMMPS has them as the file ``Cu_u3.eam``. The file carries its own licence and is not part of this crate; the feature ``rgpot`` reads it from a path (:doc:`rgpot how-to <howto/rgpot>`).
+
+Lattice constant at zero pressure
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+No lattice constant is stored. ``run_npt_lattice`` measures :math:`a(T)` on a ``ForceSurface`` that the caller supplies. It runs a perfect fcc crystal under stochastic cell rescaling :cite:`bernettiPressureControl2020`, which samples volumes with the weight :math:`Z(V)\,e^{-P_0 V/k_{\mathrm{B}}T}` of the constant-pressure ensemble, and returns the mean lattice constant with a blocked standard error. ``cu_vacancy_comparison`` takes the record of such a run and no plain number, so a rate cannot be compared at a lattice constant from another source.
+
+A ``ForceSurface`` returns no stress. An isotropic barostat reads a third of its trace alone, which is the derivative of the energy with respect to the volume at fixed scaled coordinates, and two more energies give that:
+
+
+
+.. math::
+
+    P = \frac{2K}{3V} - \frac{\partial E}{\partial V},
+    \qquad
+    \frac{\partial E}{\partial V} \approx \frac{E(1+h) - E(1-h)}{V\left[(1+h)^3 - (1-h)^3\right]},
+    \qquad h = 10^{-5},
+
+where :math:`E(\lambda)` is the energy with the cell and every position scaled by :math:`\lambda`. A step then costs four evaluations. For copper the truncation error is :math:`6 \times 10^{-10}\,\text{eV/Å}^3`, against thermal fluctuations of :math:`1.5 \times 10^{-3}\,\text{eV/Å}^3` in the pressure of 864 atoms at 300 K. With the same random numbers, 400 steps of 256 atoms at 600 K on these differences and on the analytic virial end at mean lattice constants :math:`3 \times 10^{-10}\,\text{Å}` apart.
+
+LAMMPS gives the same lattice constants for two models of copper, the functions of Foiles, Baskes, and Daw and those of Mishin et al. :cite:`mishinCopperEam2001`. All runs hold 864 atoms. The values of this crate come from twelve runs of 6000 steps at each temperature, read at zero mean pressure from the straight line through the runs. Those of LAMMPS come from twelve runs of 300 ps with ``fix nph`` and ``fix langevin``:
+
+.. table::
+
+    +---------------------+---------------+---------------------+---------------------+
+    | Functions           | :math:`T` (K) | This crate (Å)      | LAMMPS (Å)          |
+    +=====================+===============+=====================+=====================+
+    | Foiles, Baskes, Daw |           300 | 3.632732 ± 0.000023 | 3.632710 ± 0.000008 |
+    +---------------------+---------------+---------------------+---------------------+
+    | \                   |           600 | 3.651880 ± 0.000052 | 3.651885 ± 0.000017 |
+    +---------------------+---------------+---------------------+---------------------+
+    | \                   |          1000 | 3.681273 ± 0.000077 | 3.681237 ± 0.000031 |
+    +---------------------+---------------+---------------------+---------------------+
+    | Mishin et al.       |           300 | 3.631838 ± 0.000021 | 3.631847 ± 0.000010 |
+    +---------------------+---------------+---------------------+---------------------+
+    | \                   |           400 | 3.637845 ± 0.000030 | 3.637848 ± 0.000012 |
+    +---------------------+---------------+---------------------+---------------------+
+    | \                   |           500 | 3.644070 ± 0.000040 | 3.644080 ± 0.000014 |
+    +---------------------+---------------+---------------------+---------------------+
+    | \                   |           600 | 3.650534 ± 0.000051 | 3.650546 ± 0.000019 |
+    +---------------------+---------------+---------------------+---------------------+
+    | \                   |           700 | 3.657263 ± 0.000063 | 3.657306 ± 0.000023 |
+    +---------------------+---------------+---------------------+---------------------+
+
+Two ignored tests in ``tests/cu_reference.rs`` repeat the runs of this crate.

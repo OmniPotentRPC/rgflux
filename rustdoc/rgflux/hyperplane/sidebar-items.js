@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["sample_hyperplane"],"struct":["HyperplaneConfig","HyperplaneSample"]};
+window.SIDEBAR_ITEMS = {"fn":["plane_gradient","sample_hyperplane"],"struct":["HyperplaneConfig","HyperplaneSample","PlaneGradientConfig"]};

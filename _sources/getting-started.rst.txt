@@ -14,29 +14,31 @@ Install
     $ cargo add rgflux
     $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 
-``rgsaddle`` and ``rgmin`` are required from crates.io with the caret requirements in this repository's ``Cargo.toml`` (``rgsaddle`` 1.0.0, with default features off and ``ohtst`` on, and ``rgmin`` 1.0.0 with default features off). The examples on this site also use ``ndarray``, and ``rgsaddle`` for the ``PointSurface`` trait that a custom potential implements:
+``rgsaddle`` and ``rgmin`` are required from crates.io with the caret requirements in this repository's ``Cargo.toml`` (``rgsaddle`` 2.1, with default features off and ``ohtst`` on, and ``rgmin`` 1.6 with default features off). The examples on this site also use ``ndarray``, and ``rgsaddle`` for the ``PointSurface`` trait that a custom potential implements:
 
 .. code:: console
 
     $ cargo add ndarray@0.17
-    $ cargo add rgsaddle@1.0.0 --no-default-features --features ohtst
-    $ cargo add rgmin@1.0.0 --no-default-features
+    $ cargo add rgsaddle@2.1 --no-default-features --features ohtst
+    $ cargo add rgmin@1.6 --no-default-features
 
 The optional engines are Cargo features:
 
 .. table::
 
-    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
-    | Feature           | Enables                                                                         | Needs outside Cargo                                                    |
-    +===================+=================================================================================+========================================================================+
-    | none              | ``engine::native``, every estimator and sampler                                 | nothing                                                                |
-    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
-    | ``rgpot``         | ``engine::rgpot::RgpotSurface`` over ``rgpot-core`` potential callbacks         | nothing                                                                |
-    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
-    | ``rgpot-session`` | ``engine::rgpot_session::RgpotSessionEngine`` over the ``rgpot`` MD session ABI | nothing                                                                |
-    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
-    | ``lammpc``        | ``engine::lammpc::LammpcEngine`` over ``liblammpc``                             | ``liblammpc``, its LAMMPS runtime, and the ``capnp`` command-line tool |
-    +-------------------+---------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    +-------------------+---------------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | Feature           | Enables                                                                               | Needs outside Cargo                                                    |
+    +===================+=======================================================================================+========================================================================+
+    | none              | ``engine::native``, every estimator and sampler                                       | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``capi``          | the C ABI of ``include/rgflux.h`` in ``librgflux`` (:doc:`howto/c-abi <howto/c-abi>`) | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``rgpot``         | ``engine::rgpot::RgpotSurface`` over ``rgpot-core`` potential callbacks               | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``rgpot-session`` | ``engine::rgpot_session::RgpotSessionEngine`` over the ``rgpot`` MD session ABI       | nothing                                                                |
+    +-------------------+---------------------------------------------------------------------------------------+------------------------------------------------------------------------+
+    | ``lammpc``        | ``engine::lammpc::LammpcEngine`` over ``liblammpc``                                   | ``liblammpc``, its LAMMPS runtime, and the ``capnp`` command-line tool |
+    +-------------------+---------------------------------------------------------------------------------------+------------------------------------------------------------------------+
 
 .. code:: console
 

@@ -4,6 +4,79 @@ Changelog
 
 
 
+2.0.0 (2026-12-23)
+------------------
+
+Breaking
+~~~~~~~~
+
+- ``cu_reference::run_npt_lattice`` takes a surface and an ``NptConfig`` beside the temperature, and ``cu_reference::cu_vacancy_comparison`` takes the record of such a run in place of a temperature. Both functions refused every call before, with the text of the constant ``CAMPAIGN_UNAVAILABLE``, which is gone.
+
+- ``network::build_rate_table`` returns a ``RateTable``. Its signature named a ``Vec<f64>``, and every call returned ``FluxError::Unimplemented``. ``RateTable::cumulative`` holds the running sums of all channels in one slice, and ``RateTable::offsets`` marks where each state begins.
+
+- rgflux requires ``rgsaddle`` 2.1 and ``rgmin`` 1.6. Its functions take and return the types of ``rgsaddle``, among them ``PointSurface``, ``Hyperplane`` and ``SaddleError``, so a crate that names ``rgsaddle`` itself moves to version 2 together with rgflux. ``rgsaddle::ArcPath::geometry`` refuses a point where the tangent of the path vanishes, and the PAFI functions return that error. The climbing bands and minimum-mode searches of ``rgsaddle`` change in their last bits; plane sampling and PAFI averages do not.
+
+Added
+~~~~~
+
+- ``cu_reference::run_npt_lattice`` measures the lattice constant of fcc copper at constant temperature and pressure on any ``ForceSurface``. Such a surface returns no stress, so the pressure comes from the energies of the cell scaled by :math:`1 \pm 10^{-5}`, and the mean pressure of a run is within :math:`1.3 \times 10^{-10}\,\text{eV/Å}^3` of the one with the virial. From 300 to 700 K the lattice constants of the copper functions of Mishin et al. agree with those of LAMMPS within :math:`4.3 \times 10^{-5}\,\text{Å}`. With the feature ``rgpot`` a table read by ``rgpot-core`` is such a surface: ``examples/cu_vacancy_adaptive.rs`` goes from the file ``Cu_u3.eam`` to the mobility of a vacancy, which is 1.07 ± 0.07 times that of Table II of Daw and Chandross at 600 K.
+
+- ``hyperplane::plane_gradient`` gives the derivatives of the free energy of a plane with respect to its offset and its tilt about a pivot, and the in-plane virial, from configurations and gradients on the plane. It uses the control variates of ``ohtst::GradientRegression`` and reports block errors. ``HyperplaneConfig::retain_gradients`` keeps the gradients next to the configurations of ``sample_hyperplane``. On an anharmonic plane with 12 coordinates, 400 independent records give 5.9 times less variance for :math:`\partial A/\partial c` and 10.4 times less for the tilt than the plain averages, with no bias against quadrature. A harmonic plane leaves no error.
+
+- ``kappa::estimate_first_crossing`` and ``kappa::shoot_first_crossing`` compute the transmission coefficient from the effective positive flux, which counts a reactive trajectory once, at its first crossing of the dividing surface. A pair of antithetic halves is one term of the block average. On a parabolic barrier with :math:`\kappa = 0.10` the variance is 0.21 of that of the signed flux from the same shots, with 0.14 of the steps; at :math:`\kappa = 0.62` the two are 0.80 and 0.61. The shooter ends a half as soon as its pair cannot count, and returns the numbers that the estimator finds from complete shots.
+
+- ``kappa::shoot_end_states`` and ``kappa::estimate_end_states`` compute the transmission coefficient from the minimum that a quench finds at the end of each half of a shot, where the other estimators ask for the side of the dividing surface. They count the signed flux or first crossings (``kappa::Counting``), and report the crossings without a state with the share of the flux that these carry. ``KappaConfig::quench_force_tol`` and ``KappaConfig::quench_max_steps`` had no effect before: ``KappaConfig::basins`` now builds the quench from them. ``kappa::shoot_quenched_trajectories`` fills the new field ``ReactiveTrajectory::end_state``, and ``Basins::assign_engine`` quenches one configuration on the forces of a dynamics engine. For a plane turned by 0.24 from the unstable mode of a parabolic barrier, the quenched flux after 10 steps is 0.8227 ± 0.0030 against 0.8231 for the basins in closed form, while the sides of the plane give 0.9236.
+
+- ``network::RateTable`` is a rejection-free kinetic Monte Carlo table. One uniform number selects an event by binary search in ascending compensated sums, so a channel :math:`10^{30}` times slower than its neighbour keeps its probability. ``RateTable::walk`` draws seeded trajectories. ``mean_first_passage_times``, ``committors``, and ``stationary_distribution`` solve the network by elimination without subtraction. The climb of a ladder of ten steps with rate :math:`10^{-3}` up and 1 down takes :math:`1.002 \times 10^{30}`, accurate to the last digits, where a solve with the assembled generator returns a negative time. ``RateTable::generator`` and ``RateTable::off_diagonal`` export sparse rows.
+
+- ``network::build_rate_table`` imposes detailed balance when ``NetworkConfig::with_free_energies`` gives the free energies of the states. The logarithms of a pair of rates move in proportion to their variances, which ``RateEdge::with_log_error`` takes. ``network::fit_reversible_rates`` and ``network::fit_reversible_counts`` estimate the free energies together with the rates, from sampled rates or from jump counts and residence times. Each reports a :math:`\chi^2` test of whether the data agree with detailed balance.
+
+- ``ohtst::GradientRegression`` fits the zero-variance control variates of ``sample_plane`` to the sampled gradients (``LangevinConfig::with_regression``). It needs no Hessian, so ``sample_plane_with_sampler`` takes it for any engine. The coefficients of a block come from records that are independent of it, cross-validation picks the ridge with the plain average among the candidates, and the fits are averaged over the folds, so a run with fewer records than coordinates stays close to the plain average. On the LEPS planes of ``tests/ohtst_estimators.rs`` the error of the force falls to a quarter of the plain one and that of the torque to 0.40 and 0.13, where the Hessian of the saddle gains 15% at best.
+
+- The C ABI of the ``capi`` feature covers every rate and free-energy method and can be loaded at run time (ABI minor 2). ``rgflux_hyperplane_thermodynamic_integration`` integrates over lambda on a fixed plane with a sampler of the host, and ``rgflux_bennett_chandler_*`` shoots from configurations of the host. A host resolves ``rgflux_abi_compatible`` and ``rgflux_ops_get`` by name and takes every other operation from ``rgflux_ops_t``; ``rgflux_capabilities``, ``rgflux_last_error`` and ``rgflux_version`` describe the library. The crate builds ``librgflux`` as a ``cdylib``. The PAFI and OH-TST entry points keep their layouts and statuses.
+
+Changed
+~~~~~~~
+
+- ``ohtst::thermodynamic_integration`` and its config, node and estimate types are defined in ``rgflux``. They were re-exports of ``rgsaddle::hyperplane_ti``, which leaves ``rgsaddle``. The paths under ``rgflux::ohtst``, the defaults and the results do not change.
+
+Fixed
+~~~~~
+
+- ``LangevinConfig``, ``PafiConfig`` and ``BasinConfig`` refuse settings that leave the range of their arithmetic: a block count past half the largest integer, a PAFI step whose ``mobility * time_step`` overflows or whose noise variance ``2 * mobility * time_step * thermal`` is zero or overflows, and a ``BasinConfig::width`` of more than 1 048 576 times ``BasinConfig::spacing``.
+
+- ``PlaneOptimizer::run`` ends at the first plane that ``max_evaluations`` does not admit. ``PlaneOptimum::iterations`` counts the iterations that sampled a trial plane, where every iteration left to the trust region was counted. A plane whose larger sample the cap refused is in the trace. A cap that does not admit the Hessian actions of ``PlaneMetric::Harmonic`` and the first sample is ``SaddleError::Invalid``. A step below the rounding of the plane is a step of length zero, where the run ended with an error.
+
+- ``PlaneOptimizer::run`` reports ``Converged`` only at planes whose gradient is within the confidence band. The test read the accepted step alone. A step cut at the trust radius is short whatever the gradient, so ``patience`` of them in a row ended a run whose torque or normal force was still many standard errors from zero. Each block now needs its gradient within ``confidence`` standard errors, or within ``tolerance`` times the model curvature, as well as its step. With ``PlaneMetric::Harmonic`` the rotational step is compared with the smallest eigenvalue of the model, ``kT``, in place of one; the harmonic run of ``tests/ohtst_coupled_modes.rs`` takes 12 iterations where it took 19. A gradient that vanishes exactly is ``Converged`` and no longer ``MaxIterations``.
+
+- ``defect_pair::kinetic_recombination_volume`` and ``defect_pair::mean_absorption_time`` keep the slow exits of a pair that crosses between two shells many times before it leaves them. The dense solve they used called such a chain singular, and any chain whose rates were small in absolute terms. With rates spread over 16 decades its probabilities were wrong by up to :math:`2 \times 10^{-4}`. A repeated site id is now an error in both functions, and a shell that can neither recombine nor escape is named.
+
+- ``kappa::surface::bennett_chandler`` stores the end of the trajectory when ``steps`` is not a multiple of ``record_every``. The last record held zero for every shot before, so :math:`\kappa(t)` dropped to zero there, and a ``plateau_record`` on it returned zero.
+
+- ``pafi_profile`` and ``pafi_profile_adaptive`` take the free translations of the whole system out of the path, as ``pafi::cartesian`` does. They left them in the plane normals and in the arc length. On a path that moves the centre of mass, such as the hop of one atom in a crystal, a plane then did not hold the hop: the crystal drifted within the plane while the atom slid off the barrier, and the mean force decayed with the length of the run. The hop of a vacancy in copper at 600 K was refused with a correlation time of 856 steps; it now has a free energy of 0.550 ± 0.019 eV. ``FreeEnergyProfile::arc_lengths`` is the length of the path without these translations. Profiles along a path whose centre of mass rests do not change. A translation that a probe finds free at the first image, but that changes the energy of another image by more than :math:`10^{-3} k_{\mathrm{B}}T`, stays in the path.
+
+- ``reactant_density`` leaves out a wall whose normal lies in the directions that the dynamics holds. The walk cannot reach such a wall, and the rounding that the projection left of its normal was taken as a direction, which could throw the walk out of the range of a double. A drift that the reflections do not bring back behind the walls is ``SaddleError::Solver``; the walk went on past the wall before.
+
+- ``sample_plane`` refuses ``LangevinConfig::control`` together with ``LangevinConfig::region``, and ``basin_density`` runs without its default control variates when the sampler has a region. The zero mean of a control variate is an integration by parts, which has a surface term on a hard wall, so the controlled averages were those of the plane without the wall and carried no error: on a tilted Gaussian well cut at :math:`y \ge -\tfrac{1}{2}` the reactant density came out at 0.5451 in place of 0.6515.
+
+- ``sample_plane_with_sampler`` sizes its blocks by the autocorrelation of the torque as well as of the force. The position in the plane can decorrelate more slowly than the force along the normal: on the chain of ``tests/hyperplane_gradient.rs`` the squared error of the torque was 6.0 times its reported variance and is now 1.9 times, which is the value for blocks of twice the correlation time.
+
+- ``stats::batch_means`` takes every record into its error. It dropped the records behind the last full batch, 20 of 2000 in batches of 44. When the only trajectory that recrossed late stood among them, ``kappa::estimate_bennett_chandler`` saw a shift without an error and refused the plateau with an infinite :math:`z`. The last batch now holds the remainder and counts with its width. Standard errors of ``kappa``, ``pafi``, ``hyperplane``, ``opes``, and ``ffs`` change slightly where the batch width does not divide the length of the series.
+
+- A ``HyperplaneSampler`` record with a constraint force, a position or a projected force that is not finite is ``SaddleError::NonFinite`` in ``PlaneOptimizer``, ``reversible_work`` and ``sample_plane_with_sampler``, and so is an ensemble whose acceptance is not finite. The plane force and torque were returned as NaN before.
+
+- A surface gradient that is not finite is ``SaddleError::NonFinite`` in the PAFI walk. It was reported as ``SaddleError::Shape``.
+
+- The C ABI calls the point surface of the host at finite positions only, and an energy or a gradient of the host that is not finite returns ``RGFLUX_NON_FINITE``. PAFI did not look at the energy.
+
+- The package on crates.io holds every file that its tests read: the pages ``explanation.org``, ``howto/c-abi.org`` and ``howto/defect-pair-rates.org``, and the recorded defect-pair tables. In the package of 1.4.0 two test programs did not compile without them, and two tests of a third one failed.
+
+- The quench of ``Basins::assign``, ``QuenchedTransitionRegion`` and ``EndState::Quench`` returns the first error of the surface, a gradient of the wrong length or a value that is not finite, as the basin test of PAFI does. Such a configuration used to count as one in neither state: a region let it pass, and a shot was left out of :math:`\kappa` without a word. The two quenches are now one function, and each takes one evaluation less to reach the same minimum.
+
+- The standard error of ``kappa::surface::bennett_chandler``, and with it that of ``ohtst::plane_transmission`` and ``defect_pair``, carries the spread between the dividing-surface configurations. Shots cycled through the starts, so every block held the same ones and the error saw the velocities alone: on starts with :math:`\kappa` of 0 or 1 the reported variance was 0.0025 where that of the estimate is 0.0180. Shots from one start are now consecutive. Values of :math:`\kappa` at a fixed seed change within their error.
+
+- The trajectories of a PAFI profile share no noise. With ``PafiConfig::trajectories`` above one, trajectory ``i`` took ``seed + i``, which is also the seed of the plane ``i`` places on. Neighbouring planes then moved together, and the barrier error, which adds the plane errors in quadrature, was too small: over 400 seeds of a two-dimensional model with 11 planes the barriers scattered 2.3 times as far as reported with four trajectories and 2.7 times with eight. Trajectory ``i`` now takes ``seed + 1000003 i``, and the ratios are 1.1 and 1.0. Profiles with one trajectory keep their numbers.
+
 1.4.0 (2026-12-23)
 ------------------
 

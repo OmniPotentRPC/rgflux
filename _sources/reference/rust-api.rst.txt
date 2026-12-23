@@ -34,17 +34,25 @@ The site carries the ``rustdoc`` output of the crate, built from the same commit
    * - `rgflux::adaptive_ohtst <../rustdoc/rgflux/adaptive_ohtst/index.html>`_
      - Finite-temperature strings of optimal hyperplanes
    * - `rgflux::hyperplane <../rustdoc/rgflux/hyperplane/index.html>`_
-     - Constrained hyperplane sampling and the mean constraint force
+     - Constrained hyperplane sampling, the mean constraint force, and the derivatives of the free energy with the offset and the tilt of the plane
    * - `rgflux::kappa <../rustdoc/rgflux/kappa/index.html>`_
      - ``KappaConfig`` and the Kramers transmission factor
    * - `rgflux::kappa::bennett_chandler <../rustdoc/rgflux/kappa/bennett_chandler/index.html>`_
      - Bennett-Chandler estimator and trajectory shooting
+   * - `rgflux::kappa::first_crossing <../rustdoc/rgflux/kappa/first_crossing/index.html>`_
+     - Effective positive flux from the first crossing of every trajectory
+   * - `rgflux::kappa::end_state <../rustdoc/rgflux/kappa/end_state/index.html>`_
+     - Transmission coefficient from the states that the ends of the shots quench to
+   * - `rgflux::kappa::quench <../rustdoc/rgflux/kappa/quench/index.html>`_
+     - Quench classifiers on a ``PointSurface`` or on the forces of a ``DynamicsEngine``
    * - `rgflux::kappa::surface <../rustdoc/rgflux/kappa/surface/index.html>`_
      - Bennett-Chandler transmission coefficient on a ``PointSurface``
    * - `rgflux::ffs <../rustdoc/rgflux/ffs/index.html>`_
      - Direct forward flux sampling
    * - `rgflux::opes <../rustdoc/rgflux/opes/index.html>`_
      - Multithermal OPES bias, driver, state files, and reweighting
+   * - `rgflux::capi <../rustdoc/rgflux/capi/index.html>`_
+     - C ABI of ``include/rgflux.h`` (feature ``capi``)
    * - `rgflux::stats <../rustdoc/rgflux/stats/index.html>`_
      - Batch means, effective sample size, and stationarity checks
    * - `rgflux::defect_pair <../rustdoc/rgflux/defect_pair/index.html>`_
@@ -52,9 +60,11 @@ The site carries the ``rustdoc`` output of the crate, built from the same commit
    * - `rgflux::pair_network <../rustdoc/rgflux/pair_network/index.html>`_
      - Symmetry-resolved kinetic network of a mobile defect next to a fixed one
    * - `rgflux::network <../rustdoc/rgflux/network/index.html>`_
-     - Rate-network edges and kinetic Monte Carlo table configuration
+     - Rejection-free kinetic Monte Carlo tables and reversible rates
+   * - `rgflux::npt <../rustdoc/rgflux/npt/index.html>`_
+     - Lattice constant of a cubic crystal at constant temperature and pressure
    * - `rgflux::cu_reference <../rustdoc/rgflux/cu_reference/index.html>`_
-     - Published copper vacancy mobility record
+     - Vacancy mobility of copper beside a published table, with the lattice constant of an NPT run
    * - `rgflux::error <../rustdoc/rgflux/error/index.html>`_
      - ``FluxError`` variants
 
@@ -63,6 +73,6 @@ Build it from a checkout
 
 .. code:: console
 
-    $ cargo doc --locked --no-deps --features rgpot,rgpot-session --open
+    $ cargo doc --locked --no-deps --features capi,rgpot,rgpot-session --open
 
 The ``lammpc`` feature runs a build script that looks for ``liblammpc``, so ``--all-features`` needs that library, or ``LAMMPC_LIB_DIR`` set to any existing directory when only the documentation is built. ``sphinx-build`` copies ``target/doc`` into the site as ``rustdoc/`` when that directory exists.
