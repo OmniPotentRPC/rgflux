@@ -135,6 +135,12 @@ impl<S: MdSession> MdSessionEngine<S> {
     /// each group and axis. A translation of whole groups is orthogonal, in
     /// the inverse-mass metric, to every internal constraint, so the metric
     /// determinant of the plane is constant.
+    ///
+    /// # Errors
+    ///
+    /// A normal that deforms or rotates a group, is not of unit length or has
+    /// another length than the masses, or a group with an atom that the session
+    /// does not have.
     pub fn check_rigid_translation(
         &self,
         normal: ArrayView1<'_, f64>,
@@ -142,6 +148,11 @@ impl<S: MdSession> MdSessionEngine<S> {
     ) -> Result<(), FluxError> {
         validate_unit_normal(normal, self.masses.len())?;
         for group in groups {
+            if group.iter().any(|&atom| atom >= self.masses.len() / 3) {
+                return Err(FluxError::InvalidConfig(
+                    "a rigid group names an atom that the session does not have",
+                ));
+            }
             for axis in 0..3 {
                 let ratio = |atom: &usize| normal[3 * atom + axis] / self.masses[3 * atom + axis];
                 let Some(first) = group.first().map(ratio) else {
@@ -799,5 +810,9 @@ mod tests {
                 .check_rigid_translation(single.view(), &groups)
                 .is_err()
         );
+        assert!(matches!(
+            engine.check_rigid_translation(whole.view(), &[vec![0, 2]]),
+            Err(FluxError::InvalidConfig(message)) if message.contains("names an atom")
+        ));
     }
 }
