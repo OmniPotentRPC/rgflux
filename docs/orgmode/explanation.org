@@ -69,9 +69,36 @@ where \(\mu\) is the effective directional flux mass along \(\mathbf{n}\), evalu
 
 =hyperplane::sample_hyperplane= equilibrates the constrained system for =burn_in_steps=, records \(\lambda_t\) over =sample_steps= steps, and estimates \(\langle \lambda \rangle_c\) and its block-averaged standard error \(\sigma_\lambda\) via =stats::batch_means= @@rst::cite:`flyvbjergErrorEstimates1989,flegalMcmcThirdSignificantFigure2008`@@ while retaining dividing-surface configurations every =retention_stride= steps. The average is a canonical expectation only when the dynamics samples the canonical ensemble, so =sample_hyperplane= requires a supported canonical thermostat. White noise requires \(\gamma > 0\); the smart-sampling GLE remains thermostatted at \(\gamma = 0\) on engines that implement it. NVE dynamics started from the anchor samples an energy shell and returns =FluxError::InvalidConfig=; the mean it gave before this check was biased with no error. In the canonical regime the mean does not depend on \(\gamma\), the constraint scheme (=ConstraintProjection::Rattle= or =Shake=), or the mass distribution, only its standard error and the burn-in it needs do.
 
+** Tilt of the plane
+
+The free energy depends on the orientation of the plane as well as on its offset. Turning \(\mathbf{n}\) toward a unit vector \(\mathbf{t}\) of the plane, about a point \(\mathbf{p}\) on it, changes \(A\) at the rate @@rst::cite:`johannessonOptimizationHyperplanar2001`@@
+
+\[
+\mathbf{t} \cdot \frac{\partial A}{\partial \mathbf{n}} = -\bigl\langle (\mathbf{n} \cdot \nabla V)\; \mathbf{t} \cdot (\mathbf{x} - \mathbf{p}) \bigr\rangle_c, \qquad \frac{\partial A}{\partial c} = \langle \mathbf{n} \cdot \nabla V \rangle_c.
+\]
+
+=hyperplane::plane_gradient= computes both derivatives from configurations on the plane and the gradients there. The point \(\mathbf{p}\) is the foot \(c\,\mathbf{n}\) of the perpendicular from the origin unless =PlaneGradientConfig::pivot= names another one. The multiplier \(\lambda\) and \(\mathbf{n} \cdot \nabla V\) differ by an in-plane component of the gradient, which averages to zero, so they give the same \(\partial A / \partial c\). Their torques differ by \(k_{\mathrm{B}} T\,(\mathbf{t} \cdot \mathbf{M}^{-1} \mathbf{n}) / z\). With \(\lambda\) in the average, the result is the tilt of \(A - \tfrac{1}{2} k_{\mathrm{B}} T \ln z\), the free energy behind a transition state rate, which contains the mean speed \(\sqrt{z}\) across the plane.
+
+** Virial and control variates
+
+The density on the plane decays at infinity. For every smooth field \(\boldsymbol{\varphi}\) in the plane, integration by parts gives @@rst::cite:`barpRiemannStein2022`@@
+
+\[
+\langle \boldsymbol{\varphi} \cdot P \nabla V \rangle_c = k_{\mathrm{B}} T\, \langle \nabla_{\parallel} \cdot \boldsymbol{\varphi} \rangle_c,
+\]
+
+with \(P\) the projector onto the \(d\) free directions of the plane. =plane_gradient= uses this identity twice:
+
+- With \(\boldsymbol{\varphi} = \mathbf{x} - \mathbf{p}\) it is the in-plane virial, \(\langle P \nabla V \cdot (\mathbf{x} - \mathbf{p}) \rangle_c = d\, k_{\mathrm{B}} T\). The right side is known before the run. A =PlaneSample::virial= that misses it by more than its error shows a run that has not equilibrated, or a time step that biases the sampling.
+- A field whose average is known can be subtracted from an estimator without moving its mean. Zero-variance control variates subtract the fields whose fluctuations follow those of the estimator @@rst::cite:`assarafZeroVariance1999,miraZeroVariance2013`@@. For the two derivatives they come from a linear model of the plane, which =ohtst::GradientRegression= fits to the sampled gradients. No Hessian is needed. On a harmonic plane the model is exact and no variance is left.
+
+A model fitted to the records it corrects would bias the average, and a fit to few records can add more noise than it takes away. The model for one part of the run is therefore fitted to the other parts, by ridge regression whose strength is chosen on records the fit has not seen, with no correction at all among the choices @@rst::cite:`southRegularizedZeroVariance2023`@@. The fits that chose the ridge are averaged @@rst::cite:`jungFoldAveraging2015`@@. On an anharmonic plane with 12 coordinates, 400 independent records gave 5.9 times less variance for the offset and 10.4 times less for the tilt. With 24 records the factors were 2.3 and 2.8, and the largest error of 1000 runs was smaller than that of the plain averages.
+
 ** Assumptions and scope
 
 - Positive thermal energy \(k_{\mathrm{B}} T > 0\), a supported canonical thermostat, and strictly positive masses \(m_i > 0\). White noise needs \(\gamma > 0\).
+- =plane_gradient= needs unwrapped coordinates and a potential that confines every direction of the plane. Name the directions without a restoring force, such as rigid translations, in =PlaneGradientConfig::excluded=.
+- A hard wall in the plane adds a surface term to the identity above, and rigid constraints change its metric. Neither is supported.
 
 ** Engine wiring
 

@@ -46,7 +46,7 @@ fn org_guide_rust_blocks_compile_and_run() {
 
     let howto = include_str!("../docs/orgmode/howto.org");
     let howto_blocks = extract_rust_blocks(howto);
-    assert_eq!(howto_blocks.len(), 13, "howto.org has 13 Rust blocks");
+    assert_eq!(howto_blocks.len(), 14, "howto.org has 14 Rust blocks");
     run_extracted_blocks("howto", &howto_blocks);
 }
 

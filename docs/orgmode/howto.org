@@ -59,6 +59,71 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
+** Find out which way the plane should turn
+
+The mean force tells how the free energy of the plane changes as the plane moves along its normal. =hyperplane::plane_gradient= gives the change with the orientation from the same run. Keep the gradients next to the configurations with =with_retain_gradients(true)=, and pass both. The line below lies at the distance 0.5 from the centre of a quartic well, with its normal \(30^\circ\) from the \(x\) axis. Its free energy rises as it turns toward the diagonal:
+
+#+begin_src rust
+use ndarray::{Array1, ArrayView1, Axis, array, concatenate};
+use rgflux::engine::native::{NativeConfig, NativeEngine};
+use rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+use rgflux::hyperplane::{
+    HyperplaneConfig, PlaneGradientConfig, plane_gradient, sample_hyperplane,
+};
+
+struct QuarticWell;
+
+impl rgsaddle::PointSurface for QuarticWell {
+    fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+        let energy = r.iter().map(|x| 0.5 * x * x + 0.25 * x.powi(4)).sum();
+        Ok((energy, r.mapv(|x| x + x.powi(3))))
+    }
+}
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let thermal_energy = 1.0;
+    let native = NativeConfig::default()
+        .with_masses(array![1.0, 1.0])
+        .with_thermostat(ThermostatConfig::default().with_temperature(thermal_energy));
+    let mut engine = NativeEngine::new(QuarticWell, native)?;
+
+    let angle = std::f64::consts::FRAC_PI_6;
+    let normal = array![angle.cos(), angle.sin()];
+    let plane = HyperplaneConstraint::from_direction(normal.view(), 0.5)?;
+    let config = HyperplaneConfig::default()
+        .with_time_step(0.05)
+        .with_sample_steps(40_000)
+        .with_retain_gradients(true);
+    let sample = sample_hyperplane(&mut engine, &plane, &config)?;
+
+    let gradients = sample.gradients.as_ref().expect("retained above");
+    let derivative = plane_gradient(
+        &plane,
+        sample.configurations.view(),
+        gradients.view(),
+        thermal_energy,
+        &PlaneGradientConfig::default(),
+    )?;
+
+    // The run has equilibrated: one free direction carries k_B T.
+    assert!((derivative.virial - thermal_energy).abs() < 4.0 * derivative.virial_error);
+
+    // dA/dc, against quadrature along the line.
+    let offset = -derivative.normal_force;
+    assert!((offset - 0.843034).abs() < 4.0 * derivative.normal_force_error);
+
+    // Move nothing and turn the normal toward y: the change per radian.
+    let toward_y = array![-angle.sin(), angle.cos()];
+    let turn = concatenate![Axis(0), Array1::zeros(2), toward_y];
+    let (tilt, error) = derivative.directional(turn.view())?;
+    assert!((tilt - 0.033489).abs() < 4.0 * error);
+    assert!(tilt > 4.0 * error);
+    Ok(())
+}
+#+end_src
+
+The torque is the noisier of the two derivatives. The control variates that =plane_gradient= fits by default are what resolves its sign here: over 40 runs the tilt scatters by 0.0027, and the plain averages by 0.019, about half of the value itself. =PlaneSample::uncontrolled= keeps the plain averages. =PlaneGradientConfig::with_pivot= turns the plane about another point, and =with_excluded= leaves out directions without a restoring force, such as the translations of a periodic system. The theory is under @@rst::ref:`Holonomic hyperplane sampling <explain-hyperplane>`@@.
+
 * Diagnose correlated samples with batch means, effective sample size, and Geweke windows
 :PROPERTIES:
 :CUSTOM_ID: howto-stats

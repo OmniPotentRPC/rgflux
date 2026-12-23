@@ -27,7 +27,9 @@
 //!   transmission coefficient estimator, generic [`DynamicsEngine`] shooter,
 //!   and Kramers spatial-diffusion factor.
 //! - [`hyperplane`]: holonomic hyperplane free-energy gradient (`dA/dc`) and
-//!   dividing-surface configuration sampling via [`hyperplane::sample_hyperplane`].
+//!   dividing-surface configuration sampling via [`hyperplane::sample_hyperplane`],
+//!   and the offset and tilt derivatives with zero-variance control variates
+//!   via [`hyperplane::plane_gradient`].
 //! - [`pafi`]: Projected Average Force Integration along reaction paths
 //!   ([`pafi::PafiConfig`], [`pafi::FreeEnergyProfile`], [`pafi::pafi_profile`],
 //!   [`pafi::group_displacement_scan`], [`pafi::MeanForceIntegral`]).
