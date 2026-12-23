@@ -67,8 +67,8 @@ conf = ["dep:rgconf", "dep:capnp"]
 # patch releases. There is no `[patch.crates-io]` table.
 # `ci/check_dependency_pins.py` enforces this. rgmin follows the release
 # rgsaddle builds against, so the two share one copy of its types.
-rgsaddle = { version = "1.0.0", default-features = false, features = ["ohtst"] }
-rgmin = { version = "1.0.0", default-features = false }
+rgsaddle = { version = "2.1", default-features = false, features = ["ohtst"] }
+rgmin = { version = "1.6", default-features = false }
 # The fractional wrap of the defect-pair and group-displacement modules.
 # rgsaddle and linkcell resolve the same release.
 minimage = "0.2.3"

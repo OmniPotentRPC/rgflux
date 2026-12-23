@@ -557,7 +557,7 @@ fn two_frames_are_a_line_and_three_a_parabola() {
         .collect();
     let parabola = ArcPath::new(frames).expect("parabola");
     let truth = |s: f64| s * (3.0 - s);
-    for s in [0.0, 0.5, 1.5, 2.0, 3.0] {
+    for s in [0.0, 0.5, 1.4, 2.0, 3.0] {
         let geometry = parabola.geometry(s).expect("geometry");
         assert!(
             (geometry.positions[0] - truth(s)).abs() < 1.0e-12,
@@ -566,6 +566,13 @@ fn two_frames_are_a_line_and_three_a_parabola() {
         );
         assert!((geometry.curvature[0] + 2.0).abs() < 1.0e-12);
     }
+    // The one coordinate turns back at s = 1.5. No plane has the vanished
+    // tangent for its normal.
+    let turning = parabola.geometry(1.5).expect_err("no tangent");
+    assert!(
+        turning.to_string().contains("tangent vanished"),
+        "{turning}"
+    );
 }
 
 /// The reversed path is the same curve from the other end.
