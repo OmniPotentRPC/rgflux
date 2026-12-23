@@ -51,11 +51,13 @@
 //!   ([`network::build_rate_table`]), exact passage times and committors of
 //!   the same network, and reversible rate estimates
 //!   ([`network::fit_reversible_rates`], [`network::fit_reversible_counts`]).
-//! - [`cu_reference`]: Daw and Chandross copper vacancy mobility. The
-//!   published column is the packaged Table II record. The lattice comes
-//!   from [`cu_reference::run_npt_lattice`], which refuses until an
-//!   rgpot-core release exports `eam_table_from_file` and
-//!   `eam_table_from_data`.
+//! - [`npt`]: the lattice constant of a cubic crystal at constant
+//!   temperature and pressure ([`npt::npt_lattice`]), from Langevin dynamics
+//!   with stochastic cell rescaling.
+//! - [`cu_reference`]: the vacancy mobility of copper beside Table II of Daw
+//!   and Chandross. [`cu_reference::run_npt_lattice`] measures the lattice
+//!   constant on a surface of the caller, and
+//!   [`cu_reference::cu_vacancy_comparison`] converts a hop rate with it.
 //!
 //! ## Quick example
 //!

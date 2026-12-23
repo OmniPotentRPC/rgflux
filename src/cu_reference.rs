@@ -8,13 +8,27 @@
 //! total rate `Γ` to a mobility by `M = Γ a² / z`. The lattice `a` in that
 //! conversion is the lattice of the run that produced `Γ`.
 //!
-//! [`run_npt_lattice`] is the in-tree NPT driver that would measure `a(T)`.
-//! The published `rgpot-core` 3.7.0 crate has no constructor for the
-//! embedded-atom table, so the driver refuses. [`cu_vacancy_comparison`]
-//! calls that driver and refuses with it. Neither path substitutes a stored
-//! lattice.
+//! [`run_npt_lattice`] measures `a(T)`: it samples an fcc copper crystal at
+//! constant temperature and pressure on a surface the caller supplies, and
+//! [`cu_vacancy_comparison`] puts a rate and that lattice beside Table II.
+//! No lattice constant is stored here.
+//!
+//! Table II belongs to the copper functions of Foiles, Baskes, and Daw,
+//! Physical Review B 33, 7983 (1986),
+//! <https://doi.org/10.1103/PhysRevB.33.7983>. Their table is the file
+//! `Cu_u3.eam` of LAMMPS. `rgpot-core` reads it, and
+//! `engine::rgpot::RgpotSurface` (feature `rgpot`) makes it a surface. The
+//! file carries its own licence, so this crate does not ship it. A rate and
+//! a lattice from other copper functions still convert to a mobility, but
+//! the ratio then compares two models of copper.
 
+use ndarray::{Array1, ArrayView1};
+use rgmin::root::{RootError, bisect};
+use rgsaddle::Cell;
+
+use crate::engine::ForceSurface;
 use crate::error::FluxError;
+use crate::npt::{self, NptConfig, NptReport};
 
 /// Cited Table II record packaged with the crate.
 const PUBLISHED_RECORD: &str = include_str!("data/daw_chandross_prm_5_043603.csv");
@@ -24,6 +38,23 @@ const PUBLISHED_RECORD: &str = include_str!("data/daw_chandross_prm_5_043603.csv
 /// nearest double. It is the only definition in the crate; the tests and
 /// examples read this one.
 pub const BOLTZMANN_EV_PER_K: f64 = 8.617333262145177e-5;
+
+/// Standard atomic weight of copper, in unified atomic mass units. It sets
+/// the time scale of the dynamics and drops out of a classical average.
+const MASS_AMU: f64 = 63.546;
+
+/// Lattice constants, in Ångström, between which the crystal at rest is
+/// sought. The interval has to hold the lattice of any model of copper and
+/// is not a value for it.
+const LATTICE_BRACKET: (f64, f64) = (3.4, 3.9);
+
+/// Relative change `h` of the edge in the energy difference behind the
+/// pressure. With the bulk modulus `B` and its pressure derivative `B'` the
+/// truncation error is `h² B (3 − 3 (B' + 1) / 2)`, about 6e-10 eV/Å³ for
+/// copper. A relative error `ε` of the energy adds `ε E / (6 h V)`, 5e-13
+/// eV/Å³ per unit of 1e-16. The pressure of a cell of 864 atoms fluctuates
+/// by `√(kT B / V)`, 1.5e-3 eV/Å³ at 300 K.
+const LENGTH_STEP: f64 = 1.0e-5;
 
 /// One row of the Daw and Chandross table, used only as the comparison column.
 #[derive(Clone, Debug, PartialEq)]
@@ -57,7 +88,8 @@ pub struct PublishedMobility {
 #[derive(Clone, Debug, PartialEq)]
 pub struct NptLatticeRecord {
     temperature_k: f64,
-    lattice_angstrom: f64,
+    static_lattice_angstrom: f64,
+    report: NptReport,
 }
 
 impl NptLatticeRecord {
@@ -67,10 +99,38 @@ impl NptLatticeRecord {
         self.temperature_k
     }
 
-    /// Cubic lattice constant measured by that run, in Ångström.
+    /// Mean cubic lattice constant of that run, in Ångström.
     #[must_use]
     pub fn lattice_angstrom(&self) -> f64 {
-        self.lattice_angstrom
+        self.report.mean_lattice_a
+    }
+
+    /// Standard error of [`Self::lattice_angstrom`], in Ångström.
+    ///
+    /// `None` when the run gives no error bar: the blocked error was still
+    /// rising at the longest block, so the run is short against its
+    /// correlation time, or the barostat was
+    /// [`NptBarostat::Berendsen`](crate::npt::NptBarostat::Berendsen), whose
+    /// fluctuations are not those of the ensemble. [`Self::report`] keeps
+    /// the lower bound of the first case.
+    #[must_use]
+    pub fn standard_error_angstrom(&self) -> Option<f64> {
+        (self.report.ensemble_fluctuations && self.report.lattice_error_resolved)
+            .then_some(self.report.lattice_standard_error)
+    }
+
+    /// Lattice constant at which the energy of the perfect crystal is
+    /// stationary, in Ångström. The run starts there. It is the lattice at
+    /// rest, without thermal expansion.
+    #[must_use]
+    pub fn static_lattice_angstrom(&self) -> f64 {
+        self.static_lattice_angstrom
+    }
+
+    /// Length, pressure, and blocking results of the NPT run.
+    #[must_use]
+    pub fn report(&self) -> &NptReport {
+        &self.report
     }
 }
 
@@ -88,9 +148,6 @@ pub struct MobilityComparison {
     /// [`Self::ours_a2_per_ps`] divided by [`Self::reference_a2_per_ps`].
     pub ratio: f64,
 }
-
-/// The sentence returned while the embedded-atom table cannot be constructed.
-pub const CAMPAIGN_UNAVAILABLE: &str = "Cu vacancy campaign unavailable: requires an rgpot-core release exporting eam_table_from_file/eam_table_from_data";
 
 /// Table II copper row.
 ///
@@ -116,40 +173,212 @@ pub fn published_mobility_a2_per_ps(temperature_k: f64) -> Result<f64, FluxError
     mobility_at(&published, temperature_k)
 }
 
-/// Run NPT and return the measured lattice.
+/// Measure the lattice constant of fcc copper at `temperature_k` on `surface`.
 ///
-/// The driver has nowhere to obtain the Foiles-Baskes-Daw copper table, so
-/// it refuses instead of returning a stored lattice.
+/// `surface` has to hold the `4 repeats³` copper atoms of
+/// [`NptConfig::repeats`] and accept a periodic cell. The run is that of
+/// [`npt_lattice`](crate::npt::npt_lattice): Langevin dynamics of a cubic
+/// cell under the barostat of `config`, by default stochastic cell rescaling
+/// at zero pressure. It starts from the perfect crystal at the lattice
+/// constant where the energy is stationary, which is found by bisection
+/// between 3.4 and 3.9 Å.
+///
+/// A [`ForceSurface`] returns no stress. The barostat needs its trace alone,
+/// which is the derivative of the energy with respect to the volume at fixed
+/// scaled coordinates, so the run takes it from the energies of the cell
+/// scaled by `1 ± 1e-5`. A step costs four evaluations.
 ///
 /// # Errors
 ///
-/// Returns [`FluxError::InvalidConfig`] when `temperature_k` is not finite
-/// and positive, and the campaign refusal when the potential cannot be built.
-pub fn run_npt_lattice(temperature_k: f64) -> Result<NptLatticeRecord, FluxError> {
+/// - [`FluxError::InvalidConfig`] when `temperature_k` is not finite and
+///   positive, and when an atom ends nearer to a neighbouring site than to
+///   its own: the crystal has melted or holds a defect, and the volume of the
+///   cell is then not that of a lattice.
+/// - [`FluxError::Surface`] with the reason when
+///   [`npt_lattice`](crate::npt::npt_lattice) refuses `config`, and when the
+///   energy has no stationary point in the bracket. The surface is not
+///   evaluated for a configuration that is refused.
+/// - Every error of `surface`, unchanged.
+pub fn run_npt_lattice<S: ForceSurface + ?Sized>(
+    surface: &S,
+    temperature_k: f64,
+    config: NptConfig,
+) -> Result<NptLatticeRecord, FluxError> {
     if !(temperature_k.is_finite() && temperature_k > 0.0) {
         return Err(FluxError::InvalidConfig(
             "Cu NPT temperature must be finite and positive",
         ));
     }
-    let _measured_at = temperature_k;
-    Err(FluxError::InvalidConfig(CAMPAIGN_UNAVAILABLE))
+    let sites = fcc_sites(config.repeats);
+    let (positions, cell) = crystal(&sites, config.repeats, LATTICE_BRACKET.0);
+    npt::validate(&positions, cell, temperature_k, MASS_AMU, config)?;
+
+    let static_lattice_angstrom = static_lattice(surface, &sites, config.repeats)?;
+    let (mut positions, mut cell) = crystal(&sites, config.repeats, static_lattice_angstrom);
+    let report = npt::integrate(
+        &mut positions,
+        &mut cell,
+        temperature_k,
+        MASS_AMU,
+        config,
+        |x, cell, reads_stress| -> Result<npt::Evaluation, FluxError> {
+            let edge = cell.0[0][0];
+            let (energy, forces) = surface.energy_and_forces(x, Some(&cube(edge)))?;
+            let tension = if reads_stress {
+                hydrostatic_tension(surface, x, edge)?
+            } else {
+                0.0
+            };
+            let stress = [
+                [tension, 0.0, 0.0],
+                [0.0, tension, 0.0],
+                [0.0, 0.0, tension],
+            ];
+            Ok((energy, -forces, stress))
+        },
+    )?;
+    if has_left_the_lattice(&positions, &sites, cell.0[0][0], config.repeats) {
+        return Err(FluxError::InvalidConfig(
+            "Cu NPT run left the fcc lattice: an atom is nearer to a neighbouring site than to its own",
+        ));
+    }
+    Ok(NptLatticeRecord {
+        temperature_k,
+        static_lattice_angstrom,
+        report,
+    })
 }
 
-/// Compare `total_rate_hz` with Table II at the lattice [`run_npt_lattice`] measures.
+/// Sites of `repeats³` conventional fcc cells, in units of the edge of the
+/// whole cube.
+fn fcc_sites(repeats: usize) -> Array1<f64> {
+    const BASIS: [[f64; 3]; 4] = [
+        [0.0, 0.0, 0.0],
+        [0.0, 0.5, 0.5],
+        [0.5, 0.0, 0.5],
+        [0.5, 0.5, 0.0],
+    ];
+    let mut sites = Vec::new();
+    for i in 0..repeats {
+        for j in 0..repeats {
+            for k in 0..repeats {
+                for offset in BASIS {
+                    let corner = [i, j, k];
+                    sites.extend((0..3).map(|c| (corner[c] as f64 + offset[c]) / repeats as f64));
+                }
+            }
+        }
+    }
+    Array1::from_vec(sites)
+}
+
+/// Row-major cell of a cube.
+fn cube(edge: f64) -> [f64; 9] {
+    [edge, 0.0, 0.0, 0.0, edge, 0.0, 0.0, 0.0, edge]
+}
+
+/// Perfect crystal of lattice constant `lattice`, with its cell.
+fn crystal(sites: &Array1<f64>, repeats: usize, lattice: f64) -> (Array1<f64>, Cell) {
+    let edge = lattice * repeats as f64;
+    let cell = [[edge, 0.0, 0.0], [0.0, edge, 0.0], [0.0, 0.0, edge]];
+    (sites * edge, Cell(cell))
+}
+
+/// `dE/dV` at fixed scaled coordinates in eV/Å³, a third of the trace of the
+/// tension-positive stress, by a central difference of the energy.
+fn hydrostatic_tension<S: ForceSurface + ?Sized>(
+    surface: &S,
+    positions: ArrayView1<'_, f64>,
+    edge: f64,
+) -> Result<f64, FluxError> {
+    let energy_and_volume = |scale: f64| -> Result<(f64, f64), FluxError> {
+        let scaled = &positions * scale;
+        let edge = edge * scale;
+        let (energy, _) = surface.energy_and_forces(scaled.view(), Some(&cube(edge)))?;
+        Ok((energy, edge.powi(3)))
+    };
+    let (energy_large, volume_large) = energy_and_volume(1.0 + LENGTH_STEP)?;
+    let (energy_small, volume_small) = energy_and_volume(1.0 - LENGTH_STEP)?;
+    Ok((energy_large - energy_small) / (volume_large - volume_small))
+}
+
+/// Lattice constant where the energy of the perfect crystal is stationary.
+fn static_lattice<S: ForceSurface + ?Sized>(
+    surface: &S,
+    sites: &Array1<f64>,
+    repeats: usize,
+) -> Result<f64, FluxError> {
+    let tension = |lattice: f64| {
+        let (positions, cell) = crystal(sites, repeats, lattice);
+        hydrostatic_tension(surface, positions.view(), cell.0[0][0])
+    };
+    let (lower, upper) = LATTICE_BRACKET;
+    bisect(tension, lower, upper).map_err(|error| match error {
+        RootError::Evaluator(error) => error,
+        other => FluxError::Surface(format!(
+            "no fcc copper crystal at rest, with f the tension in eV/A^3 at a lattice constant in A: {other}"
+        )),
+    })
+}
+
+/// Whether an atom is nearer to a neighbouring site than to its own.
 ///
-/// `total_rate_hz` is a rate from this crate. Table II enters only as the
-/// denominator. The call refuses with the NPT driver while that driver
-/// cannot build the potential.
+/// Half the distance `a / √2` of two neighbours is 7.7 times the root mean
+/// square displacement along an axis at 1000 K, 0.17 Å, so a crystal does not
+/// get there by vibrating. The thermostat holds the centre of mass at rest,
+/// so the sites do not drift.
+fn has_left_the_lattice(
+    positions: &Array1<f64>,
+    sites: &Array1<f64>,
+    edge: f64,
+    repeats: usize,
+) -> bool {
+    let limit = 0.5 * std::f64::consts::FRAC_1_SQRT_2 / repeats as f64;
+    positions
+        .exact_chunks(3)
+        .into_iter()
+        .zip(sites.exact_chunks(3))
+        .any(|(position, site)| {
+            let offset = &position / edge - site;
+            offset.dot(&offset) > limit * limit
+        })
+}
+
+/// Compare `total_rate_hz` with Table II at the lattice of an NPT run.
+///
+/// `total_rate_hz` is the total rate of the twelve hops of a vacancy, in Hz,
+/// at the temperature and the lattice of `lattice`. Table II enters only as
+/// the denominator.
 ///
 /// # Errors
 ///
-/// Returns the error from [`run_npt_lattice`].
+/// [`FluxError::InvalidConfig`] when the rate is negative or not finite, and
+/// [`FluxError::NonFinite`] when the ratio overflows.
 pub fn cu_vacancy_comparison(
-    temperature_k: f64,
     total_rate_hz: f64,
+    lattice: &NptLatticeRecord,
 ) -> Result<MobilityComparison, FluxError> {
-    let record = run_npt_lattice(temperature_k)?;
-    compare_mobility(total_rate_hz, &record)
+    let published = published_copper_mobility()?;
+    let reference = mobility_at(&published, lattice.temperature_k)?;
+    let ours = mobility_a2_per_ps(
+        total_rate_hz,
+        lattice.lattice_angstrom(),
+        published.coordination,
+    )
+    .ok_or(FluxError::InvalidConfig(
+        "Cu mobility comparison needs a finite non-negative rate and the NPT lattice",
+    ))?;
+    let ratio = ours / reference;
+    if !ratio.is_finite() {
+        return Err(FluxError::NonFinite("Cu mobility ratio"));
+    }
+    Ok(MobilityComparison {
+        temperature_k: lattice.temperature_k,
+        lattice_angstrom: lattice.lattice_angstrom(),
+        ours_a2_per_ps: ours,
+        reference_a2_per_ps: reference,
+        ratio,
+    })
 }
 
 /// `M = Γ a² / z / 10^12` in Å²/ps. `Γ` is in Hz and `a` is in Ångström.
@@ -173,33 +402,6 @@ pub fn mobility_a2_per_ps(
     }
     let mobility = total_rate_hz * lattice_angstrom * lattice_angstrom / coordination / 1.0e12;
     mobility.is_finite().then_some(mobility)
-}
-
-fn compare_mobility(
-    total_rate_hz: f64,
-    record: &NptLatticeRecord,
-) -> Result<MobilityComparison, FluxError> {
-    let published = published_copper_mobility()?;
-    let reference = mobility_at(&published, record.temperature_k)?;
-    let ours = mobility_a2_per_ps(
-        total_rate_hz,
-        record.lattice_angstrom,
-        published.coordination,
-    )
-    .ok_or(FluxError::InvalidConfig(
-        "Cu mobility comparison needs a finite non-negative rate and the NPT lattice",
-    ))?;
-    let ratio = ours / reference;
-    if !ratio.is_finite() {
-        return Err(FluxError::NonFinite("Cu mobility ratio"));
-    }
-    Ok(MobilityComparison {
-        temperature_k: record.temperature_k,
-        lattice_angstrom: record.lattice_angstrom,
-        ours_a2_per_ps: ours,
-        reference_a2_per_ps: reference,
-        ratio,
-    })
 }
 
 fn mobility_at(published: &PublishedMobility, temperature_k: f64) -> Result<f64, FluxError> {
@@ -326,13 +528,26 @@ mod tests {
     }
 
     #[test]
-    fn the_driver_and_the_comparison_refuse_without_a_stored_lattice() {
-        let driver = run_npt_lattice(1000.0).expect_err("driver");
-        assert_eq!(driver, FluxError::InvalidConfig(CAMPAIGN_UNAVAILABLE));
-        let comparison = cu_vacancy_comparison(1000.0, 1.0e6).expect_err("comparison");
-        assert_eq!(comparison, driver);
-        assert!(run_npt_lattice(0.0).is_err());
-        assert!(run_npt_lattice(f64::NAN).is_err());
+    fn an_atom_past_half_the_way_to_a_neighbour_has_left_the_lattice() {
+        let (repeats, lattice) = (2, 3.6);
+        let sites = fcc_sites(repeats);
+        assert_eq!(sites.len(), 3 * 32);
+        let (perfect, cell) = crystal(&sites, repeats, lattice);
+        let edge = cell.0[0][0];
+        assert_eq!(edge, 7.2);
+        assert!(!has_left_the_lattice(&perfect, &sites, edge, repeats));
+        // Atom 7 moves towards the neighbour at (a/2) (1, 1, 0).
+        for (part, left) in [(0.49, false), (0.51, true)] {
+            let mut moved = perfect.clone();
+            for c in 0..2 {
+                moved[3 * 7 + c] += part * 0.5 * lattice;
+            }
+            assert_eq!(has_left_the_lattice(&moved, &sites, edge, repeats), left);
+        }
+    }
+
+    #[test]
+    fn the_copper_path_stores_no_lattice_constant() {
         let source = include_str!("cu_reference.rs");
         let zero_kelvin_lattice = ["3.", "615"].concat();
         assert!(

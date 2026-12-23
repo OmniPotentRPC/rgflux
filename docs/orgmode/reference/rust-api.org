@@ -58,8 +58,10 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
      - Symmetry-resolved kinetic network of a mobile defect next to a fixed one
    * - `rgflux::network <../rustdoc/rgflux/network/index.html>`_
      - Rejection-free kinetic Monte Carlo tables and reversible rates
+   * - `rgflux::npt <../rustdoc/rgflux/npt/index.html>`_
+     - Lattice constant of a cubic crystal at constant temperature and pressure
    * - `rgflux::cu_reference <../rustdoc/rgflux/cu_reference/index.html>`_
-     - Published copper vacancy mobility record
+     - Vacancy mobility of copper beside a published table, with the lattice constant of an NPT run
    * - `rgflux::error <../rustdoc/rgflux/error/index.html>`_
      - ``FluxError`` variants
 #+end_export

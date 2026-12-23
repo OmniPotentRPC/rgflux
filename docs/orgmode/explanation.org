@@ -443,8 +443,41 @@ The mean first-passage times \(t_i\) solve \(\sum_j k_{ij}(t_i - t_j) = 1\) with
 - Elimination takes \(O(n^3)\) operations in the worst case for \(n\) states.
 - =NetworkConfig::min_rate= drops negligible channels after parallel edges are summed. =RateTable::pruned_rates= reports what was dropped, and a balanced pair is dropped only as a whole.
 
-* Copper vacancy mobility reference (=cu_reference=)
+* Copper vacancy mobility (=cu_reference=)
+:PROPERTIES:
+:CUSTOM_ID: explain-copper
+:END:
 
 =cu_reference= packages the pure-Cu vacancy mobility column from Table II of Daw and Chandross (2021) @@rst::cite:`dawSluggishDiffusion2021`@@ (Physical Review Materials 5, 043603, https://doi.org/10.1103/PhysRevMaterials.5.043603) strictly as a comparison denominator rather than an input to any rate computed by =rgflux=. In Eq. (5) of that paper, the mean-square displacement \(\operatorname{MSD}(t) = \langle\lvert\Delta \mathbf{u}(t)\rvert^2\rangle\) has long-time slope \(6\tilde{M}\) and total vacancy mobility \(M = N_{\mathrm{at}}\tilde{M}\). On an FCC lattice with nearest-neighbour coordination \(z = 12\) and jump distance \(a / \sqrt{2}\), a total vacancy hop rate \(\Gamma\) converts to mobility by \(M = \Gamma a^2 / z\) using the lattice constant \(a(T)\) measured at the simulation temperature.
 
-Table II (p. 043603-8) reports the pure-Cu Arrhenius parameters \(M(T) = M_0 \exp(-Q_m / k_{\mathrm{B}}T)\) (Eq. 3) with \(M_0 = 190\,\text{Å}^2/\text{ps}\) and \(Q_m = 0.67\,\text{eV}\) (matching the FBD static saddle-point energy), together with pure-element statistical sampling errors of \(13\%\) (\(0.13\)) on \(\ln M_0\) and \(0.013\,\text{eV}\) on \(Q_m\). =cu_reference::run_npt_lattice= and =cu_reference::cu_vacancy_comparison= (exercised by =examples/cu_vacancy_adaptive.rs=) refuse explicitly until =rgpot-core= exports =eam_table_from_file= and =eam_table_from_data=, rather than substituting a stored lattice.
+Table II (p. 043603-8) reports the pure-Cu Arrhenius parameters \(M(T) = M_0 \exp(-Q_m / k_{\mathrm{B}}T)\) (Eq. 3) with \(M_0 = 190\,\text{Å}^2/\text{ps}\) and \(Q_m = 0.67\,\text{eV}\) (matching the FBD static saddle-point energy), together with pure-element statistical sampling errors of \(13\%\) (\(0.13\)) on \(\ln M_0\) and \(0.013\,\text{eV}\) on \(Q_m\). The table belongs to the copper functions of Foiles, Baskes, and Daw @@rst::cite:`foilesEmbeddedAtomMethod1986`@@, so the ratio to it tests a rate only when the rate comes from the same functions. LAMMPS has them as the file =Cu_u3.eam=. The file carries its own licence and is not part of this crate; the feature =rgpot= reads it from a path (@@rst::doc:`rgpot how-to <howto/rgpot>`@@).
+
+** Lattice constant at zero pressure
+
+No lattice constant is stored. =run_npt_lattice= measures \(a(T)\) on a =ForceSurface= that the caller supplies. It runs a perfect fcc crystal under stochastic cell rescaling @@rst::cite:`bernettiPressureControl2020`@@, which samples volumes with the weight \(Z(V)\,e^{-P_0 V/k_{\mathrm{B}}T}\) of the constant-pressure ensemble, and returns the mean lattice constant with a blocked standard error. =cu_vacancy_comparison= takes the record of such a run and no plain number, so a rate cannot be compared at a lattice constant from another source.
+
+A =ForceSurface= returns no stress. An isotropic barostat reads a third of its trace alone, which is the derivative of the energy with respect to the volume at fixed scaled coordinates, and two more energies give that:
+
+\[
+P = \frac{2K}{3V} - \frac{\partial E}{\partial V},
+\qquad
+\frac{\partial E}{\partial V} \approx \frac{E(1+h) - E(1-h)}{V\left[(1+h)^3 - (1-h)^3\right]},
+\qquad h = 10^{-5},
+\]
+
+where \(E(\lambda)\) is the energy with the cell and every position scaled by \(\lambda\). A step then costs four evaluations. For copper the truncation error is \(6 \times 10^{-10}\,\text{eV/Å}^3\), against thermal fluctuations of \(1.5 \times 10^{-3}\,\text{eV/Å}^3\) in the pressure of 864 atoms at 300 K. With the same random numbers, 400 steps of 256 atoms at 600 K on these differences and on the analytic virial end at mean lattice constants \(3 \times 10^{-10}\,\text{Å}\) apart.
+
+LAMMPS gives the same lattice constants for two models of copper, the functions of Foiles, Baskes, and Daw and those of Mishin et al. @@rst::cite:`mishinCopperEam2001`@@. All runs hold 864 atoms. The values of this crate come from twelve runs of 6000 steps at each temperature, read at zero mean pressure from the straight line through the runs. Those of LAMMPS come from twelve runs of 300 ps with =fix nph= and =fix langevin=:
+
+| Functions | \(T\) (K) | This crate (Å) | LAMMPS (Å) |
+|-----------+-----------+----------------+------------|
+| Foiles, Baskes, Daw | 300 | 3.632732 ± 0.000023 | 3.632710 ± 0.000008 |
+| | 600 | 3.651880 ± 0.000052 | 3.651885 ± 0.000017 |
+| | 1000 | 3.681273 ± 0.000077 | 3.681237 ± 0.000031 |
+| Mishin et al. | 300 | 3.631838 ± 0.000021 | 3.631847 ± 0.000010 |
+| | 400 | 3.637845 ± 0.000030 | 3.637848 ± 0.000012 |
+| | 500 | 3.644070 ± 0.000040 | 3.644080 ± 0.000014 |
+| | 600 | 3.650534 ± 0.000051 | 3.650546 ± 0.000019 |
+| | 700 | 3.657263 ± 0.000063 | 3.657306 ± 0.000023 |
+
+Two ignored tests in =tests/cu_reference.rs= repeat the runs of this crate.
