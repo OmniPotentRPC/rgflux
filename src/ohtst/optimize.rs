@@ -149,7 +149,9 @@ pub struct PlaneOptimizerConfig {
     /// Outer trust-region iterations of [`PlaneOptimizer::run`], one trial
     /// plane each.
     pub max_iterations: usize,
-    /// Hard cap on reported force/energy evaluations.
+    /// Hard cap on reported force/energy evaluations. It has to admit the
+    /// first sample and, for [`PlaneMetric::Harmonic`], the Hessian actions
+    /// of the metric before it.
     pub max_evaluations: usize,
 }
 
@@ -289,6 +291,14 @@ impl PlaneOptimizerConfig {
         self
     }
 
+    /// Evaluations of one sample of `records` records.
+    fn sample_cost(&self, records: usize) -> usize {
+        self.sampler
+            .burn_in
+            .saturating_add(self.sampler.stride.saturating_mul(records))
+            .saturating_add(1)
+    }
+
     fn check(&self, dim: usize) -> Result<(), SaddleError> {
         self.sampler.check()?;
         let positive = |v: f64| v.is_finite() && v > 0.0;
@@ -314,15 +324,10 @@ impl PlaneOptimizerConfig {
                 "the plane optimizer has to translate, rotate, or both".into(),
             ));
         }
-        let first_sample = self
-            .sampler
-            .burn_in
-            .saturating_add(self.sampler.stride.saturating_mul(self.sampler.records))
-            .saturating_add(1);
         if self.patience == 0
             || self.max_records < self.sampler.records
             || self.max_iterations == 0
-            || self.max_evaluations < first_sample
+            || self.max_evaluations < self.sample_cost(self.sampler.records)
         {
             return Err(SaddleError::Invalid(
                 "optimizer caps must admit one iteration and the first sample".into(),
@@ -395,7 +400,7 @@ pub struct PlaneOptimum {
     pub plane: Hyperplane,
     /// Its sample.
     pub sample: PlaneSample,
-    /// Outer trust-region iterations, one trial plane each.
+    /// Outer trust-region iterations that sampled a trial plane.
     pub iterations: usize,
     /// Conjugate-gradient iterations of the trust-region subproblems.
     pub inner_iterations: usize,
@@ -474,6 +479,12 @@ impl PlaneOptimizer {
                     rank,
                     &mut evaluations,
                 )?);
+                let first_sample = config.sample_cost(config.sampler.records);
+                if evaluations.saturating_add(first_sample) > config.max_evaluations {
+                    return Err(SaddleError::Invalid(
+                        "optimizer caps must admit the harmonic metric and the first sample".into(),
+                    ));
+                }
                 let model = Model::Harmonic {
                     curvature: metric.curvature,
                     metric: Arc::clone(&metric),
@@ -553,9 +564,9 @@ impl PlaneOptimizer {
             trial: None,
             tested: false,
             streak: 0,
-            converged: false,
             status: None,
             accepted_step: None,
+            trials: 0,
             samples: 0,
             evaluations,
             trace: Vec::new(),
@@ -591,7 +602,7 @@ impl PlaneOptimizer {
             status,
             plane: current.plane,
             sample: current.sample,
-            iterations: result.iterations,
+            iterations: climb.trials,
             inner_iterations: result.inner_iterations,
             accepted: result.accepted,
             samples: climb.samples,
@@ -905,9 +916,11 @@ struct Climb<'a, E> {
     /// The current plane has had its convergence test.
     tested: bool,
     streak: usize,
-    converged: bool,
+    /// Why the run ends. Once it is set no plane is sampled any more.
     status: Option<PlaneOptimizerStatus>,
     accepted_step: Option<AcceptedStep>,
+    /// Trial planes sampled.
+    trials: usize,
     samples: usize,
     evaluations: usize,
     trace: Vec<PlaneTrace>,
@@ -916,17 +929,9 @@ struct Climb<'a, E> {
 }
 
 impl<E: HyperplaneSampler> Climb<'_, E> {
-    fn sample_cost(&self, records: usize) -> usize {
-        self.config
-            .sampler
-            .burn_in
-            .saturating_add(self.config.sampler.stride.saturating_mul(records))
-            .saturating_add(1)
-    }
-
     fn reserve_sample(&mut self, records: usize) -> bool {
-        if self.evaluations.saturating_add(self.sample_cost(records)) > self.config.max_evaluations
-        {
+        let cost = self.config.sample_cost(records);
+        if self.evaluations.saturating_add(cost) > self.config.max_evaluations {
             self.status = Some(PlaneOptimizerStatus::MaxEvaluations);
             false
         } else {
@@ -994,6 +999,8 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 self.tested = false;
                 return Ok(0.0);
             }
+            // The trust region rejects what is left of its iterations.
+            Some(_) if self.status.is_some() => return Ok(f64::INFINITY),
             Some(current) if current.x == *x => return Ok(current.value),
             Some(_) => {}
         }
@@ -1001,6 +1008,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             return Ok(f64::INFINITY);
         }
         let mut trial = self.sample(x)?;
+        self.trials += 1;
         let current = self.current.as_ref().expect("a current plane");
         let step = x - &current.x;
         let rise = 0.5 * (&current.gradient + &trial.gradient).dot(&step);
@@ -1026,6 +1034,14 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     fn try_gauge(&mut self, x: &mut Array1<f64>) -> Result<(), SaddleError> {
+        let current = self.current.as_ref().expect("a current plane");
+        if current.x == *x {
+            // The step was below the rounding of the plane, which has been
+            // sampled. It counts as a step of length zero.
+            self.accepted_step = Some(AcceptedStep::default());
+            self.tested = false;
+            return Ok(());
+        }
         let mut trial = match self.trial.take() {
             Some(trial) if trial.x == *x => trial,
             _ => {
@@ -1034,7 +1050,6 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 ));
             }
         };
-        let current = self.current.as_ref().expect("an accepted plane");
         let step = &trial.x - &current.x;
         let rotation = if self.layout.rotate {
             step.slice(s![..self.layout.dim])
@@ -1077,14 +1092,11 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 "the trust region asked for the gradient off the current plane".into(),
             ));
         }
-        if self.status == Some(PlaneOptimizerStatus::MaxEvaluations) {
-            return Ok(Array1::zeros(x.len()));
-        }
         if !self.tested {
             self.tested = true;
             self.test()?;
         }
-        if self.converged {
+        if self.status.is_some() {
             return Ok(Array1::zeros(x.len()));
         }
         let current = self.current.as_ref().expect("checked above");
@@ -1092,13 +1104,13 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     /// Grow the sample by the norm test, test the blocks, and record the
-    /// plane.
+    /// plane. A sample that the norm test wants larger than the evaluation
+    /// cap admits does not converge.
     fn test(&mut self) -> Result<(), SaddleError> {
         let mut blocks = self.blocks();
-        if let Some(records) = self.grown(&blocks) {
-            if !self.reserve_sample(records) {
-                return Ok(());
-            }
+        if let Some(records) = self.grown(&blocks)
+            && self.reserve_sample(records)
+        {
             self.records = records;
             let current = self.current.take().expect("an accepted plane");
             let mut again = self.sample(&current.x)?;
@@ -1137,8 +1149,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                     ))
         });
         self.streak = if within { self.streak + 1 } else { 0 };
-        self.converged = self.streak >= self.config.patience;
-        if self.converged {
+        if self.status.is_none() && self.streak >= self.config.patience {
             self.status = Some(PlaneOptimizerStatus::Converged);
         }
         self.blocks = blocks;
@@ -1761,6 +1772,137 @@ mod tests {
         assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
         assert!(optimum.evaluations <= config.max_evaluations);
         assert!(optimum.sample.normal_force.is_finite());
+    }
+
+    /// At `d = 0` the norm test asks for a larger sample than the cap
+    /// admits. The start plane has still been sampled, so the trace holds
+    /// it.
+    #[test]
+    fn a_plane_whose_larger_sample_is_refused_is_in_the_trace() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config()
+            .with_max_records(40_000)
+            .with_max_evaluations(3000);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.4 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert!(optimum.evaluations <= config.max_evaluations);
+        assert_eq!(optimum.trace.len(), optimum.accepted + 1);
+        assert_eq!(
+            optimum.trace[0].normal_force_error,
+            optimum.sample.normal_force_error
+        );
+    }
+
+    /// The cap admits the start and refuses the first trial.
+    #[test]
+    fn an_iteration_without_a_sample_is_not_counted() {
+        let start = Hyperplane::new(array![0.3, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config()
+            .with_norm_test(0.0)
+            .with_max_evaluations(2800);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.4 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!(optimum.samples, 1);
+        assert_eq!(optimum.iterations + 1, optimum.samples);
+    }
+
+    /// A plane that only turns, with a cap below the first trial. The trust
+    /// region shrinks its radius for every refused trial, until a step
+    /// leaves the normal as it is.
+    #[test]
+    fn a_refused_turn_ends_at_the_cap() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![0.6, 0.8]).unwrap();
+        let sampling = LangevinConfig::default().with_records(40).with_blocks(4);
+        let first_sample = sampling.burn_in + sampling.stride * sampling.records + 1;
+        let config = PlaneOptimizerConfig::default()
+            .with_sampler(sampling)
+            .with_max_records(40)
+            .with_translate(false)
+            .with_max_evaluations(first_sample);
+        let optimum = optimize_plane(&mut TurningRidge { peak: 0.5 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!((optimum.iterations, optimum.accepted), (0, 0));
+        assert_eq!((optimum.samples, optimum.trace.len()), (1, 1));
+    }
+
+    /// `A = -(θ - peak - 10⁻¹⁷)² / 2` in the angle `θ` of the normal,
+    /// without noise.
+    struct TurningRidge {
+        peak: f64,
+    }
+
+    impl HyperplaneSampler for TurningRidge {
+        fn sample_hyperplane(
+            &mut self,
+            plane: &Hyperplane,
+            budget: &HyperplaneSampleBudget,
+        ) -> Result<HyperplaneEnsemble, SaddleError> {
+            let normal = plane.normal();
+            let miss = normal[1].atan2(normal[0]) - self.peak - 1.0e-17;
+            let arm = array![-normal[1], normal[0]];
+            let record = HyperplaneObservation::default()
+                .with_constraint_force(-miss)
+                .with_position(&plane.point() + &arm)
+                .with_projected_force(Array1::zeros(2));
+            Ok(HyperplaneEnsemble::new(
+                vec![record; budget.samples],
+                budget.samples,
+                1.0,
+            ))
+        }
+    }
+
+    /// The first trial, a trust radius from the start, measures the
+    /// curvature. The step to the maximum is then 10⁻¹⁷, which leaves the
+    /// normal as it is: the trial is the current plane and is not sampled.
+    #[test]
+    fn a_step_below_the_rounding_of_the_plane_is_converged() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![0.6, 0.8]).unwrap();
+        let peak = start.normal()[1].atan2(start.normal()[0]);
+        let config = PlaneOptimizerConfig::default()
+            .with_sampler(LangevinConfig::default().with_records(40).with_blocks(4))
+            .with_max_records(40)
+            .with_translate(false)
+            .with_tolerance(1.0e-12);
+        let optimum = optimize_plane(&mut TurningRidge { peak }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::Converged);
+        assert_eq!(optimum.plane.normal(), start.normal());
+        assert_eq!(optimum.trace.len(), optimum.accepted + 1);
+        assert_eq!(optimum.iterations + 1, optimum.samples);
+    }
+
+    /// Three Hessian actions of two evaluations each, then the first sample
+    /// of 151: the harmonic metric needs a cap of 157.
+    #[test]
+    fn the_evaluation_cap_counts_the_harmonic_metric() {
+        let start = Hyperplane::new(array![0.3, 0.1, -0.2], array![1.0, 0.3, -0.25]).unwrap();
+        let reference = HarmonicReference::new(array![0.0, 0.0, 0.0]);
+        let run = |cap| {
+            let config = PlaneOptimizerConfig::default()
+                .with_sampler(
+                    LangevinConfig::default()
+                        .with_thermal(0.2)
+                        .with_time_step(0.3)
+                        .with_burn_in(50)
+                        .with_stride(1)
+                        .with_records(100)
+                        .with_blocks(4),
+                )
+                .with_metric(PlaneMetric::Harmonic(reference.clone()))
+                .with_max_evaluations(cap);
+            PlaneOptimizer::new(&start, config)
+                .unwrap()
+                .run(&HarmonicSaddle)
+        };
+        let refused = run(156);
+        assert!(
+            matches!(refused, Err(SaddleError::Invalid(_))),
+            "{:?}",
+            refused.map(|optimum| (optimum.status, optimum.evaluations))
+        );
+        let optimum = run(157).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!(optimum.evaluations, 157);
     }
 
     #[test]
