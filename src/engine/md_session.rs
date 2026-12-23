@@ -11,8 +11,9 @@
 //! `eV ps^2 / A^2`. With them `m v^2` and `k_B T` are both in eV.
 //!
 //! The noise of a run follows from the seed given to
-//! [`DynamicsEngine::reseed`] and from the number of states set since. A new
-//! state therefore starts a new stream instead of replaying the last one.
+//! [`DynamicsEngine::reseed`] or [`DynamicsEngine::shoot_velocities`] and from
+//! the number of states set since. A run that goes on from the last one
+//! continues its stream; a new state starts a stream of its own.
 //!
 //! A hyperplane normal that does not move rigid groups as a whole couples to
 //! their constraints. The mean of the multiplier is then not the free-energy
@@ -21,7 +22,7 @@
 
 use ndarray::{Array1, ArrayView1};
 use rgpot_core::md_session::{
-    AMU_A2_PS2_PER_EV, MdLangevinConfig, MdSession, MdSessionError, MdSessionState,
+    AMU_A2_PS2_PER_EV, MdLangevinConfig, MdSession, MdSessionError, MdSessionState, SplitMix64,
 };
 
 use crate::engine::gle::ColoredNoise;
@@ -40,6 +41,31 @@ fn slice(values: ArrayView1<'_, f64>) -> Vec<f64> {
     values.iter().copied().collect()
 }
 
+/// Seeds of the noise streams of a session, one stream for each state.
+///
+/// A session starts its SplitMix64 sequence at the seed it gets, so two seeds
+/// a few increments apart give the same numbers, shifted. The seed of the
+/// caller and the number of the state are therefore both hashed with the
+/// output function of the generator.
+struct NoiseSeeds {
+    seeds: SplitMix64,
+    current: u64,
+}
+
+impl NoiseSeeds {
+    /// Start with the first stream of `seed`.
+    fn new(seed: u64) -> Self {
+        let mut seeds = SplitMix64::new(SplitMix64::new(seed).next_u64());
+        let current = seeds.next_u64();
+        Self { seeds, current }
+    }
+
+    /// Go on to the stream of the next state.
+    fn advance(&mut self) {
+        self.current = self.seeds.next_u64();
+    }
+}
+
 /// An engine that integrates through an `rgpot` MD session.
 pub struct MdSessionEngine<S: MdSession> {
     session: S,
@@ -52,8 +78,7 @@ pub struct MdSessionEngine<S: MdSession> {
     constraint: Option<HyperplaneConstraint>,
     plane: Option<(Vec<f64>, Vec<f64>)>,
     cell: Option<[f64; 9]>,
-    seed: u64,
-    epoch: u64,
+    noise: NoiseSeeds,
     metrics: Vec<f64>,
 }
 
@@ -93,8 +118,7 @@ impl<S: MdSession> MdSessionEngine<S> {
             constraint: None,
             plane: None,
             cell,
-            seed: 1,
-            epoch: 0,
+            noise: NoiseSeeds::new(1),
             metrics: Vec::new(),
         })
     }
@@ -141,10 +165,7 @@ impl<S: MdSession> MdSessionEngine<S> {
             .with_k_t(self.thermostat.thermal_energy()?)
             .with_friction(self.thermostat.gamma)
             .with_time_step(dt)
-            .with_seed(
-                self.seed
-                    .wrapping_add(self.epoch.wrapping_mul(0x9e37_79b9_7f4a_7c15)),
-            )
+            .with_seed(self.noise.current)
             .with_record_constraint_force(self.plane.is_some()))
     }
 
@@ -228,7 +249,7 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
         self.session
             .set_positions(&slice(positions))
             .map_err(surface)?;
-        self.epoch += 1;
+        self.noise.advance();
         let state = self.session.state().map_err(surface)?;
         self.adopt(state);
         Ok(())
@@ -243,7 +264,7 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
         self.session
             .set_velocities(&slice(velocities))
             .map_err(surface)?;
-        self.epoch += 1;
+        self.noise.advance();
         self.velocities.assign(&velocities);
         Ok(())
     }
@@ -314,9 +335,13 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
         )
     }
 
+    /// Starts the stream of `seed` from its beginning, also when the last run
+    /// drew from it: a session goes on with a stream until it gets a new state.
     fn reseed(&mut self, seed: u64) -> Result<(), FluxError> {
-        self.seed = seed;
-        self.epoch = 0;
+        self.session
+            .set_velocities(&slice(self.velocities.view()))
+            .map_err(surface)?;
+        self.noise = NoiseSeeds::new(seed);
         Ok(())
     }
 
@@ -326,7 +351,8 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
         let kbt = self.thermostat.thermal_energy()?;
         let drawn = draw_maxwell_boltzmann_velocities(self.masses(), kbt, seed)?;
         self.set_velocities(drawn.view())?;
-        self.reseed(seed)
+        self.noise = NoiseSeeds::new(seed);
+        Ok(())
     }
 
     fn reflect_velocity(&mut self, normal: ArrayView1<'_, f64>) -> Result<f64, FluxError> {
@@ -369,7 +395,7 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use rgpot_core::md_session::{MdLangevinOutcome, SplitMix64};
+    use rgpot_core::md_session::MdLangevinOutcome;
 
     /// Masses of the two atoms in amu.
     const HEAVY: f64 = 16.0;
