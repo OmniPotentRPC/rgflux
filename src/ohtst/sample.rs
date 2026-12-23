@@ -1449,6 +1449,20 @@ fn estimate_engine_plane(
             "OH-TST engine did not return the requested records".into(),
         ));
     }
+    let finite = |vector: &Option<Array1<f64>>| {
+        vector
+            .as_ref()
+            .is_none_or(|vector| vector.iter().all(|value| value.is_finite()))
+    };
+    if !ensemble.acceptance.is_finite()
+        || !ensemble.observations.iter().all(|observation| {
+            observation.constraint_force.is_finite()
+                && finite(&observation.position)
+                && finite(&observation.projected_force)
+        })
+    {
+        return Err(SaddleError::NonFinite("OH-TST engine sample"));
+    }
     let force_series: Vec<f64> = ensemble
         .observations
         .iter()
@@ -2418,6 +2432,66 @@ mod tests {
             "{:?}",
             sample.grad_normal
         );
+    }
+
+    type Spoil = fn(&mut HyperplaneEnsemble);
+
+    /// Independent records, changed before they are returned.
+    struct Spoiled(Spoil);
+
+    impl HyperplaneSampler for Spoiled {
+        fn sample_hyperplane(
+            &mut self,
+            _plane: &Hyperplane,
+            budget: &HyperplaneSampleBudget,
+        ) -> Result<HyperplaneEnsemble, SaddleError> {
+            let mut rng = Rng::new(budget.seed);
+            let observations = (0..budget.samples)
+                .map(|_| {
+                    let y = rng.normal();
+                    HyperplaneObservation::default()
+                        .with_constraint_force(rng.normal())
+                        .with_position(array![0.0, y])
+                        .with_projected_force(array![0.0, -y])
+                })
+                .collect();
+            let mut ensemble = HyperplaneEnsemble::new(observations, budget.samples, 1.0);
+            (self.0)(&mut ensemble);
+            Ok(ensemble)
+        }
+    }
+
+    #[test]
+    fn an_engine_record_that_is_not_finite_is_refused() {
+        fn last(ensemble: &mut HyperplaneEnsemble) -> &mut HyperplaneObservation {
+            ensemble.observations.last_mut().unwrap()
+        }
+        let plane = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let config = LangevinConfig::default()
+            .with_records(60)
+            .with_blocks(4)
+            .with_burn_in(0)
+            .with_stride(1);
+        let sample = |spoil| sample_plane_with_sampler(&mut Spoiled(spoil), &plane, &config);
+        assert!(sample(|_| {}).is_ok());
+        let spoils: [(&str, Spoil); 4] = [
+            ("constraint force", |e| last(e).constraint_force = f64::NAN),
+            ("position", |e| {
+                last(e).position = Some(array![0.0, f64::INFINITY]);
+            }),
+            ("projected force", |e| {
+                last(e).projected_force = Some(array![0.0, f64::NAN]);
+            }),
+            ("acceptance", |e| e.acceptance = f64::NAN),
+        ];
+        for (name, spoil) in spoils {
+            let result = sample(spoil);
+            assert!(
+                matches!(result, Err(SaddleError::NonFinite(_))),
+                "{name}: {:?}",
+                result.map(|sample| (sample.normal_force, sample.grad_normal))
+            );
+        }
     }
 
     /// Engine-path pass counts for the same seeds as

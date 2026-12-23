@@ -24,7 +24,7 @@ Full API documentation for every item below is in the rustdoc, under =rgflux::oh
 * Engines
 | Type | Role |
 |------+------|
-| =HyperplaneSampler= | The trait every constrained-ensemble engine implements: it samples one =Hyperplane= under a =HyperplaneSampleBudget= and returns a =HyperplaneEnsemble= of =HyperplaneObservation=. =reversible_work=, =reversible_work_along= and PAFI's =average_hyperplane_with_sampler= take one |
+| =HyperplaneSampler= | The trait every constrained-ensemble engine implements: it samples one =Hyperplane= under a =HyperplaneSampleBudget= and returns a =HyperplaneEnsemble= of =HyperplaneObservation=. =reversible_work=, =reversible_work_along= and PAFI's =average_hyperplane_with_sampler= take one. A record with a value that is not finite is =SaddleError::NonFinite= |
 | =AnalyticSurfaceSampler= | The reference =HyperplaneSampler= for a =PointSurface=: projected BAOAB or GHMC dynamics. =new(&surface, config)= then =with_start(position)= seeds the first plane, as the =start= argument of =sample_plane= does |
 | =HyperplaneDynamics= | The trait that shoots trajectories from a plane for =transmission_coefficient= |
 | =AnalyticSurfaceDynamics= | The reference =HyperplaneDynamics= for a =PointSurface=: =new(&surface)= |
