@@ -1,0 +1,44 @@
+# Dependency policy for cargo-deny.
+# Run with: cargo deny check
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# Both crates come with rgconf 0.6; capnp also comes with rgpot-core 3.8 and
+# is read directly by the `conf` and `lammpc` features. Remove an entry when
+# those versions move.
+ignore = [
+    { id = "RUSTSEC-2025-0143", reason = "capnp 0.20: safe code can only reach it by building a schema constant by hand, which no crate here does. The fix is in capnp 0.24, which rgconf 0.6 and rgpot-core 3.8 do not accept." },
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1: only its AVX-512 backend is affected, and 4.1 builds that backend with nightly compilers only." },
+]
+
+[licenses]
+version = 2
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
