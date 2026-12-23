@@ -923,9 +923,9 @@ mod tests {
         points.iter().flatten().copied().collect()
     }
 
-    fn assert_site(at: [f64; 3], site: [f64; 3]) {
-        for (a, s) in at.iter().zip(site) {
-            assert!((a - s).abs() < 1e-12, "{at:?} against {site:?}");
+    fn assert_at(found: [f64; 3], site: [f64; 3]) {
+        for (x, y) in found.iter().zip(site) {
+            assert!((x - y).abs() < 1e-12, "{found:?} is not {site:?}");
         }
     }
 
@@ -943,7 +943,7 @@ mod tests {
         let map = OccupancySites::new(sites.clone(), flat(&atoms).view(), cell).unwrap();
         assert_eq!(map.excess(), 1.0);
         let at = map.site(flat(&atoms).view()).unwrap();
-        assert_site(at, sites[21]);
+        assert_at(at, sites[21]);
         // Move the extra atom three sites along x, through the boundary.
         let mut moved = atoms.clone();
         moved[21][0] += 0.3;
@@ -965,13 +965,13 @@ mod tests {
         let map = OccupancySites::new(sites.clone(), flat(&atoms).view(), None).unwrap();
         assert_eq!(map.excess(), -1.0);
         let at = map.site(flat(&atoms).view()).unwrap();
-        assert_site(at, sites[13]);
+        assert_at(at, sites[13]);
         // A neighbour hops into the vacancy: the vacancy moves the other way.
         let mut hopped = atoms.clone();
         let neighbour = atoms.iter().position(|p| *p == sites[14]).unwrap();
         hopped[neighbour] = sites[13];
         let to = map.site(flat(&hopped).view()).unwrap();
-        assert_site(to, sites[14]);
+        assert_at(to, sites[14]);
     }
 
     /// Mass-weighted configurations give the same site.
@@ -988,7 +988,7 @@ mod tests {
             .unwrap();
         let weighted = flat(&atoms) * 63.546_f64.sqrt();
         let at = map.site(weighted.view()).unwrap();
-        assert_site(at, sites[4]);
+        assert_at(at, sites[4]);
     }
 
     /// A cluster lists two sites beyond its atoms. With a baseline of zero
@@ -1010,7 +1010,7 @@ mod tests {
         assert_eq!(map.excess(), 1.0);
         assert_eq!(map.baseline()[26], 0);
         let at = map.site(flat(&atoms).view()).unwrap();
-        assert_site(at, sites[13]);
+        assert_at(at, sites[13]);
         // An anchor set by hand outlives a later baseline.
         let kept = OccupancySites::new(sites.clone(), flat(&atoms).view(), None)
             .unwrap()
@@ -1019,7 +1019,7 @@ mod tests {
             .unwrap();
         assert_eq!(kept.anchor(), [1.0, 2.0, 3.0]);
         let moved = kept.site(flat(&atoms).view()).unwrap();
-        assert_site(moved, sites[13]);
+        assert_at(moved, sites[13]);
         assert!(map.with_baseline(vec![1; 3]).is_err());
     }
 

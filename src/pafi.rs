@@ -1031,13 +1031,8 @@ fn build_plane_geometries(
     build_plane_geometries_at(&spline, masses, &arcs)
 }
 
-#[allow(
-    unknown_lints,
-    clippy::manual_is_multiple_of,
-    reason = "usize::is_multiple_of needs Rust 1.91 and the MSRV is 1.88"
-)]
 const fn is_cartesian_atoms(dof: usize) -> bool {
-    dof >= 3 && dof % 3 == 0
+    dof >= 3 && dof.is_multiple_of(3)
 }
 
 fn parse_periodic_cell(cell: Option<&[f64; 9]>) -> Result<Option<minimage::Cell>, FluxError> {
@@ -3309,17 +3304,8 @@ fn classify_translation_mode(
 }
 
 /// Whether `dof` coordinates are at least two Cartesian atoms.
-///
-/// `usize::is_multiple_of` is stable from Rust 1.91 and the minimum supported
-/// version is 1.88, so the remainder is spelled out and the lint that asks for
-/// the method is allowed on this function only.
-#[allow(
-    unknown_lints,
-    clippy::manual_is_multiple_of,
-    reason = "usize::is_multiple_of needs Rust 1.91 and the MSRV is 1.88"
-)]
 const fn is_cartesian_system(dof: usize) -> bool {
-    dof >= 6 && dof % 3 == 0
+    dof >= 6 && dof.is_multiple_of(3)
 }
 
 /// Mass-weighted unit translations accepted at `origin`.

@@ -634,13 +634,13 @@ fn mass_weighted_axis(normal: &[f64], masses: &[f64]) -> Result<Vec<f64>, FluxEr
 }
 
 /// Householder reflector whose first column is `-sign(axis_0) * axis`.
-struct Householder {
+pub(crate) struct Householder {
     vector: Vec<f64>,
     scale: f64,
 }
 
 impl Householder {
-    fn from_axis(axis: &[f64]) -> Self {
+    pub(crate) fn from_axis(axis: &[f64]) -> Self {
         let mut vector = axis.to_vec();
         let sign = if axis[0] >= 0.0 { 1.0 } else { -1.0 };
         vector[0] += sign;
@@ -654,7 +654,7 @@ impl Householder {
         }
     }
 
-    fn apply(&self, input: &[f64], output: &mut [f64]) {
+    pub(crate) fn apply(&self, input: &[f64], output: &mut [f64]) {
         let projection: f64 = self
             .vector
             .iter()
