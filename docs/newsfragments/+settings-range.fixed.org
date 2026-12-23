@@ -1,0 +1,1 @@
+=LangevinConfig=, =PafiConfig= and =BasinConfig= refuse settings that leave the range of their arithmetic: a block count past half the largest integer, a PAFI step whose =mobility * time_step= overflows or whose noise variance =2 * mobility * time_step * thermal= is zero or overflows, and a =BasinConfig::width= of more than 1 048 576 times =BasinConfig::spacing=.

@@ -327,9 +327,17 @@ impl PafiConfig {
                 "PAFI time step must be finite and positive".into(),
             ));
         }
+        let drift = self.mobility * self.time_step;
+        let variance = 2.0 * drift * self.thermal;
+        if !(drift.is_finite() && variance.is_finite() && variance > 0.0) {
+            return Err(SaddleError::Invalid(
+                "PAFI mobility times time step, and twice that times kT, must stay inside the range of a double"
+                    .into(),
+            ));
+        }
         if self.stride == 0
             || self.blocks < 2
-            || self.samples < self.blocks * 2
+            || self.samples / 2 < self.blocks
             || self.trajectories == 0
         {
             return Err(SaddleError::Invalid(
@@ -1508,6 +1516,35 @@ mod tests {
                 .collect();
             Ok(HyperplaneEnsemble::new(observations, budget.samples, 1.0))
         }
+    }
+
+    /// `μ dt` scales the drift of a step and `2 μ kT dt` is the variance of
+    /// its noise. When the variance underflows the walk has no noise, and
+    /// the mean force it reports has an error of zero.
+    #[test]
+    fn a_step_outside_the_range_of_a_double_is_refused() {
+        for (mobility, time_step, ok) in [
+            (1.0, 1.0e-3, true),
+            (1.0e200, 1.0e200, false),
+            (1.0e-200, 1.0e-200, false),
+        ] {
+            let checked = PafiConfig::default()
+                .with_mobility(mobility)
+                .with_time_step(time_step)
+                .check();
+            assert_eq!(
+                checked.is_ok(),
+                ok,
+                "mobility {mobility}, time step {time_step}: {checked:?}"
+            );
+        }
+    }
+
+    /// Two samples per block of this count pass the largest integer.
+    #[test]
+    fn a_block_count_past_half_the_largest_integer_is_refused() {
+        let config = PafiConfig::default().with_blocks(usize::MAX / 2 + 1);
+        assert!(config.check().is_err());
     }
 
     #[test]

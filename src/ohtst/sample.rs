@@ -365,7 +365,7 @@ impl LangevinConfig {
                 "sampler friction must be finite and positive".into(),
             ));
         }
-        if self.stride == 0 || self.blocks < 2 || self.records < 2 * self.blocks {
+        if self.stride == 0 || self.blocks < 2 || self.records / 2 < self.blocks {
             return Err(SaddleError::Invalid(
                 "sampler needs a positive stride, two blocks, and two records per block".into(),
             ));
@@ -2029,6 +2029,13 @@ mod tests {
             error,
             SaddleError::NotEquilibrated { .. } | SaddleError::InsufficientEffectiveSamples { .. }
         ));
+    }
+
+    /// Two records per block of this count pass the largest integer.
+    #[test]
+    fn a_block_count_past_half_the_largest_integer_is_refused() {
+        let config = LangevinConfig::default().with_blocks(usize::MAX / 2 + 1);
+        assert!(config.check().is_err());
     }
 
     #[test]
