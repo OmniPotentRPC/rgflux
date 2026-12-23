@@ -43,8 +43,10 @@
 //!   ([`opes::OpesMultithermalSurface`]), the [`DynamicsEngine`] driver
 //!   [`opes::run_opes_multithermal`], and per-frame temperature reweighting
 //!   ([`opes::MultithermalReweighting`]).
-//! - [`network`]: symmetry-resolved kinetic networks and kMC rate tables
-//!   (`build_rate_table` is not yet implemented).
+//! - [`network`]: rejection-free kinetic Monte Carlo tables
+//!   ([`network::build_rate_table`]), exact passage times and committors of
+//!   the same network, and reversible rate estimates
+//!   ([`network::fit_reversible_rates`], [`network::fit_reversible_counts`]).
 //! - [`cu_reference`]: Daw and Chandross copper vacancy mobility. The
 //!   published column is the packaged Table II record. The lattice comes
 //!   from [`cu_reference::run_npt_lattice`], which refuses until an

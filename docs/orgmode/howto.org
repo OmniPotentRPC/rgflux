@@ -125,7 +125,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-* Assemble a rate-network edge and kMC configuration
+* Build a kinetic Monte Carlo rate table
 :PROPERTIES:
 :CUSTOM_ID: howto-network
 :END:
@@ -138,46 +138,146 @@ Its continuous-time master equation is
  \sum_{j\ne i} p_j k_{ji} -
  p_i\sum_{j\ne i}k_{ij}.
 \]
-For a BKL or Gillespie residence-time step in state \(i\), define
-\(K_i = \sum_j k_{ij}\), select event \(j\) with probability
-\(k_{ij}/K_i\), and draw
-\(\Delta t = -\ln u/K_i\) for \(u\) uniform on \((0,1)\)
-@@rst::cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976,henkelmanLongTimeScale2001`@@.
 
-=RateEdge::new= validates one directed edge. =NetworkConfig= records thermal
-and detailed-balance policy, while =RateTableConfig= records trajectory
-limits. =build_rate_table= is deliberately a typed migration boundary in this
-release and returns =FluxError::Unimplemented= rather than silently producing
-an incomplete table.
+1. Make one =RateEdge= per elementary process. Parallel edges between the
+   same two states add up.
+2. Pass the edges to =build_rate_table=. An edge from a state to itself, an
+   index outside the network, and a rate that is negative or not finite are
+   errors. =RateTable::kinds= names the states that no channel leaves.
+3. Draw trajectories with =RateTable::walk=. In state \(i\) with
+   \(K_i = \sum_j k_{ij}\), one uniform number selects event \(j\) with
+   probability \(k_{ij}/K_i\), and a second one, \(u \in [0,1)\), gives the
+   residence time \(\Delta t = -\ln(1-u)/K_i\)
+   @@rst::cite:`bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976,gillespieExactSimulation1977,henkelmanLongTimeScale2001`@@.
+4. Take passage times, committors, and stationary weights from the table and
+   not from trajectories. =mean_first_passage_times=, =committors=, and
+   =stationary_distribution= solve the network without sampling error at any
+   separation of its time scales.
+
+The first two states below exchange a million times per unit time and leave at
+rate one. A trajectory needs about two million events to escape, the exact
+time needs none:
 
 #+begin_src rust
-use rgflux::FluxError;
 use rgflux::network::{
-    NetworkConfig, RateEdge, RateTableConfig, build_rate_table,
+    NetworkConfig, RateEdge, RateTableConfig, StateKind, WalkEnd, build_rate_table,
 };
 
 fn main() -> Result<(), rgflux::FluxError> {
-    let edges = vec![
-        RateEdge::new(0, 1, 2.0)?,
-        RateEdge::new(1, 0, 0.5)?,
+    let edges = [
+        RateEdge::new(0, 1, 1.0e6)?,
+        RateEdge::new(1, 0, 1.0e6)?,
+        // Two processes lead out.
+        RateEdge::new(1, 2, 0.4)?,
+        RateEdge::new(1, 2, 0.6)?,
     ];
-    let network = NetworkConfig::default()
-        .with_temperature(500.0)
-        .with_boltzmann(1.0)
-        .with_enforce_detailed_balance(true)
-        .with_min_rate(1.0e-12);
-    let trajectory = RateTableConfig::default()
-        .with_max_steps(10_000)
-        .with_seed(7);
+    let table = build_rate_table(3, &edges, &NetworkConfig::default())?;
+    assert_eq!(table.rate(1, 2), 1.0);
+    assert_eq!(table.kinds()[2], StateKind::Absorbing);
 
-    assert_eq!(trajectory.max_steps, 10_000);
-    assert!(matches!(
-        build_rate_table(2, &edges, &network),
-        Err(FluxError::Unimplemented(_))
-    ));
+    let config = RateTableConfig::default().with_max_steps(1_000).with_seed(7);
+    let mut walk = table.walk(0, &config)?;
+    assert_eq!(walk.run_until(|state| state == 2), WalkEnd::StepLimit);
+    assert!(walk.elapsed() < 0.01);
+
+    let times = table.mean_first_passage_times(&[2])?;
+    assert!((times[0] - 2.000001).abs() < 1.0e-14);
+    assert!((times[1] - 2.0).abs() < 1.0e-14);
+
+    // Sparse rows for a master-equation solver. The diagonal closes each row.
+    let generator = table.generator();
+    let row: Vec<_> = generator.triplets().filter(|entry| entry.0 == 1).collect();
+    assert_eq!(row, [(1, 0, 1.0e6), (1, 1, -1.000001e6), (1, 2, 1.0)]);
     Ok(())
 }
 #+end_src
+
+Solvers that build their own diagonal take =RateTable::off_diagonal=.
+
+** Impose detailed balance on sampled rates
+
+Sampled rates violate \(p_i k_{ij} = p_j k_{ji}\) by their errors. Give the
+free energies of the states to =NetworkConfig=, in the unit of \(k_B T\) set by
+=boltzmann= and =temperature=, and the relative standard error of each rate to
+its edge. The table then holds the closest rates in detailed balance: with
+the violation
+\(r = \ln(k_{ij}/k_{ji}) - \ln(p_j/p_i)\) and the variances \(s\) of the
+logarithms, \(\ln k_{ij}\) moves by \(-r\,s_{ij}/(s_{ij}+s_{ji})\), so the less
+certain direction moves more. =RateTable::balance= tests whether the violation
+fits the errors:
+
+#+begin_src rust
+use rgflux::network::{NetworkConfig, RateEdge, build_rate_table};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    // The rates give p_1 / p_0 = 0.4 and the free energies exp(-1) = 0.37.
+    let edges = [
+        RateEdge::new(0, 1, 2.0)?.with_log_error(0.3)?,
+        RateEdge::new(1, 0, 5.0)?.with_log_error(0.1)?,
+    ];
+    let network = NetworkConfig::default()
+        .with_temperature(1.0)
+        .with_free_energies(vec![0.0, 1.0]);
+    let table = build_rate_table(2, &edges, &network)?;
+
+    let (forward, reverse) = (table.rate(0, 1), table.rate(1, 0));
+    assert!((forward / reverse - (-1.0_f64).exp()).abs() < 1.0e-14);
+    // The variances are 0.09 and 0.01, so the forward rate moves nine times
+    // as far.
+    let moved = (forward / 2.0).ln() / (reverse / 5.0).ln();
+    assert!((moved + 9.0).abs() < 1.0e-10);
+
+    let p_value = table.balance().and_then(|test| test.p_value).unwrap();
+    assert!(p_value > 0.7);
+    Ok(())
+}
+#+end_src
+
+Rates alone do not fix the populations of a network with cycles. Without free
+energies =build_rate_table= therefore leaves the rates as they are, and
+=fit_reversible_rates= estimates the populations together with the rates.
+
+** Estimate rates from trajectories
+
+=fit_reversible_counts= takes the time spent in each state and the number of
+jumps between them, and returns the reversible rates of maximum likelihood
+with their errors
+@@rst::cite:`albertInfinitesimalGenerator1962,hunterBradleyTerry2004,trendelkampReversibleMarkov2015`@@:
+
+#+begin_src rust
+use rgflux::network::{NetworkConfig, build_rate_table, fit_reversible_counts};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let residence_times = [12.0, 3.0, 5.0];
+    let jumps = [
+        (0, 1, 24.0),
+        (1, 0, 22.0),
+        (1, 2, 9.0),
+        (2, 1, 11.0),
+        (2, 0, 6.0),
+        (0, 2, 5.0),
+    ];
+    let config = NetworkConfig::default().with_temperature(1.0);
+    let fit = fit_reversible_counts(&residence_times, &jumps, &config)?;
+    // Three pairs less two free populations: one constraint was tested.
+    assert_eq!(fit.test.degrees_of_freedom, 1);
+    assert!(fit.test.p_value.unwrap() > 0.05);
+
+    let table = build_rate_table(3, &fit.edges, &config)?;
+    let weights = table.stationary_distribution()?;
+    for (weight, energy) in weights.iter().zip(&fit.free_energies) {
+        let boltzmann = weights[0] * (fit.free_energies[0] - energy).exp();
+        assert!((weight / boltzmann - 1.0).abs() < 1.0e-12);
+    }
+    // The escape rate of every state is the observed one.
+    assert!((table.escape_rates()[0] / (29.0 / 12.0) - 1.0).abs() < 1.0e-12);
+    Ok(())
+}
+#+end_src
+
+A small =p_value= means that the data contradict detailed balance. The network
+is then driven, or one of its processes is mis-sampled, and the fitted rates
+hide it.
 
 * Compute a transition rate with direct Forward Flux Sampling (FFS)
 :PROPERTIES:

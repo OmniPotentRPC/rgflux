@@ -51,7 +51,7 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
    * - `rgflux::pair_network <../rustdoc/rgflux/pair_network/index.html>`_
      - Symmetry-resolved kinetic network of a mobile defect next to a fixed one
    * - `rgflux::network <../rustdoc/rgflux/network/index.html>`_
-     - Rate-network edges and kinetic Monte Carlo table configuration
+     - Rejection-free kinetic Monte Carlo tables and reversible rates
    * - `rgflux::cu_reference <../rustdoc/rgflux/cu_reference/index.html>`_
      - Published copper vacancy mobility record
    * - `rgflux::error <../rustdoc/rgflux/error/index.html>`_
