@@ -1,4 +1,4 @@
-#![cfg(feature = "rgpot-md-session")]
+#![cfg(feature = "rgpot-session")]
 
 //! Live [`MdSessionEngine`] checks against `libnblib_engine.so`.
 //!

@@ -122,7 +122,8 @@ pub enum FluxError {
     #[error("surface evaluation failed: {0}")]
     Surface(String),
 
-    /// A feature-gated external C ABI dynamics engine stub has no linked runtime session.
+    /// The engine has no mode for the requested dynamics, for example
+    /// unconstrained Langevin or constrained NVE steps of `LammpcEngine`.
     #[error("dynamics backend unavailable: {0}")]
     BackendUnavailable(&'static str),
 

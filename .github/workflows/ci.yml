@@ -38,6 +38,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
+      # The build script of rgpot-core calls `capnp` for `rgpot-session`.
+      - run: sudo apt-get update && sudo apt-get install -y capnproto
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
@@ -53,6 +55,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      # The build script of rgpot-core calls `capnp` for `rgpot-session`.
+      - run: sudo apt-get update && sudo apt-get install -y capnproto
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
@@ -144,6 +148,8 @@ jobs:
           set -euo pipefail
           rustc --version | grep -F "rustc ${RUSTUP_TOOLCHAIN}"
           echo "RUSTUP_TOOLCHAIN=${RUSTUP_TOOLCHAIN}" >> "$GITHUB_ENV"
+      # The build script of rgpot-core calls `capnp` for `rgpot-session`.
+      - run: sudo apt-get update && sudo apt-get install -y capnproto
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}

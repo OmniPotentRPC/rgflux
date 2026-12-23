@@ -6,12 +6,16 @@
 //!
 //! usage: session_pafi ENGINE SPEC SOLUTE AXIS_SHIFT_A BURN SAMPLE SEED [START.txt]
 //!
+//! ENGINE is the path of `libnblib_engine.so` and SPEC is `tpr PATH`: the run
+//! input file gives the box and the starting configuration. START.txt replaces
+//! that configuration, in Angstrom, for example with the `last_*.txt` that a
+//! run at another plane wrote.
+//!
 //! SOLUTE is the number of leading atoms the path leaves in place. The solvent
 //! is rigid three-site molecules. The plane sits AXIS_SHIFT_A from the starting
 //! configuration; the system is first pulled there in 0.005 A stages of 50
-//! steps. PAFI_DT_PS sets the time step, 0.001 ps when it is unset. A
-//! topology-text engine needs START.txt so the session has positions before
-//! it initializes.
+//! steps. PAFI_DT_PS sets the time step, 0.001 ps when it is unset, and
+//! OMP_NUM_THREADS the threads of the engine, 1 when it is unset.
 use std::io::Write;
 
 use ndarray::Array1;

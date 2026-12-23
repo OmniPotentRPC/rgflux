@@ -8,7 +8,9 @@
 //! ## Features
 //!
 //! - `rgpot`: static potential surfaces over `rgpot-core` callbacks.
-//! - `rgpot-session`: engine-agnostic MD session adapter over `rgpot-core`.
+//! - `rgpot-session`: dynamics of an external MD code,
+//!   `engine::md_session::MdSessionEngine`, over a session of `rgpot-core`. It
+//!   needs the `capnp` CLI at build time.
 //! - `lammpc`: direct LAMMPS engine, `engine::lammpc::LammpcEngine`, over
 //!   `liblammpc`. It needs the `capnp` CLI at build time.
 //! - `capi`: C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane
@@ -21,7 +23,8 @@
 //! - [`engine`]: [`DynamicsEngine`] trait, [`ForceSurface`], the pure-Rust
 //!   [`engine::native`] BAOAB + RATTLE/SHAKE backend, the optional
 //!   `engine::lammpc` backend over `lammpc_session_*` (the `lammpc` feature),
-//!   and optional `rgpot` and `rgpot-session` adapters.
+//!   the optional `engine::md_session` backend over an external MD code (the
+//!   `rgpot-session` feature), and the optional `rgpot` surface.
 //! - [`stats`]: non-overlapping batch means, Geyer effective sample size
 //!   (`n_eff`), and Geweke two-window stationarity checks.
 //! - [`kappa`] and [`kappa::bennett_chandler`]: transmission coefficients from

@@ -106,9 +106,10 @@
 //!   Langevin or zero-friction projected velocity-Verlet steps through
 //!   `lammpc_session_md_*` in LAMMPS `metal` units and evaluates the
 //!   mass-weighted multiplier `lambda` from `lammpc_session_calculate_result`.
-//! - `engine::rgpot_session::RgpotSessionEngine` (feature `rgpot-session`):
-//!   forwards `(plane_point, plane_normal)` to `rgpot_md_session_step_langevin`
-//!   once `rgpot_core::md_session` is linked (`OpenMm`, `NbLib`, `Lammps`).
+//! - `engine::md_session::MdSessionEngine` (feature `rgpot-session`): hands the
+//!   plane to a session of `rgpot_core::md_session`, which solves it together
+//!   with its own rigid constraints and reports the multiplier and the metric
+//!   of each step.
 //!
 //! ## Example
 //!

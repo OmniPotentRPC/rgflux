@@ -8,8 +8,6 @@ use rgflux::engine::{
 #[cfg(feature = "lammpc")]
 use rgflux::stats::{StatsConfig, batch_means};
 
-#[cfg(feature = "rgpot-session")]
-use rgflux::FluxError;
 #[cfg(feature = "lammpc")]
 use rgflux::engine::lammpc::{LammpcConfig, LammpcEngine};
 
@@ -175,32 +173,6 @@ fn native_engine_matches_scripted_reference_on_deterministic_system() {
         assert!((native.velocities()[0] - reference.velocities()[0]).abs() <= TRAJECTORY_TOLERANCE);
         assert!((nr.potential_energy - rr.potential_energy).abs() <= TRAJECTORY_TOLERANCE);
         assert!((nr.kinetic_energy - rr.kinetic_energy).abs() <= TRAJECTORY_TOLERANCE);
-    }
-}
-
-#[cfg(feature = "rgpot-session")]
-#[test]
-fn session_engine_contract_is_compatible_with_cross_harness_glue() {
-    use rgflux::engine::rgpot_session::{
-        RgpotSessionConfig, RgpotSessionEngine, SessionEngineKind,
-    };
-
-    let cfg = RgpotSessionConfig::default()
-        .with_engine(SessionEngineKind::OpenMm)
-        .with_masses(Array1::from_vec(vec![12.0, 12.0, 12.0]));
-    let mut engine = RgpotSessionEngine::new(cfg).expect("session config");
-    assert!(matches!(
-        engine.reseed(123),
-        Err(FluxError::BackendUnavailable(message)) if message.contains("reseed is unsupported")
-    ));
-
-    match engine.step(0.001) {
-        Ok(rep) => {
-            assert!(rep.potential_energy.is_finite());
-            assert!(rep.kinetic_energy.is_finite());
-        }
-        Err(FluxError::BackendUnavailable(_)) => {}
-        Err(err) => panic!("unexpected session step error: {err:?}"),
     }
 }
 
