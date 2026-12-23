@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -72,13 +73,17 @@ class CodeSpanTests(unittest.TestCase):
         text = (ROOT / "docs" / "orgmode" / "contributing" / "index.org").read_text(
             encoding="utf-8"
         )
+        manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+        saddle, minimizer = (
+            manifest["dependencies"][name]["version"] for name in ("rgsaddle", "rgmin")
+        )
         line = next(
             row
             for row in text.splitlines()
-            if row.startswith("=rgsaddle= 1.0.0, =rgmin= 1.0.0,")
+            if row.startswith(f"=rgsaddle= {saddle}, =rgmin= {minimizer},")
         )
         rendered = generate_llms.clean_inline(line)
-        self.assertIn('`version = "1.0.0"`', rendered)
+        self.assertIn(f'`version = "{saddle}"`', rendered)
         self.assertNotIn("`version `", rendered)
 
     def test_index_html_attributes_are_not_split(self) -> None:
