@@ -115,5 +115,9 @@ name = "cu_vacancy_adaptive"
 required-features = ["rgpot"]
 
 [[example]]
+name = "howto_md_session"
+required-features = ["rgpot-session"]
+
+[[example]]
 name = "session_pafi"
 required-features = ["rgpot-session"]

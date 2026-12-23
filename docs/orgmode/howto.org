@@ -945,53 +945,8 @@ $ cargo add rgpot-core@3.8 --features profile
 
 =rgpot= builds the libraries. For =libnblib_engine.so=, run =engines/nblib/build_gromacs.sh PREFIX= in its checkout, which installs GROMACS with the =nblib= API, and configure =rgpot= with ~-Dwith_nblib=enabled -Dnblib_prefix=PREFIX~. That library takes a topology text. To read a GROMACS run input file, configure it with ~-Dnblib_source~ and ~-Dnblib_build~ as well, the source and build trees of that GROMACS. The [[https://rgpot.rgoswami.me/howto/engine-nblib.html][nblib page of rgpot]] has both recipes and the topology format.
 
-The example scans the distance along \(x\) between two rigid water molecules, the first six atoms of a run input file. The constraint of a window translates each molecule as a whole, so the mean multiplier is the free-energy derivative without a metric term @@rst::cite:`sprikFreeEnergyConstrained1998`@@; =group_displacement_scan= refuses groups for which that does not hold.
+=examples/howto_md_session.rs= scans the distance along \(x\) between two rigid water molecules, the first six atoms of a run input file. The constraint of a window translates each molecule as a whole, so the mean multiplier is the free-energy derivative without a metric term @@rst::cite:`sprikFreeEnergyConstrained1998`@@; =group_displacement_scan= refuses groups for which that does not hold.
 
-#+begin_src rust
-use std::path::Path;
-
-use ndarray::Array1;
-use rgflux::cu_reference::BOLTZMANN_EV_PER_K;
-use rgflux::engine::ThermostatConfig;
-use rgflux::engine::md_session::MdSessionEngine;
-use rgflux::hyperplane::HyperplaneConfig;
-use rgflux::pafi::group_displacement_scan;
-use rgpot_core::md_session::CAbiMdSession;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // SAFETY: the library is an MD engine of the rgpot release this crate uses.
-    let session = unsafe {
-        CAbiMdSession::open_engine(
-            Path::new("libnblib_engine.so"),
-            b"tpr topol.tpr",
-            Some("threads=4"),
-        )
-    }?;
-    let thermostat = ThermostatConfig::default()
-        .with_gamma(1.0)
-        .with_temperature(300.0)
-        .with_boltzmann(BOLTZMANN_EV_PER_K);
-    let mut engine = MdSessionEngine::new(session, thermostat)?;
-
-    let config = HyperplaneConfig::default()
-        .with_burn_in_steps(20_000)
-        .with_sample_steps(100_000)
-        .with_time_step(0.001)
-        .with_seed(7);
-    let profile = group_displacement_scan(
-        &mut engine,
-        &[0, 1, 2],
-        &[3, 4, 5],
-        Array1::from_vec(vec![1.0, 0.0, 0.0]).view(),
-        &[2.8, 3.2, 3.6, 4.0, 4.4],
-        &[&[0, 1, 2], &[3, 4, 5]],
-        &config,
-    )?;
-    for (distance, energy) in profile.displacements.iter().zip(&profile.free_energy) {
-        println!("{distance} A: {energy} eV");
-    }
-    Ok(())
-}
-#+end_src
+#+INCLUDE: "../../examples/howto_md_session.rs" src rust :lines "10-"
 
 A session can also be a Rust type that implements =rgpot_core::md_session::MdSession=. =examples/session_pafi.rs= samples one plane of a straight path on a run input file, so that the planes of a profile run side by side.
