@@ -266,12 +266,55 @@ Transition state theory overcounts the true transition rate whenever trajectorie
 \]
 
 - =kappa::bennett_chandler::estimate_bennett_chandler= is completely engine-free: it evaluates \(\kappa(t)\) at every step over recorded =ReactiveTrajectory= slices, tests stationarity across the plateau window \([\lfloor f_{\mathrm{start}} T \rfloor, \lceil f_{\mathrm{end}} T \rceil)\) combining temporal batch-means variance with paired trajectory-ensemble early-minus-late shift variance, and computes the plateau standard error from linearized ratio influence values (automatically pairing antithetic \((+\mathbf{v}, -\mathbf{v})\) shots into even batch widths). Values of \(\kappa(t)\) and the plateau are never clamped into \([0, 1]\).
-- =kappa::bennett_chandler::shoot_reactive_trajectories= and =shoot_bennett_chandler= clear any active hyperplane constraint on a =DynamicsEngine=, shoot trajectories (including antithetic pairs with independent Langevin noise streams when =ShootingConfig::antithetic= is =true=) from dividing-surface configurations retained by =sample_hyperplane=, restore the engine's constraint, and reduce the ensemble via =estimate_bennett_chandler=. Fixed-length shooting is the default: =KappaConfig::commit_checkpoints = 0= integrates every half to =ShootingConfig::steps= and preserves the full side history. Early commitment is an opt-in optimization. Set a nonzero checkpoint count no greater than =steps= and a strictly positive =KappaConfig::commitment_distance=. Every configuration requires a finite =commitment_distance=. A checkpoint counts toward product commitment only when \(s \ge \text{commitment\_distance}\), toward reactant commitment only when \(s \le -\text{commitment\_distance}\), and otherwise resets the streak. Once the configured number of consecutive checkpoints agrees, that side fills the remaining history. This is safe only when the distance lies inside a physically defined thermalized basin and the window exceeds every relevant recrossing time (for a parabolic Langevin barrier, a conservative scale is several \(1/\lambda_+\), \(\lambda_+ = \sqrt{\gamma^2/4 + \omega_b^2} - \gamma/2\)). A signed-distance threshold is not a proof of irreversible commitment: a trajectory can penetrate deeply and return later, so uncertain systems must retain fixed-length shooting. Steepest-descent endpoint quenching is not yet implemented, so =KappaConfig::quench_force_tol= and =quench_max_steps= remain reserved.
+- =kappa::bennett_chandler::shoot_reactive_trajectories= and =shoot_bennett_chandler= clear any active hyperplane constraint on a =DynamicsEngine=, shoot trajectories (including antithetic pairs with independent Langevin noise streams when =ShootingConfig::antithetic= is =true=) from dividing-surface configurations retained by =sample_hyperplane=, restore the engine's constraint, and reduce the ensemble via =estimate_bennett_chandler=. Fixed-length shooting is the default: =KappaConfig::commit_checkpoints = 0= integrates every half to =ShootingConfig::steps= and preserves the full side history. Early commitment is an opt-in optimization. Set a nonzero checkpoint count no greater than =steps= and a strictly positive =KappaConfig::commitment_distance=. Every configuration requires a finite =commitment_distance=. A checkpoint counts toward product commitment only when \(s \ge \text{commitment\_distance}\), toward reactant commitment only when \(s \le -\text{commitment\_distance}\), and otherwise resets the streak. Once the configured number of consecutive checkpoints agrees, that side fills the remaining history. This is safe only when the distance lies inside a physically defined thermalized basin and the window exceeds every relevant recrossing time (for a parabolic Langevin barrier, a conservative scale is several \(1/\lambda_+\), \(\lambda_+ = \sqrt{\gamma^2/4 + \omega_b^2} - \gamma/2\)). A signed-distance threshold is not a proof of irreversible commitment: a trajectory can penetrate deeply and return later, so uncertain systems must retain fixed-length shooting.
 - =kappa::kramers_transmission_coefficient= evaluates Kramers' analytical spatial-diffusion barrier-recrossing factor across a parabolic barrier of unstable frequency \(\omega_b > 0\) under Langevin friction \(\gamma \ge 0\) @@rst::cite:`kramersBrownianMotion1940`@@:
 
   \[
   \kappa_{\mathrm{K}} = \sqrt{1 + \alpha^2} - \alpha = \frac{1}{\sqrt{1 + \alpha^2} + \alpha}, \qquad \alpha = \frac{\gamma}{2 \omega_b}.
   \]
+
+** First crossings
+:PROPERTIES:
+:CUSTOM_ID: explain-first-crossings
+:END:
+
+The estimator above counts every crossing with its sign, so the crossings of a trajectory that recrosses cancel only on average. The effective positive flux counts such a trajectory once, at its first crossing since it left the reactant @@rst::cite:`andersonStatisticalTheories1973,vanErpNovelPath2003`@@:
+
+\[
+\kappa(t) = \frac{\langle \lvert v_n(0)\rvert\,\chi_R(-t)\,\theta(s(t)) \rangle}{\langle \lvert v_n(0)\rvert \rangle},
+\]
+
+where \(\chi_R(-t)\) is one while the past of the crossing has stayed on the reactant side. The past is the trajectory with the reverse velocity, so an antithetic pair of shots is one crossing with its past and its future. =kappa::estimate_first_crossing= reads recorded pairs. =kappa::shoot_first_crossing= shoots them and stops a pair when its past half returns to the product side, because the pair cannot count after that.
+
+Both estimators have the same plateau. No term of the second one is negative, which makes its error smaller where trajectories recross @@rst::cite:`vanErpElaboratingTransition2005,vanErpEfficiencyAnalysis2006`@@. From the same pairs on a parabolic barrier with Langevin friction:
+
+| \(\kappa\) | Variance over that of the signed flux | Share of the steps |
+|---+---+---|
+| 0.62 | 0.80 | 0.61 |
+| 0.41 | 0.65 | 0.46 |
+| 0.24 | 0.44 | 0.30 |
+| 0.10 | 0.21 | 0.14 |
+
+The price is an error of the time step \(\Delta t\). A return that begins and ends within one step is not seen, and its crossing counts once too often. With white noise of friction \(\gamma\) the excess of \(\kappa\) is less than \(0.19\,\gamma\,\Delta t\), the share of the flux that returns within a step @@rst::cite:`mckeanWindingProblem1962`@@. At \(\kappa = 0.62\) the excess was 0.0114 for \(\gamma\,\Delta t = 0.32\) and 0.0047 for 0.16. The signed flux reads only the side at the end and has no such error.
+
+** End states from quenches
+:PROPERTIES:
+:CUSTOM_ID: explain-end-states
+:END:
+
+The side of the dividing surface says little about a configuration that is still near the surface, and it is wrong in a basin that the surface cuts. =kappa::shoot_quenched_trajectories= ends every half with a quench. The minimum that it reaches, the inherent structure @@rst::cite:`stillingerPackingStructures1984`@@, decides whether the half is in the reactant or in the product. The quench is a steepest descent in small steps, because faster minimizers can end in another minimum from the same start @@rst::cite:`chakravartyGeneratingInherent2005`@@.
+
+With \(h_P\) one in the product and zero in the reactant, =kappa::estimate_end_states= gives
+
+\[
+\kappa_{\mathrm{Final}} = \frac{\langle \lvert v_n(0)\rvert\,[h_P(t) - h_P(-t)] \rangle}{\langle \lvert v_n(0)\rvert \rangle},
+\qquad
+\kappa_{\mathrm{FirstCrossing}} = \frac{\langle \lvert v_n(0)\rvert\,\chi_R(-t)\,[1 - h_P(-t)]\,h_P(t) \rangle}{\langle \lvert v_n(0)\rvert \rangle}
+\]
+
+for the two values of =kappa::Counting=. They agree once the halves are long enough to commit every trajectory to a state, so their difference checks =ShootingConfig::steps=. A quench replaces the commitment distance, not the length of the halves: at finite temperature a trajectory can still leave the minimum that its quench finds.
+
+A crossing that needs its states is left out when a quench does not converge or finds neither. With \(f\) the share of the flux that these crossings carry (=EndStateEstimate::unassigned_flux=), \(\kappa\) over all crossings lies between \(\kappa(1-f)\) and \(\kappa(1-f)+f\) for first crossings, and within \(f\) of \(\kappa(1-f)\) for the signed flux.
 
 * Correlated time-series diagnostics (=stats=)
 :PROPERTIES:

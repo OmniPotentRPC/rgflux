@@ -33,11 +33,17 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
    * - `rgflux::adaptive_ohtst <../rustdoc/rgflux/adaptive_ohtst/index.html>`_
      - Finite-temperature strings of optimal hyperplanes
    * - `rgflux::hyperplane <../rustdoc/rgflux/hyperplane/index.html>`_
-     - Constrained hyperplane sampling and the mean constraint force
+     - Constrained hyperplane sampling, the mean constraint force, and the derivatives of the free energy with the offset and the tilt of the plane
    * - `rgflux::kappa <../rustdoc/rgflux/kappa/index.html>`_
      - ``KappaConfig`` and the Kramers transmission factor
    * - `rgflux::kappa::bennett_chandler <../rustdoc/rgflux/kappa/bennett_chandler/index.html>`_
      - Bennett-Chandler estimator and trajectory shooting
+   * - `rgflux::kappa::first_crossing <../rustdoc/rgflux/kappa/first_crossing/index.html>`_
+     - Effective positive flux from the first crossing of every trajectory
+   * - `rgflux::kappa::end_state <../rustdoc/rgflux/kappa/end_state/index.html>`_
+     - Transmission coefficient from the states that the ends of the shots quench to
+   * - `rgflux::kappa::quench <../rustdoc/rgflux/kappa/quench/index.html>`_
+     - Quench classifiers on a ``PointSurface`` or on the forces of a ``DynamicsEngine``
    * - `rgflux::kappa::surface <../rustdoc/rgflux/kappa/surface/index.html>`_
      - Bennett-Chandler transmission coefficient on a ``PointSurface``
    * - `rgflux::ffs <../rustdoc/rgflux/ffs/index.html>`_

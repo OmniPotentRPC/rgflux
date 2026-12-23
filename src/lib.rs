@@ -23,9 +23,11 @@
 //!   and optional `rgpot` and `rgpot-session` adapters.
 //! - [`stats`]: non-overlapping batch means, Geyer effective sample size
 //!   (`n_eff`), and Geweke two-window stationarity checks.
-//! - [`kappa`] and [`kappa::bennett_chandler`]: Bennett-Chandler reactive-flux
-//!   transmission coefficient estimator, generic [`DynamicsEngine`] shooter,
-//!   and Kramers spatial-diffusion factor.
+//! - [`kappa`] and [`kappa::bennett_chandler`]: transmission coefficients from
+//!   the Bennett-Chandler reactive flux, from first crossings
+//!   ([`kappa::shoot_first_crossing`]) and from quenched end states
+//!   ([`kappa::shoot_end_states`]) on any [`DynamicsEngine`], and Kramers
+//!   spatial-diffusion factor.
 //! - [`hyperplane`]: holonomic hyperplane free-energy gradient (`dA/dc`) and
 //!   dividing-surface configuration sampling via [`hyperplane::sample_hyperplane`],
 //!   and the offset and tilt derivatives with zero-variance control variates

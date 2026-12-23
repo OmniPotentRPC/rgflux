@@ -641,6 +641,88 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 The default integrates every half to =steps=. This example opts into early commitment only after specifying both parts of the criterion: =commit_checkpoints = 64= requires 64 consecutive steps (\(64 \times 0.05 = 3.2 > 1 / \lambda_+ \approx 1.65\)), while =commitment_distance = 0.25= requires every counted point to lie at least 0.25 length units from the dividing surface on the same side. Choose the distance inside a physically characterized basin and the window beyond its recrossing time. If either condition is uncertain, keep the default fixed-length shooting: even a long, deep excursion can return, and early commitment would hide that return.
 
+** Count first crossings, or quench the ends of the shots
+:PROPERTIES:
+:CUSTOM_ID: howto-kappa-end-states
+:END:
+
+=shoot_first_crossing= takes the arguments of =shoot_bennett_chandler= and counts a reactive trajectory once, at its first crossing. Where trajectories recross, it needs fewer steps for a smaller error. Keep =ShootingConfig::antithetic= on, because the two halves of a pair are the past and the future of one crossing.
+
+A dividing surface that cuts a basin, or a trajectory that is still near the surface, makes the side a poor guide to the state. =KappaConfig::basins= takes the minima of the two states, =shoot_quenched_trajectories= quenches the end of every half into them, and =estimate_end_states= counts the stored shots either way. The equations are under @@rst::ref:`First crossings <explain-first-crossings>`@@ and @@rst::ref:`End states from quenches <explain-end-states>`@@.
+
+#+begin_src rust
+use ndarray::{Array1, ArrayView1, array};
+use rgflux::engine::native::{NativeConfig, NativeEngine};
+use rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+use rgflux::hyperplane::{HyperplaneConfig, sample_hyperplane};
+use rgflux::kappa::{
+    Counting, ShootingConfig, estimate_end_states, shoot_first_crossing,
+    shoot_quenched_trajectories,
+};
+
+struct SeparableDoubleWell2D;
+
+impl rgsaddle::PointSurface for SeparableDoubleWell2D {
+    fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+        let (x, y) = (r[0], r[1]);
+        let dx = x * x - 1.0;
+        Ok((dx * dx + y * y, array![4.0 * x * dx, 2.0 * y]))
+    }
+}
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let dividing_surface = HyperplaneConstraint::new(array![1.0, 0.0], 0.0)?;
+    let mut engine = NativeEngine::new(
+        SeparableDoubleWell2D,
+        NativeConfig::default()
+            .with_masses(array![1.0, 1.0])
+            .with_thermostat(
+                ThermostatConfig::default()
+                    .with_gamma(6.0)
+                    .with_temperature(0.08),
+            )
+            .with_seed(42),
+    )?;
+    let surface_sample = sample_hyperplane(
+        &mut engine,
+        &dividing_surface,
+        &HyperplaneConfig::default()
+            .with_sample_steps(20_000)
+            .with_retention_stride(40)
+            .with_time_step(0.02)
+            .with_seed(42),
+    )?;
+    let starts = surface_sample.configurations.view();
+
+    let config = ShootingConfig::default()
+        .with_steps(600)
+        .with_time_step(0.02)
+        .with_seed(99);
+    let first = shoot_first_crossing(&mut engine, &dividing_surface, starts, &config)?;
+
+    let basins = config
+        .kappa
+        .basins(vec![array![-1.0, 0.0]], vec![array![1.0, 0.0]]);
+    let shots =
+        shoot_quenched_trajectories(&mut engine, &dividing_surface, starts, &basins, &config)?;
+    let stats = &config.estimator.stats;
+    let by_state = estimate_end_states(&shots, Counting::FirstCrossing, stats)?;
+    let signed = estimate_end_states(&shots, Counting::Final, stats)?;
+
+    assert!((first.plateau - 0.2985).abs() < 4.0 * first.standard_error);
+    assert_eq!(by_state.unassigned, 0);
+    let error = by_state.standard_error.hypot(signed.standard_error);
+    assert!((by_state.kappa - signed.kappa).abs() < 3.0 * error);
+    Ok(())
+}
+#+end_src
+
+The 500 configurations give \(\kappa\) = 0.32 ± 0.03 from first crossings and from their end states, and 0.31 ± 0.04 from the signed flux of the end states. With 100,000 configurations the three are 0.2986 ± 0.0019, 0.2985 ± 0.0019 and 0.2970 ± 0.0025. Kramers' parabolic barrier gives 0.303.
+
+- /Length of the halves/: with 300 steps and 100,000 configurations, =shoot_first_crossing= returns =NonStationaryPlateau=, because some trajectories are still near the surface. The end states of the same shots give 0.2989 ± 0.0019. If the two countings of the end states differ by more than their errors, the halves are too short for them too.
+- /Time step/: first crossings need a step that resolves the returns to the surface. A step of 0.05 gives 0.3046 ± 0.0019. That is too high by 0.006, and the bound \(0.19\,\gamma\,\Delta t\) on this error is 0.057. The signed flux gives 0.2974 ± 0.0026 with that step.
+- /Unassigned crossings/: when =EndStateEstimate::unassigned= is not zero, a quench stopped at its step limit or found another minimum. Raise =KappaConfig::quench_max_steps=, or add the minimum to the state it belongs to.
+
 * Sample a temperature range with multithermal OPES and reweight frames
 :PROPERTIES:
 :CUSTOM_ID: howto-opes
