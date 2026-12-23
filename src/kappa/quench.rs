@@ -539,6 +539,19 @@ impl Basins {
         Ok(self.tolerance * separation)
     }
 
+    /// Refuse a quench out of range and a minimum that has not `n`
+    /// coordinates. Returns [`Self::acceptance`].
+    pub(crate) fn check(&self, n: usize) -> Result<f64, SaddleError> {
+        self.quench.check()?;
+        let mut minima = self.reactants.iter().chain(&self.products);
+        if minima.any(|minimum| minimum.len() != n) {
+            return Err(SaddleError::Shape(
+                "the reference minima differ in length from the dividing surface".into(),
+            ));
+        }
+        self.acceptance()
+    }
+
     /// The state of the minimum nearest to `q`, without a quench, or
     /// `None` when it is farther than [`Self::acceptance`].
     pub fn classify(&self, q: ArrayView1<f64>) -> Result<Option<Endpoint>, SaddleError> {

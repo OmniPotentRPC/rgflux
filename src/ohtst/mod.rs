@@ -114,6 +114,7 @@ mod transmission;
 mod transport;
 mod work;
 
+pub use crate::kappa::first_crossing::Counting;
 pub use crate::kappa::quench::{
     Basins, Endpoint, PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
 };
@@ -147,7 +148,7 @@ pub use ti::{
 };
 #[allow(deprecated)]
 pub use transmission::{
-    AnalyticSurfaceDynamics, Counting, EndState, HyperplaneDynamics, TransmissionCoefficient,
+    AnalyticSurfaceDynamics, EndState, HyperplaneDynamics, TransmissionCoefficient,
     TransmissionConfig, TransmissionEstimate, transmission_coefficient,
     transmission_coefficient_on_surface,
 };

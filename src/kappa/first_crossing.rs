@@ -97,7 +97,22 @@ use crate::kappa::bennett_chandler::{
     BennettChandlerConfig, BennettChandlerEstimate, ReactiveTrajectory, ShootingConfig, Side,
     estimate_flux_ratio,
 };
+use crate::kappa::quench::Endpoint;
 use crate::kappa::shooting;
+
+/// Which crossings count.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Counting {
+    /// Bennett–Chandler: the product indicator at the end of the forward
+    /// half minus that at the end of the backward half.
+    Final,
+    /// The effective positive flux: one when the backward half reaches the
+    /// reactant without crossing the plane again and the forward half ends
+    /// in the product.
+    #[default]
+    FirstCrossing,
+}
 
 /// One crossing of the dividing surface toward the product, where a past and
 /// a future half meet.
@@ -111,10 +126,21 @@ pub(super) struct Crossing {
     pub(super) first: usize,
     /// Sides of the future half, at least for the steps before `first`.
     pub(super) future: Vec<Side>,
+    /// State that the past half reached.
+    pub(super) past_end: Option<Endpoint>,
+    /// State that the future half reached.
+    pub(super) future_end: Option<Endpoint>,
+}
+
+impl Crossing {
+    /// Whether the past half returned to the product side.
+    pub(super) fn recrossed(&self) -> bool {
+        self.first < self.steps
+    }
 }
 
 /// The crossings behind antithetic pairs of halves.
-fn crossings(trajectories: &[ReactiveTrajectory]) -> Result<Vec<Crossing>, FluxError> {
+pub(super) fn crossings(trajectories: &[ReactiveTrajectory]) -> Result<Vec<Crossing>, FluxError> {
     let (pairs, rest) = trajectories.as_chunks::<2>();
     if !rest.is_empty() {
         return Err(UNPAIRED);
@@ -139,13 +165,15 @@ fn crossings(trajectories: &[ReactiveTrajectory]) -> Result<Vec<Crossing>, FluxE
                 steps,
                 first: returned_at(&past.sides).unwrap_or(steps),
                 future: future.sides.clone(),
+                past_end: past.end_state,
+                future_end: future.end_state,
             })
         })
         .collect()
 }
 
 const UNPAIRED: FluxError = FluxError::InvalidConfig(
-    "first crossings need antithetic pairs: consecutive trajectories of one length with normal velocities v and -v",
+    "a crossing is an antithetic pair: consecutive trajectories of one length with normal velocities v and -v",
 );
 
 /// The first step at which a past half is on the product side.
@@ -221,6 +249,13 @@ pub fn shoot_first_crossing<E: DynamicsEngine + ?Sized>(
     initial_positions: ArrayView2<'_, f64>,
     config: &ShootingConfig,
 ) -> Result<BennettChandlerEstimate, FluxError> {
-    let crossings = shooting::crossings(engine, dividing_surface, initial_positions, config)?;
+    let crossings = shooting::crossings(
+        engine,
+        dividing_surface,
+        initial_positions,
+        config,
+        Counting::FirstCrossing,
+        |_| Ok(None),
+    )?;
     flux_of(crossings, &config.estimator)
 }

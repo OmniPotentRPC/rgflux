@@ -7,7 +7,8 @@ use rgmin::vecops::dot;
 use crate::engine::{DynamicsEngine, HyperplaneConstraint, validate_finite_slice};
 use crate::error::FluxError;
 use crate::kappa::bennett_chandler::{ReactiveTrajectory, ShootingConfig, Side};
-use crate::kappa::first_crossing::{Crossing, returned_at};
+use crate::kappa::first_crossing::{Counting, Crossing, returned_at};
+use crate::kappa::quench::Endpoint;
 use crate::stats::MIN_STATIONARITY_SAMPLES;
 
 /// SplitMix64 golden-ratio increment separating per-configuration PRNG seeds.
@@ -167,17 +168,20 @@ fn half<E: DynamicsEngine + ?Sized>(
 }
 
 /// Follow one half, or both of an antithetic pair, from every initial
-/// configuration.
+/// configuration. `classify` gives the state of `engine` at the end of a half.
 pub(super) fn trajectories<E: DynamicsEngine + ?Sized>(
     engine: &mut E,
     dividing_surface: &HyperplaneConstraint,
     initial_positions: ArrayView2<'_, f64>,
     config: &ShootingConfig,
+    mut classify: impl FnMut(&mut E) -> Result<Option<Endpoint>, FluxError>,
 ) -> Result<Vec<ReactiveTrajectory>, FluxError> {
     check(engine, dividing_surface, initial_positions, config)?;
-    let follow = |engine: &mut E, normal_velocity: f64| {
+    let mut follow = |engine: &mut E, normal_velocity: f64| {
         let sides = half(engine, dividing_surface, config.steps, config, None)?;
-        ReactiveTrajectory::new(normal_velocity, sides)
+        let mut trajectory = ReactiveTrajectory::new(normal_velocity, sides)?;
+        trajectory.end_state = classify(engine)?;
+        Ok::<_, FluxError>(trajectory)
     };
     unconstrained(engine, |engine| {
         let halves = if config.antithetic { 2 } else { 1 };
@@ -198,13 +202,16 @@ pub(super) fn trajectories<E: DynamicsEngine + ?Sized>(
 }
 
 /// The shots of [`trajectories`], one crossing per start with its past half
-/// first. A past half ends where it returns to the product side, and the
-/// future half then stops at the same step.
+/// first. Under [`Counting::FirstCrossing`], a past half ends where it returns
+/// to the product side. The future half then stops at the same step, and
+/// `classify` sees neither.
 pub(super) fn crossings<E: DynamicsEngine + ?Sized>(
     engine: &mut E,
     dividing_surface: &HyperplaneConstraint,
     initial_positions: ArrayView2<'_, f64>,
     config: &ShootingConfig,
+    counting: Counting,
+    mut classify: impl FnMut(&mut E) -> Result<Option<Endpoint>, FluxError>,
 ) -> Result<Vec<Crossing>, FluxError> {
     check(engine, dividing_surface, initial_positions, config)?;
     if !config.antithetic {
@@ -212,6 +219,10 @@ pub(super) fn crossings<E: DynamicsEngine + ?Sized>(
             "a crossing needs both halves of a shot: turn ShootingConfig::antithetic on",
         ));
     }
+    let until = match counting {
+        Counting::Final => None,
+        Counting::FirstCrossing => Some(Side::Product),
+    };
     let steps = config.steps;
     unconstrained(engine, |engine| {
         let mut crossings = Vec::with_capacity(initial_positions.nrows());
@@ -233,15 +244,27 @@ pub(super) fn crossings<E: DynamicsEngine + ?Sized>(
             let future_is_drawn = normal_velocity > 0.0;
 
             begin(engine, !future_is_drawn)?;
-            let past = half(engine, dividing_surface, steps, config, Some(Side::Product))?;
+            let past = half(engine, dividing_surface, steps, config, until)?;
             let first = returned_at(&past).unwrap_or(steps);
+            let followed = if until.is_some() { first } else { steps };
+            let mut end = |engine: &mut E| {
+                if followed == steps {
+                    classify(engine)
+                } else {
+                    Ok(None)
+                }
+            };
+            let past_end = end(engine)?;
             begin(engine, future_is_drawn)?;
-            let future = half(engine, dividing_surface, first, config, None)?;
+            let future = half(engine, dividing_surface, followed, config, None)?;
+            let future_end = end(engine)?;
             crossings.push(Crossing {
                 speed: normal_velocity.abs(),
                 steps,
                 first,
                 future,
+                past_end,
+                future_end,
             });
         }
         Ok(crossings)

@@ -14,6 +14,13 @@
 //! below the saddle and the wells are 16 kT deep, so a shot that has reached
 //! one stays there.
 //!
+//! *Two products.* The product of a shot is the half space `n . q > 0`, or the
+//! basin that a quench finds. Steepest descent on the parabola keeps the sign
+//! of the component along the unstable mode `u` of `H`, so the basin is the
+//! half space `u . q > 0`. The signed flux into a half space is a correlation
+//! of Gaussian variables and exact at every time. The two fluxes start apart
+//! when `n` is not `u` and end at the same `kappa`.
+//!
 //! *A switched push.* From one half of the starts the flight is free and
 //! `kappa = 1`, from the other half every shot ends in the product and
 //! `kappa = 0`. The estimate then has the spread of the starts, which is known
@@ -27,9 +34,13 @@ use rgflux::FluxError;
 use rgflux::engine::native::{NativeConfig, NativeEngine};
 use rgflux::engine::{DynamicsEngine, HyperplaneConstraint, ThermostatConfig};
 use rgflux::kappa::{
-    BennettChandlerConfig, BennettChandlerEstimate, ReactiveTrajectory, ShootingConfig, Side,
-    estimate_bennett_chandler, estimate_first_crossing, shoot_first_crossing,
-    shoot_reactive_trajectories,
+    Basins, BennettChandlerConfig, BennettChandlerEstimate, Counting, Endpoint, KappaConfig,
+    QuenchConfig, ReactiveTrajectory, ShootingConfig, Side, estimate_bennett_chandler,
+    estimate_end_states, estimate_first_crossing, shoot_end_states, shoot_first_crossing,
+    shoot_quenched_trajectories, shoot_reactive_trajectories,
+};
+use rgflux::ohtst::{
+    AnalyticSurfaceDynamics, Hyperplane, TransmissionConfig, transmission_coefficient,
 };
 use rgflux::stats::StatsConfig;
 use rgsaddle::stats::Rng;
@@ -91,15 +102,33 @@ impl System {
         HyperplaneConstraint::new(self.normal().to_vec().into(), 0.0).unwrap()
     }
 
-    fn engine(&self) -> NativeEngine<Barrier> {
-        let surface = Barrier {
+    fn surface(&self) -> Barrier {
+        Barrier {
             edge: self.edge,
             evaluations: AtomicUsize::new(0),
-        };
+        }
+    }
+
+    fn engine(&self) -> NativeEngine<Barrier> {
         let config = NativeConfig::default()
             .with_masses(self.masses.to_vec().into())
             .with_thermostat(ThermostatConfig::default().with_gamma(self.friction));
-        NativeEngine::new(surface, config).unwrap()
+        NativeEngine::new(self.surface(), config).unwrap()
+    }
+
+    /// The two wells with the quench of `config`.
+    fn basins(&self, config: &KappaConfig) -> Basins {
+        let minimum = array![2.0 * self.edge, 2.0 * self.edge * C];
+        config.basins(vec![-&minimum], vec![minimum])
+    }
+
+    /// The eigenvector of [`HESSIAN`] with the negative eigenvalue, toward the
+    /// product.
+    fn unstable_mode(&self) -> [f64; 2] {
+        let [[a, b], [_, d]] = HESSIAN;
+        let lowest = 0.5 * (a + d) - (0.5 * (a - d)).hypot(b);
+        let length = b.hypot(lowest - a);
+        [-b / length, (a - lowest) / length]
     }
 
     /// `t' H t` along the plane, which is `|n' H^-1 n|` because `det H = -1`.
@@ -140,35 +169,39 @@ impl System {
     }
 
     /// Shots from `starts` in batches of 500, each with its own engine and
-    /// seed.
+    /// seed. The ends are quenched into `basins` when there are any.
     fn shoot(
         &self,
         starts: ArrayView2<'_, f64>,
         config: &ShootingConfig,
+        basins: Option<&Basins>,
     ) -> Vec<ReactiveTrajectory> {
         (0..starts.nrows().div_ceil(500))
             .into_par_iter()
             .map(|batch| {
                 let end = starts.nrows().min(500 * (batch + 1));
-                shoot_reactive_trajectories(
-                    &mut self.engine(),
-                    &self.plane(),
-                    starts.slice(s![500 * batch..end, ..]),
-                    &config
-                        .clone()
-                        .with_seed(config.seed + ((batch as u64) << 40)),
-                )
+                let starts = starts.slice(s![500 * batch..end, ..]);
+                let config = config
+                    .clone()
+                    .with_seed(config.seed + ((batch as u64) << 40));
+                let (engine, plane) = (&mut self.engine(), &self.plane());
+                match basins {
+                    Some(basins) => {
+                        shoot_quenched_trajectories(engine, plane, starts, basins, &config)
+                    }
+                    None => shoot_reactive_trajectories(engine, plane, starts, &config),
+                }
                 .unwrap()
             })
             .collect::<Vec<_>>()
             .concat()
     }
 
-    /// `kappa(t)` of the signed flux after each step of the integrator
-    /// (velocity kick, drift, friction, drift, kick) on the parabola. All
-    /// variables stay Gaussian, so it is the correlation of the first normal
-    /// velocity with the distance from the plane.
-    fn exact_curve(&self, dt: f64, steps: usize) -> Vec<f64> {
+    /// `kappa(t)` of the signed flux into the half space `ahead . q > 0` after
+    /// each step of the integrator (velocity kick, drift, friction, drift,
+    /// kick) on the parabola. All variables stay Gaussian, so it is the
+    /// correlation of the first normal velocity with `ahead . q`.
+    fn exact_curve(&self, dt: f64, steps: usize, ahead: [f64; 2]) -> Vec<f64> {
         let [x, y] = self.normal();
         let mut kick = Array2::<f64>::eye(4);
         let mut drift = Array2::<f64>::eye(4);
@@ -192,7 +225,8 @@ impl System {
         covariance[(0, 1)] = -spread * x * y;
         covariance[(1, 0)] = -spread * x * y;
         covariance[(1, 1)] = spread * x * x;
-        let (velocity, distance) = (array![0.0, 0.0, x, y], array![x, y, 0.0, 0.0]);
+        let velocity = array![0.0, 0.0, x, y];
+        let distance = array![ahead[0], ahead[1], 0.0, 0.0];
         let mut cross = covariance.dot(&velocity);
         let speed = velocity.dot(&cross).sqrt();
         (0..steps)
@@ -232,10 +266,10 @@ fn the_signed_flux_follows_the_exact_curve() {
     let config = ShootingConfig::default()
         .with_time_step(dt)
         .with_steps(steps);
-    let shots = system.shoot(system.starts(pairs, 1).view(), &config);
+    let shots = system.shoot(system.starts(pairs, 1).view(), &config, None);
     let estimate = estimate_bennett_chandler(&shots, &estimator()).unwrap();
 
-    let exact = system.exact_curve(dt, steps);
+    let exact = system.exact_curve(dt, steps, system.normal());
     let count = pairs as f64;
     let speed = |pair: &[ReactiveTrajectory]| pair[0].initial_normal_velocity;
     let mean_speed = shots.chunks(2).map(|p| speed(p).abs()).sum::<f64>() / count;
@@ -256,7 +290,7 @@ fn the_signed_flux_follows_the_exact_curve() {
 
     // The integrator is of second order.
     let gap = |dt: f64| {
-        let curve = system.exact_curve(dt, (60.0 / dt) as usize);
+        let curve = system.exact_curve(dt, (60.0 / dt) as usize, system.normal());
         curve[curve.len() - 1] - system.transmission()
     };
     let (coarse, fine) = (gap(0.05), gap(0.025));
@@ -283,7 +317,7 @@ fn every_estimator_finds_the_exact_transmission() {
             .with_steps(steps)
             .with_seed(3);
         let starts = system.starts(20_000, 2);
-        let shots = system.shoot(starts.view(), &config);
+        let shots = system.shoot(starts.view(), &config, None);
         let signed = estimate_bennett_chandler(&shots, &estimator()).unwrap();
         let first = estimate_first_crossing(&shots, &estimator()).unwrap();
         println!(
@@ -310,21 +344,123 @@ fn every_estimator_finds_the_exact_transmission() {
         assert!(gain < 1.0, "{gain}");
 
         // The noise is the same, so a committed shot differs from the full
-        // one only by a return from inside a well.
+        // one only by a return from inside a well. A quench from where it
+        // stopped ends in that well.
         let config = config.with_early_commitment(5, system.commitment_distance());
-        let committed = system.shoot(starts.view(), &config);
-        let late = committed.iter().zip(&shots).filter(|(a, b)| a != b).count();
-        let signed_early = estimate_bennett_chandler(&committed, &estimator()).unwrap();
-        let first_early = estimate_first_crossing(&committed, &estimator()).unwrap();
+        let basins = system.basins(&config.kappa);
+        let committed = system.shoot(starts.view(), &config, Some(&basins));
+        let late = committed
+            .iter()
+            .zip(&shots)
+            .filter(|(a, b)| a.sides != b.sides)
+            .count();
         println!(
-            "{late} of {} shots return after their commitment: signed {:.5}, first {:.5}",
-            shots.len(),
-            signed_early.plateau,
-            first_early.plateau
+            "{late} of {} shots return after their commitment",
+            shots.len()
         );
-        for (early, full) in [(signed_early, &signed), (first_early, &first)] {
-            assert!((early.plateau - full.plateau).abs() < 0.1 * full.standard_error);
+        for shot in &committed {
+            let state = match shot.sides.last() {
+                Some(Side::Product) => Endpoint::Product,
+                _ => Endpoint::Reactant,
+            };
+            assert_eq!(shot.end_state, Some(state));
         }
+        let early = [
+            (estimate_bennett_chandler(&committed, &estimator()), &signed),
+            (estimate_first_crossing(&committed, &estimator()), &first),
+        ];
+        let countings = [Counting::Final, Counting::FirstCrossing];
+        for ((early, full), counting) in early.into_iter().zip(countings) {
+            let early = early.unwrap();
+            let states = estimate_end_states(&committed, counting, &estimator().stats).unwrap();
+            println!(
+                "{counting:?}: sides {:.5} +- {:.5}, states {:.5} +- {:.5}, {} recrossed",
+                early.plateau,
+                early.standard_error,
+                states.kappa,
+                states.standard_error,
+                states.recrossed
+            );
+            assert!((early.plateau - full.plateau).abs() < 0.1 * full.standard_error);
+            assert_eq!((states.crossings, states.unassigned), (20_000, 0));
+            assert_eq!(states.unassigned_flux, 0.0);
+            let last = early.kappa_t.last().unwrap();
+            assert!((states.kappa - last).abs() < 1e-12, "{states:?} {last}");
+        }
+    }
+}
+
+/// The curves of both products, from both shooters. The plane is turned by
+/// 0.5 from the `x` axis and the unstable mode by 0.26.
+#[test]
+fn a_quench_replaces_the_side_by_the_basin() {
+    let system = System {
+        edge: 4.0,
+        masses: [1.0, 4.0],
+        angle: 0.5,
+        friction: 0.5,
+    };
+    let (dt, steps, pairs) = (0.05, 40, 20_000);
+    let kappa = KappaConfig::default().with_quench_force_tol(1e-6);
+    let basins = system.basins(&kappa);
+    let by_side = system.exact_curve(dt, steps, system.normal());
+    let by_basin = system.exact_curve(dt, steps, system.unstable_mode());
+    let config = ShootingConfig::default()
+        .with_time_step(dt)
+        .with_kappa(kappa)
+        .with_estimator(estimator());
+
+    for steps in [10, steps] {
+        let (side, basin) = (by_side[steps - 1], by_basin[steps - 1]);
+        let config = config.clone().with_steps(steps);
+        let shots = system.shoot(system.starts(pairs, 6).view(), &config, Some(&basins));
+        let quenched = estimate_end_states(&shots, Counting::Final, &estimator().stats).unwrap();
+        println!(
+            "after {steps} steps: exact {side:.4} by side and {basin:.4} by basin, {quenched:?}"
+        );
+        assert_eq!(quenched.unassigned, 0);
+        assert!((quenched.kappa - basin).abs() < 4.0 * quenched.standard_error);
+        // The two curves meet at late times. After 10 steps they are still 0.1
+        // apart, which is 34 standard errors.
+        if steps == 10 {
+            assert!((quenched.kappa - side).abs() > 8.0 * quenched.standard_error);
+        }
+    }
+
+    let surface = system.surface();
+    let plane = Hyperplane::new(array![0.0, 0.0], system.normal().to_vec().into()).unwrap();
+    let starts: Vec<Array1<f64>> = system
+        .starts(pairs, 7)
+        .rows()
+        .into_iter()
+        .map(|row| row.to_owned())
+        .collect();
+    let shooting = TransmissionConfig::default()
+        .with_thermal(1.0)
+        .with_friction(system.friction)
+        .with_time_step(dt)
+        .with_steps(steps)
+        .with_check_every(5)
+        .with_shots(pairs)
+        .with_masses(system.masses.to_vec())
+        .with_counting(Counting::Final);
+    for (end_state, exact) in [(None, &by_side), (Some(basins), &by_basin)] {
+        let shooting = match end_state {
+            Some(basins) => shooting.clone().with_end_state(basins.into()),
+            None => shooting.clone(),
+        };
+        let mut dynamics = AnalyticSurfaceDynamics::new(&surface);
+        let shot = transmission_coefficient(&mut dynamics, &plane, &starts, &shooting).unwrap();
+        assert_eq!(shot.unassigned, 0);
+        // A shot scores minus one, zero or one.
+        let mut worst = 0.0_f64;
+        for (time, kappa) in shot.time.iter().zip(&shot.kappa_of_t) {
+            let exact = exact[(time / dt).round() as usize - 1];
+            let error = ((1.0 - exact * exact) / pairs as f64).sqrt();
+            worst = worst.max((kappa - exact).abs() / error);
+        }
+        println!("largest deviation of the plane shooter: {worst:.2} standard errors");
+        assert!(worst < 4.0, "{worst}");
     }
 }
 
@@ -340,8 +476,8 @@ fn a_coarse_time_step_overestimates_first_crossings_only() {
     let config = ShootingConfig::default()
         .with_time_step(dt)
         .with_steps(steps);
-    let shots = system.shoot(system.starts(400_000, 5).view(), &config);
-    let curve = system.exact_curve(dt, steps);
+    let shots = system.shoot(system.starts(400_000, 5).view(), &config, None);
+    let curve = system.exact_curve(dt, steps, system.normal());
     let exact = curve[steps - 1];
     let signed = estimate_bennett_chandler(&shots, &estimator()).unwrap();
     let first = estimate_first_crossing(&shots, &estimator()).unwrap();
@@ -406,6 +542,202 @@ fn shooting_first_crossings_saves_steps_and_changes_nothing() {
                 .any(|t| t.initial_normal_velocity < 0.0)
         );
     }
+}
+
+#[test]
+fn shooting_end_states_saves_quenches_and_changes_nothing() {
+    let system = System {
+        edge: 4.0,
+        masses: [1.0, 2.0],
+        angle: 0.3,
+        friction: 2.0,
+    };
+    let starts = system.starts(300, 9);
+    let config = ShootingConfig::default()
+        .with_time_step(0.05)
+        .with_steps(300)
+        .with_estimator(estimator())
+        .with_early_commitment(5, system.commitment_distance());
+    let basins = system.basins(&config.kappa);
+    let (plane, stats) = (system.plane(), &config.estimator.stats);
+    let mut engine = system.engine();
+    let shots =
+        shoot_quenched_trajectories(&mut engine, &plane, starts.view(), &basins, &config).unwrap();
+    let evaluations = |engine: &NativeEngine<Barrier>| {
+        engine.surface().evaluations.swap(0, Ordering::Relaxed) as f64
+    };
+    let all = evaluations(&engine);
+    for (counting, saves) in [(Counting::Final, false), (Counting::FirstCrossing, true)] {
+        let read = estimate_end_states(&shots, counting, stats).unwrap();
+        let shot = shoot_end_states(
+            &mut engine,
+            &plane,
+            starts.view(),
+            &basins,
+            counting,
+            &config,
+        )
+        .unwrap();
+        let few = evaluations(&engine);
+        println!("{counting:?}: {few} evaluations against {all}, {shot:?}");
+        assert_eq!(shot, read);
+        assert!(shot.recrossed > 50, "{shot:?}");
+        assert_eq!(few < 0.75 * all, saves, "{few} {all}");
+    }
+}
+
+/// A crossing with the speed `v`, the states of its past and future ends, and
+/// a past half that has been in the product before when `recrossed`.
+fn crossing(
+    v: f64,
+    past: Option<Endpoint>,
+    future: Option<Endpoint>,
+    recrossed: bool,
+) -> [ReactiveTrajectory; 2] {
+    let mut sides = vec![Side::Reactant; 8];
+    if recrossed {
+        sides[2] = Side::Product;
+    }
+    let half = |v: f64, sides: Vec<Side>, state: Option<Endpoint>| {
+        let half = ReactiveTrajectory::new(v, sides).unwrap();
+        match state {
+            Some(state) => half.with_end_state(state),
+            None => half,
+        }
+    };
+    [
+        half(-v, sides, past),
+        half(v, vec![Side::Product; 8], future),
+    ]
+}
+
+fn twenty(shots: &[ReactiveTrajectory]) -> Vec<ReactiveTrajectory> {
+    vec![shots; 20].concat()
+}
+
+#[test]
+fn a_crossing_scores_by_its_states_and_weighs_its_speed() {
+    let (r, p) = (Some(Endpoint::Reactant), Some(Endpoint::Product));
+    let crossings = [
+        crossing(1.0, r, p, false),
+        crossing(2.0, r, p, true),
+        crossing(3.0, p, p, false),
+        crossing(4.0, r, r, false),
+        crossing(5.0, r, None, false),
+        crossing(6.0, None, None, true),
+        crossing(7.0, p, r, false),
+    ];
+    let shots = twenty(&crossings.concat());
+    let stats = StatsConfig::default();
+
+    let signed = estimate_end_states(&shots, Counting::Final, &stats).unwrap();
+    assert!((signed.kappa - (1.0 + 2.0 - 7.0) / 17.0).abs() < 1e-14);
+    assert_eq!((signed.crossings, signed.unassigned), (100, 40));
+    assert!((signed.unassigned_flux - 11.0 / 28.0).abs() < 1e-14);
+    assert_eq!(signed.recrossed, 40);
+
+    let first = estimate_end_states(&shots, Counting::FirstCrossing, &stats).unwrap();
+    assert!((first.kappa - 1.0 / 23.0).abs() < 1e-14);
+    assert_eq!((first.crossings, first.unassigned), (120, 20));
+    assert!((first.unassigned_flux - 5.0 / 28.0).abs() < 1e-14);
+    assert_eq!(first.recrossed, 40);
+
+    // Whatever the unknown states are, `kappa` over all crossings stays in the
+    // interval that the missing flux leaves.
+    for state in [r, p] {
+        let mut known = crossings.clone();
+        known[4] = crossing(5.0, r, state, false);
+        known[5] = crossing(6.0, r, state, true);
+        let known = twenty(&known.concat());
+        for (part, below) in [(&signed, 1.0), (&first, 0.0)] {
+            let counting = if below > 0.0 {
+                Counting::Final
+            } else {
+                Counting::FirstCrossing
+            };
+            let kappa = estimate_end_states(&known, counting, &stats).unwrap().kappa;
+            let f = part.unassigned_flux;
+            let least = part.kappa * (1.0 - f) - below * f;
+            let most = part.kappa * (1.0 - f) + f;
+            assert!(least - 1e-12 < kappa && kappa < most + 1e-12, "{kappa}");
+        }
+    }
+}
+
+#[test]
+fn end_states_refuse_what_they_cannot_count() {
+    let (r, stats) = (Some(Endpoint::Reactant), StatsConfig::default());
+    let count =
+        |shots: &[ReactiveTrajectory]| estimate_end_states(shots, Counting::FirstCrossing, &stats);
+    // Trajectories without a quench are no result, also where some of them
+    // recross and score zero.
+    let sides_only = [
+        crossing(1.0, None, None, false),
+        crossing(1.0, None, None, true),
+    ];
+    for shots in [vec![], twenty(&sides_only.concat())] {
+        assert!(matches!(count(&shots), Err(FluxError::EmptyInput(_))));
+    }
+    assert!(matches!(
+        count(&crossing(1.0, r, r, false)[..1]),
+        Err(FluxError::InvalidConfig(_))
+    ));
+    assert_eq!(
+        count(&twenty(&crossing(0.0, r, r, false))),
+        Err(FluxError::NoPositiveFlux)
+    );
+    // Every crossing can recross, and `kappa` is then zero.
+    let returned = count(&twenty(&crossing(1.0, None, None, true))).unwrap();
+    assert_eq!((returned.kappa, returned.unassigned), (0.0, 0));
+
+    let system = System {
+        edge: 4.0,
+        masses: [1.0, 1.0],
+        angle: 0.0,
+        friction: 1.0,
+    };
+    let config = ShootingConfig::default().with_steps(4);
+    let basins = system.basins(&config.kappa);
+    let shoot = |basins: &Basins, config: &ShootingConfig| {
+        shoot_end_states(
+            &mut system.engine(),
+            &system.plane(),
+            system.starts(4, 1).view(),
+            basins,
+            Counting::FirstCrossing,
+            config,
+        )
+    };
+    let quench = || QuenchConfig::default().with_force_tol(config.kappa.quench_force_tol);
+    for other in [
+        QuenchConfig::default().with_max_steps(config.kappa.quench_max_steps),
+        quench(),
+    ] {
+        assert!(matches!(
+            shoot(&basins.clone().with_quench(other), &config),
+            Err(FluxError::InvalidConfig(_))
+        ));
+    }
+    let short = basins.clone().with_products(vec![array![8.0]]);
+    let empty = basins.clone().with_reactants(vec![]);
+    for basins in [short, empty] {
+        assert!(matches!(
+            shoot(&basins, &config),
+            Err(FluxError::Surface(_))
+        ));
+    }
+    assert!(matches!(
+        shoot(&basins, &config.clone().with_antithetic(false)),
+        Err(FluxError::InvalidConfig(_))
+    ));
+    let still = config.kappa.clone().with_quench_force_tol(0.0);
+    assert!(matches!(
+        shoot(
+            &system.basins(&still),
+            &config.clone().with_kappa(still.clone())
+        ),
+        Err(FluxError::Surface(_))
+    ));
 }
 
 /// No force for `y < 50` and a push of 100 along `x` beyond. Without friction

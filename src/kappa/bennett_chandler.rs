@@ -64,6 +64,7 @@ use ndarray::ArrayView2;
 
 use crate::engine::{DynamicsEngine, HyperplaneConstraint};
 use crate::error::FluxError;
+use crate::kappa::quench::Endpoint;
 use crate::kappa::shooting;
 pub use crate::kappa::{DEFAULT_COMMIT_CHECKPOINTS, KappaConfig};
 use crate::stats::{
@@ -135,6 +136,10 @@ pub struct ReactiveTrajectory {
     pub initial_normal_velocity: f64,
     /// Dividing-surface side occupied at each recorded post-launch time index `t = 0..T`.
     pub sides: Vec<Side>,
+    /// State whose basin holds the last configuration. `None` when it was not
+    /// quenched, when the quench did not converge, and when it ended in
+    /// neither state.
+    pub end_state: Option<Endpoint>,
 }
 
 impl ReactiveTrajectory {
@@ -153,7 +158,15 @@ impl ReactiveTrajectory {
         Ok(Self {
             initial_normal_velocity,
             sides,
+            end_state: None,
         })
+    }
+
+    /// Set [`Self::end_state`].
+    #[must_use]
+    pub fn with_end_state(mut self, end_state: Endpoint) -> Self {
+        self.end_state = Some(end_state);
+        self
     }
 }
 
@@ -549,7 +562,9 @@ pub fn shoot_reactive_trajectories<E: DynamicsEngine + ?Sized>(
     initial_positions: ArrayView2<'_, f64>,
     config: &ShootingConfig,
 ) -> Result<Vec<ReactiveTrajectory>, FluxError> {
-    shooting::trajectories(engine, dividing_surface, initial_positions, config)
+    shooting::trajectories(engine, dividing_surface, initial_positions, config, |_| {
+        Ok(None)
+    })
 }
 
 /// Shoot reactive-flux trajectories through `engine` and compute the

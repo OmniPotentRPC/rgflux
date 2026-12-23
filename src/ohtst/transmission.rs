@@ -22,7 +22,9 @@
 //!   down when trajectories recross many times.
 //!
 //! The two agree once the halves are long enough to commit every
-//! trajectory to a state.
+//! trajectory to a state, up to the returns that begin and end within one
+//! time step. First crossings miss them and come out higher by a bound that
+//! [`crate::kappa::first_crossing`] gives.
 //!
 //! The end state is the side of the plane ([`EndState::Side`]) or the
 //! basin that a quench from the configuration reaches
@@ -46,6 +48,7 @@
 use ndarray::{Array1, Array2, ArrayView1, Zip};
 use rayon::prelude::*;
 
+use crate::kappa::first_crossing::Counting;
 use crate::kappa::quench::{Basins, Endpoint};
 use crate::kappa::surface::Transmission;
 use rgsaddle::error::SaddleError;
@@ -82,20 +85,6 @@ impl From<Basins> for EndState {
     fn from(basins: Basins) -> Self {
         Self::Quench(Box::new(basins))
     }
-}
-
-/// Which crossings count.
-#[non_exhaustive]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Counting {
-    /// Bennett–Chandler: the product indicator at the end of the forward
-    /// half minus that at the end of the backward half.
-    Final,
-    /// The effective positive flux: one when the backward half reaches the
-    /// reactant without crossing the plane again and the forward half ends
-    /// in the product.
-    #[default]
-    FirstCrossing,
 }
 
 /// Shooting from one plane.
@@ -282,17 +271,7 @@ impl TransmissionConfig {
             ));
         }
         if let EndState::Quench(basins) = &self.end_state {
-            basins.quench.check()?;
-            if basins
-                .reactants
-                .iter()
-                .chain(&basins.products)
-                .any(|m| m.len() != n)
-            {
-                return Err(SaddleError::Shape(
-                    "the reference minima differ in length from the plane".into(),
-                ));
-            }
+            basins.check(n)?;
         }
         Ok(())
     }
