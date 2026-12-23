@@ -117,7 +117,7 @@ Sampled estimates carry a standard error from batch means over the correlated se
 
 ## Install
 
-`rgflux` is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. `cargo add rgflux` installs the crates.io release. A git install pins a commit with `--rev <commit>` so Cargo does not resolve the default branch cite:`goswamiEfficientExploration2025`:
+`rgflux` is a Rust library with edition 2024 and a minimum supported Rust version of 1.89. `cargo add rgflux` installs the crates.io release. A git install pins a commit with `--rev <commit>` so Cargo does not resolve the default branch cite:`goswamiEfficientExploration2025`:
 
 ```console
 $ cargo add rgflux
@@ -233,7 +233,7 @@ This tutorial takes a newcomer from a checkout to a PAFI free-energy profile and
 :cite:`swinburneUnsupervisedCalculation2018`
 
 ## What you need
-A checkout of this repository and Rust 1.88 or newer. `python3` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (`howto/python` covers what does).
+A checkout of this repository and Rust 1.89 or newer. `python3` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (`howto/python` covers what does).
 
 ## The surface
 The surface is an analytic double well with a transverse mode whose stiffness varies along the reaction coordinate:
@@ -336,7 +336,7 @@ This tutorial takes a newcomer through optimal hyperplanar transition state theo
 :cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005`
 
 ## What you need
-A checkout of this repository and Rust 1.88 or newer. `python3` with no extra packages: OH-TST has no Python session either (`howto/python` covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern `tutorials/pafi` uses.
+A checkout of this repository and Rust 1.89 or newer. `python3` with no extra packages: OH-TST has no Python session either (`howto/python` covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern `tutorials/pafi` uses.
 
 ## The surface
 \(V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2\), \(k(x) = 2.5 + 1.5 x\): the same double well as `tutorials/pafi`, minima at \(x = \mp 1\), saddle at the origin, barrier 1.
@@ -5471,7 +5471,7 @@ The full list of references is on the doc:`Bibliography <reference/bibliography>
 ## System prerequisites
 
 - Current stable Rust with `clippy` and `rustfmt`.
-- `jq` and `rustup` for minimum supported Rust version (`rust-version = "1.88"`) checks.
+- `jq` and `rustup` for minimum supported Rust version (`rust-version = "1.89"`) checks.
 - Python 3.12+ and Emacs 29+ (`emacs-nox`) when building the Sphinx documentation from `docs/orgmode`.
 - An installed `liblammpc` and its LAMMPS runtime when checking the `lammpc`
   feature or `--all-features`.
@@ -5554,6 +5554,23 @@ Report issues at https://github.com/OmniPotentRPC/rgflux/issues. Maintainer: Roh
 ## Changelog
 
 # towncrier release notes start
+
+## 1.4.0 (2026-12-23)
+
+### Developer
+
+- The minimum-version job of the `ci` workflow compiles and tests with Rust 1.89. It installed that version, but `rust-toolchain.toml` put it back on the current stable one. The `publish` workflow stops when the tag and the version in `Cargo.toml` differ. `SECURITY.md`, `deny.toml` and `.editorconfig` are new.
+
+### Changed
+
+- rgflux depends on `rgsafemath-core` 0.10.1, up from 0.7, and uses its compensated sums and dot products in the plane sampler of `ohtst` and in the reweighting of `opes`. Results for a given seed change in their last digits. On planes with 3, 30 and 549 coordinates the mean force and its error from `ohtst::sample_plane` moved by at most 5.4e-16 of their value, with the same number of evaluations and the same acceptance. On 200,000 frames the free-energy differences of `opes::MultithermalReweighting` moved by at most 5.5e-15 of their value and its effective sample size by 4.4e-14.
+- The plane sampler's own arithmetic takes about 1.5 times as long, because its dot products are compensated: 0.68 µs per evaluation instead of 0.43 µs with 3 coordinates, 2.5 µs instead of 1.5 µs with 30, and 33 µs instead of 23 µs with 549. The time of the surface comes on top and did not change.
+
+### Fixed
+
+- `ohtst::ExactGaussianPlaneSampler` samples planes whose normal is close to a coordinate axis. For a normal 1e-12 to 1e-4 rad away from an axis it refused the plane with "non-positive free curvature" or drew positions up to 1e15 away from it, and `ohtst::optimize_plane` could then report convergence on a wrong plane. At 1e-10 to 1e-6 rad this happened for about two of three random planes in three dimensions and for eight to nine of ten in twelve. The sampler now takes its modes from an orthonormal basis of the plane. The draws for a given seed can differ from 1.3.0 by the sign of a mode. A plane with a flat direction is refused also when rounding leaves its curvature slightly above zero.
+- `ohtst::PlanePath::tangent` gives the full turning rate of a leg between nearly parallel planes. For a turn of 1e-9 rad or less the rate was zero, at 1e-8 rad it was 49 % too large, and at 1e-7 rad it was off by 4e-4 of its value. It is now right to 1e-7 of its value from 1e-10 rad up. `ohtst::reversible_work` integrates along these legs.
+- `adaptive_ohtst::adaptive_ohtst_string_rate` sees turns between neighbouring planes below 1e-8 rad, where the arc cosine it used is zero. It takes no curvature from two planes whose offset or turn is below the rounding error, and it returns an error for opposite normals instead of continuing with an arbitrary one.
 
 ## 1.3.0 (2026-12-19)
 

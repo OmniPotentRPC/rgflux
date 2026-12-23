@@ -10,7 +10,7 @@ This tutorial takes a newcomer from a checkout to a PAFI free-energy profile and
 What you need
 -------------
 
-A checkout of this repository and Rust 1.88 or newer. ``python3`` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (``howto/python`` covers what does).
+A checkout of this repository and Rust 1.89 or newer. ``python3`` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (``howto/python`` covers what does).
 
 The surface
 -----------
