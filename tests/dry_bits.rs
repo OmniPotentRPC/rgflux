@@ -214,7 +214,13 @@ fn trajectory() -> (String, String) {
 /// PAFI section includes the retained configurations, so a change to the
 /// walk or to which records are kept moves the digest and has to
 /// re-measure it.
-const EXPECTED: &str = "c6c3796ad649679a421f16786e3a028b80019013ee994c46790a4dc9960bf0d8";
+///
+/// The band and minimum-mode sections are walks of rgsaddle over rgmin.
+/// rgmin 1.7 adds up with compensation. Against rgsaddle 1.0 with rgmin 1.0,
+/// 4 of 361 climbing-band values, 19 of 57 dimer values and 7 of 57 Lanczos
+/// values differ, by at most 5.6e-17. The plain band and the PAFI section
+/// have the same bits with both. rgsaddle 1.1 and 2.1 give one digest.
+const EXPECTED: &str = "b2748b867e2c5d606b8e2521235d022f348e9e1db286fc0da7e6708ce0af128f";
 
 #[test]
 fn trajectories_match_the_baseline_bits() {
