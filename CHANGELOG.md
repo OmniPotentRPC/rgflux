@@ -140,7 +140,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `python`, `label` and `next` are rejected when the command-text
   check has passed, as is `include` except as the `neigh_modify`
   keyword followed by a group id. When the scan finds no forbidden
-  word, quotes, `$=, =&`, `#`, and ASCII controls other than tab are
+  word, quotes, `$`, `&`, `#`, and ASCII controls other than tab are
   rejected. An engine whose session cannot be recreated after a lammpc
   error is poisoned. Later fallible methods and force evaluation return
   an error. Infallible getters return the last accepted state.
