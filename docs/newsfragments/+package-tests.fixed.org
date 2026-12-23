@@ -1,0 +1,1 @@
+The package on crates.io holds every file that its tests read: the pages =explanation.org=, =howto/c-abi.org= and =howto/defect-pair-rates.org=, and the recorded defect-pair tables. In the package of 1.4.0 two test programs did not compile without them, and two tests of a third one failed.

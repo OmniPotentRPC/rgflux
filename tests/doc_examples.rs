@@ -98,13 +98,20 @@ fn make_sandbox_dir(label: &str) -> PathBuf {
 
 /// The `name = ...` line of this crate's own manifest. The sandbox takes
 /// `rgsaddle` and `rgmin` from the same source as `rgflux`, so Cargo builds
-/// one copy of each and the examples exchange one `PointSurface` trait.
-fn own_dependency_line(name: &str) -> &'static str {
+/// one copy of each and the examples exchange one `PointSurface` trait. In a
+/// published package `Cargo.toml` holds a table per dependency, and
+/// `Cargo.toml.orig` the manifest as it was written.
+fn own_dependency_line(name: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = fs::read_to_string(root.join("Cargo.toml.orig"))
+        .or_else(|_| fs::read_to_string(root.join("Cargo.toml")))
+        .expect("read the manifest");
     let prefix = format!("{name} = ");
-    include_str!("../Cargo.toml")
+    manifest
         .lines()
         .find(|line| line.starts_with(&prefix))
         .unwrap_or_else(|| panic!("Cargo.toml has no `{name}` dependency line"))
+        .to_owned()
 }
 
 fn write_sandbox_manifest(sandbox: &Path) {

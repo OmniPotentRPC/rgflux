@@ -10,9 +10,10 @@ readme = "README.md"
 authors = ["Rohit Goswami <rgoswami@ieee.org>"]
 keywords = ["kinetics", "transition-state", "rare-events", "molecular-dynamics"]
 categories = ["science"]
-# Ship the library, its build script, the tests, and the three Org files the
-# tests include with `include_str!`. CI, the Sphinx sources, and tool
-# configuration stay out of the crate.
+# Ship the library, its build script, the tests, and what the tests read: the
+# Org pages they include with `include_str!` (checked by
+# `scripts/test_package_contents.py`) and the recorded defect-pair tables. CI,
+# the Sphinx sources, and tool configuration stay out of the crate.
 include = [
     "/src/**",
     "/tests/**",
@@ -22,8 +23,12 @@ include = [
     "/README.md",
     "/CHANGELOG.md",
     "/LICENSE",
+    "/benchmarks/defect_pair_*",
+    "/docs/orgmode/explanation.org",
     "/docs/orgmode/getting-started.org",
     "/docs/orgmode/howto.org",
+    "/docs/orgmode/howto/c-abi.org",
+    "/docs/orgmode/howto/defect-pair-rates.org",
     "/docs/orgmode/reference.org",
 ]
 
