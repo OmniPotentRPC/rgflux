@@ -403,11 +403,8 @@ fn slice_mut(a: &mut Array1<f64>) -> &mut [f64] {
     a.as_slice_mut().expect("sampler buffers are contiguous")
 }
 
-/// One step of constrained Langevin dynamics with an optional Metropolis
-/// test. Positions keep `anchor`'s component along every `held` direction,
-/// and a proposal on the positive side of a wall is rejected. The step
-/// works in place on contiguous buffers.
-/// A wall `normal · q ≤ offset`, and its unit normal within the plane.
+/// A wall `normal · q ≤ offset`. The part of `normal` off the held
+/// directions has the length `scale` and the direction `tangent`.
 struct Wall {
     normal: Array1<f64>,
     offset: f64,
@@ -415,6 +412,27 @@ struct Wall {
     scale: f64,
 }
 
+impl Wall {
+    /// How far `q` is past the wall.
+    fn gap(&self, q: &[f64]) -> f64 {
+        dot(slice(&self.normal), q) - self.offset
+    }
+
+    /// Whether `q` is past the wall by more than a reflection can leave.
+    /// Moving every coordinate by one unit in its last place changes
+    /// `n · q` by up to `ε Σ|n_i q_i|`, and the offset carries a rounding of
+    /// its own. The bound is four times their sum.
+    fn is_passed(&self, q: &[f64]) -> bool {
+        let normal = slice(&self.normal);
+        let size: f64 = normal.iter().zip(q).map(|(n, x)| (n * x).abs()).sum();
+        self.gap(q) > 4.0 * f64::EPSILON * (size + self.offset.abs())
+    }
+}
+
+/// One step of constrained Langevin dynamics with an optional Metropolis
+/// test. Positions keep `anchor`'s component along every `held` direction,
+/// and a proposal on the positive side of a wall is rejected. The step
+/// works in place on contiguous buffers.
 pub(crate) struct Dynamics<'a, S> {
     surface: &'a S,
     held: Vec<Array1<f64>>,
@@ -519,23 +537,25 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             accepted: 0,
             wall_hits: 0,
         };
+        // The motion keeps every held component, so it never reaches a wall
+        // whose normal lies in the held directions. Of such a normal the
+        // projection leaves rounding: up to `n ε` from the lengths of the
+        // unit vectors and a few `ε` from each projection.
+        let rounding = (n + 8 * (dynamics.held.len() + 1)) as f64 * f64::EPSILON;
         dynamics.walls = walls
             .iter()
-            .map(|wall| {
+            .filter_map(|wall| {
                 let normal = contiguous(wall.normal().to_owned());
                 let offset = normal.dot(&wall.point());
-                let mut inward = normal.clone();
-                dynamics.tangent(slice_mut(&mut inward));
-                let scale = inward.dot(&inward).sqrt();
-                if scale > 0.0 {
-                    inward /= scale;
-                }
-                Wall {
+                let mut tangent = normal.clone();
+                dynamics.tangent(slice_mut(&mut tangent));
+                let scale = tangent.dot(&tangent).sqrt();
+                (scale > rounding).then(|| Wall {
                     normal,
                     offset,
-                    tangent: inward,
+                    tangent: tangent / scale,
                     scale,
-                }
+                })
             })
             .collect();
         let q0 = dynamics.q.clone();
@@ -659,6 +679,40 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         Ok(())
     }
 
+    /// Apply `mirror` at every wall that `q` is past, given the gap along
+    /// the wall's normal, until `q` is behind them all. Returns the number
+    /// of reflections.
+    fn reflect_at_walls<F>(
+        &self,
+        q: &mut [f64],
+        v: &mut [f64],
+        mut mirror: F,
+    ) -> Result<usize, SaddleError>
+    where
+        F: FnMut(&Wall, f64, &mut [f64], &mut [f64]) -> Result<(), SaddleError>,
+    {
+        let mut hits = 0;
+        for _ in 0..REFLECTIONS {
+            let before = hits;
+            for wall in &self.walls {
+                let gap = wall.gap(q);
+                if gap > 0.0 {
+                    mirror(wall, gap, q, v)?;
+                    hits += 1;
+                }
+            }
+            if hits == before {
+                return Ok(hits);
+            }
+        }
+        if self.walls.iter().any(|wall| wall.is_passed(q)) {
+            return Err(SaddleError::Solver(
+                "wall reflection did not return behind the walls".into(),
+            ));
+        }
+        Ok(hits)
+    }
+
     /// The reflections of [`Self::drift`] with a metric.
     fn reflect_with_metric(
         &mut self,
@@ -667,22 +721,9 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         v: &mut [f64],
         previous: &[f64],
     ) -> Result<(), SaddleError> {
-        let mut hits = 0;
-        for _ in 0..REFLECTIONS {
-            let mut reflected = false;
-            for wall in self.walls.iter().filter(|wall| wall.scale > 0.0) {
-                let gap = dot(slice(&wall.normal), q) - wall.offset;
-                if gap > 0.0 {
-                    self.reflect_scaled(state, q, v, slice(&wall.normal), Some(gap))?;
-                    reflected = true;
-                    hits += 1;
-                }
-            }
-            if !reflected {
-                break;
-            }
-        }
-        self.wall_hits += hits;
+        self.wall_hits += self.reflect_at_walls(q, v, |wall, gap, q, v| {
+            self.reflect_scaled(state, q, v, slice(&wall.normal), Some(gap))
+        })?;
         if let Some(region) = self.region {
             for _ in 0..REFLECTIONS {
                 let Some(violation) = region.violation(ArrayView1::from(&*q))? else {
@@ -739,25 +780,13 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             self.metric = Some(state);
             return reflected;
         }
-        let mut hits = 0;
-        for _ in 0..REFLECTIONS {
-            let mut reflected = false;
-            for wall in self.walls.iter().filter(|wall| wall.scale > 0.0) {
-                let excess = (dot(slice(&wall.normal), q) - wall.offset) / wall.scale;
-                if excess > 0.0 {
-                    let u = slice(&wall.tangent);
-                    axpy(q, -2.0 * excess, u);
-                    let c = dot(u, v);
-                    axpy(v, -2.0 * c, u);
-                    reflected = true;
-                    hits += 1;
-                }
-            }
-            if !reflected {
-                break;
-            }
-        }
-        self.wall_hits += hits;
+        self.wall_hits += self.reflect_at_walls(q, v, |wall, gap, q, v| {
+            let u = slice(&wall.tangent);
+            axpy(q, -2.0 * (gap / wall.scale), u);
+            let c = dot(u, v);
+            axpy(v, -2.0 * c, u);
+            Ok(())
+        })?;
         if let Some(region) = self.region {
             for _ in 0..REFLECTIONS {
                 let Some(violation) = region.violation(ArrayView1::from(&*q))? else {
@@ -841,10 +870,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             self.advance(tq, h, slice(&trial_v));
             self.constrain(tq);
         }
-        let mut blocked = self
-            .walls
-            .iter()
-            .any(|wall| dot(slice(&wall.normal), slice(&trial)) > wall.offset);
+        let mut blocked = self.walls.iter().any(|wall| wall.gap(slice(&trial)) > 0.0);
         if let Some(region) = self.region {
             blocked |= !region.contains(trial.view())?;
         }
