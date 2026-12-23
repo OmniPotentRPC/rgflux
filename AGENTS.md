@@ -25,7 +25,8 @@ cargo fmt --check
 ```
 
 Feature gated engines need their external libraries. The default, `capi`,
-`rgpot`, and `rgpot-session` feature combinations can be checked with:
+`rgpot`, and `rgpot-session` feature combinations can be checked without
+them. `rgpot-session` needs the `capnp` command at build time:
 
 ```sh
 cargo check --locked --features rgpot

@@ -1,24 +1,106 @@
-//! Live [`DynamicsEngine`] over an `rgpot` MD session.
+//! Dynamics of an external MD code over a session of `rgpot_core::md_session`.
 //!
-//! [`MdSessionEngine`] runs any backend of `rgpot_core::md_session`: the
-//! nblib engine on a topology text or on a GROMACS run input file, OpenMM, or
-//! a custom [`MdSession`]. The session owns the integrator, its rigid
-//! constraints and the random stream, and reports the hyperplane multiplier
-//! of every step.
+//! The session holds the state, evaluates the forces and integrates with its
+//! own rigid constraints; [`MdSessionEngine`] gives it the interface of
+//! [`DynamicsEngine`], so every sampler of this crate runs on it. A session is
+//! a Rust type that implements [`MdSession`], or an engine library that exports
+//! `rgpot_md_session_engine_create`, opened with
+//! [`CAbiMdSession::open_engine`](rgpot_core::md_session::CAbiMdSession::open_engine).
+//! `rgpot` builds two such libraries:
+//!
+//! | Library | `spec` | `options` |
+//! |---|---|---|
+//! | `libnblib_engine.so`, GROMACS `nblib` | `tpr PATH` with a run input file, or a topology text that begins with `nblib 1` | `threads=N` with a run input file |
+//! | `libopenmm_engine.so`, OpenMM | the XML of a serialized `System` | the platform, `Reference` when absent |
+//!
+//! [`MdSessionEngine::new`] reads the forces at the current state. A run input
+//! file brings the box and the positions along. A topology text and a `System`
+//! bring no positions, so set them on the session first, and with a topology
+//! text the box too.
+//!
+//! ## Units
 //!
 //! Units are Angstrom, ps and eV. The session counts mass in amu, and
 //! `1 eV = 9648.5 amu A^2 / ps^2`, so [`MdSessionEngine::masses`] are in
 //! `eV ps^2 / A^2`. With them `m v^2` and `k_B T` are both in eV.
+//!
+//! ## Hyperplane
+//!
+//! A new plane, new positions and new velocities are projected onto the active
+//! hyperplane at once. Rigid groups follow when the next run starts: the
+//! session then solves the plane and its own constraints together (Ryckaert,
+//! Ciccotti, and Berendsen 1977; Andersen 1983; Leimkuhler and Matthews 2016).
+//!
+//! [`StepReport::constraint_force`] and [`MdSessionEngine::run`] report the
+//! multiplier `lambda = -(n^T M^-1 F) / (n^T M^-1 n)` as the mean of the two
+//! force kicks of a step, `(lambda(x_k) + lambda(x_{k+1})) / 2`, where
+//! [`NativeEngine`](crate::engine::native::NativeEngine) reports
+//! `lambda(x_{k+1})`. Both have the same mean over a run, which is `dF/dc`
+//! (Sprik and Ciccotti 1998).
+//!
+//! A normal that does not move the rigid groups as a whole couples to their
+//! constraints. The mean of the multiplier is then not the free-energy
+//! derivative, because the metric determinant varies over the plane.
+//! [`MdSessionEngine::check_rigid_translation`] refuses such a normal, and
+//! [`MdSessionEngine::metrics`] gives the plane metric for the correction.
+//!
+//! ## Noise
 //!
 //! The noise of a run follows from the seed given to
 //! [`DynamicsEngine::reseed`] or [`DynamicsEngine::shoot_velocities`] and from
 //! the number of states set since. A run that goes on from the last one
 //! continues its stream; a new state starts a stream of its own.
 //!
-//! A hyperplane normal that does not move rigid groups as a whole couples to
-//! their constraints. The mean of the multiplier is then not the free-energy
-//! derivative, because the metric determinant varies over the plane.
-//! [`MdSessionEngine::check_rigid_translation`] refuses such a normal.
+//! ## Example
+//!
+//! ```rust,no_run
+//! use std::path::Path;
+//!
+//! use rgflux::cu_reference::BOLTZMANN_EV_PER_K;
+//! use rgflux::engine::md_session::MdSessionEngine;
+//! use rgflux::engine::{DynamicsEngine, ThermostatConfig};
+//! use rgpot_core::md_session::CAbiMdSession;
+//!
+//! // SAFETY: the library is an MD engine of the rgpot release this crate uses.
+//! let session = unsafe {
+//!     CAbiMdSession::open_engine(
+//!         Path::new("libnblib_engine.so"),
+//!         b"tpr topol.tpr",
+//!         Some("threads=4"),
+//!     )
+//! }?;
+//! let thermostat = ThermostatConfig::default()
+//!     .with_gamma(1.0)
+//!     .with_temperature(300.0)
+//!     .with_boltzmann(BOLTZMANN_EV_PER_K);
+//! let mut engine = MdSessionEngine::new(session, thermostat)?;
+//! engine.shoot_velocities(7)?;
+//! for _ in 0..1000 {
+//!     let report = engine.step(0.001)?;
+//!     println!("{} eV", report.potential_energy + report.kinetic_energy);
+//! }
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! ## References
+//!
+//! - Andersen, H. C. (1983). *Rattle: A "velocity" version of the shake
+//!   algorithm for molecular dynamics calculations*. Journal of Computational
+//!   Physics, 52, 24-34. <https://doi.org/10.1016/0021-9991(83)90014-1>
+//! - Leimkuhler, B., and Matthews, C. (2016). *Efficient molecular dynamics
+//!   using geodesic integration and solvent-solute splitting*. Proceedings of
+//!   the Royal Society A, 472, 20160138. <https://doi.org/10.1098/rspa.2016.0138>
+//! - Ryckaert, J.-P., Ciccotti, G., and Berendsen, H. J. C. (1977). *Numerical
+//!   integration of the cartesian equations of motion of a system with
+//!   constraints: molecular dynamics of n-alkanes*. Journal of Computational
+//!   Physics, 23, 327-341. <https://doi.org/10.1016/0021-9991(77)90098-5>
+//! - Sprik, M., and Ciccotti, G. (1998). *Free energy from constrained
+//!   molecular dynamics*. The Journal of Chemical Physics, 109, 7737-7744.
+//!   <https://doi.org/10.1063/1.477419>
+//! - Steele, G. L., Lea, D., and Flood, C. H. (2014). *Fast splittable
+//!   pseudorandom number generators*. Proceedings of the 2014 ACM
+//!   International Conference on Object Oriented Programming Systems Languages
+//!   & Applications, 453-472. <https://doi.org/10.1145/2660193.2660195>
 
 use ndarray::{Array1, ArrayView1};
 use rgpot_core::md_session::{
@@ -39,10 +121,10 @@ fn surface(error: MdSessionError) -> FluxError {
 
 /// Seeds of the noise streams of a session, one stream for each state.
 ///
-/// A session starts its SplitMix64 sequence at the seed it gets, so two seeds
-/// a few increments apart give the same numbers, shifted. The seed of the
-/// caller and the number of the state are therefore both hashed with the
-/// output function of the generator.
+/// A session starts its SplitMix64 sequence (Steele, Lea, and Flood 2014) at
+/// the seed it gets, so two seeds a few increments apart give the same numbers,
+/// shifted. The seed of the caller and the number of the state are therefore
+/// both hashed with the output function of the generator.
 struct NoiseSeeds {
     seeds: SplitMix64,
     current: u64,
@@ -222,6 +304,12 @@ impl<S: MdSession> MdSessionEngine<S> {
 
     /// Advance `steps` steps in one session call and return the multiplier of
     /// each step, empty without a hyperplane.
+    ///
+    /// # Errors
+    ///
+    /// A time step that is not finite and positive, a failing session call, a
+    /// state or a multiplier that is not finite, or a session that reports no
+    /// multiplier on a hyperplane.
     pub fn run(&mut self, dt: f64, steps: usize) -> Result<Vec<f64>, FluxError> {
         if !dt.is_finite() || dt <= 0.0 {
             return Err(FluxError::InvalidConfig(
