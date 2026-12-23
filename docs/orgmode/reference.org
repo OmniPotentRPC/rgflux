@@ -214,6 +214,8 @@ Constructors and methods: =HyperplaneConstraint::new(normal, offset)=, =from_dir
 | =zero_temperature_tol= | =Option<f64>= | =None= | Dimensionless tolerance for \(\lvert I_T - \Delta E_0\rvert / \max(E_{\mathrm{unit}}, \lvert\Delta E_0\rvert)\), where both energies use engine energy units and \(E_{\mathrm{unit}}\) is one such unit. =None= uses \(2 (\pi^2 / 12) / (\text{planes} - 1)^2\) (\(\approx 0.0257\) at 9 planes). =Some(value)= uses that finite value (\(\ge 0\)) at every plane count, including the 9-plane value; see the scaling note below |
 | =seed= | =u64= | =1= | Base of the per-plane seeds =seed + 4099 * plane + 1000003 * round= (wrapping) |
 | =stats= | =StatsConfig= | =StatsConfig::default()= | Batch-means settings for the per-plane force series |
+| =translation_invariance= | =Option<[bool; 3]>= | =None= | Axes along which the whole system moves freely. A free translation is taken out of the path images, of the Jacobian and of the reactant curvature. =None= probes the reactant Hessian, and keeps a translation in the path when taking it out changes the energy of an image by more than \(10^{-3} k_{\mathrm{B}}T\). An unresolved probe returns =AmbiguousTranslationMode= |
+| =locality_guard= | =Option<PafiLocalityGuard>= | =Some(PafiLocalityGuard::default())= | Refuses a path that is not local with =NonLocalPath=: =max_path_length_over_thermal= (64) and =max_in_plane_drift_over_thermal= (20) in units of the thermal excursion of the reactant, =max_in_plane_drift= (=None=) as a hard Cartesian bound at every recorded step, and =check_label_permutation= (=true=) among atoms of one =species= (=None= groups by mass) |
 
 Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \(\Delta E_0\) is the endpoint energy change. The ratio is relative to \(\lvert\Delta E_0\rvert\) at or above one engine energy unit and bounds the absolute discrepancy below that scale.
 
@@ -223,7 +225,7 @@ Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \
 
 | Field | Type | Meaning |
 |---+---+---|
-| =arc_lengths= | =Vec<f64>= | Plane coordinates \(s_k\): the mass-weighted chord-length parameter of the spline, from 0 at the first image to the total path length at the last, at equal spacing. Not scaled to \([0, 1]\) |
+| =arc_lengths= | =Vec<f64>= | Plane coordinates \(s_k\): the mass-weighted chord-length parameter of the spline, from 0 at the first image to the total path length at the last, at equal spacing, less the free translations of the whole system. Not scaled to \([0, 1]\) |
 | =free_energy= | =Vec<f64>= | \(F(s_k) - F(s_0)\) by cubic Hermite quadrature of the plane means; the first entry is 0. With two planes the derivative correction cancels and the rule is the trapezoid rule. With three planes it is exact for a quadratic gradient. With four or more planes it is exact for a cubic gradient |
 | =standard_error= | =Vec<f64>= | Standard error of =free_energy=: batch-means plane-force error through the Hermite weights, combined by hypot with the absolute Hermite-minus-trapezoid difference on the same nodes; the first entry is 0. The weighted uncertainty norm is scaled to avoid overflow from finite plane errors |
 | =barrier= | =f64= | \(\Delta F\), the global maximum of the Hermite interpolant, which can exceed every sampled value |
