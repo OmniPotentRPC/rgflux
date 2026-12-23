@@ -22,23 +22,19 @@
 
 use ndarray::{Array1, ArrayView1};
 use rgpot_core::md_session::{
-    AMU_A2_PS2_PER_EV, MdLangevinConfig, MdSession, MdSessionError, MdSessionState, SplitMix64,
+    AMU_A2_PS2_PER_EV, MdLangevinConfig, MdSession, MdSessionError, SplitMix64,
 };
 
 use crate::engine::gle::ColoredNoise;
 use crate::engine::{
     DynamicsEngine, HyperplaneConstraint, StepReport, SurfaceVelocityPolicy, ThermostatConfig,
-    draw_maxwell_boltzmann_velocities, reflect_velocity_in_place, validate_finite_slice,
-    validate_unit_normal,
+    draw_maxwell_boltzmann_velocities, rattle_velocities_in_place, reflect_velocity_in_place,
+    shake_positions_in_place, validate_finite_slice, validate_masses, validate_unit_normal,
 };
 use crate::error::FluxError;
 
 fn surface(error: MdSessionError) -> FluxError {
     FluxError::Surface(error.to_string())
-}
-
-fn slice(values: ArrayView1<'_, f64>) -> Vec<f64> {
-    values.iter().copied().collect()
 }
 
 /// Seeds of the noise streams of a session, one stream for each state.
@@ -76,6 +72,7 @@ pub struct MdSessionEngine<S: MdSession> {
     potential: f64,
     thermostat: ThermostatConfig,
     constraint: Option<HyperplaneConstraint>,
+    /// Point and normal of the constraint, as the session takes them.
     plane: Option<(Vec<f64>, Vec<f64>)>,
     cell: Option<[f64; 9]>,
     noise: NoiseSeeds,
@@ -83,44 +80,47 @@ pub struct MdSessionEngine<S: MdSession> {
 }
 
 impl<S: MdSession> MdSessionEngine<S> {
-    /// Take over `session` at its current state.
+    /// Take over `session` at its current state, with the noise of seed 1.
     ///
     /// # Errors
     ///
-    /// A colored-noise or athermal thermostat, or a failing session call.
+    /// A colored-noise or athermal thermostat, a site without mass, a state
+    /// that is not finite or has another length than the masses, or a failing
+    /// session call.
     pub fn new(mut session: S, thermostat: ThermostatConfig) -> Result<Self, FluxError> {
         check_thermostat(&thermostat)?;
         session.initialize().map_err(surface)?;
-        let state = session.state().map_err(surface)?;
         let masses: Array1<f64> = session
             .masses()
             .map_err(surface)?
             .iter()
             .flat_map(|mass| [mass / AMU_A2_PS2_PER_EV; 3])
             .collect();
-        if masses.len() != session.dof() || state.positions.len() != masses.len() {
+        if masses.len() != session.dof() {
             return Err(FluxError::Shape {
                 expected: session.dof(),
                 got: masses.len(),
                 context: "MD session masses",
             });
         }
-        crate::engine::validate_masses(masses.view())?;
+        validate_masses(masses.view())?;
         let cell = session.periodic_box().ok();
-        Ok(Self {
+        let mut engine = Self {
             session,
             masses,
-            positions: state.positions.into(),
-            velocities: state.velocities.into(),
-            forces: state.forces.into(),
-            potential: state.potential_energy,
+            positions: Array1::default(0),
+            velocities: Array1::default(0),
+            forces: Array1::default(0),
+            potential: 0.0,
             thermostat,
             constraint: None,
             plane: None,
             cell,
             noise: NoiseSeeds::new(1),
             metrics: Vec::new(),
-        })
+        };
+        engine.refresh()?;
+        Ok(engine)
     }
 
     /// Borrow the session.
@@ -169,11 +169,44 @@ impl<S: MdSession> MdSessionEngine<S> {
             .with_record_constraint_force(self.plane.is_some()))
     }
 
-    fn adopt(&mut self, state: MdSessionState) {
-        self.positions = state.positions.into();
-        self.velocities = state.velocities.into();
-        self.forces = state.forces.into();
+    /// `values` when they are finite and one for each coordinate.
+    fn checked(&self, values: Vec<f64>, context: &'static str) -> Result<Array1<f64>, FluxError> {
+        if values.len() != self.masses.len() {
+            return Err(FluxError::Shape {
+                expected: self.masses.len(),
+                got: values.len(),
+                context,
+            });
+        }
+        let values = Array1::from(values);
+        validate_finite_slice(values.view(), context)?;
+        Ok(values)
+    }
+
+    /// Read the state of the session.
+    fn refresh(&mut self) -> Result<(), FluxError> {
+        let state = self.session.state().map_err(surface)?;
+        let positions = self.checked(state.positions, "MD session positions")?;
+        let velocities = self.checked(state.velocities, "MD session velocities")?;
+        let forces = self.checked(state.forces, "MD session forces")?;
+        if !state.potential_energy.is_finite() {
+            return Err(FluxError::NonFinite("MD session potential energy"));
+        }
+        self.positions = positions;
+        self.velocities = velocities;
+        self.forces = forces;
         self.potential = state.potential_energy;
+        Ok(())
+    }
+
+    /// Hand `velocities` to the session as they are. This ends its stream.
+    fn send_velocities(&mut self, velocities: Array1<f64>) -> Result<(), FluxError> {
+        self.session
+            .set_velocities(&velocities.to_vec())
+            .map_err(surface)?;
+        self.velocities = velocities;
+        self.noise.advance();
+        Ok(())
     }
 
     /// Advance `steps` steps in one session call and return the multiplier of
@@ -193,8 +226,7 @@ impl<S: MdSession> MdSessionEngine<S> {
             .session
             .run_langevin(&config, plane, &[], &[], steps)
             .map_err(surface)?;
-        let state = self.session.state().map_err(surface)?;
-        self.adopt(state);
+        self.refresh()?;
         if self.plane.is_some() && outcome.constraint_force.len() != steps {
             return Err(FluxError::InvalidConfig(
                 "the MD session reported no constraint force",
@@ -245,14 +277,15 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
     }
 
     fn set_positions(&mut self, positions: ArrayView1<'_, f64>) -> Result<(), FluxError> {
-        validate_finite_slice(positions, "MdSessionEngine positions")?;
+        let mut positions = self.checked(positions.to_vec(), "MdSessionEngine positions")?;
+        if let Some(plane) = &self.constraint {
+            shake_positions_in_place(&mut positions, self.masses.view(), plane)?;
+        }
         self.session
-            .set_positions(&slice(positions))
+            .set_positions(&positions.to_vec())
             .map_err(surface)?;
         self.noise.advance();
-        let state = self.session.state().map_err(surface)?;
-        self.adopt(state);
-        Ok(())
+        self.refresh()
     }
 
     fn velocities(&self) -> ArrayView1<'_, f64> {
@@ -260,13 +293,11 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
     }
 
     fn set_velocities(&mut self, velocities: ArrayView1<'_, f64>) -> Result<(), FluxError> {
-        validate_finite_slice(velocities, "MdSessionEngine velocities")?;
-        self.session
-            .set_velocities(&slice(velocities))
-            .map_err(surface)?;
-        self.noise.advance();
-        self.velocities.assign(&velocities);
-        Ok(())
+        let mut velocities = self.checked(velocities.to_vec(), "MdSessionEngine velocities")?;
+        if let Some(plane) = &self.constraint {
+            rattle_velocities_in_place(&mut velocities, self.masses.view(), plane);
+        }
+        self.send_velocities(velocities)
     }
 
     fn cell(&self) -> Option<&[f64; 9]> {
@@ -276,10 +307,12 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
     fn set_cell(&mut self, cell: Option<[f64; 9]>) -> Result<(), FluxError> {
         match cell {
             Some(cell) if self.cell != Some(cell) => {
+                if cell.iter().any(|entry| !entry.is_finite()) {
+                    return Err(FluxError::NonFinite("MdSessionEngine cell"));
+                }
                 self.session.set_periodic_box(&cell).map_err(surface)?;
                 self.cell = Some(cell);
-                let state = self.session.state().map_err(surface)?;
-                self.adopt(state);
+                self.refresh()?;
             }
             None if self.cell.is_some() => {
                 return Err(FluxError::InvalidConfig(
@@ -309,18 +342,20 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
         &mut self,
         constraint: Option<HyperplaneConstraint>,
     ) -> Result<(), FluxError> {
-        self.plane = match &constraint {
-            Some(plane) => {
-                plane.validate()?;
-                validate_unit_normal(plane.normal.view(), self.dof())?;
-                let normal = slice(plane.normal.view());
-                let point = normal.iter().map(|n| n * plane.offset).collect();
-                Some((point, normal))
-            }
-            None => None,
+        let Some(plane) = constraint else {
+            self.constraint = None;
+            self.plane = None;
+            return Ok(());
         };
-        self.constraint = constraint;
-        Ok(())
+        plane.validate()?;
+        validate_unit_normal(plane.normal.view(), self.dof())?;
+        let normal = plane.normal.to_vec();
+        let point = normal.iter().map(|n| n * plane.offset).collect();
+        self.plane = Some((point, normal));
+        self.constraint = Some(plane);
+        let (positions, velocities) = (self.positions.clone(), self.velocities.clone());
+        self.set_positions(positions.view())?;
+        self.set_velocities(velocities.view())
     }
 
     fn energy_and_forces(&mut self) -> Result<(f64, Array1<f64>), FluxError> {
@@ -338,15 +373,13 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
     /// Starts the stream of `seed` from its beginning, also when the last run
     /// drew from it: a session goes on with a stream until it gets a new state.
     fn reseed(&mut self, seed: u64) -> Result<(), FluxError> {
-        self.session
-            .set_velocities(&slice(self.velocities.view()))
-            .map_err(surface)?;
+        self.send_velocities(self.velocities.clone())?;
         self.noise = NoiseSeeds::new(seed);
         Ok(())
     }
 
-    /// Draws unconstrained velocities; the session projects them onto its
-    /// rigid constraints and the hyperplane when the next run starts.
+    /// The draw takes no account of rigid groups; the session projects it onto
+    /// them when the next run starts.
     fn shoot_velocities(&mut self, seed: u64) -> Result<(), FluxError> {
         let kbt = self.thermostat.thermal_energy()?;
         let drawn = draw_maxwell_boltzmann_velocities(self.masses(), kbt, seed)?;
@@ -358,7 +391,7 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
     fn reflect_velocity(&mut self, normal: ArrayView1<'_, f64>) -> Result<f64, FluxError> {
         let mut velocities = self.velocities.clone();
         let along = reflect_velocity_in_place(&mut velocities, self.masses.view(), normal)?;
-        self.set_velocities(velocities.view())?;
+        self.send_velocities(velocities)?;
         Ok(along)
     }
 
@@ -395,7 +428,7 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use rgpot_core::md_session::MdLangevinOutcome;
+    use rgpot_core::md_session::{MdLangevinOutcome, MdSessionState};
 
     /// Masses of the two atoms in amu.
     const HEAVY: f64 = 16.0;
