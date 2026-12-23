@@ -539,7 +539,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2419 qualified public item paths.
+This inventory lists 2370 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -1379,55 +1379,6 @@ This inventory lists 2419 qualified public item paths.
 - =rgflux::engine::rgpot::RgpotSurface::energy_and_forces=
 - =rgflux::engine::rgpot::RgpotSurface::n_atoms=
 - =rgflux::engine::rgpot::RgpotSurface::new=
-- =rgflux::engine::rgpot_session=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::cell=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::constraint=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::default=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::engine=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::engine_path=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::masses=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::options=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::seed=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::spec=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::thermostat=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_cell=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_constraint=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_engine=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_engine_path=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_masses=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_options=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_seed=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_spec=
-- =rgflux::engine::rgpot_session::RgpotSessionConfig::with_thermostat=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::apply_dividing_surface=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::cell=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::constraint=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::dof=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::energy_and_forces=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::engine_kind=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::kinetic_energy=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::masses=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::new=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::positions=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::reflect_velocity=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::reseed=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::rgpot_version_major=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::set_cell=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::set_constraint=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::set_positions=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::set_thermostat=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::set_velocities=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::shoot_velocities=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::step=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::thermostat=
-- =rgflux::engine::rgpot_session::RgpotSessionEngine::velocities=
-- =rgflux::engine::rgpot_session::SessionEngineKind=
-- =rgflux::engine::rgpot_session::SessionEngineKind::Lammps=
-- =rgflux::engine::rgpot_session::SessionEngineKind::NbLib=
-- =rgflux::engine::rgpot_session::SessionEngineKind::OpenMm=
-- =rgflux::engine::rgpot_session::SessionEngineKind::engine_name=
 
 *** =error=
 
