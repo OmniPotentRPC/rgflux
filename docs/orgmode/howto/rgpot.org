@@ -4,7 +4,7 @@
 =rgsaddle= and =rgflux= never ask what kind of potential a =PointSurface= wraps. This how-to wraps a real one from [[https://github.com/OmniPotentRPC/rgpot][rgpot]], the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
 
 * Which half of rgpot
-rgpot splits into two crates. =rgpot-core= is the RPC/callback half: the physics lives in a C++ core reached over capnp, through a server binary or the Python wheel, and pulling it in means capnp, tokio and a running server. =rgpot-pair= is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. This how-to uses =rgpot-pair= from crates.io with a caret requirement:
+rgpot splits into two crates. =rgpot-core= holds the handle through which a potential in another language is called, a C interface on DLPack tensors, and potentials written in Rust, among them the reader of embedded-atom tables. Its default features are empty. The feature =rgpot= of this crate turns on none of them, so it needs neither the =capnp= compiler nor tokio, which belong to the features =schema= and =rpc=, and no server. =rgpot-pair= is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. /An embedded-atom table/ below uses =rgpot-core=. The sections before it use =rgpot-pair= from crates.io with a caret requirement:
 
 #+begin_src toml
 [dev-dependencies]
@@ -41,6 +41,28 @@ same barrier along a PAFI path over this surface: 0.449099
 #+end_example
 
 The relaxed minimum sits at \(x = -0.372\), close to the \(A\)-anchored basin predicted by the pair potential's own shape, and the dimer lands exactly on the midpoint the problem's symmetry puts the saddle at. The two barrier estimates, 0.449267 directly and 0.449099 along the three-point PAFI path, agree to the third digit: the small difference is the spline path's own resolution (=howto/pafi-ohtst-checking-convergence= covers checking a path's resolution this way), not anything specific to using a real potential instead of an analytic one.
+
+* An embedded-atom table
+With the feature =rgpot=, =rgpot_core::eam_table= reads the =funcfl=, =setfl= and Finnis-Sinclair files of LAMMPS. =EamTablePotential::force= returns the energy and the forces of a periodic cell, and a =PointSurface= returns the gradient, so the wrapper changes the sign:
+
+#+INCLUDE: "../../../examples/cu_vacancy_adaptive.rs" src rust :lines "46-70"
+
+Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A potential that comes as a =PotentialImpl= handle, which =EamTablePotential::into_potential= also makes, needs no wrapper: =engine::rgpot::RgpotSurface= is a =ForceSurface= over it.
+
+=examples/cu_vacancy_adaptive.rs= goes from such a table to the mobility of a vacancy in copper. A run at zero pressure gives the lattice constant, a nudged elastic band in that lattice gives the path of one hop, and PAFI gives its rate. The example reads the copper table of Foiles, Baskes, and Daw, which LAMMPS ships as =potentials/Cu_u3.eam=. The file has its own licence, so the command takes a path to it:
+
+#+begin_src console
+$ cargo run --release --features rgpot --example cu_vacancy_adaptive -- Cu_u3.eam 600
+#+end_src
+
+#+begin_example
+lattice constant at 600 K: 3.6522 Å (± 0.0009), at rest 3.6150 Å
+hop at rest in that lattice: 0.6432 eV, 59 band steps
+hop at 600 K: free energy 0.5501 ± 0.0186 eV on 9 planes, rate 3.581e7 ± 2.4e6 Hz
+mobility 4.78e-4 ± 3.1e-5 Å²/ps, Table II 4.48e-4 Å²/ps, ratio 1.07
+#+end_example
+
+Table II is the simulation of Daw and Chandross with the same functions (@@rst::ref:`Copper vacancy mobility <explain-copper>`@@). The errors they quote for its two parameters, taken as independent, come to 28 per cent of the mobility at 600 K. At 700 K and 1000 K another neighbour of the vacancy leaves its site while a plane is sampled, and the run ends with =FluxError::NonLocalPath= instead of a rate.
 
 * Next
 #+begin_export rst

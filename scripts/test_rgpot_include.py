@@ -16,8 +16,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "rgpot_howto.rs"
 HOWTO = ROOT / "docs" / "orgmode" / "howto" / "rgpot.org"
+TABLE_EXAMPLE = ROOT / "examples" / "cu_vacancy_adaptive.rs"
 INCLUDE_RE = re.compile(
     r'^#\+INCLUDE: "\.\./\.\./\.\./examples/rgpot_howto\.rs"'
+    r' src rust :lines "(\d+)-(\d+)"\s*$',
+    re.MULTILINE,
+)
+TABLE_INCLUDE_RE = re.compile(
+    r'^#\+INCLUDE: "\.\./\.\./\.\./examples/cu_vacancy_adaptive\.rs"'
     r' src rust :lines "(\d+)-(\d+)"\s*$',
     re.MULTILINE,
 )
@@ -45,6 +51,10 @@ def code_delimiters(line: str):
         char = line[i]
         if char == "/" and i + 1 < limit and line[i + 1] == "/":
             return
+        if char == "'" and line[i + 1 : i + 2] != "\\" and line[i + 2 : i + 3] != "'":
+            # A lifetime, not a character literal.
+            i += 1
+            continue
         if char in {'"', "'"}:
             quote = char
             i += 1
@@ -121,6 +131,22 @@ class RgpotIncludeTests(unittest.TestCase):
         self.assertTrue(third[0].lstrip().startswith("let saddle_energy"))
         self.assertEqual(third[-1].strip(), ");")
         self.assertEqual(unmatched(third), {"{": 0, "(": 0, "[": 0})
+
+    def test_the_table_slice_is_the_surface_and_its_gradient(self) -> None:
+        lines = TABLE_EXAMPLE.read_text(encoding="utf-8").splitlines()
+        specs = TABLE_INCLUDE_RE.findall(HOWTO.read_text(encoding="utf-8"))
+        self.assertEqual(len(specs), 1)
+        start, end = (int(bound) for bound in specs[0])
+
+        doc = line_index(lines, "/// Copper atoms on a table")
+        gradient = line_index(lines, "impl PointSurface for Copper {", doc)
+        close = next(
+            index for index in range(gradient, len(lines)) if lines[index] == "}"
+        )
+        self.assertEqual((start, end), (doc + 1, close + 2))
+        chunk = org_slice(lines, start, end)
+        self.assertEqual(chunk[-1], "}")
+        self.assertEqual(unmatched(chunk), {"{": 0, "(": 0, "[": 0})
 
 
 if __name__ == "__main__":
