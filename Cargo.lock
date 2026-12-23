@@ -349,12 +349,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
-name = "crunchy"
-version = "0.2.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
-
-[[package]]
 name = "crypto-common"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -429,7 +423,7 @@ version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3cebd0cf4daf054b82db0150be17f8147c5d35a772da82bab380b0dab7ca08d4"
 dependencies = [
- "half 2.4.1",
+ "half",
  "ndarray",
 ]
 
@@ -611,16 +605,6 @@ name = "half"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1b43ede17f21864e81be2fa654110bf1e793774238d86ef8555c37e6519c0403"
-
-[[package]]
-name = "half"
-version = "2.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6dd08c532ae367adf81c312a4580bc67f1d0fe8bc9c460520283f4c0ff277888"
-dependencies = [
- "cfg-if",
- "crunchy",
-]
 
 [[package]]
 name = "hashbrown"
@@ -1318,7 +1302,7 @@ dependencies = [
  "dlpk",
  "fast-float2",
  "flate2",
- "half 1.8.3",
+ "half",
  "libc",
  "memchr",
  "memmap2",
@@ -1433,9 +1417,9 @@ dependencies = [
 
 [[package]]
 name = "rgmin"
-version = "1.0.0"
+version = "1.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1a01b608467c327151b8baa8128c1450a7a3103f59068519c377327459a0fee"
+checksum = "9095668e0c4f3db8f2a2b5b227edc70eb099208fa0eb5ae6c0c7ec48c5f19461"
 dependencies = [
  "dlpk",
  "eindir-core",
@@ -1443,6 +1427,7 @@ dependencies = [
  "multiversion",
  "ndarray",
  "rand 0.9.5",
+ "rgsafemath-core",
  "thiserror",
 ]
 
@@ -1471,9 +1456,9 @@ dependencies = [
 
 [[package]]
 name = "rgsaddle"
-version = "1.0.0"
+version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d609d586c7f8f406fb715c80049e21e943d76a395d6ddaada31dc631349e1b1"
+checksum = "9585823fa32664793e2f1fb4c7d3b3895894ee2556b0253cb1fce7352bcde738"
 dependencies = [
  "dlpk",
  "eindir-core",
@@ -1483,6 +1468,7 @@ dependencies = [
  "ndarray",
  "rayon",
  "rgmin",
+ "rgsafemath-core",
  "thiserror",
  "zerocopy",
 ]
@@ -1492,6 +1478,9 @@ name = "rgsafemath-core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "adaa1cf73a31e31035582646a96f2a1d1d6a71975c2aca62eb8f4d606b1bae0c"
+dependencies = [
+ "ndarray",
+]
 
 [[package]]
 name = "rustc-hash"

@@ -2680,6 +2680,7 @@ pub fn segment_band<S: PointSurface>(
             k_min,
             k_max,
             reference: rgsaddle::spring::EnergyReference::HigherEndpoint,
+            ends: rgsaddle::spring::EnergyEnds::Window,
         });
     let config = config.clone().with_band(band);
     climb_path(surface, &config, reactant, saddle, downhill, cell, cell)
