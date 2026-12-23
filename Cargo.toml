@@ -71,7 +71,8 @@ minimage = "0.2.3"
 rgpot-core = { version = "3.8.0", optional = true }
 eindir-core = "0.6.0"
 ndarray = "0.17"
-# Compensated sums of the shot averages and of the diffusion tensor.
+# Compensated sums and dot products of the estimators and of the plane
+# sampler, and the angle between two plane normals.
 rgsafemath-core = "0.10.1"
 readcon-core = { version = "0.26.0", optional = true }
 readcon-db = { version = "0.3.2", optional = true }
