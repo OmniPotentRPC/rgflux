@@ -32,10 +32,10 @@
 //! state of the nearest reference minimum. The distance to the references
 //! can be the intensive permutation-invariant one of Goswami and Jónsson,
 //! ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730, Eq. 12.5
-//! of the design survey ([`PermutationDistance`]), so that configurations
-//! that differ only in which like atoms sit on which sites are one state.
-//! A trajectory still near the plane at the end is counted by its basin
-//! rather than by the side it happens to be on.
+//! of the design survey ([`crate::kappa::PermutationDistance`]), so that
+//! configurations that differ only in which like atoms sit on which sites
+//! are one state. A trajectory still near the plane at the end is counted
+//! by its basin rather than by the side it happens to be on.
 //!
 //! The dynamics is Langevin BAOAB with a mass for every coordinate, and
 //! Newtonian when the friction is zero. It must be the dynamics that `κ`
