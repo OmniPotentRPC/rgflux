@@ -1,1 +1,0 @@
-A surface gradient that is not finite is =SaddleError::NonFinite= in the PAFI walk. It was reported as =SaddleError::Shape=.

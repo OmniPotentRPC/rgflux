@@ -1,1 +1,0 @@
-=kappa::surface::bennett_chandler= stores the end of the trajectory when =steps= is not a multiple of =record_every=. The last record held zero for every shot before, so \(\kappa(t)\) dropped to zero there, and a =plateau_record= on it returned zero.
