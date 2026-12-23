@@ -369,14 +369,34 @@ impl<S: MdSession> DynamicsEngine for MdSessionEngine<S> {
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use rgpot_core::md_session::MdLangevinOutcome;
+    use rgpot_core::md_session::{MdLangevinOutcome, SplitMix64};
+
+    /// Masses of the two atoms in amu.
+    const HEAVY: f64 = 16.0;
+    const LIGHT: f64 = 1.0;
 
     /// Records what the engine asks for; the multiplier is a constant.
+    ///
+    /// The noise stream follows the session contract: a run with the seed of
+    /// the live stream continues it, and a new state ends it.
+    #[derive(Default)]
     struct Recorder {
         x: Vec<f64>,
         v: Vec<f64>,
-        seeds: Vec<u64>,
+        live: Option<u64>,
+        /// Seed of every stream that a run started.
+        streams: Vec<u64>,
         offsets: Vec<f64>,
+    }
+
+    impl Recorder {
+        fn at_rest() -> Self {
+            Self {
+                x: vec![0.0; 6],
+                v: vec![0.0; 6],
+                ..Self::default()
+            }
+        }
     }
 
     impl MdSession for Recorder {
@@ -384,14 +404,16 @@ mod tests {
             6
         }
         fn masses(&self) -> Result<Vec<f64>, MdSessionError> {
-            Ok(vec![16.0, 1.0])
+            Ok(vec![HEAVY, LIGHT])
         }
         fn set_positions(&mut self, positions: &[f64]) -> Result<(), MdSessionError> {
             self.x = positions.to_vec();
+            self.live = None;
             Ok(())
         }
         fn set_velocities(&mut self, velocities: &[f64]) -> Result<(), MdSessionError> {
             self.v = velocities.to_vec();
+            self.live = None;
             Ok(())
         }
         fn step_langevin(
@@ -408,9 +430,6 @@ mod tests {
         fn step_nve(&mut self, _: f64, _: usize) -> Result<(), MdSessionError> {
             Err(MdSessionError::new("unused"))
         }
-        fn initialize(&mut self) -> Result<(), MdSessionError> {
-            Ok(())
-        }
         fn state(&mut self) -> Result<MdSessionState, MdSessionError> {
             Ok(MdSessionState::default()
                 .with_positions(self.x.clone())
@@ -425,7 +444,10 @@ mod tests {
             _: &[f64],
             steps: usize,
         ) -> Result<MdLangevinOutcome, MdSessionError> {
-            self.seeds.push(config.seed);
+            if self.live != Some(config.seed) {
+                self.live = Some(config.seed);
+                self.streams.push(config.seed);
+            }
             let mut outcome = MdLangevinOutcome::default();
             if let Some((point, normal)) = plane {
                 self.offsets
@@ -437,22 +459,67 @@ mod tests {
         }
     }
 
+    fn thermostat() -> ThermostatConfig {
+        ThermostatConfig::default().with_temperature(0.025)
+    }
+
     fn engine() -> MdSessionEngine<Recorder> {
-        MdSessionEngine::new(
-            Recorder {
-                x: vec![0.0; 6],
-                v: vec![0.0; 6],
-                seeds: vec![],
-                offsets: vec![],
-            },
-            ThermostatConfig::default().with_temperature(0.025),
-        )
-        .expect("engine")
+        MdSessionEngine::new(Recorder::at_rest(), thermostat()).expect("engine")
+    }
+
+    /// The plane of the `x` distance between the two atoms.
+    fn distance_plane(distance: f64) -> HyperplaneConstraint {
+        let direction = Array1::from(vec![-1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+        HyperplaneConstraint::from_direction(direction.view(), distance / 2.0_f64.sqrt())
+            .expect("plane")
+    }
+
+    /// `after` is `before` moved along `M^-1 n`: the distance takes `value`,
+    /// the centre of mass and every other coordinate stay.
+    fn assert_projected(before: &[f64], after: &[f64], value: f64) {
+        assert_relative_eq!(after[3] - after[0], value, epsilon = 1e-14);
+        assert_relative_eq!(
+            HEAVY * after[0] + LIGHT * after[3],
+            HEAVY * before[0] + LIGHT * before[3],
+            epsilon = 1e-13
+        );
+        for k in [1, 2, 4, 5] {
+            assert_eq!(after[k], before[k]);
+        }
+    }
+
+    /// No number of one stream turns up in another within 4096 draws.
+    fn assert_disjoint(streams: &[u64]) {
+        let mut seen = std::collections::HashSet::new();
+        for &seed in streams {
+            let mut noise = SplitMix64::new(seed);
+            for _ in 0..4096 {
+                assert!(seen.insert(noise.next_u64()), "stream {seed} repeats noise");
+            }
+        }
     }
 
     #[test]
-    fn masses_make_kinetic_and_thermal_energy_both_ev() {
-        assert_relative_eq!(engine().masses()[0] * AMU_A2_PS2_PER_EV, 16.0);
+    fn kinetic_and_thermal_energy_are_both_in_ev() {
+        let mut engine = engine();
+        engine
+            .set_velocities(Array1::from(vec![1.0, 0.0, -2.0, 0.0, 0.0, 0.0]).view())
+            .expect("velocities");
+        // m v^2 / 2 with 1 amu A^2 / ps^2 = 1.0364269656262175e-4 eV.
+        let expected = 0.5 * HEAVY * 5.0 * 1.036_426_965_626_217_5e-4;
+        assert_relative_eq!(engine.kinetic_energy(), expected, max_relative = 1e-14);
+
+        // A Maxwell-Boltzmann draw carries kT / 2 per coordinate: 3 kT for
+        // the six, with a standard deviation of sqrt(3) kT for one draw.
+        let kbt = engine.thermostat().thermal_energy().expect("kT");
+        let draws = 2000;
+        let mut sum = 0.0;
+        for seed in 0..draws {
+            engine.shoot_velocities(seed).expect("shoot");
+            sum += engine.kinetic_energy() / kbt;
+        }
+        let error = (3.0 / draws as f64).sqrt();
+        assert!((sum / draws as f64 - 3.0).abs() < 4.0 * error);
     }
 
     #[test]
@@ -461,14 +528,53 @@ mod tests {
         engine.reseed(7).expect("reseed");
         engine.run(0.001, 2).expect("run");
         engine.run(0.001, 2).expect("run");
+        assert_eq!(engine.session().streams.len(), 1);
         engine
             .set_positions(Array1::zeros(6).view())
             .expect("positions");
         engine.run(0.001, 2).expect("run");
-        let seeds = &engine.session().seeds;
-        assert_eq!(seeds[0], 7);
-        assert_eq!(seeds[0], seeds[1]);
-        assert_ne!(seeds[1], seeds[2]);
+        engine
+            .set_velocities(Array1::zeros(6).view())
+            .expect("velocities");
+        engine.run(0.001, 2).expect("run");
+        assert_eq!(engine.session().streams.len(), 3);
+        assert_disjoint(&engine.session().streams);
+    }
+
+    #[test]
+    fn the_same_seed_again_starts_its_stream_again() {
+        let mut engine = engine();
+        for _ in 0..2 {
+            engine.reseed(7).expect("reseed");
+            engine.run(0.001, 2).expect("run");
+        }
+        for _ in 0..2 {
+            engine.shoot_velocities(9).expect("shoot");
+            engine.run(0.001, 2).expect("run");
+        }
+        let [first, second, third, fourth] = engine.session().streams[..] else {
+            panic!("four streams expected: {:?}", engine.session().streams);
+        };
+        assert_eq!(first, second);
+        assert_eq!(third, fourth);
+        assert_disjoint(&[first, third]);
+    }
+
+    #[test]
+    fn shots_numbered_by_the_increment_of_the_generator_share_no_noise() {
+        // `kappa` gives shot `i` the seed `seed + i * INCREMENT`.
+        const INCREMENT: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut engine = engine();
+        for shot in 0..4_u64 {
+            let seed = 7_u64.wrapping_add(shot.wrapping_mul(INCREMENT));
+            engine.shoot_velocities(seed).expect("shoot");
+            engine.run(0.001, 2).expect("run");
+            let reversed = engine.velocities().mapv(|v| -v);
+            engine.set_velocities(reversed.view()).expect("reverse");
+            engine.run(0.001, 2).expect("run");
+        }
+        assert_eq!(engine.session().streams.len(), 8);
+        assert_disjoint(&engine.session().streams);
     }
 
     #[test]
@@ -482,6 +588,139 @@ mod tests {
         assert_eq!(report.constraint_force, Some(0.25));
         assert_eq!(report.constraint_metric, Some(0.0625));
         assert_relative_eq!(engine.session().offsets[0], 1.5);
+    }
+
+    #[test]
+    fn every_new_state_and_plane_is_projected() {
+        let x = vec![0.5, 1.0, -2.0, 4.0, 0.25, 3.0];
+        let v = vec![3.0, -1.0, 0.5, -2.0, 0.75, 1.5];
+        let mut engine = engine();
+        engine
+            .set_positions(Array1::from(x.clone()).view())
+            .expect("positions");
+        engine
+            .set_velocities(Array1::from(v.clone()).view())
+            .expect("velocities");
+        assert_eq!(engine.session().x, x);
+        assert_eq!(engine.session().v, v);
+
+        engine
+            .set_constraint(Some(distance_plane(2.0)))
+            .expect("plane");
+        assert_projected(&x, &engine.session().x, 2.0);
+        assert_projected(&v, &engine.session().v, 0.0);
+
+        engine
+            .set_positions(Array1::from(x.clone()).view())
+            .expect("positions");
+        engine
+            .set_velocities(Array1::from(v.clone()).view())
+            .expect("velocities");
+        assert_projected(&x, &engine.session().x, 2.0);
+        assert_projected(&v, &engine.session().v, 0.0);
+        assert_eq!(engine.positions().to_vec(), engine.session().x);
+        assert_eq!(engine.velocities().to_vec(), engine.session().v);
+
+        engine.shoot_velocities(7).expect("shoot");
+        let free = draw_maxwell_boltzmann_velocities(engine.masses(), 0.025, 7).expect("draw");
+        assert_projected(&free.to_vec(), &engine.session().v, 0.0);
+
+        engine.set_constraint(None).expect("no plane");
+        engine
+            .set_positions(Array1::from(x.clone()).view())
+            .expect("positions");
+        assert_eq!(engine.session().x, x);
+    }
+
+    #[test]
+    fn a_dividing_surface_turns_the_velocities_of_the_session() {
+        let mut engine = engine();
+        engine
+            .set_velocities(Array1::from(vec![3.0, -1.0, 0.5, -2.0, 0.75, 1.5]).view())
+            .expect("velocities");
+        let kinetic = engine.kinetic_energy();
+        let normal = distance_plane(0.0).normal;
+        let along = engine
+            .apply_dividing_surface(normal.view(), SurfaceVelocityPolicy::Reflect)
+            .expect("reflect");
+        assert_relative_eq!(along, 5.0 / 2.0_f64.sqrt(), max_relative = 1e-14);
+        assert_relative_eq!(engine.kinetic_energy(), kinetic, max_relative = 1e-14);
+        assert_eq!(engine.velocities().to_vec(), engine.session().v);
+    }
+
+    #[test]
+    fn a_wrong_length_is_a_shape_error() {
+        let mut engine = engine();
+        let short = Array1::zeros(5);
+        let of_five = |result| {
+            matches!(
+                result,
+                Err(FluxError::Shape {
+                    expected: 6,
+                    got: 5,
+                    ..
+                })
+            )
+        };
+        assert!(of_five(engine.set_positions(short.view())));
+        assert!(of_five(engine.set_velocities(short.view())));
+        let mut normal = short.clone();
+        normal[0] = 1.0;
+        let plane = HyperplaneConstraint::new(normal, 0.0).expect("plane");
+        assert!(of_five(engine.set_constraint(Some(plane))));
+        assert!(engine.constraint().is_none());
+    }
+
+    #[test]
+    fn a_state_that_does_not_fit_is_refused() {
+        let build = |x: Vec<f64>, v: Vec<f64>| {
+            let session = Recorder {
+                x,
+                v,
+                ..Recorder::default()
+            };
+            MdSessionEngine::new(session, thermostat()).map(|_| ())
+        };
+        assert_eq!(build(vec![0.0; 6], vec![0.0; 6]), Ok(()));
+        for (x, v) in [(3, 6), (6, 3)] {
+            assert!(matches!(
+                build(vec![0.0; x], vec![0.0; v]),
+                Err(FluxError::Shape {
+                    expected: 6,
+                    got: 3,
+                    ..
+                })
+            ));
+        }
+        for bad in [f64::NAN, f64::INFINITY] {
+            assert!(matches!(
+                build(vec![bad; 6], vec![0.0; 6]),
+                Err(FluxError::NonFinite(_))
+            ));
+            assert!(matches!(
+                build(vec![0.0; 6], vec![bad; 6]),
+                Err(FluxError::NonFinite(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn colored_noise_is_refused_at_construction_and_later() {
+        let colored = thermostat().with_noise(ColoredNoise::SmartSampling);
+        let refused = |result| {
+            matches!(
+                result,
+                Err(FluxError::InvalidConfig(
+                    "MdSessionEngine does not support colored-noise thermostats"
+                ))
+            )
+        };
+        assert!(refused(
+            MdSessionEngine::new(Recorder::at_rest(), colored).map(|_| ())
+        ));
+        let mut engine = engine();
+        assert!(refused(engine.set_thermostat(colored)));
+        assert_eq!(*engine.thermostat(), thermostat());
     }
 
     #[test]
