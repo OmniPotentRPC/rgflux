@@ -8,7 +8,7 @@ This tutorial takes a newcomer through optimal hyperplanar transition state theo
 #+end_export
 
 * What you need
-A checkout of this repository and Rust 1.88 or newer. =python3= with no extra packages: OH-TST has no Python session either (=howto/python= covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern =tutorials/pafi= uses.
+A checkout of this repository and Rust 1.89 or newer. =python3= with no extra packages: OH-TST has no Python session either (=howto/python= covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern =tutorials/pafi= uses.
 
 * The surface
 \(V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2\), \(k(x) = 2.5 + 1.5 x\): the same double well as =tutorials/pafi=, minima at \(x = \mp 1\), saddle at the origin, barrier 1.

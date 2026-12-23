@@ -117,7 +117,7 @@ Sampled estimates carry a standard error from batch means over the correlated se
 
 ## Install
 
-`rgflux` is a Rust library with edition 2024 and a minimum supported Rust version of 1.88. `cargo add rgflux` installs the crates.io release. A git install pins a commit with `--rev <commit>` so Cargo does not resolve the default branch cite:`goswamiEfficientExploration2025`:
+`rgflux` is a Rust library with edition 2024 and a minimum supported Rust version of 1.89. `cargo add rgflux` installs the crates.io release. A git install pins a commit with `--rev <commit>` so Cargo does not resolve the default branch cite:`goswamiEfficientExploration2025`:
 
 ```console
 $ cargo add rgflux
@@ -233,7 +233,7 @@ This tutorial takes a newcomer from a checkout to a PAFI free-energy profile and
 :cite:`swinburneUnsupervisedCalculation2018`
 
 ## What you need
-A checkout of this repository and Rust 1.88 or newer. `python3` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (`howto/python` covers what does).
+A checkout of this repository and Rust 1.89 or newer. `python3` with no extra packages for the Python walkthrough below: it runs the compiled Rust example and reads its answer back, since PAFI has no Python session (`howto/python` covers what does).
 
 ## The surface
 The surface is an analytic double well with a transverse mode whose stiffness varies along the reaction coordinate:
@@ -336,7 +336,7 @@ This tutorial takes a newcomer through optimal hyperplanar transition state theo
 :cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005`
 
 ## What you need
-A checkout of this repository and Rust 1.88 or newer. `python3` with no extra packages: OH-TST has no Python session either (`howto/python` covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern `tutorials/pafi` uses.
+A checkout of this repository and Rust 1.89 or newer. `python3` with no extra packages: OH-TST has no Python session either (`howto/python` covers what does), so the Python walkthrough runs the compiled Rust example and reads its answer back, the same pattern `tutorials/pafi` uses.
 
 ## The surface
 \(V(x, y) = (x^2 - 1)^2 + \frac{1}{2} k(x) y^2\), \(k(x) = 2.5 + 1.5 x\): the same double well as `tutorials/pafi`, minima at \(x = \mp 1\), saddle at the origin, barrier 1.
@@ -5471,7 +5471,7 @@ The full list of references is on the doc:`Bibliography <reference/bibliography>
 ## System prerequisites
 
 - Current stable Rust with `clippy` and `rustfmt`.
-- `jq` and `rustup` for minimum supported Rust version (`rust-version = "1.88"`) checks.
+- `jq` and `rustup` for minimum supported Rust version (`rust-version = "1.89"`) checks.
 - Python 3.12+ and Emacs 29+ (`emacs-nox`) when building the Sphinx documentation from `docs/orgmode`.
 - An installed `liblammpc` and its LAMMPS runtime when checking the `lammpc`
   feature or `--all-features`.
