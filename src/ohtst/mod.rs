@@ -35,7 +35,8 @@
 //! hop vector, which corrects a hop rate for diffusion without a commitment
 //! window, and [`displacement_diffusion`] the diffusion tensor from it.
 //! Planes are sampled by projected BAOAB ([`PlaneIntegrator`]); a
-//! [`HarmonicReference`] adds Stein control variates; and
+//! [`HarmonicReference`] adds Stein control variates from a fixed Hessian
+//! and a [`GradientRegression`] from the sampled gradients; and
 //! [`anharmonic_correction`] gives the first-order correction to harmonic
 //! TST from Hessian actions alone. No full Hessian is formed anywhere.
 //! These follow the decisions of Sec. 2 of the OH-TST design survey.
@@ -109,13 +110,17 @@ mod rate;
 mod reactant;
 mod sample;
 mod ti;
-pub(crate) mod transmission;
+mod transmission;
 mod transport;
 mod work;
 
+pub use crate::kappa::first_crossing::Counting;
+pub use crate::kappa::quench::{
+    Basins, Endpoint, PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
+};
 pub use anharmonic::{AnharmonicConfig, AnharmonicCorrection, anharmonic_correction};
 pub use basin::{BasinConfig, BasinDensity, BasinEnd, basin_density};
-pub use control::HarmonicReference;
+pub use control::{GradientRegression, HarmonicReference};
 pub use displacement::{
     DisplacementConfig, DisplacementTransmission, HopChannel, OccupancySites, SiteMap,
     displacement_diffusion, displacement_transmission,
@@ -130,11 +135,11 @@ pub use rate::{OhTstRate, PlaneDensity, RateMultiplicity, ohtst_rate, plane_tran
 pub use reactant::{ReactantDensity, reactant_density};
 pub use rgsaddle::projector::Hyperplane;
 pub use rgsaddle::{FixedCell, MassWeighted, mass_weighted_rigid_translations};
-pub(crate) use sample::sample_plane_pilot_with_sampler;
 pub use sample::{
     AnalyticSurfaceSampler, LangevinConfig, PlaneIntegrator, PlaneSample, SamplingMetric,
     Uncontrolled, sample_plane, sample_plane_with_sampler,
 };
+pub(crate) use sample::{estimate_engine_plane, normal_is_free, sample_plane_pilot_with_sampler};
 pub use ti::{
     AnalyticThermodynamicSampler, HarmonicExpansion, THERMODYNAMIC_DERIVATIVE,
     ThermodynamicDerivative, ThermodynamicIntegrationConfig, ThermodynamicIntegrationEstimate,
@@ -143,9 +148,8 @@ pub use ti::{
 };
 #[allow(deprecated)]
 pub use transmission::{
-    AnalyticSurfaceDynamics, Basins, Counting, EndState, Endpoint, HyperplaneDynamics,
-    PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
-    TransmissionCoefficient, TransmissionConfig, TransmissionEstimate, transmission_coefficient,
+    AnalyticSurfaceDynamics, EndState, HyperplaneDynamics, TransmissionCoefficient,
+    TransmissionConfig, TransmissionEstimate, transmission_coefficient,
     transmission_coefficient_on_surface,
 };
 pub use transport::{GaussianTransport, Transport};

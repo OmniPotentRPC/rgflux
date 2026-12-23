@@ -46,7 +46,7 @@ fn org_guide_rust_blocks_compile_and_run() {
 
     let howto = include_str!("../docs/orgmode/howto.org");
     let howto_blocks = extract_rust_blocks(howto);
-    assert_eq!(howto_blocks.len(), 11, "howto.org has 11 Rust blocks");
+    assert_eq!(howto_blocks.len(), 15, "howto.org has 15 Rust blocks");
     run_extracted_blocks("howto", &howto_blocks);
 }
 
@@ -133,7 +133,7 @@ fn reference_pafi_defaults_match_the_code() {
     let reference = include_str!("../docs/orgmode/reference.org");
     let defaults = PafiConfig::default();
     let pafi_rows = extract_pafi_reference_rows(reference);
-    assert_eq!(pafi_rows.len(), 9, "expected all PAFI rows to be present");
+    assert_eq!(pafi_rows.len(), 11, "expected all PAFI rows to be present");
     assert_row_contains(
         &pafi_rows,
         "=planes=",
@@ -172,6 +172,36 @@ fn reference_pafi_defaults_match_the_code() {
         "=stats=",
         "=StatsConfig= | =StatsConfig::default()=",
     );
+    assert_row_contains(
+        &pafi_rows,
+        "=translation_invariance=",
+        "=Option<[bool; 3]>= | =None=",
+    );
+    assert!(defaults.translation_invariance.is_none());
+    let guard = defaults.locality_guard.expect("the guard is on");
+    assert_eq!(guard.max_in_plane_drift, None);
+    assert_eq!(guard.species, None);
+    for fragment in [
+        "=Option<PafiLocalityGuard>= | =Some(PafiLocalityGuard::default())=".to_string(),
+        format!(
+            "=max_path_length_over_thermal= ({})",
+            guard.max_path_length_over_thermal.expect("a length limit")
+        ),
+        format!(
+            "=max_in_plane_drift_over_thermal= ({})",
+            guard
+                .max_in_plane_drift_over_thermal
+                .expect("a drift limit")
+        ),
+        "=max_in_plane_drift= (=None=)".to_string(),
+        format!(
+            "=check_label_permutation= (={}=)",
+            guard.check_label_permutation
+        ),
+        "=species= (=None= groups by mass)".to_string(),
+    ] {
+        assert_row_contains(&pafi_rows, "| =locality_guard= |", &fragment);
+    }
     assert_eq!(defaults.sample_steps, 4_000);
     assert!(defaults.target_error.is_none());
     assert!(defaults.zero_temperature_tol.is_none());
@@ -217,7 +247,7 @@ fn reference_pafi_row_drop_is_detected() {
         .collect::<Vec<_>>()
         .join("\n");
     let rows = extract_pafi_reference_rows(&dropped);
-    assert_eq!(rows.len(), 8);
+    assert_eq!(rows.len(), 10);
 }
 
 #[test]

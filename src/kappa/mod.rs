@@ -1,13 +1,23 @@
 //! Reactive-flux transmission coefficients (`kappa`) across dividing surfaces.
 //!
 //! Transition state theory overcounts the reactive rate whenever trajectories
-//! recross the dividing surface before thermalizing in a basin. This module
-//! houses the complete [`bennett_chandler`] estimator (both engine-free over
-//! recorded side histories and generic over [`crate::engine::DynamicsEngine`]),
-//! along with Kramers' analytical barrier-recrossing factor.
+//! recross the dividing surface before thermalizing in a basin. The estimators
+//! shoot trajectories from the surface on any [`crate::engine::DynamicsEngine`],
+//! or read recorded ones, and differ in the crossings they count:
 //!
-//! Note: steepest-descent quench basin classifiers and van Erp first-crossing
-//! effective positive flux estimators are not yet implemented.
+//! - [`shoot_bennett_chandler`] counts every crossing with its sign and
+//!   follows the reactive flux of single trajectories or of antithetic pairs.
+//! - [`shoot_first_crossing`] counts a reactive trajectory once, at its first
+//!   crossing. It needs antithetic pairs and a time step that resolves the
+//!   returns to the surface. Its error is smaller where trajectories recross,
+//!   and it takes fewer steps.
+//! - [`shoot_end_states`] counts either way and asks a quench from the end of
+//!   each half for its state, where the others ask for the side of the
+//!   surface.
+//!
+//! [`surface::bennett_chandler`] is the signed flux on a plain
+//! [`rgsaddle::PointSurface`], and [`kramers_transmission_coefficient`] the
+//! closed form for a parabolic barrier.
 //!
 //! ## Example
 //!
@@ -46,12 +56,25 @@
 //!   Chemical Physics, 118, 7762-7774. <https://doi.org/10.1063/1.1562614>
 
 pub mod bennett_chandler;
+pub mod end_state;
+pub mod first_crossing;
+pub mod quench;
+mod shooting;
 pub mod surface;
 
 pub use bennett_chandler::{
     BennettChandlerConfig, BennettChandlerEstimate, ReactiveTrajectory, ShootingConfig, Side,
     estimate_bennett_chandler, shoot_bennett_chandler, shoot_reactive_trajectories,
 };
+pub use end_state::{
+    EndStateEstimate, estimate_end_states, shoot_end_states, shoot_quenched_trajectories,
+};
+pub use first_crossing::{Counting, estimate_first_crossing, shoot_first_crossing};
+pub use quench::{
+    Basins, Endpoint, PermutationDistance, QuenchConfig, QuenchedTransitionRegion, StateDistance,
+};
+
+use ndarray::Array1;
 
 use crate::error::FluxError;
 
@@ -61,14 +84,13 @@ use crate::error::FluxError;
 /// every half-trajectory for the configured number of steps.
 pub const DEFAULT_COMMIT_CHECKPOINTS: usize = 0;
 
-/// Configuration for basin-commitment stopping and surface-quench / first-crossing
-/// transmission workflows.
+/// When a half-trajectory ends early and how its end is quenched.
 ///
-/// [`shoot_reactive_trajectories`] and [`shoot_bennett_chandler`] read
-/// [`Self::commit_checkpoints`] through [`ShootingConfig::kappa`] (or
-/// [`ShootingConfig::with_early_commitment`]). Steepest-descent endpoint
-/// quenching is not yet implemented, so [`Self::quench_force_tol`] and
-/// [`Self::quench_max_steps`] are not read yet.
+/// Every shooter on an engine reads [`Self::commit_checkpoints`] and
+/// [`Self::commitment_distance`] through [`ShootingConfig::kappa`] (or
+/// [`ShootingConfig::with_early_commitment`]). [`Self::basins`] makes the
+/// quench of [`shoot_quenched_trajectories`] and [`shoot_end_states`] from
+/// [`Self::quench_force_tol`] and [`Self::quench_max_steps`].
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct KappaConfig {
@@ -95,12 +117,12 @@ pub struct KappaConfig {
     /// No universal distance is physically safe, so the disabled default is
     /// `0.0`; callers must select a basin-specific value to opt in.
     pub commitment_distance: f64,
-    /// Steepest-descent force tolerance when assigning end states by quenching
-    /// (not yet implemented).
+    /// Largest force on any atom at which a quench has reached a minimum.
     ///
     /// Default: `0.001`.
     pub quench_force_tol: f64,
-    /// Maximum quench steps per trajectory endpoint (not yet implemented).
+    /// Most steps of the quench of one half. A quench that needs more leaves
+    /// the half without a state.
     ///
     /// Default: `2_000`.
     pub quench_max_steps: usize,
@@ -123,6 +145,22 @@ with_setters!(KappaConfig {
     with_quench_force_tol => quench_force_tol: val f64,
     with_quench_max_steps => quench_max_steps: val usize,
 });
+
+impl KappaConfig {
+    /// The states with minima `reactants` and `products`, reached by the
+    /// steepest-descent quench of this configuration.
+    ///
+    /// Name every minimum of each state. A trajectory that ends in another one
+    /// has no state, and [`EndStateEstimate::unassigned_flux`] bounds what it
+    /// could change.
+    #[must_use]
+    pub fn basins(&self, reactants: Vec<Array1<f64>>, products: Vec<Array1<f64>>) -> Basins {
+        let quench = QuenchConfig::default()
+            .with_force_tol(self.quench_force_tol)
+            .with_max_steps(self.quench_max_steps);
+        Basins::new(reactants, products).with_quench(quench)
+    }
+}
 
 /// Kramers spatial-diffusion transmission coefficient across a parabolic barrier
 /// of unstable angular frequency `barrier_frequency` (`omega_b > 0`) under

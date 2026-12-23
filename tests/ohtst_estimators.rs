@@ -2,9 +2,14 @@
 //! of its free energy: a closed form on a Gaussian, and quadrature of the
 //! line free energy on the LEPS plus harmonic oscillator surface.
 
+use std::sync::Arc;
+
 use ndarray::{Array1, Array2, ArrayView1, array, s};
-use rgflux::ohtst::{HarmonicReference, Hyperplane, LangevinConfig, sample_plane};
-use rgsaddle::{PointSurface, SaddleError};
+use rgflux::ohtst::{
+    ExactGaussianPlaneSampler, GradientRegression, HarmonicReference, Hyperplane, LangevinConfig,
+    PlaneIntegrator, QuadraticModel, sample_plane, sample_plane_with_sampler,
+};
+use rgsaddle::{PlanarBoundary, PointSurface, SaddleError};
 
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -295,11 +300,119 @@ fn control_variates_are_exact_on_a_gaussian() {
     }
 }
 
-/// On the LEPS surface, control variates from the saddle Hessian stay
-/// unbiased against line quadrature. They do not pay here: on these two
-/// planes they changed the force error by factors of 1.27 and 0.85 and the
-/// torque error by 1.74 and 1.18, since the in-plane fluctuations reach
-/// well past the harmonic region of the saddle.
+/// A regression on the sampled gradients finds the same model without a
+/// Hessian. It leaves no variance in the torque about any point, where a
+/// fixed Hessian needs the plane to turn about its in-plane mean.
+#[test]
+fn a_regression_is_exact_on_a_gaussian() {
+    let model = Gaussian::new();
+    let kt = 0.4;
+    let plane = Hyperplane::new(array![0.9, -0.4, 0.3], array![0.6, -0.3, 0.74]).unwrap();
+    let config = LangevinConfig::default()
+        .with_thermal(kt)
+        .with_time_step(0.1)
+        .with_records(2000)
+        .with_seed(8)
+        .with_regression(
+            GradientRegression::default()
+                .with_ridges(vec![0.0])
+                .with_tolerance(1.0e-13),
+        );
+    let mut external =
+        ExactGaussianPlaneSampler::new(QuadraticModel::new(Array1::zeros(3), model.k.clone()))
+            .unwrap();
+    let nu = plane.normal().to_owned();
+    let (w1, w2) = frame(&nu);
+    let zero = Array1::zeros(3);
+    for sample in [
+        sample_plane(&model, &plane, None, &config).unwrap(),
+        sample_plane_with_sampler(&mut external, &plane, &config).unwrap(),
+    ] {
+        let raw = sample.uncontrolled.as_ref().unwrap();
+        let force = packed_difference(
+            |p, n| model.free_energy(p, n, kt),
+            &plane,
+            &packed(&nu, &zero),
+            1.0e-4,
+        );
+        assert!((raw.normal_force + force).abs() < 4.0 * raw.normal_force_error);
+        assert!(raw.normal_force_error > 1.0e-3);
+        for direction in [
+            packed(&nu, &zero),
+            packed(&zero, &w1),
+            packed(&zero, &w2),
+            packed(&(&w1 * 0.7 + &nu * 0.3), &(&w2 * 0.5)),
+        ] {
+            let exact = packed_difference(
+                |p, n| model.free_energy(p, n, kt),
+                &plane,
+                &direction,
+                1.0e-4,
+            );
+            let (value, error) = sample.directional(direction.view()).unwrap();
+            assert!((value - exact).abs() < 1.0e-7, "{value} against {exact}");
+            assert!(error < 1.0e-9, "{error}");
+        }
+    }
+}
+
+/// A hard wall adds a surface term to the identity behind the control
+/// variates. On the plane `x = σ` of a Gaussian with the wall `y ≥ y₀` they
+/// would return the mean force of the uncut plane, `σ / νᵀK⁻¹ν`, without an
+/// error. The sampler refuses the pair, and the plain average is that of
+/// the truncated Gaussian, whose mean `⟨y⟩` lies `kT ρ(y₀)` above the uncut
+/// one for the normalized density `ρ`.
+#[test]
+fn control_variates_refuse_a_hard_wall() {
+    let surface = QuadraticModel::new(array![0.0, 0.0], array![[2.0, 1.2], [1.2, 1.0]]);
+    let (kt, sigma, wall) = (0.3, 0.4, -0.5);
+    let plane = Hyperplane::new(array![sigma, 0.0], array![1.0, 0.0]).unwrap();
+    let config = LangevinConfig::default()
+        .with_thermal(kt)
+        .with_time_step(0.2)
+        .with_integrator(PlaneIntegrator::Ghmc)
+        .with_records(20_000)
+        .with_seed(6)
+        .with_region(Arc::new(
+            PlanarBoundary::new(array![0.0, wall], array![0.0, -1.0]).unwrap(),
+        ));
+    for refused in [
+        config
+            .clone()
+            .with_control(HarmonicReference::new(array![0.0, 0.0])),
+        config
+            .clone()
+            .with_regression(GradientRegression::default()),
+    ] {
+        let result = sample_plane(&surface, &plane, None, &refused);
+        assert!(matches!(result, Err(SaddleError::Invalid(_))), "{result:?}");
+    }
+    let both = LangevinConfig::default()
+        .with_control(HarmonicReference::new(array![0.0, 0.0]))
+        .with_regression(GradientRegression::default());
+    let result = sample_plane(&surface, &plane, None, &both);
+    assert!(matches!(result, Err(SaddleError::Invalid(_))), "{result:?}");
+
+    let mean = -1.2 * sigma;
+    let density = |y: f64| (-(y - mean).powi(2) / (2.0 * kt)).exp();
+    let weight = ohtst_surfaces::simpson(&density, wall, mean + 9.0 * kt.sqrt(), 1.0e-12);
+    let uncut = 2.0 * sigma + 1.2 * mean;
+    let cut = uncut + 1.2 * kt * density(wall) / weight;
+    let sample = sample_plane(&surface, &plane, None, &config).unwrap();
+    assert!(
+        (sample.normal_force + cut).abs() < 4.0 * sample.normal_force_error,
+        "{} ± {} against {}",
+        sample.normal_force,
+        sample.normal_force_error,
+        -cut
+    );
+    assert!(cut - uncut > 20.0 * sample.normal_force_error);
+}
+
+/// On the LEPS surface both kinds of control variates stay unbiased against
+/// line quadrature. The Hessian of the saddle does not pay here, since the
+/// in-plane fluctuations reach well past its harmonic region. The regression
+/// takes its coupling from the sampled gradients and does.
 #[test]
 fn control_variates_stay_unbiased_on_leps() {
     let saddle = stationary(LepsHo::energy, [2.02, -0.17]);
@@ -315,8 +428,11 @@ fn control_variates_stay_unbiased_on_leps() {
         .with_burn_in(500)
         .with_stride(5)
         .with_records(8000)
-        .with_seed(3)
+        .with_seed(3);
+    let hessian = config
+        .clone()
         .with_control(HarmonicReference::new(array![saddle[0], saddle[1]]));
+    let regression = config.with_regression(GradientRegression::default());
     for (offset, tilt) in [(0.1, 0.25), (-0.15, -0.1)] {
         let angle = base + tilt;
         let normal = [angle.cos(), angle.sin()];
@@ -326,25 +442,32 @@ fn control_variates_stay_unbiased_on_leps() {
         ];
         let plane =
             Hyperplane::new(array![point[0], point[1]], array![normal[0], normal[1]]).unwrap();
-        let sample = sample_plane(&LepsHo, &plane, None, &config).unwrap();
-        let raw = sample.uncontrolled.as_ref().unwrap();
         let free_energy = |p: &Array1<f64>, n: &Array1<f64>| {
             line_free_energy(LepsHo::energy, [p[0], p[1]], [n[0], n[1]], kt, 0.0, 6.0)
         };
         let nu = array![normal[0], normal[1]];
         let turn = array![-normal[1], normal[0]];
         let zero = Array1::zeros(2);
-        for direction in [packed(&nu, &zero), packed(&zero, &turn)] {
-            let exact = packed_difference(free_energy, &plane, &direction, 1.0e-4);
-            let (value, error) = sample.directional(direction.view()).unwrap();
+        for (name, config) in [("hessian", &hessian), ("regression", &regression)] {
+            let sample = sample_plane(&LepsHo, &plane, None, config).unwrap();
+            let raw = sample.uncontrolled.as_ref().unwrap();
+            let norm = |v: &Array1<f64>| v.dot(v).sqrt();
+            let force = sample.normal_force_error / raw.normal_force_error;
+            let torque = norm(&sample.grad_normal_error) / norm(&raw.grad_normal_error);
+            println!("{name}: force error x {force:.2}, torque error x {torque:.2}");
+            assert!(name == "hessian" || force.max(torque) < 1.0);
+            for direction in [packed(&nu, &zero), packed(&zero, &turn)] {
+                let exact = packed_difference(free_energy, &plane, &direction, 1.0e-4);
+                let (value, error) = sample.directional(direction.view()).unwrap();
+                assert!(
+                    (value - exact).abs() < 4.0 * error + 1.0e-6,
+                    "{name}: derivative {value} ± {error}, quadrature {exact}"
+                );
+            }
             assert!(
-                (value - exact).abs() < 4.0 * error + 1.0e-6,
-                "derivative {value} ± {error}, quadrature {exact}"
+                (sample.normal_force - raw.normal_force).abs()
+                    < 4.0 * sample.normal_force_error.max(raw.normal_force_error)
             );
         }
-        assert!(
-            (sample.normal_force - raw.normal_force).abs()
-                < 4.0 * sample.normal_force_error.max(raw.normal_force_error)
-        );
     }
 }

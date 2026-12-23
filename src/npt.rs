@@ -121,7 +121,7 @@ impl Default for NptConfig {
 /// standard error is then a lower bound.
 ///
 /// Non-exhaustive: read the fields.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct NptReport {
     /// Total number of integration steps.
@@ -382,7 +382,7 @@ fn check_gradient(gradient: &Array1<f64>, length: usize) -> Result<(), SaddleErr
 
 /// Refuse every input the sampler cannot integrate, before any step runs
 /// and before `positions` or `cell` are touched.
-fn validate(
+pub(crate) fn validate(
     positions: &Array1<f64>,
     cell: Cell,
     temperature_k: f64,
@@ -577,6 +577,36 @@ pub fn npt_lattice<F>(
 where
     F: FnMut(ArrayView1<'_, f64>, Cell) -> Result<(f64, Array1<f64>, [[f64; 3]; 3]), SaddleError>,
 {
+    integrate(
+        positions,
+        cell,
+        temperature_k,
+        mass_amu,
+        config,
+        |x, h, _| evaluate(x, h),
+    )
+}
+
+/// Energy, gradient, and tension-positive Cauchy stress at one point.
+pub(crate) type Evaluation = (f64, Array1<f64>, [[f64; 3]; 3]);
+
+/// [`npt_lattice`] for an evaluator with its own error type.
+///
+/// The last argument of `evaluate` says whether the step reads the stress.
+/// A step evaluates twice and reads the stress once, so an evaluator that
+/// pays extra for it may return zeros when it is not read.
+pub(crate) fn integrate<F, E>(
+    positions: &mut Array1<f64>,
+    cell: &mut Cell,
+    temperature_k: f64,
+    mass_amu: f64,
+    config: NptConfig,
+    mut evaluate: F,
+) -> Result<NptReport, E>
+where
+    E: From<SaddleError>,
+    F: FnMut(ArrayView1<'_, f64>, Cell, bool) -> Result<Evaluation, E>,
+{
     validate(positions, *cell, temperature_k, mass_amu, config)?;
 
     let thermal = BOLTZMANN_EV_PER_K * temperature_k;
@@ -602,7 +632,7 @@ where
     let mut report = None;
 
     for step in 0..config.maximum_steps {
-        let (_, gradient, _) = evaluate(positions.view(), *cell)?;
+        let (_, gradient, _) = evaluate(positions.view(), *cell, false)?;
         check_gradient(&gradient, positions.len())?;
         velocity = &velocity + &(&gradient * (-0.5 * dt / mass_amu));
         *positions = &*positions + &(&velocity * (0.5 * dt));
@@ -615,10 +645,10 @@ where
         zero_mean(&mut velocity);
         *positions = &*positions + &(&velocity * (0.5 * dt));
 
-        let (_, gradient, stress) = evaluate(positions.view(), *cell)?;
+        let (_, gradient, stress) = evaluate(positions.view(), *cell, true)?;
         check_gradient(&gradient, positions.len())?;
         if stress.iter().flatten().any(|value| !value.is_finite()) {
-            return Err(SaddleError::NonFinite("NPT stress"));
+            return Err(SaddleError::NonFinite("NPT stress").into());
         }
         velocity = &velocity + &(&gradient * (-0.5 * dt / mass_amu));
 
@@ -629,12 +659,12 @@ where
             .sum::<f64>();
         let volume = determinant(*cell).abs();
         if !(volume.is_finite() && volume > 0.0) {
-            return Err(SaddleError::NonFinite("NPT cell volume"));
+            return Err(SaddleError::NonFinite("NPT cell volume").into());
         }
         let kinetic_pressure = 2.0 * kinetic_energy / (3.0 * volume);
         let hydrostatic_stress = configurational_stress - kinetic_pressure;
         if !hydrostatic_stress.is_finite() {
-            return Err(SaddleError::NonFinite("NPT pressure"));
+            return Err(SaddleError::NonFinite("NPT pressure").into());
         }
         let internal_pressure = -hydrostatic_stress;
         let coupling = config.compressibility_per_ev_a3 * dt / tau;
@@ -645,11 +675,11 @@ where
                 let drift = -coupling * (config.target_pressure_ev_a3 - internal_pressure);
                 let diffusion = (2.0 * thermal * coupling / volume).sqrt();
                 if !drift.is_finite() || !diffusion.is_finite() {
-                    return Err(SaddleError::NonFinite("NPT barostat volume factor"));
+                    return Err(SaddleError::NonFinite("NPT barostat volume factor").into());
                 }
                 let d_log_volume = drift + diffusion * rng.normal();
                 if !d_log_volume.is_finite() {
-                    return Err(SaddleError::NonFinite("NPT barostat volume factor"));
+                    return Err(SaddleError::NonFinite("NPT barostat volume factor").into());
                 }
                 ((d_log_volume / 3.0).exp(), true)
             }
@@ -657,13 +687,13 @@ where
                 let drive = config.target_pressure_ev_a3 - internal_pressure;
                 let volume_factor = (1.0 - coupling * drive).clamp(0.995, 1.005);
                 if !volume_factor.is_finite() || volume_factor <= 0.0 {
-                    return Err(SaddleError::NonFinite("NPT barostat volume factor"));
+                    return Err(SaddleError::NonFinite("NPT barostat volume factor").into());
                 }
                 (volume_factor.cbrt(), false)
             }
         };
         if !length_factor.is_finite() || length_factor <= 0.0 {
-            return Err(SaddleError::NonFinite("NPT barostat volume factor"));
+            return Err(SaddleError::NonFinite("NPT barostat volume factor").into());
         }
         *positions *= length_factor;
         for row in &mut cell.0 {
@@ -674,7 +704,7 @@ where
         if scale_velocities {
             velocity *= 1.0 / length_factor;
             if velocity.iter().any(|value| !value.is_finite()) {
-                return Err(SaddleError::NonFinite("NPT velocity"));
+                return Err(SaddleError::NonFinite("NPT velocity").into());
             }
         }
 
@@ -682,7 +712,7 @@ where
         if completed > config.equilibration_steps {
             let lattice = determinant(*cell).abs().cbrt() / config.repeats as f64;
             if !lattice.is_finite() {
-                return Err(SaddleError::NonFinite("NPT lattice sample"));
+                return Err(SaddleError::NonFinite("NPT lattice sample").into());
             }
             lattice_samples.push(lattice);
             pressure_samples.push(-hydrostatic_stress);
@@ -700,14 +730,15 @@ where
     // A checkpoint that was never visited must not hand back the previous
     // one. The samples collected through the last step are the final state.
     if lattice_samples.is_empty() {
-        return report.ok_or_else(|| SaddleError::Invalid("NPT run produced no report".into()));
+        return report
+            .ok_or_else(|| SaddleError::Invalid("NPT run produced no report".into()).into());
     }
-    summarize(
+    Ok(summarize(
         &lattice_samples,
         &pressure_samples,
         config,
         config.maximum_steps,
-    )
+    )?)
 }
 
 #[cfg(test)]

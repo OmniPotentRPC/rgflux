@@ -5,10 +5,9 @@
 //! non-overlapping batch means, Geyer's initial-monotone-sequence effective
 //! sample size, and Geweke's two-window stationarity check.
 //!
-//! Note: spline-propagated profile covariance helpers are not yet
-//! implemented; the core batch-means, `n_eff`, and stationarity
-//! estimators used by [`crate::kappa::bennett_chandler`] and engine validation
-//! live here directly.
+//! The functions take one series. [`crate::pafi`] propagates the errors of its
+//! planes to the free-energy profile, the barrier and the rate, with the
+//! weights of its quadrature.
 //!
 //! ## Example
 //!
@@ -149,7 +148,7 @@ pub struct BatchEstimate {
     pub variance: f64,
     /// Number of non-overlapping batches formed.
     pub batch_count: usize,
-    /// Observations per batch.
+    /// Observations per batch. The last batch also holds the remainder.
     pub batch_size: usize,
     /// Total observations in the input slice.
     pub n_samples: usize,
@@ -492,25 +491,38 @@ pub fn check_correlation_time(
     Ok(report)
 }
 
+/// Batch count, variance constant and standard error for batches of
+/// `batch_size` records.
+///
+/// The last batch also takes the records that do not fill another one, so
+/// every record is in the error. A batch counts with its width, because the
+/// variance of its mean falls with the width.
 fn batch_stats_for_width(samples: &[f64], batch_size: usize) -> (usize, f64, f64) {
     let n = samples.len();
     let batch_count = n / batch_size;
-    let mut batch_means_vec = Vec::with_capacity(batch_count);
-    for b in 0..batch_count {
-        let start = b * batch_size;
-        let end = start + batch_size;
-        let bm = samples[start..end].iter().copied().sum::<f64>() / (batch_size as f64);
-        batch_means_vec.push(bm);
-    }
-    let grand_bm = batch_means_vec.iter().copied().sum::<f64>() / (batch_count as f64);
-    let sq_sum = batch_means_vec
+    let width = batch_size as f64;
+    let batches: Vec<(f64, f64)> = (1..=batch_count)
+        .map(|b| {
+            let end = if b == batch_count { n } else { b * batch_size };
+            let batch = &samples[(b - 1) * batch_size..end];
+            let size = batch.len() as f64;
+            (size / width, batch.iter().sum::<f64>() / size)
+        })
+        .collect();
+    let total: f64 = batches.iter().map(|(weight, _)| weight).sum();
+    let grand = batches
         .iter()
-        .map(|&bm| {
-            let d = bm - grand_bm;
-            d * d
+        .map(|(weight, mean)| weight * mean)
+        .sum::<f64>()
+        / total;
+    let sq_sum = batches
+        .iter()
+        .map(|(weight, mean)| {
+            let d = mean - grand;
+            weight * d * d
         })
         .sum::<f64>();
-    let variance = (batch_size as f64) * sq_sum / ((batch_count - 1) as f64);
+    let variance = width * sq_sum / ((batch_count - 1) as f64);
     let standard_error = (variance / (n as f64)).sqrt();
     (batch_count, variance, standard_error)
 }
@@ -533,9 +545,11 @@ pub fn effective_sample_size(samples: &[f64]) -> Result<f64, FluxError> {
 /// Compute the mean, non-overlapping batch-means standard error, and `n_eff` of `samples`.
 ///
 /// Follows Flegal, Haran, and Jones (2008): `sigma_BM^2 = (b / (a - 1)) * sum (Y_j - Y_bar)^2`
-/// over `a` batches of width `b`, yielding `SE = sqrt(sigma_BM^2 / n)`. A series whose
-/// values all lie within [`SERIES_FLAT_TOL`] of the first sample is that constant:
-/// its mean is the first sample and its standard error is zero.
+/// over `a` batches of width `b`, yielding `SE = sqrt(sigma_BM^2 / n)`. When `a b < n`,
+/// the last batch also takes the remaining records, and its square counts with its
+/// width over `b`. A series whose values all lie within [`SERIES_FLAT_TOL`] of the
+/// first sample is that constant: its mean is the first sample and its standard
+/// error is zero.
 ///
 /// When [`StatsConfig::require_resolved_correlation`] is enabled (the default),
 /// returns [`FluxError::UnresolvedCorrelation`] if the series is too short to
@@ -762,11 +776,70 @@ pub fn check_stationarity(
     })
 }
 
+/// Probability that a chi-square variable with `degrees_of_freedom >= 1`
+/// exceeds `statistic`.
+///
+/// This is the regularized incomplete gamma function `Q(a, y)` at
+/// `y = statistic / 2` and integer or half-integer `a`, where it is a finite
+/// sum of positive terms: `Q(m, y) = e^-y sum_{j=0}^{m-1} y^j / j!` and
+/// `Q(m + 1/2, y) = erfc(sqrt y) + e^-y sum_{j=1}^{m} y^{j-1/2} / Gamma(j + 1/2)`.
+/// The terms are built in logarithms, so neither factor over- or underflows.
+pub(crate) fn chi_square_survival(statistic: f64, degrees_of_freedom: usize) -> f64 {
+    let y = 0.5 * statistic;
+    if y <= 0.0 {
+        return 1.0;
+    }
+    let (mut total, mut log_term, order) = if degrees_of_freedom.is_multiple_of(2) {
+        (0.0, -y, 0.0)
+    } else {
+        // Gamma(3/2) = sqrt(pi) / 2.
+        let log_gamma = 0.5 * std::f64::consts::PI.ln() - std::f64::consts::LN_2;
+        (
+            rgsafemath_core::erfc_certified(y.sqrt()),
+            0.5 * y.ln() - y - log_gamma,
+            0.5,
+        )
+    };
+    for j in 1..=degrees_of_freedom / 2 {
+        total += log_term.exp();
+        log_term += (y / (j as f64 + order)).ln();
+    }
+    total.min(1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rand::rngs::StdRng;
     use rand::{Rng, SeedableRng};
+
+    #[test]
+    fn chi_square_tail_matches_tabulated_quantiles() {
+        // 95% and 99.9% points of the chi-square distribution.
+        for (dof, x, p) in [
+            (1, 3.841_458_820_694_124, 0.05),
+            (3, 7.814_727_903_251_179, 0.05),
+            (10, 18.307_038_053_275_146, 0.05),
+            (100, 124.342_113_404_004_07, 0.05),
+            (1, 10.827_566_170_662_733, 0.001),
+            (5, 20.515_005_652_432_873, 0.001),
+        ] {
+            let tail = chi_square_survival(x, dof);
+            assert!((tail / p - 1.0).abs() < 1.0e-12, "dof {dof}: {tail}");
+        }
+        // Two degrees of freedom are exponential.
+        assert!((chi_square_survival(9.0, 2) / (-4.5_f64).exp() - 1.0).abs() < 1.0e-14);
+        assert_eq!(chi_square_survival(0.0, 4), 1.0);
+        // Forty-digit values of the incomplete gamma function. In both cases
+        // e^-y alone underflows.
+        for (dof, x, p) in [
+            (4000, 4000.0, 0.497_026_451_555_797_47),
+            (9001, 10_000.0, 3.198_970_377_890_525e-13),
+        ] {
+            let tail = chi_square_survival(x, dof);
+            assert!((tail / p - 1.0).abs() < 1.0e-11, "dof {dof}: {tail:e}");
+        }
+    }
 
     fn box_muller(rng: &mut StdRng) -> f64 {
         let u1: f64 = 1.0 - rng.random::<f64>();
@@ -821,6 +894,54 @@ mod tests {
         assert_eq!(est.mean, anchor);
         assert_eq!(est.standard_error, 0.0);
         assert_eq!(est.n_eff, 7.0);
+    }
+
+    #[test]
+    fn one_deviating_record_is_in_the_error_wherever_it_sits() {
+        // One record x among zeros has the mean x / n. In a block of w records
+        // it gives the error (x / n) sqrt((n / w - 1) / (a - 1)). 2000 records
+        // make 45 blocks of 44, the last of them with 20 more.
+        let n = 2000;
+        for (at, w) in [
+            (1999, 64.0),
+            (1980, 64.0),
+            (1936, 64.0),
+            (1935, 44.0),
+            (0, 44.0),
+        ] {
+            let mut series = vec![0.0; n];
+            series[at] = 1.0;
+            let est = batch_means(&series, &StatsConfig::default()).expect("one spike");
+            assert_eq!((est.batch_count, est.batch_size), (45, 44));
+            let expected = est.mean * ((n as f64 / w - 1.0) / 44.0_f64).sqrt();
+            assert!(
+                (est.standard_error / expected - 1.0).abs() < 1.0e-12,
+                "record {at}: {} instead of {expected}",
+                est.standard_error
+            );
+        }
+    }
+
+    #[test]
+    fn a_longer_last_block_leaves_the_variance_unbiased() {
+        // Blocks of 7, 7 and 13 independent records. Two degrees of freedom
+        // give one estimate of the variance a standard deviation of one.
+        let mut rng = StdRng::seed_from_u64(11);
+        let config = StatsConfig::default()
+            .with_batch_size(7)
+            .with_require_resolved_correlation(false);
+        let replicas = 40_000;
+        let mean = (0..replicas)
+            .map(|_| {
+                let series: Vec<f64> = (0..27).map(|_| box_muller(&mut rng)).collect();
+                batch_means(&series, &config)
+                    .expect("three blocks")
+                    .variance
+            })
+            .sum::<f64>()
+            / f64::from(replicas);
+        let bound = 5.0 / f64::from(replicas).sqrt();
+        assert!((mean - 1.0).abs() < bound, "{mean} +- {bound}");
     }
 
     #[test]

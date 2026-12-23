@@ -26,10 +26,16 @@
 //! `n' = 0` and this is the Sprik and Ciccotti (1998) mean constraint force,
 //! which [`crate::hyperplane::sample_hyperplane`] samples for a single plane.
 //! The term `(x - X) . n'` is the Jacobian of the plane foliation. Omitting it
-//! on a curved path gives a wrong profile. A Cartesian translation that
-//! [`PafiConfig::translation_invariance`] declares, or that the reactant
-//! Hessian-image test accepts, is removed from `x - X` before that dot. A
-//! tether that the same test rejects stays in the Jacobian.
+//! on a curved path gives a wrong profile.
+//!
+//! A translation of the whole system that costs no energy is first taken out
+//! of the path, so `X(s)` keeps its centre of mass along that axis and `s` is
+//! the length of what remains. A plane with a share of such a translation in
+//! its normal does not hold the path coordinate: the system drifts as a whole,
+//! and the mean force decays with the length of the run. The translation is
+//! removed from `x - X` as well. [`PafiConfig::translation_invariance`]
+//! declares the free axes or leaves them to a probe. A tether that the probe
+//! rejects stays in the path and in the Jacobian.
 //!
 //! The plane means `g(s) = dF/ds` are integrated with a cubic Hermite rule.
 //! With two planes the derivative correction cancels and the rule is the
@@ -87,7 +93,8 @@
 //!
 //! ## What the code does
 //!
-//! 1. The images become a cubic spline in the chord-length parameter
+//! 1. The images, less the free translations of the whole system, become a
+//!    cubic spline in the chord-length parameter
 //!    `sqrt(sum_j m_j dx_j^2)` between neighbours. The end second derivatives
 //!    come from linear extrapolation of the second derivative (the not-a-knot
 //!    condition), so the first and last planes keep the curvature of the path.
@@ -515,12 +522,19 @@ pub struct PafiConfig {
     /// Optional declaration of rigid-translation invariance on the Cartesian
     /// `[x, y, z]` axes.
     ///
+    /// A free mass-weighted translation is taken out of the path images, and
+    /// with them out of the plane normals and the arc length, and out of the
+    /// displacement from the path in the Jacobian and the locality guard.
+    ///
     /// `Some([..])` bypasses numerical symmetry detection: `true` projects
     /// that mass-weighted translation and `false` retains it. `None` probes
     /// each axis independently with two central-difference step sizes. The
     /// probe compares a Richardson truncation estimate with a roundoff floor;
     /// an uncertainty interval that straddles the floor returns
     /// [`FluxError::AmbiguousTranslationMode`] rather than silently choosing.
+    /// The probe sees the first image only, where an external field can be
+    /// flat. A translation it accepts is still retained when taking it out
+    /// changes the energy of an image by more than `1e-3 k_B T`.
     ///
     /// Engines that evaluate forces internally in `f32` can quantize both
     /// probes to the same value, especially over a large background force.
@@ -588,7 +602,8 @@ with_setters!(PafiConfig {
 pub struct FreeEnergyProfile {
     /// Plane coordinates `s_k`: the mass-weighted chord-length parameter of
     /// the spline, from `0` at the first image to the total path length at
-    /// the last, at equal spacing. They are not scaled to `[0, 1]`.
+    /// the last, at equal spacing. They are not scaled to `[0, 1]`. The
+    /// length leaves out free translations of the whole system.
     pub arc_lengths: Vec<f64>,
     /// Integrated free energy `F(s_k) - F(s_0)` at each plane, so the first
     /// entry is `0`.
@@ -753,6 +768,20 @@ impl PlaneSamples {
     }
 }
 
+/// `√(Σ_j m_j (to_j - from_j)²)`.
+fn mass_weighted_distance(
+    from: ArrayView1<'_, f64>,
+    to: ArrayView1<'_, f64>,
+    masses: ArrayView1<'_, f64>,
+) -> f64 {
+    let mut squared = 0.0_f64;
+    for ((from, to), mass) in from.iter().zip(to).zip(masses) {
+        let delta = to - from;
+        squared += mass * delta * delta;
+    }
+    squared.sqrt()
+}
+
 #[derive(Clone, Debug)]
 struct NaturalSpline {
     knots: Vec<f64>,
@@ -770,12 +799,8 @@ impl NaturalSpline {
         let mut knots = Vec::with_capacity(rows);
         knots.push(0.0);
         for i in 1..rows {
-            let mut interval_squared = 0.0_f64;
-            for j in 0..dof {
-                let delta = path_images[[i, j]] - path_images[[i - 1, j]];
-                interval_squared += masses[j] * delta * delta;
-            }
-            let interval = interval_squared.sqrt();
+            let interval =
+                mass_weighted_distance(path_images.row(i - 1), path_images.row(i), masses);
             if !interval.is_finite() || interval <= f64::MIN_POSITIVE {
                 return Err(FluxError::InvalidConfig(
                     "PAFI path images must be distinct in mass-weighted arc length",
@@ -1150,7 +1175,7 @@ fn check_image_pair_label_permutation(
                 cost[i * m + j] = atom_euclidean_distance(pi, atom_pos(row_b, kj), cell)?;
             }
         }
-        let (optimal_cost, cols) = crate::ohtst::transmission::assignment(&cost, m);
+        let (optimal_cost, cols) = crate::kappa::quench::assignment(&cost, m);
         let tol = LABEL_PERMUTATION_TOL * (1.0 + identity_cost);
         if optimal_cost + tol < identity_cost {
             let mismatched = cols.iter().enumerate().filter(|&(i, &j)| i != j).count();
@@ -3380,6 +3405,114 @@ fn classified_translation_modes<E: DynamicsEngine + ?Sized>(
     Ok(translation_modes)
 }
 
+/// Largest change of the energy of an image, in units of `k_B T`, that still
+/// counts as none when a probed translation is taken out of the path: far
+/// above the rounding of an energy, far below the error of a sampled profile.
+const FREE_TRANSLATION_ENERGY_TOL: f64 = 1.0e-3;
+
+/// A path without the translations of the whole system that cost no energy.
+struct FreePath {
+    images: Array2<f64>,
+    /// Translations that are free at the first image.
+    reactant_modes: Vec<Array1<f64>>,
+    /// Those of them that are free at every image.
+    modes: Vec<Array1<f64>>,
+}
+
+/// Move every image back along the free translations onto the first image.
+///
+/// A plane whose normal has a share of a free translation does not hold the
+/// path coordinate. The whole system drifts, the coordinate relaxes, and the
+/// mean force of the plane decays with the length of the run.
+///
+/// The probe sees the first image only, where an external field can be flat.
+/// A probed translation therefore stays in the path when taking it out
+/// changes the energy of an image. A declared one is taken out unseen.
+fn take_out_free_translations<E: DynamicsEngine + ?Sized>(
+    engine: &mut E,
+    path_images: ArrayView2<'_, f64>,
+    masses: ArrayView1<'_, f64>,
+    declared: Option<[bool; 3]>,
+    kbt: f64,
+) -> Result<FreePath, FluxError> {
+    let first = path_images.row(0).to_owned();
+    let root_mass = masses.mapv(f64::sqrt);
+    let reactant_modes = classified_translation_modes(engine, &first, &root_mass, declared)?;
+
+    let rounding = masses.len() as f64 * f64::EPSILON;
+    let mut images = path_images.to_owned();
+    let mut energies = None;
+    let mut modes = Vec::with_capacity(reactant_modes.len());
+    for mode in &reactant_modes {
+        let mut held = images.clone();
+        let mut moves = false;
+        for mut image in held.rows_mut().into_iter().skip(1) {
+            let (mut share, mut scale) = (0.0_f64, 0.0_f64);
+            for (((x, first), rm), e) in image.iter().zip(&first).zip(&root_mass).zip(mode) {
+                share += (x - first) * rm * e;
+                scale += (x.abs() + first.abs()) * rm * e.abs();
+            }
+            // An image that is centred up to rounding stays as it is.
+            if share.abs() <= rounding * scale {
+                continue;
+            }
+            moves = true;
+            for ((x, rm), e) in image.iter_mut().zip(&root_mass).zip(mode) {
+                *x -= share * e / rm;
+            }
+        }
+        if moves && declared.is_none() {
+            let before = match energies.take() {
+                Some(energies) => energies,
+                None => image_energies(engine, &images)?,
+            };
+            let after = image_energies(engine, &held)?;
+            let free = before
+                .iter()
+                .zip(&after)
+                .all(|(before, after)| (after - before).abs() <= FREE_TRANSLATION_ENERGY_TOL * kbt);
+            if !free {
+                energies = Some(before);
+                continue;
+            }
+            energies = Some(after);
+        }
+        images = held;
+        modes.push(mode.clone());
+    }
+
+    let internal = 256.0 * f64::EPSILON.sqrt();
+    for i in 1..images.nrows() {
+        let length = |images: ArrayView2<'_, f64>| {
+            mass_weighted_distance(images.row(i - 1), images.row(i), masses)
+        };
+        if length(images.view()) <= internal * length(path_images) {
+            return Err(FluxError::InvalidConfig(
+                "PAFI path images differ only by a free translation of the whole system",
+            ));
+        }
+    }
+    Ok(FreePath {
+        images,
+        reactant_modes,
+        modes,
+    })
+}
+
+fn image_energies<E: DynamicsEngine + ?Sized>(
+    engine: &mut E,
+    images: &Array2<f64>,
+) -> Result<Vec<f64>, FluxError> {
+    images
+        .rows()
+        .into_iter()
+        .map(|image| {
+            engine.set_positions(image)?;
+            Ok(engine.energy_and_forces()?.0)
+        })
+        .collect()
+}
+
 /// Squared projected reactant frequency `omega_0^2 = 1 / (n^T H^-1 n)`.
 ///
 /// `H` is the mass-weighted Hessian at the first path image and `n` the unit
@@ -3523,7 +3656,8 @@ fn path_force_relative_error(arcs: &[f64], energies: &[f64], gradients: &[f64]) 
 ///   `zero_temperature_tol` is `Some` of a negative or non-finite value, or
 ///   `target_error` is negative or not finite,
 /// - `path_images` has fewer than two rows, or two neighbouring images
-///   coincide in the mass-weighted metric,
+///   coincide in the mass-weighted metric or differ only by a free
+///   translation of the whole system,
 /// - the thermal energy `k_B T` of the engine is not positive,
 /// - the thermostat does not provide canonical sampling; white noise with
 ///   zero friction is NVE, while a supported colored-noise thermostat may
@@ -3604,7 +3738,8 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
     let snapshot = EngineSnapshot::capture(engine);
     let result = (|| {
         let masses = engine.masses().to_owned();
-        let geometries = build_plane_geometries(path_images, masses.view(), config.planes)?;
+        let root_mass = masses.mapv(f64::sqrt);
+        validate_path_and_build_spline(path_images, masses.view(), config.planes)?;
         if let Some(guard) = &config.locality_guard {
             validate_label_permutation_pre_sampling(
                 path_images,
@@ -3613,9 +3748,18 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                 guard,
             )?;
         }
-        let arcs: Vec<f64> = geometries.iter().map(|geometry| geometry.arc).collect();
 
         engine.set_constraint(None)?;
+        let path = take_out_free_translations(
+            engine,
+            path_images,
+            masses.view(),
+            config.translation_invariance,
+            kbt,
+        )?;
+        let geometries = build_plane_geometries(path.images.view(), masses.view(), config.planes)?;
+        let arcs: Vec<f64> = geometries.iter().map(|geometry| geometry.arc).collect();
+
         let mut path_gradients = Vec::with_capacity(geometries.len());
         let mut path_energies = Vec::with_capacity(geometries.len());
         let mut path_forces = Vec::with_capacity(geometries.len());
@@ -3644,24 +3788,16 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
         }
         let reactant_hessian_certified =
             ensure_reactant_minimum(engine, geometries[0].anchor.view())?;
-        let root_mass = engine.masses().mapv(f64::sqrt);
-        let origin = geometries[0].anchor.clone();
-        let translation_modes = classified_translation_modes(
-            engine,
-            &origin,
-            &root_mass,
-            config.translation_invariance,
-        )?;
-        let curvature = curvature_with_modes(engine, &geometries[0], &translation_modes)?;
+        let curvature = curvature_with_modes(engine, &geometries[0], &path.reactant_modes)?;
         let thermal_excursion = match &config.locality_guard {
             Some(guard) => validate_path_locality_pre_sampling(
                 engine,
-                path_images,
+                path.images.view(),
                 masses.view(),
                 root_mass.view(),
                 &geometries,
                 &path_forces,
-                &translation_modes,
+                &path.modes,
                 kbt,
                 curvature,
                 guard,
@@ -3680,7 +3816,7 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                     config,
                     plane_index,
                     round,
-                    &translation_modes,
+                    &path.modes,
                     root_mass.view(),
                     thermal_excursion,
                 )?;
@@ -4757,8 +4893,8 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
             ));
         }
         let masses = engine.masses().to_owned();
-        let spline =
-            validate_path_and_build_spline(path_images, masses.view(), config.base.planes)?;
+        let root_mass = masses.mapv(f64::sqrt);
+        validate_path_and_build_spline(path_images, masses.view(), config.base.planes)?;
         if let Some(guard) = &config.base.locality_guard {
             validate_label_permutation_pre_sampling(
                 path_images,
@@ -4767,6 +4903,17 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                 guard,
             )?;
         }
+
+        engine.set_constraint(None)?;
+        let path = take_out_free_translations(
+            engine,
+            path_images,
+            masses.view(),
+            config.base.translation_invariance,
+            kbt,
+        )?;
+        let spline =
+            validate_path_and_build_spline(path.images.view(), masses.view(), config.base.planes)?;
         let total_arc = spline.end();
 
         // Evaluate zero-temperature path force on config.base.planes uniform anchors
@@ -4777,7 +4924,6 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
             .collect();
         let ref_geometries = build_plane_geometries_at(&spline, masses.view(), &ref_arcs)?;
 
-        engine.set_constraint(None)?;
         let mut ref_gradients = Vec::with_capacity(ref_geometries.len());
         let mut ref_energies = Vec::with_capacity(ref_geometries.len());
         let mut ref_curvatures = Vec::with_capacity(ref_geometries.len());
@@ -4800,25 +4946,17 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
         }
         let reactant_hessian_certified =
             ensure_reactant_minimum(engine, ref_geometries[0].anchor.view())?;
-        let root_mass = engine.masses().mapv(f64::sqrt);
-        let origin = ref_geometries[0].anchor.clone();
-        let translation_modes = classified_translation_modes(
-            engine,
-            &origin,
-            &root_mass,
-            config.base.translation_invariance,
-        )?;
         let reactant_curvature =
-            curvature_with_modes(engine, &ref_geometries[0], &translation_modes)?;
+            curvature_with_modes(engine, &ref_geometries[0], &path.reactant_modes)?;
         let thermal_excursion = match &config.base.locality_guard {
             Some(guard) => validate_path_locality_pre_sampling(
                 engine,
-                path_images,
+                path.images.view(),
                 masses.view(),
                 root_mass.view(),
                 &ref_geometries,
                 &ref_forces,
-                &translation_modes,
+                &path.modes,
                 kbt,
                 reactant_curvature,
                 guard,
@@ -4875,7 +5013,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                         &config.base,
                         record.uid,
                         record.rounds_completed,
-                        &translation_modes,
+                        &path.modes,
                         root_mass.view(),
                         thermal_excursion,
                     )?;
@@ -4962,7 +5100,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                                 &config.base,
                                 record.uid,
                                 record.rounds_completed,
-                                &translation_modes,
+                                &path.modes,
                                 root_mass.view(),
                                 thermal_excursion,
                             )?;
@@ -8587,52 +8725,150 @@ mod tests {
             .with_stats(StatsConfig::default().with_min_batches(2))
     }
 
+    /// Each sample of [`CurvedPairSampler`] is the anchor moved by
+    /// [`RIGID_SHIFT`] with a multiplier of one. A free pair must not feel the
+    /// shift, so every gradient is the projected force `n . X'` at the anchor.
     fn assert_sampled_gradients_drop_the_rigid_shift(
         engine: &mut CurvedPairSampler,
         path: &Array2<f64>,
         arcs: &[f64],
         gradients: &[f64],
     ) {
-        assert_eq!(engine.dof(), 6);
-        let origin = path.row(0).to_owned();
-        let root_mass = engine.masses().to_owned().mapv(f64::sqrt);
-        let modes = classified_translation_modes(engine, &origin, &root_mass, None)
-            .expect("translation modes");
-        assert_eq!(modes.len(), 3, "a free pair has three translation modes");
         let masses = engine.masses().to_owned();
-        let spline =
-            validate_path_and_build_spline(path.view(), masses.view(), arcs.len()).expect("spline");
+        let felt_on_the_raw_path = build_plane_geometries(path.view(), masses.view(), arcs.len())
+            .expect("raw geometries")
+            .iter()
+            .any(|geometry| {
+                let felt: f64 = (0..6).map(|j| RIGID_SHIFT[j % 3] * geometry.dn_ds[j]).sum();
+                felt.abs() > 0.05
+            });
+        assert!(
+            felt_on_the_raw_path,
+            "the centre of the pair has to run along a bent line"
+        );
+
+        let free = take_out_free_translations(engine, path.view(), masses.view(), None, 1.0)
+            .expect("free path");
+        assert_eq!(
+            free.modes.len(),
+            3,
+            "a free pair has three translation modes"
+        );
+        let spline = validate_path_and_build_spline(free.images.view(), masses.view(), arcs.len())
+            .expect("spline");
         let geometries =
             build_plane_geometries_at(&spline, masses.view(), arcs).expect("geometries");
-        assert!(
-            geometries
-                .iter()
-                .any(|geometry| nrm2(geometry.dn_ds.view()) > 1.0e-3),
-            "the path has to bend so the Jacobian sees a rigid shift"
-        );
-        let mut saw_gap = false;
         for (geometry, gradient) in geometries.iter().zip(gradients) {
-            let mut shifted = geometry.anchor.clone();
-            for atom in 0..2 {
-                for (axis, shift) in RIGID_SHIFT.iter().enumerate() {
-                    shifted[3 * atom + axis] += shift;
-                }
-            }
-            engine.set_positions(shifted.view()).expect("shift");
-            let kept = projected_force_sample(engine, geometry, 1.0, &modes).expect("kept");
-            let dropped = projected_force_sample(engine, geometry, 1.0, &[]).expect("dropped");
-            if (kept - dropped).abs() > 0.05 {
-                saw_gap = true;
-            }
             assert!(
-                (gradient - kept).abs() <= 1.0e-12,
-                "plane gradient {gradient} left the translation in the Jacobian; projected {kept}, raw {dropped}"
+                (gradient - geometry.dc_ds).abs() <= 1.0e-12,
+                "plane gradient {gradient} feels the shift, {} at the anchor",
+                geometry.dc_ds
             );
         }
-        assert!(
-            saw_gap,
-            "dropping the translation modes did not move any plane"
-        );
+    }
+
+    /// A pair on springs of stiffness 2 in the field `max(X - 1, 0)⁴` of its
+    /// centre. The field and its curvature vanish at the reactant, `X = 0`.
+    struct PairInDistantField;
+
+    impl rgsaddle::PointSurface for PairInDistantField {
+        fn eval(
+            &self,
+            r: ArrayView1<'_, f64>,
+        ) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let reach = (0.5 * (r[0] + r[3]) - 1.0).max(0.0);
+            let mut energy = reach.powi(4);
+            let mut gradient = Array1::zeros(6);
+            for axis in 0..3 {
+                let stretch = r[3 + axis] - r[axis];
+                energy += stretch * stretch;
+                gradient[axis] = -2.0 * stretch;
+                gradient[3 + axis] = 2.0 * stretch;
+            }
+            gradient[0] += 2.0 * reach.powi(3);
+            gradient[3] += 2.0 * reach.powi(3);
+            Ok((energy, gradient))
+        }
+    }
+
+    #[test]
+    fn a_translation_that_changes_the_energy_of_an_image_is_not_free() {
+        let mut engine = NativeEngine::new(
+            PairInDistantField,
+            NativeConfig::default().with_masses(Array1::ones(6)),
+        )
+        .expect("engine");
+        let masses = Array1::ones(6);
+        // The centre moves along x and y while the pair stretches along z.
+        let images = |end: f64| {
+            let row = |u: f64| [u, 0.5 * u, 0.0, u, 0.5 * u, 0.1 * u];
+            let rows = [row(0.0), row(0.5 * end), row(end)].concat();
+            Array2::from_shape_vec((3, 6), rows).expect("path")
+        };
+
+        // Both runs find the three translations free at the reactant. The
+        // shorter path ends before the field begins.
+        for (end, axes) in [(0.9, vec![0, 1, 2]), (2.0, vec![1, 2])] {
+            let raw = images(end);
+            let free =
+                take_out_free_translations(&mut engine, raw.view(), masses.view(), None, 1.0)
+                    .expect("free path");
+            assert_eq!(free.reactant_modes.len(), 3);
+            let found: Vec<usize> = free
+                .modes
+                .iter()
+                .map(|mode| (0..3).find(|axis| mode[*axis] != 0.0).expect("axis"))
+                .collect();
+            assert_eq!(found, axes, "path that ends at {end}");
+            for (raw, image) in raw.rows().into_iter().zip(free.images.rows()) {
+                for j in 0..6 {
+                    let internal = if j == 5 { 0.5 * raw[5] } else { 0.0 };
+                    let internal = if j == 2 { -0.5 * raw[5] } else { internal };
+                    let expected = if axes.contains(&(j % 3)) {
+                        internal
+                    } else {
+                        raw[j]
+                    };
+                    assert_abs_diff_eq!(image[j], expected, epsilon = 1.0e-15);
+                }
+            }
+        }
+
+        // A declared translation is taken out without a look at the energy.
+        let raw = images(2.0);
+        let declared = take_out_free_translations(
+            &mut engine,
+            raw.view(),
+            masses.view(),
+            Some([true, false, false]),
+            1.0,
+        )
+        .expect("declared path");
+        assert_eq!(declared.modes.len(), 1);
+        for (raw, image) in raw.rows().into_iter().zip(declared.images.rows()) {
+            for j in 0..6 {
+                let expected = if j % 3 == 0 { 0.0 } else { raw[j] };
+                assert_abs_diff_eq!(image[j], expected, epsilon = 1.0e-15);
+            }
+        }
+    }
+
+    #[test]
+    fn a_path_without_a_free_translation_is_left_as_it_is() {
+        let masses = Array1::from_vec(vec![1.0, 1.0, 1.0, 3.0, 3.0, 3.0]);
+        let mut engine = NativeEngine::new(
+            IsotropicPair { stiffness: 3.25 },
+            NativeConfig::default().with_masses(masses.clone()),
+        )
+        .expect("engine");
+        // The centre of mass rests at a point that no coordinate holds exactly.
+        let row = |u: f64| [40.1 - 3.0 * u, 0.7, -0.3 * u, 40.1 + u, 0.7, 0.1 * u];
+        let rows = [row(0.1), row(0.3), row(0.7)].concat();
+        let raw = Array2::from_shape_vec((3, 6), rows).expect("path");
+        let free = take_out_free_translations(&mut engine, raw.view(), masses.view(), None, 1.0)
+            .expect("free path");
+        assert_eq!(free.images, raw);
+        assert_eq!(free.modes.len(), 3);
     }
 
     #[test]

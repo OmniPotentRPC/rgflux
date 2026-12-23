@@ -59,6 +59,71 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
+** Find out which way the plane should turn
+
+The mean force tells how the free energy of the plane changes as the plane moves along its normal. =hyperplane::plane_gradient= gives the change with the orientation from the same run. Keep the gradients next to the configurations with =with_retain_gradients(true)=, and pass both. The line below lies at the distance 0.5 from the centre of a quartic well, with its normal \(30^\circ\) from the \(x\) axis. Its free energy rises as it turns toward the diagonal:
+
+#+begin_src rust
+use ndarray::{Array1, ArrayView1, Axis, array, concatenate};
+use rgflux::engine::native::{NativeConfig, NativeEngine};
+use rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+use rgflux::hyperplane::{
+    HyperplaneConfig, PlaneGradientConfig, plane_gradient, sample_hyperplane,
+};
+
+struct QuarticWell;
+
+impl rgsaddle::PointSurface for QuarticWell {
+    fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+        let energy = r.iter().map(|x| 0.5 * x * x + 0.25 * x.powi(4)).sum();
+        Ok((energy, r.mapv(|x| x + x.powi(3))))
+    }
+}
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let thermal_energy = 1.0;
+    let native = NativeConfig::default()
+        .with_masses(array![1.0, 1.0])
+        .with_thermostat(ThermostatConfig::default().with_temperature(thermal_energy));
+    let mut engine = NativeEngine::new(QuarticWell, native)?;
+
+    let angle = std::f64::consts::FRAC_PI_6;
+    let normal = array![angle.cos(), angle.sin()];
+    let plane = HyperplaneConstraint::from_direction(normal.view(), 0.5)?;
+    let config = HyperplaneConfig::default()
+        .with_time_step(0.05)
+        .with_sample_steps(40_000)
+        .with_retain_gradients(true);
+    let sample = sample_hyperplane(&mut engine, &plane, &config)?;
+
+    let gradients = sample.gradients.as_ref().expect("retained above");
+    let derivative = plane_gradient(
+        &plane,
+        sample.configurations.view(),
+        gradients.view(),
+        thermal_energy,
+        &PlaneGradientConfig::default(),
+    )?;
+
+    // The run has equilibrated: one free direction carries k_B T.
+    assert!((derivative.virial - thermal_energy).abs() < 4.0 * derivative.virial_error);
+
+    // dA/dc, against quadrature along the line.
+    let offset = -derivative.normal_force;
+    assert!((offset - 0.843034).abs() < 4.0 * derivative.normal_force_error);
+
+    // Move nothing and turn the normal toward y: the change per radian.
+    let toward_y = array![-angle.sin(), angle.cos()];
+    let turn = concatenate![Axis(0), Array1::zeros(2), toward_y];
+    let (tilt, error) = derivative.directional(turn.view())?;
+    assert!((tilt - 0.033489).abs() < 4.0 * error);
+    assert!(tilt > 4.0 * error);
+    Ok(())
+}
+#+end_src
+
+The torque is the noisier of the two derivatives. The control variates that =plane_gradient= fits by default are what resolves its sign here: over 40 runs the tilt scatters by 0.0027, and the plain averages by 0.019, about half of the value itself. =PlaneSample::uncontrolled= keeps the plain averages. =PlaneGradientConfig::with_pivot= turns the plane about another point, and =with_excluded= leaves out directions without a restoring force, such as the translations of a periodic system. The theory is under @@rst::ref:`Holonomic hyperplane sampling <explain-hyperplane>`@@.
+
 * Diagnose correlated samples with batch means, effective sample size, and Geweke windows
 :PROPERTIES:
 :CUSTOM_ID: howto-stats
@@ -70,9 +135,8 @@ estimate, and =stats::check_stationarity= before accepting an equilibrium or
 plateau window
 @@rst::cite:`goswamiBayesianHierarchical2025,flyvbjergErrorEstimates1989,geyerPracticalMcmc1992,gewekeEvaluatingAccuracy1992,flegalMcmcThirdSignificantFigure2008`@@.
 
-For \(a\) non-overlapping batches of width \(b\), batch means \(Y_j\), and
-\(n = ab\) retained observations, the asymptotic variance and standard error
-are
+For \(n\) observations in \(a\) non-overlapping batches of width \(b\) with
+batch means \(Y_j\), the asymptotic variance and standard error are
 
 \[
  \widehat{\sigma}_{\mathrm{BM}}^2 =
@@ -80,6 +144,9 @@ are
  \operatorname{SE}(\bar{X}) =
  \sqrt{\widehat{\sigma}_{\mathrm{BM}}^2/n}.
 \]
+
+When \(b\) does not divide \(n\), the last batch also takes the remaining
+observations, and its square counts with its width over \(b\).
 
 Geyer's paired initial positive and monotone autocovariance sequence gives the
 statistical inefficiency \(g = 2\tau_{\mathrm{int}}\) and
@@ -123,7 +190,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-* Assemble a rate-network edge and kMC configuration
+* Build a kinetic Monte Carlo rate table
 :PROPERTIES:
 :CUSTOM_ID: howto-network
 :END:
@@ -136,46 +203,146 @@ Its continuous-time master equation is
  \sum_{j\ne i} p_j k_{ji} -
  p_i\sum_{j\ne i}k_{ij}.
 \]
-For a BKL or Gillespie residence-time step in state \(i\), define
-\(K_i = \sum_j k_{ij}\), select event \(j\) with probability
-\(k_{ij}/K_i\), and draw
-\(\Delta t = -\ln u/K_i\) for \(u\) uniform on \((0,1)\)
-@@rst::cite:`goswamiEfficientExploration2025,goswamiConcurrencyAkmc2025,bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976,henkelmanLongTimeScale2001`@@.
 
-=RateEdge::new= validates one directed edge. =NetworkConfig= records thermal
-and detailed-balance policy, while =RateTableConfig= records trajectory
-limits. =build_rate_table= is deliberately a typed migration boundary in this
-release and returns =FluxError::Unimplemented= rather than silently producing
-an incomplete table.
+1. Make one =RateEdge= per elementary process. Parallel edges between the
+   same two states add up.
+2. Pass the edges to =build_rate_table=. An edge from a state to itself, an
+   index outside the network, and a rate that is negative or not finite are
+   errors. =RateTable::kinds= names the states that no channel leaves.
+3. Draw trajectories with =RateTable::walk=. In state \(i\) with
+   \(K_i = \sum_j k_{ij}\), one uniform number selects event \(j\) with
+   probability \(k_{ij}/K_i\), and a second one, \(u \in [0,1)\), gives the
+   residence time \(\Delta t = -\ln(1-u)/K_i\)
+   @@rst::cite:`bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976,gillespieExactSimulation1977,henkelmanLongTimeScale2001`@@.
+4. Take passage times, committors, and stationary weights from the table and
+   not from trajectories. =mean_first_passage_times=, =committors=, and
+   =stationary_distribution= solve the network without sampling error at any
+   separation of its time scales.
+
+The first two states below exchange a million times per unit time and leave at
+rate one. A trajectory needs about two million events to escape, the exact
+time needs none:
 
 #+begin_src rust
-use rgflux::FluxError;
 use rgflux::network::{
-    NetworkConfig, RateEdge, RateTableConfig, build_rate_table,
+    NetworkConfig, RateEdge, RateTableConfig, StateKind, WalkEnd, build_rate_table,
 };
 
 fn main() -> Result<(), rgflux::FluxError> {
-    let edges = vec![
-        RateEdge::new(0, 1, 2.0)?,
-        RateEdge::new(1, 0, 0.5)?,
+    let edges = [
+        RateEdge::new(0, 1, 1.0e6)?,
+        RateEdge::new(1, 0, 1.0e6)?,
+        // Two processes lead out.
+        RateEdge::new(1, 2, 0.4)?,
+        RateEdge::new(1, 2, 0.6)?,
     ];
-    let network = NetworkConfig::default()
-        .with_temperature(500.0)
-        .with_boltzmann(1.0)
-        .with_enforce_detailed_balance(true)
-        .with_min_rate(1.0e-12);
-    let trajectory = RateTableConfig::default()
-        .with_max_steps(10_000)
-        .with_seed(7);
+    let table = build_rate_table(3, &edges, &NetworkConfig::default())?;
+    assert_eq!(table.rate(1, 2), 1.0);
+    assert_eq!(table.kinds()[2], StateKind::Absorbing);
 
-    assert_eq!(trajectory.max_steps, 10_000);
-    assert!(matches!(
-        build_rate_table(2, &edges, &network),
-        Err(FluxError::Unimplemented(_))
-    ));
+    let config = RateTableConfig::default().with_max_steps(1_000).with_seed(7);
+    let mut walk = table.walk(0, &config)?;
+    assert_eq!(walk.run_until(|state| state == 2), WalkEnd::StepLimit);
+    assert!(walk.elapsed() < 0.01);
+
+    let times = table.mean_first_passage_times(&[2])?;
+    assert!((times[0] - 2.000001).abs() < 1.0e-14);
+    assert!((times[1] - 2.0).abs() < 1.0e-14);
+
+    // Sparse rows for a master-equation solver. The diagonal closes each row.
+    let generator = table.generator();
+    let row: Vec<_> = generator.triplets().filter(|entry| entry.0 == 1).collect();
+    assert_eq!(row, [(1, 0, 1.0e6), (1, 1, -1.000001e6), (1, 2, 1.0)]);
     Ok(())
 }
 #+end_src
+
+Solvers that build their own diagonal take =RateTable::off_diagonal=.
+
+** Impose detailed balance on sampled rates
+
+Sampled rates violate \(p_i k_{ij} = p_j k_{ji}\) by their errors. Give the
+free energies of the states to =NetworkConfig=, in the unit of \(k_B T\) set by
+=boltzmann= and =temperature=, and the relative standard error of each rate to
+its edge. The table then holds the closest rates in detailed balance: with
+the violation
+\(r = \ln(k_{ij}/k_{ji}) - \ln(p_j/p_i)\) and the variances \(s\) of the
+logarithms, \(\ln k_{ij}\) moves by \(-r\,s_{ij}/(s_{ij}+s_{ji})\), so the less
+certain direction moves more. =RateTable::balance= tests whether the violation
+fits the errors:
+
+#+begin_src rust
+use rgflux::network::{NetworkConfig, RateEdge, build_rate_table};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    // The rates give p_1 / p_0 = 0.4 and the free energies exp(-1) = 0.37.
+    let edges = [
+        RateEdge::new(0, 1, 2.0)?.with_log_error(0.3)?,
+        RateEdge::new(1, 0, 5.0)?.with_log_error(0.1)?,
+    ];
+    let network = NetworkConfig::default()
+        .with_temperature(1.0)
+        .with_free_energies(vec![0.0, 1.0]);
+    let table = build_rate_table(2, &edges, &network)?;
+
+    let (forward, reverse) = (table.rate(0, 1), table.rate(1, 0));
+    assert!((forward / reverse - (-1.0_f64).exp()).abs() < 1.0e-14);
+    // The variances are 0.09 and 0.01, so the forward rate moves nine times
+    // as far.
+    let moved = (forward / 2.0).ln() / (reverse / 5.0).ln();
+    assert!((moved + 9.0).abs() < 1.0e-10);
+
+    let p_value = table.balance().and_then(|test| test.p_value).unwrap();
+    assert!(p_value > 0.7);
+    Ok(())
+}
+#+end_src
+
+Rates alone do not fix the populations of a network with cycles. Without free
+energies =build_rate_table= therefore leaves the rates as they are, and
+=fit_reversible_rates= estimates the populations together with the rates.
+
+** Estimate rates from trajectories
+
+=fit_reversible_counts= takes the time spent in each state and the number of
+jumps between them, and returns the reversible rates of maximum likelihood
+with their errors
+@@rst::cite:`albertInfinitesimalGenerator1962,hunterBradleyTerry2004,trendelkampReversibleMarkov2015`@@:
+
+#+begin_src rust
+use rgflux::network::{NetworkConfig, build_rate_table, fit_reversible_counts};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let residence_times = [12.0, 3.0, 5.0];
+    let jumps = [
+        (0, 1, 24.0),
+        (1, 0, 22.0),
+        (1, 2, 9.0),
+        (2, 1, 11.0),
+        (2, 0, 6.0),
+        (0, 2, 5.0),
+    ];
+    let config = NetworkConfig::default().with_temperature(1.0);
+    let fit = fit_reversible_counts(&residence_times, &jumps, &config)?;
+    // Three pairs less two free populations: one constraint was tested.
+    assert_eq!(fit.test.degrees_of_freedom, 1);
+    assert!(fit.test.p_value.unwrap() > 0.05);
+
+    let table = build_rate_table(3, &fit.edges, &config)?;
+    let weights = table.stationary_distribution()?;
+    for (weight, energy) in weights.iter().zip(&fit.free_energies) {
+        let boltzmann = weights[0] * (fit.free_energies[0] - energy).exp();
+        assert!((weight / boltzmann - 1.0).abs() < 1.0e-12);
+    }
+    // The escape rate of every state is the observed one.
+    assert!((table.escape_rates()[0] / (29.0 / 12.0) - 1.0).abs() < 1.0e-12);
+    Ok(())
+}
+#+end_src
+
+A small =p_value= means that the data contradict detailed balance. The network
+is then driven, or one of its processes is mis-sampled, and the fitted rates
+hide it.
 
 * Compute a transition rate with direct Forward Flux Sampling (FFS)
 :PROPERTIES:
@@ -473,6 +640,88 @@ fn main() -> Result<(), rgflux::FluxError> {
 #+end_src
 
 The default integrates every half to =steps=. This example opts into early commitment only after specifying both parts of the criterion: =commit_checkpoints = 64= requires 64 consecutive steps (\(64 \times 0.05 = 3.2 > 1 / \lambda_+ \approx 1.65\)), while =commitment_distance = 0.25= requires every counted point to lie at least 0.25 length units from the dividing surface on the same side. Choose the distance inside a physically characterized basin and the window beyond its recrossing time. If either condition is uncertain, keep the default fixed-length shooting: even a long, deep excursion can return, and early commitment would hide that return.
+
+** Count first crossings, or quench the ends of the shots
+:PROPERTIES:
+:CUSTOM_ID: howto-kappa-end-states
+:END:
+
+=shoot_first_crossing= takes the arguments of =shoot_bennett_chandler= and counts a reactive trajectory once, at its first crossing. Where trajectories recross, it needs fewer steps for a smaller error. Keep =ShootingConfig::antithetic= on, because the two halves of a pair are the past and the future of one crossing.
+
+A dividing surface that cuts a basin, or a trajectory that is still near the surface, makes the side a poor guide to the state. =KappaConfig::basins= takes the minima of the two states, =shoot_quenched_trajectories= quenches the end of every half into them, and =estimate_end_states= counts the stored shots either way. The equations are under @@rst::ref:`First crossings <explain-first-crossings>`@@ and @@rst::ref:`End states from quenches <explain-end-states>`@@.
+
+#+begin_src rust
+use ndarray::{Array1, ArrayView1, array};
+use rgflux::engine::native::{NativeConfig, NativeEngine};
+use rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+use rgflux::hyperplane::{HyperplaneConfig, sample_hyperplane};
+use rgflux::kappa::{
+    Counting, ShootingConfig, estimate_end_states, shoot_first_crossing,
+    shoot_quenched_trajectories,
+};
+
+struct SeparableDoubleWell2D;
+
+impl rgsaddle::PointSurface for SeparableDoubleWell2D {
+    fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+        let (x, y) = (r[0], r[1]);
+        let dx = x * x - 1.0;
+        Ok((dx * dx + y * y, array![4.0 * x * dx, 2.0 * y]))
+    }
+}
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let dividing_surface = HyperplaneConstraint::new(array![1.0, 0.0], 0.0)?;
+    let mut engine = NativeEngine::new(
+        SeparableDoubleWell2D,
+        NativeConfig::default()
+            .with_masses(array![1.0, 1.0])
+            .with_thermostat(
+                ThermostatConfig::default()
+                    .with_gamma(6.0)
+                    .with_temperature(0.08),
+            )
+            .with_seed(42),
+    )?;
+    let surface_sample = sample_hyperplane(
+        &mut engine,
+        &dividing_surface,
+        &HyperplaneConfig::default()
+            .with_sample_steps(20_000)
+            .with_retention_stride(40)
+            .with_time_step(0.02)
+            .with_seed(42),
+    )?;
+    let starts = surface_sample.configurations.view();
+
+    let config = ShootingConfig::default()
+        .with_steps(600)
+        .with_time_step(0.02)
+        .with_seed(99);
+    let first = shoot_first_crossing(&mut engine, &dividing_surface, starts, &config)?;
+
+    let basins = config
+        .kappa
+        .basins(vec![array![-1.0, 0.0]], vec![array![1.0, 0.0]]);
+    let shots =
+        shoot_quenched_trajectories(&mut engine, &dividing_surface, starts, &basins, &config)?;
+    let stats = &config.estimator.stats;
+    let by_state = estimate_end_states(&shots, Counting::FirstCrossing, stats)?;
+    let signed = estimate_end_states(&shots, Counting::Final, stats)?;
+
+    assert!((first.plateau - 0.2985).abs() < 4.0 * first.standard_error);
+    assert_eq!(by_state.unassigned, 0);
+    let error = by_state.standard_error.hypot(signed.standard_error);
+    assert!((by_state.kappa - signed.kappa).abs() < 3.0 * error);
+    Ok(())
+}
+#+end_src
+
+The 500 configurations give \(\kappa\) = 0.32 ± 0.03 from first crossings and from their end states, and 0.31 ± 0.04 from the signed flux of the end states. With 100,000 configurations the three are 0.2986 ± 0.0019, 0.2985 ± 0.0019 and 0.2970 ± 0.0025. Kramers' parabolic barrier gives 0.303.
+
+- /Length of the halves/: with 300 steps and 100,000 configurations, =shoot_first_crossing= returns =NonStationaryPlateau=, because some trajectories are still near the surface. The end states of the same shots give 0.2989 ± 0.0019. If the two countings of the end states differ by more than their errors, the halves are too short for them too.
+- /Time step/: first crossings need a step that resolves the returns to the surface. A step of 0.05 gives 0.3046 ± 0.0019. That is too high by 0.006, and the bound \(0.19\,\gamma\,\Delta t\) on this error is 0.057. The signed flux gives 0.2974 ± 0.0026 with that step.
+- /Unassigned crossings/: when =EndStateEstimate::unassigned= is not zero, a quench stopped at its step limit or found another minimum. Raise =KappaConfig::quench_max_steps=, or add the minimum to the state it belongs to.
 
 * Sample a temperature range with multithermal OPES and reweight frames
 :PROPERTIES:

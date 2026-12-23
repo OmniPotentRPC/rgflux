@@ -4,11 +4,10 @@
 //! through [`crate::engine::DynamicsEngine`] to estimate the hyperplane
 //! free-energy derivative `dA/dc = <lambda>_c` and collect dividing-surface
 //! configurations for reactive-flux shooting or free-energy integration.
-//!
-//! Note: the mean holonomic constraint force `<lambda>` and retained
-//! configurations are implemented here via [`sample_hyperplane`]; the in-plane
-//! virial, rotational torque `dA/dn`, and Assaraf-Caffarel / Stein zero-variance
-//! harmonic control variates are not yet implemented.
+//! [`plane_gradient`] takes the retained configurations and their gradients
+//! to the full derivative of the free energy, with the offset and with the
+//! orientation of the plane, and to the in-plane virial that checks the
+//! sampling. Zero-variance control variates cut the noise of both derivatives.
 //!
 //! ## Theory
 //!
@@ -28,6 +27,38 @@
 //! error via [`crate::stats::batch_means`], while retaining configurations
 //! every `retention_stride` steps.
 //!
+//! The free energy depends on the orientation of the plane as well. Turning
+//! `n` toward an in-plane unit vector `t` about a point `p` of the plane
+//! changes it at the rate (Jóhannesson and Jónsson 2001)
+//!
+//! `t · dA/dn = -<(n · grad V) t · (x - p)>_c`,
+//!
+//! next to `dA/dc = <n · grad V>_c` for the offset. `lambda` differs from
+//! `n · grad V` by an in-plane component of the gradient, which averages to
+//! zero, so the two give one `dA/dc`. Their torques differ by
+//! `k_B T (t · M^-1 n) / z`: with `lambda` the average is the tilt derivative
+//! of `A - (k_B T / 2) ln z`, the free energy behind the transition-state
+//! rate, which holds the mean speed `sqrt(z)` across the plane as well.
+//!
+//! In the plane the density decays at infinity, so a smooth in-plane field
+//! `phi` satisfies `<phi · P grad V>_c = k_B T <div phi>_c`, with `P` the
+//! projector onto the `d` free directions of the plane. [`plane_gradient`]
+//! uses that identity twice.
+//!
+//! - `phi = x - p` gives the virial `<(P grad V) · (x - p)>_c = d k_B T`. A
+//!   departure flags a run that has not equilibrated, or a time step whose
+//!   bias shows.
+//! - A linear model of the plane, `n · grad V ~ u + h · r` and
+//!   `r ~ B P grad V` for the arm `r` from a reference point, gives fields
+//!   whose average is known and whose fluctuation follows that of the two
+//!   derivatives. Subtracting them leaves the mean alone and takes the
+//!   variance away as far as the model holds, all of it on a harmonic plane
+//!   (Assaraf and Caffarel 1999; Mira, Solgi and Imparato 2013).
+//!   [`crate::ohtst::GradientRegression`] fits the model to the gradients by
+//!   cross-fitted ridge regression, so it needs no Hessian, and a run too
+//!   short to support a fit keeps the plain averages (South, Oates, Mira and
+//!   Drovandi 2023).
+//!
 //! ## Assumptions
 //!
 //! - The hyperplane normal `n` has unit Euclidean norm (`||n||_2 = 1` within
@@ -40,6 +71,9 @@
 //! - Every constrained [`crate::engine::DynamicsEngine::step`] call, including
 //!   burn-in, populates [`crate::engine::StepReport::constraint_force`] with a
 //!   finite `Some(lambda)`.
+//! - [`plane_gradient`] needs unwrapped configurations, a potential that
+//!   confines every direction of the plane it is not told to leave out, no
+//!   hard wall in the plane, and no rigid constraints.
 //!
 //! ## Units
 //!
@@ -47,7 +81,10 @@
 //! - `time_step` has engine time unit `[T]`.
 //! - `mean_force` and `standard_error` have force units `[E] / [L]` (energy per
 //!   unit offset along `n`, e.g. `eV / Angstrom` or reduced units).
-//! - `configurations` has shape `(n_retained, dof)` in `[L]`.
+//! - `configurations` has shape `(n_retained, dof)` in `[L]`; `gradients` has
+//!   the same shape in `[E] / [L]`.
+//! - The tilt derivative and the virial of [`plane_gradient`] are energies, the
+//!   first per radian.
 //!
 //! ## Engine wiring
 //!
@@ -111,6 +148,53 @@
 //! # Ok::<(), rgflux::FluxError>(())
 //! ```
 //!
+//! With the gradients retained as well, [`plane_gradient`] adds the tilt. The
+//! plane `x = c` of `V = x^2 + 0.6 x y + y^2 / 2` has `dA/dc = 1.64 c`, and
+//! turning it toward `y` about its foot on the origin changes `A` at the rate
+//! `0.984 c^2 - 0.6 k_B T`. The surface is harmonic, so the control variates
+//! leave nothing but roundoff and the smallest ridge.
+//!
+//! ```rust
+//! use ndarray::{Array1, ArrayView1, array};
+//! use rgflux::engine::native::{NativeConfig, NativeEngine};
+//! use rgflux::engine::{HyperplaneConstraint, ThermostatConfig};
+//! use rgflux::hyperplane::{
+//!     HyperplaneConfig, PlaneGradientConfig, plane_gradient, sample_hyperplane,
+//! };
+//!
+//! struct Coupled;
+//! impl rgsaddle::PointSurface for Coupled {
+//!     fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+//!         let gradient = array![2.0 * x[0] + 0.6 * x[1], 0.6 * x[0] + x[1]];
+//!         Ok((0.5 * x.dot(&gradient), gradient))
+//!     }
+//! }
+//!
+//! let (c, kbt) = (0.4, 0.2);
+//! let engine = NativeConfig::default()
+//!     .with_masses(array![1.0, 4.0])
+//!     .with_thermostat(ThermostatConfig::default().with_temperature(kbt));
+//! let mut engine = NativeEngine::new(Coupled, engine)?;
+//! let plane = HyperplaneConstraint::from_direction(array![1.0, 0.0].view(), c)?;
+//! let config = HyperplaneConfig::default()
+//!     .with_time_step(0.1)
+//!     .with_retain_gradients(true);
+//! let sample = sample_hyperplane(&mut engine, &plane, &config)?;
+//!
+//! let gradients = sample.gradients.as_ref().expect("retained above");
+//! let derivative = plane_gradient(
+//!     &plane,
+//!     sample.configurations.view(),
+//!     gradients.view(),
+//!     kbt,
+//!     &PlaneGradientConfig::default(),
+//! )?;
+//! assert!((-derivative.normal_force - 1.64 * c).abs() < 1e-6);
+//! assert!((derivative.grad_normal[1] - (0.984 * c * c - 0.6 * kbt)).abs() < 1e-6);
+//! assert!((derivative.virial - kbt).abs() < 4.0 * derivative.virial_error);
+//! # Ok::<(), rgflux::FluxError>(())
+//! ```
+//!
 //! ## References
 //!
 //! - Goswami, R. (2025). *Efficient Exploration of Chemical Kinetics*.
@@ -137,14 +221,33 @@
 //! - Assaraf, R., and Caffarel, M. (1999). *Zero-Variance Principle for Monte
 //!   Carlo Algorithms*. Physical Review Letters, 83, 4682-4685.
 //!   <https://doi.org/10.1103/PhysRevLett.83.4682>
+//! - Mira, A., Solgi, R., and Imparato, D. (2013). *Zero variance Markov chain
+//!   Monte Carlo for Bayesian estimators*. Statistics and Computing, 23,
+//!   653-662. <https://doi.org/10.1007/s11222-012-9344-6>
+//! - South, L. F., Oates, C. J., Mira, A., and Drovandi, C. (2023).
+//!   *Regularized Zero-Variance Control Variates*. Bayesian Analysis, 18,
+//!   865-888. <https://doi.org/10.1214/22-BA1328>
 
 pub use crate::engine::HyperplaneConstraint;
 
-use ndarray::Array2;
+use ndarray::{Array1, Array2, ArrayView2};
+use rgsaddle::SaddleError;
+use rgsaddle::projector::{
+    Hyperplane, HyperplaneEnsemble, HyperplaneObservation, orthonormal_rows,
+};
 
-use crate::engine::{DynamicsEngine, EngineSnapshot, StepReport};
+use crate::engine::{DynamicsEngine, EngineSnapshot, StepReport, validate_finite_slice};
 use crate::error::FluxError;
+use crate::ohtst::{
+    GradientRegression, LangevinConfig, PlaneSample, estimate_engine_plane, normal_is_free,
+};
 use crate::stats::{StatsConfig, batch_means};
+
+/// Largest `|n · x - c| / (1 + |c| + ||x||_2)` of a configuration that
+/// [`plane_gradient`] reads as lying on the plane. It leaves room for an
+/// engine that keeps its positions in single precision, and none for a
+/// coordinate wrapped across a periodic cell.
+const ON_PLANE_TOL: f64 = 1.0e-6;
 
 /// Configuration for sampling free-energy gradients and configurations on a hyperplane.
 #[derive(Clone, Debug, PartialEq)]
@@ -174,6 +277,12 @@ pub struct HyperplaneConfig {
     ///
     /// Default: [`StatsConfig::default()`].
     pub stats: StatsConfig,
+    /// Keep the potential gradient at every retained configuration as well,
+    /// for [`plane_gradient`]. An engine that does not hold the forces of its
+    /// last step evaluates them again for each one.
+    ///
+    /// Default: `false`.
+    pub retain_gradients: bool,
 }
 
 impl Default for HyperplaneConfig {
@@ -185,6 +294,7 @@ impl Default for HyperplaneConfig {
             time_step: 0.005,
             seed: 1,
             stats: StatsConfig::default(),
+            retain_gradients: false,
         }
     }
 }
@@ -196,6 +306,7 @@ with_setters!(HyperplaneConfig {
     with_time_step => time_step: val f64,
     with_seed => seed: val u64,
     with_stats => stats: val StatsConfig,
+    with_retain_gradients => retain_gradients: val bool,
 });
 
 /// Summary of a constrained hyperplane sampling trajectory.
@@ -214,7 +325,56 @@ pub struct HyperplaneSample {
     pub metric_weight_mean: Option<f64>,
     /// Retained configurations on the hyperplane (`(n_retained, dof)`).
     pub configurations: Array2<f64>,
+    /// `grad V` at each row of [`Self::configurations`], when
+    /// [`HyperplaneConfig::retain_gradients`] asks for it.
+    pub gradients: Option<Array2<f64>>,
 }
+
+/// Settings of [`plane_gradient`].
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct PlaneGradientConfig {
+    /// The point `p` the plane turns about. Only its part in the plane
+    /// counts. `None` takes the foot `c n` of the perpendicular from the
+    /// origin, which makes the tilt `dA/dn` at a fixed offset.
+    ///
+    /// Default: `None`.
+    pub pivot: Option<Array1<f64>>,
+    /// Directions without a restoring force, one per row, such as the rigid
+    /// translations of a periodic system. They have to be orthogonal to the
+    /// normal, and every average leaves them out.
+    ///
+    /// Default: `None`.
+    pub excluded: Option<Array2<f64>>,
+    /// Most blocks for the standard errors (`>= 2`). A block is at least
+    /// twice the integrated autocorrelation time.
+    ///
+    /// Default: `20`.
+    pub blocks: usize,
+    /// Control variates for both derivatives. `None` gives the plain
+    /// averages.
+    ///
+    /// Default: [`GradientRegression::default()`].
+    pub regression: Option<GradientRegression>,
+}
+
+impl Default for PlaneGradientConfig {
+    fn default() -> Self {
+        Self {
+            pivot: None,
+            excluded: None,
+            blocks: 20,
+            regression: Some(GradientRegression::default()),
+        }
+    }
+}
+
+with_setters!(PlaneGradientConfig {
+    with_pivot => pivot: opt Array1<f64>,
+    with_excluded => excluded: opt Array2<f64>,
+    with_blocks => blocks: val usize,
+    with_regression => regression: opt GradientRegression,
+});
 
 fn constraint_multiplier(report: &StepReport) -> Result<f64, FluxError> {
     let lambda = report.constraint_force.ok_or(FluxError::InvalidConfig(
@@ -247,11 +407,14 @@ fn constraint_metric_weight(report: &StepReport) -> Result<Option<f64>, FluxErro
 /// - [`FluxError::InvalidConfig`] when `retention_stride == 0`, `sample_steps < 2`,
 ///   `time_step <= 0` or non-finite, the engine thermostat does not provide
 ///   canonical sampling (including white noise with `gamma == 0`) or has
-///   invalid parameters, or
+///   invalid parameters,
 ///   [`crate::engine::StepReport::constraint_force`] is `None` on a burn-in
-///   or production step.
+///   or production step, or [`HyperplaneConfig::retain_gradients`] meets an
+///   engine that reports [`crate::engine::StepReport::constraint_metric`]:
+///   its rigid constraints break the identities behind [`plane_gradient`].
 /// - [`FluxError::Shape`] when `plane.normal.len() != engine.dof()`.
-/// - [`FluxError::NonFinite`] when a sampled constraint force is NaN or infinite.
+/// - [`FluxError::NonFinite`] when a sampled constraint force or a retained
+///   gradient is NaN or infinite.
 /// - Any [`FluxError`] propagated by `engine` during setup, stepping, or snapshot
 ///   restoration.
 pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
@@ -300,11 +463,17 @@ pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
         let mut force_series = Vec::with_capacity(config.sample_steps);
         let mut metric_weights: Option<Vec<f64>> = None;
         let mut retained_flat = Vec::new();
+        let mut gradient_flat = Vec::new();
         let mut retained_count = 0_usize;
         for step_idx in 0..config.sample_steps {
             let report = engine.step(config.time_step)?;
             force_series.push(constraint_multiplier(&report)?);
             let step_weight = constraint_metric_weight(&report)?;
+            if config.retain_gradients && step_weight.is_some() {
+                return Err(FluxError::InvalidConfig(
+                    "HyperplaneConfig::retain_gradients needs an engine without rigid constraints",
+                ));
+            }
             if step_idx == 0 {
                 if let Some(weight) = step_weight {
                     let mut weights = Vec::with_capacity(config.sample_steps);
@@ -326,6 +495,11 @@ pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
             if step_idx % config.retention_stride == 0 {
                 retained_flat.extend(engine.positions().iter().copied());
                 retained_count += 1;
+                if config.retain_gradients {
+                    let (_, forces) = engine.energy_and_forces()?;
+                    validate_finite_slice(forces.view(), "hyperplane gradients")?;
+                    gradient_flat.extend(forces.iter().map(|force| -force));
+                }
             }
         }
 
@@ -350,18 +524,183 @@ pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
         } else {
             (batch_means(&force_series, &config.stats)?, None)
         };
-        let configurations = Array2::from_shape_vec((retained_count, engine.dof()), retained_flat)
-            .map_err(|_| FluxError::InvalidConfig("failed to reshape retained configurations"))?;
+        let rows = |flat| {
+            Array2::from_shape_vec((retained_count, engine.dof()), flat)
+                .map_err(|_| FluxError::InvalidConfig("failed to reshape retained configurations"))
+        };
         Ok(HyperplaneSample {
             plane: plane.clone(),
             mean_force: estimate.mean,
             standard_error: estimate.standard_error,
             metric_weight_mean,
-            configurations,
+            configurations: rows(retained_flat)?,
+            gradients: config
+                .retain_gradients
+                .then(|| rows(gradient_flat))
+                .transpose()?,
         })
     })();
 
     snapshot.restore_result(engine, result)
+}
+
+/// Derivative of the free energy `A(n, c)` of `plane` from `configurations`
+/// on it and the potential `gradients` there, one row each in the order of
+/// the trajectory.
+///
+/// The configurations come from [`sample_hyperplane`] with
+/// [`HyperplaneConfig::retain_gradients`], or from any other sampler of the
+/// plane at `thermal_energy = k_B T`. The leading records that are not
+/// equilibrated yet are dropped. In the result, whose plane goes through
+/// [`PlaneGradientConfig::pivot`]:
+///
+/// - [`PlaneSample::normal_force`] is the mean force `-dA/dc`;
+/// - [`PlaneSample::grad_normal`] is `dA/dn`, so that `t · grad_normal` is the
+///   change of `A` per radian as the normal turns toward the unit vector `t`;
+/// - [`PlaneSample::centroid_torque`] is the same for a plane that turns about
+///   the mean configuration, which leaves the noise of the lever arm out;
+/// - [`PlaneSample::virial`] should equal
+///   [`free_dimensions`](PlaneSample::free_dimensions) times `k_B T`;
+/// - [`PlaneSample::uncontrolled`] holds the plain averages;
+/// - [`PlaneSample::directional`] gives the derivative, with its error, for a
+///   plane that moves and turns at once.
+///
+/// # Errors
+///
+/// - [`FluxError::InvalidConfig`] when `thermal_energy` is not positive, there
+///   are fewer than two blocks or than two configurations per block, an
+///   excluded direction is not orthogonal to the normal, or the regression
+///   settings are out of range.
+/// - [`FluxError::Shape`] when the arrays, the pivot or the excluded
+///   directions do not fit the plane.
+/// - [`FluxError::NonFinite`] when an input is NaN or infinite.
+/// - [`FluxError::ConstraintViolation`] when a configuration is off the plane,
+///   which wrapped periodic coordinates are.
+/// - [`FluxError::UnresolvedCorrelation`] when the records are too few or too
+///   correlated for the blocks.
+/// - [`FluxError::NonStationaryPlateau`] when the two halves of the series
+///   have different mean forces.
+pub fn plane_gradient(
+    plane: &HyperplaneConstraint,
+    configurations: ArrayView2<'_, f64>,
+    gradients: ArrayView2<'_, f64>,
+    thermal_energy: f64,
+    config: &PlaneGradientConfig,
+) -> Result<PlaneSample, FluxError> {
+    plane.validate()?;
+    let normal = &plane.normal;
+    let dof = normal.len();
+    let records = configurations.nrows();
+    let check_len = |expected: usize, got: usize, context: &'static str| {
+        if got == expected {
+            Ok(())
+        } else {
+            Err(FluxError::Shape {
+                expected,
+                got,
+                context,
+            })
+        }
+    };
+    check_len(dof, configurations.ncols(), "plane_gradient configurations")?;
+    check_len(dof, gradients.ncols(), "plane_gradient gradients")?;
+    check_len(records, gradients.nrows(), "plane_gradient records")?;
+    if !(thermal_energy.is_finite() && thermal_energy > 0.0) {
+        return Err(FluxError::InvalidConfig(
+            "plane_gradient needs a finite, positive thermal energy",
+        ));
+    }
+    if config.blocks < 2 || records < 2 * config.blocks {
+        return Err(FluxError::InvalidConfig(
+            "plane_gradient needs at least two blocks and two configurations per block",
+        ));
+    }
+    if let Some(regression) = &config.regression {
+        regression.check().map_err(FluxError::InvalidConfig)?;
+    }
+
+    let pivot = match &config.pivot {
+        Some(pivot) => {
+            check_len(dof, pivot.len(), "PlaneGradientConfig::pivot")?;
+            validate_finite_slice(pivot.view(), "PlaneGradientConfig::pivot")?;
+            pivot - &(normal * plane.signed_distance(pivot.view())?)
+        }
+        None => normal * plane.offset,
+    };
+    let excluded = match &config.excluded {
+        Some(rows) => {
+            check_len(dof, rows.ncols(), "PlaneGradientConfig::excluded")?;
+            for row in rows.rows() {
+                validate_finite_slice(row, "PlaneGradientConfig::excluded")?;
+            }
+            orthonormal_rows(rows.view(), dof)
+        }
+        None => Vec::new(),
+    };
+    if !normal_is_free(normal.view(), &excluded) {
+        return Err(FluxError::InvalidConfig(
+            "PlaneGradientConfig::excluded must be orthogonal to the plane normal",
+        ));
+    }
+
+    let mut observations = Vec::with_capacity(records);
+    for (x, gradient) in configurations.rows().into_iter().zip(gradients.rows()) {
+        validate_finite_slice(x, "plane_gradient configurations")?;
+        validate_finite_slice(gradient, "plane_gradient gradients")?;
+        let residual =
+            plane.signed_distance(x)?.abs() / (1.0 + plane.offset.abs() + rgmin::vecops::nrm2(x));
+        if residual > ON_PLANE_TOL {
+            return Err(FluxError::ConstraintViolation {
+                residual,
+                tolerance: ON_PLANE_TOL,
+            });
+        }
+        let along = normal.dot(&gradient);
+        observations.push(
+            HyperplaneObservation::default()
+                .with_constraint_force(-along)
+                .with_position(x.to_owned())
+                .with_projected_force(normal * along - gradient),
+        );
+    }
+
+    let sampler = LangevinConfig::default()
+        .with_thermal(thermal_energy)
+        .with_burn_in(0)
+        .with_stride(1)
+        .with_records(records)
+        .with_blocks(config.blocks)
+        .with_retain(0)
+        .with_regression(config.regression.clone());
+    estimate_engine_plane(
+        &Hyperplane::new(pivot, normal.clone())?,
+        &sampler,
+        &excluded,
+        HyperplaneEnsemble::new(observations, records, 1.0),
+        None,
+    )
+    .map_err(|error| match error {
+        SaddleError::InsufficientEffectiveSamples {
+            n_eff, required, ..
+        } => FluxError::UnresolvedCorrelation {
+            tau_int: records as f64 / (2.0 * n_eff),
+            n_eff,
+            n_samples: records,
+            min_effective_samples: required,
+            reason: "the plane records do not fill their blocks",
+        },
+        SaddleError::NotEquilibrated {
+            drift,
+            standard_error,
+            sigma_multiple,
+            ..
+        } => FluxError::NonStationaryPlateau {
+            z_score: drift / standard_error,
+            max_z_score: sigma_multiple,
+            drift_slope: 2.0 * drift / records as f64,
+        },
+        other => other.into(),
+    })
 }
 
 #[cfg(test)]
@@ -748,5 +1087,26 @@ mod restore_tests {
             sample_hyperplane(&mut mixed_engine, &plane, &config),
             Err(FluxError::InvalidConfig(_))
         ));
+    }
+
+    #[test]
+    fn retained_gradients_need_an_engine_without_rigid_constraints() {
+        let plane =
+            HyperplaneConstraint::from_direction(Array1::from_vec(vec![1.0]).view(), 0.0).unwrap();
+        let config = HyperplaneConfig::default()
+            .with_burn_in_steps(0)
+            .with_sample_steps(64)
+            .with_retention_stride(8);
+        let retain = config.clone().with_retain_gradients(true);
+        let mut rigid = MetricScriptedEngine::new(vec![(2.0, Some(1.0)), (5.0, Some(0.25))]);
+        assert!(matches!(
+            sample_hyperplane(&mut rigid, &plane, &retain),
+            Err(FluxError::InvalidConfig(reason)) if reason.contains("retain_gradients")
+        ));
+        let mut free = MetricScriptedEngine::new(vec![(2.0, None), (5.0, None)]);
+        let sampled = sample_hyperplane(&mut free, &plane, &retain).unwrap();
+        assert_eq!(sampled.gradients.unwrap().dim(), (8, 1));
+        let sampled = sample_hyperplane(&mut free, &plane, &config).unwrap();
+        assert_eq!(sampled.gradients, None);
     }
 }

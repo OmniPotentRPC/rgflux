@@ -35,11 +35,12 @@ Start with @@rst::doc:`Getting started <getting-started>`@@ for the install line
 |---+---+---+---|
 | Free-energy profile, barrier, and rate along a path | PAFI | @@rst::doc:`Tutorial <tutorials/pafi>`@@, @@rst::doc:`on a surface <howto/pafi>`@@, @@rst::ref:`on an engine <howto-pafi-engine>`@@ | @@rst::ref:`PAFI <explain-pafi>`@@ |
 | Smallest hyperplanar TST rate | OH-TST | @@rst::doc:`Tutorial <tutorials/oh-tst>`@@, @@rst::doc:`guide <howto/oh-tst>`@@ | @@rst::ref:`OH-TST <explain-ohtst>`@@, @@rst::doc:`comparison with harmonic TST <explanation/pafi-ohtst>`@@ |
-| Transmission coefficient \(\kappa\) | Bennett-Chandler reactive flux | @@rst::ref:`Shooting and the Kramers check <howto-kappa>`@@ | @@rst::ref:`Reactive flux <explain-kappa>`@@ |
-| Mean force \(\partial A / \partial c\) on a dividing plane | Constrained hyperplane sampling | @@rst::ref:`Sample a hyperplane <howto-hyperplane>`@@ | @@rst::ref:`Hyperplane sampling <explain-hyperplane>`@@ |
+| Transmission coefficient \(\kappa\) | Bennett-Chandler reactive flux, first crossings, quenched end states | @@rst::ref:`Shooting and the Kramers check <howto-kappa>`@@, @@rst::ref:`first crossings and quenches <howto-kappa-end-states>`@@ | @@rst::ref:`Reactive flux <explain-kappa>`@@ |
+| Mean force \(\partial A / \partial c\) on a dividing plane, and the torque that turns it | Constrained hyperplane sampling | @@rst::ref:`Sample a hyperplane <howto-hyperplane>`@@ | @@rst::ref:`Hyperplane sampling <explain-hyperplane>`@@ |
 | Rate without an equilibrium assumption | Forward flux sampling | @@rst::ref:`Direct FFS <howto-ffs>`@@ | @@rst::ref:`FFS <explain-ffs>`@@ |
 | Averages over a temperature range from one run | Multithermal OPES | @@rst::ref:`OPES and reweighting <howto-opes>`@@ | @@rst::ref:`OPES <explain-opes>`@@ |
 | Hop rates of a defect pair | PAFI with Bennett-Chandler | @@rst::doc:`Defect-pair rates <howto/defect-pair-rates>`@@ | @@rst::ref:`PAFI <explain-pafi>`@@ |
+| Long-time kinetics of a network of states | Rejection-free kinetic Monte Carlo, exact passage times and committors | @@rst::ref:`Build a rate table <howto-network>`@@ | @@rst::ref:`Rate networks <explain-network>`@@ |
 | Standard errors of correlated series | Batch means, effective sample size | @@rst::ref:`Diagnose a series <howto-stats>`@@ | @@rst::ref:`Diagnostics <explain-stats>`@@ |
 
 Potentials enter as an =rgsaddle::PointSurface=, an =eindir-core= objective (@@rst::ref:`how-to <howto-eindir>`@@), or an =rgpot= potential (@@rst::doc:`how-to <howto/rgpot>`@@). The unit conventions that hold across all of them are in @@rst::ref:`Units <explain-units>`@@.

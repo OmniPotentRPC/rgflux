@@ -107,5 +107,9 @@ pkg-config = "0.3"
 opt-level = 2
 
 [[example]]
+name = "cu_vacancy_adaptive"
+required-features = ["rgpot"]
+
+[[example]]
 name = "session_pafi"
 required-features = ["rgpot-md-session"]

@@ -1,0 +1,1 @@
+=network::build_rate_table= returns a =RateTable=. Its signature named a =Vec<f64>=, and every call returned =FluxError::Unimplemented=. =RateTable::cumulative= holds the running sums of all channels in one slice, and =RateTable::offsets= marks where each state begins.

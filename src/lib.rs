@@ -24,11 +24,15 @@
 //!   and optional `rgpot` and `rgpot-session` adapters.
 //! - [`stats`]: non-overlapping batch means, Geyer effective sample size
 //!   (`n_eff`), and Geweke two-window stationarity checks.
-//! - [`kappa`] and [`kappa::bennett_chandler`]: Bennett-Chandler reactive-flux
-//!   transmission coefficient estimator, generic [`DynamicsEngine`] shooter,
-//!   and Kramers spatial-diffusion factor.
+//! - [`kappa`] and [`kappa::bennett_chandler`]: transmission coefficients from
+//!   the Bennett-Chandler reactive flux, from first crossings
+//!   ([`kappa::shoot_first_crossing`]) and from quenched end states
+//!   ([`kappa::shoot_end_states`]) on any [`DynamicsEngine`], and Kramers
+//!   spatial-diffusion factor.
 //! - [`hyperplane`]: holonomic hyperplane free-energy gradient (`dA/dc`) and
-//!   dividing-surface configuration sampling via [`hyperplane::sample_hyperplane`].
+//!   dividing-surface configuration sampling via [`hyperplane::sample_hyperplane`],
+//!   and the offset and tilt derivatives with zero-variance control variates
+//!   via [`hyperplane::plane_gradient`].
 //! - [`pafi`]: Projected Average Force Integration along reaction paths
 //!   ([`pafi::PafiConfig`], [`pafi::FreeEnergyProfile`], [`pafi::pafi_profile`],
 //!   [`pafi::group_displacement_scan`], [`pafi::MeanForceIntegral`]).
@@ -44,13 +48,17 @@
 //!   ([`opes::OpesMultithermalSurface`]), the [`DynamicsEngine`] driver
 //!   [`opes::run_opes_multithermal`], and per-frame temperature reweighting
 //!   ([`opes::MultithermalReweighting`]).
-//! - [`network`]: symmetry-resolved kinetic networks and kMC rate tables
-//!   (`build_rate_table` is not yet implemented).
-//! - [`cu_reference`]: Daw and Chandross copper vacancy mobility. The
-//!   published column is the packaged Table II record. The lattice comes
-//!   from [`cu_reference::run_npt_lattice`], which refuses until an
-//!   rgpot-core release exports `eam_table_from_file` and
-//!   `eam_table_from_data`.
+//! - [`network`]: rejection-free kinetic Monte Carlo tables
+//!   ([`network::build_rate_table`]), exact passage times and committors of
+//!   the same network, and reversible rate estimates
+//!   ([`network::fit_reversible_rates`], [`network::fit_reversible_counts`]).
+//! - [`npt`]: the lattice constant of a cubic crystal at constant
+//!   temperature and pressure ([`npt::npt_lattice`]), from Langevin dynamics
+//!   with stochastic cell rescaling.
+//! - [`cu_reference`]: the vacancy mobility of copper beside Table II of Daw
+//!   and Chandross. [`cu_reference::run_npt_lattice`] measures the lattice
+//!   constant on a surface of the caller, and
+//!   [`cu_reference::cu_vacancy_comparison`] converts a hop rate with it.
 //!
 //! ## Quick example
 //!

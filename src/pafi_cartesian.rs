@@ -125,14 +125,13 @@
 //! quadrature on a bent valley, on a harmonic plane, and on a plane of two
 //! wells, and `tests/pafi_reference.rs` against the reference code.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
-use ndarray::{Array1, ArrayView1};
+use ndarray::Array1;
 use rayon::prelude::*;
-use std::sync::{Arc, Mutex};
+use rgmin::{Method, StopNorm};
 
-use rgmin::{Control, Error, Method, Oracle, Solver, Status, StopNorm};
-
+use crate::kappa::quench::{QuenchConfig, Quenched, descend};
 use rgsaddle::Region;
 use rgsaddle::arc_path::{ArcPath, PathGeometry};
 use rgsaddle::error::SaddleError;
@@ -912,7 +911,7 @@ impl<S: PointSurface> HyperplaneSampler for PafiAnalyticSampler<'_, S> {
             Some(_) => {
                 let quench = walk.minimum(&geometry.positions, &config.quench)?;
                 evaluations += quench.evaluations;
-                unconverged += usize::from(quench.unconverged);
+                unconverged += usize::from(!quench.converged);
                 Some(quench.position)
             }
             None => None,
@@ -924,7 +923,7 @@ impl<S: PointSurface> HyperplaneSampler for PafiAnalyticSampler<'_, S> {
             };
             let quench = walk.minimum(x, &config.quench)?;
             *evaluations += quench.evaluations;
-            unconverged += usize::from(quench.unconverged);
+            unconverged += usize::from(!quench.converged);
             if StopNorm::MaxAtom.of((&quench.position - basin).view()) <= limit {
                 return Ok(false);
             }
@@ -1083,84 +1082,31 @@ impl<S: PointSurface> Walk<'_, S> {
         Ok(())
     }
 
-    /// The minimum in the plane that `quench` reaches from `start`.
-    ///
-    /// The first failure of the surface, a gradient of the wrong length or
-    /// a value that is not finite ends the quench with that error. A stall
-    /// of the solver, or the step cap, ends it where it is, with
-    /// [`Quench::unconverged`] set.
-    fn minimum(&self, start: &Array1<f64>, quench: &RelaxConfig) -> Result<Quench, SaddleError> {
+    /// The minimum in the plane that `quench` reaches from `start`, a
+    /// [`descend`] on the gradient projected onto the plane.
+    fn minimum(&self, start: &Array1<f64>, quench: &RelaxConfig) -> Result<Quenched, SaddleError> {
+        let config = QuenchConfig::default()
+            .with_method(quench.method.clone())
+            .with_force_tol(quench.force_tol)
+            .with_max_steps(quench.max_steps)
+            .with_max_move(quench.max_atom_move)
+            .with_initial_step(quench.initial_step);
         let n = start.len();
-        let mut solver = Solver::new(
-            quench.method.clone(),
-            Control::default()
-                .with_maxiter(quench.max_steps)
-                .with_gtol(quench.force_tol)
-                .with_stop_norm(StopNorm::MaxAtom)
-                .with_istep(quench.initial_step),
-            n,
-        );
-        solver.set_atom_maxmove(quench.max_atom_move);
-        let evaluations = AtomicUsize::new(0);
-        let failure: Mutex<Option<SaddleError>> = Mutex::new(None);
-        let oracle = Oracle::unbounded(n, |x: ArrayView1<f64>| {
-            evaluations.fetch_add(1, Ordering::Relaxed);
-            let outcome = self.surface.eval(x).and_then(|(energy, mut gradient)| {
-                if gradient.len() != n {
-                    return Err(SaddleError::Shape(
-                        "PAFI quench gradient must match the path".into(),
-                    ));
+        let mut reached = descend(
+            |x| {
+                let (energy, mut gradient) = self.surface.eval(x)?;
+                // `descend` refuses a gradient of another length.
+                if gradient.len() == n {
+                    self.project(&mut gradient);
                 }
-                if !energy.is_finite() || !gradient.iter().all(|value| value.is_finite()) {
-                    return Err(SaddleError::NonFinite("PAFI quench energy or gradient"));
-                }
-                self.project(&mut gradient);
                 Ok((energy, gradient))
-            });
-            match outcome {
-                Ok(pair) => pair,
-                Err(error) => {
-                    let mut first = match failure.lock() {
-                        Ok(guard) => guard,
-                        Err(poisoned) => poisoned.into_inner(),
-                    };
-                    first.get_or_insert(error);
-                    (f64::NAN, Array1::from_elem(n, f64::NAN))
-                }
-            }
-        });
-        let mut x = start.clone();
-        let result = solver.run(&oracle, &mut x);
-        let recorded = match failure.into_inner() {
-            Ok(first) => first,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        if let Some(error) = recorded {
-            return Err(error);
-        }
-        let unconverged = match result {
-            Ok(report) => report.status != Status::Tolerance,
-            Err(Error::FireStalled { .. } | Error::AcceptStalled { .. }) => true,
-            Err(error) => return Err(SaddleError::Solver(format!("PAFI plane quench: {error}"))),
-        };
-        self.plane.restore_in_place(&mut x);
-        Ok(Quench {
-            position: x,
-            evaluations: evaluations.into_inner(),
-            unconverged,
-        })
+            },
+            start.view(),
+            &config,
+        )?;
+        self.plane.restore_in_place(&mut reached.position);
+        Ok(reached)
     }
-}
-
-/// The end of a quench in a plane.
-struct Quench {
-    /// The point the quench ended at, on the plane.
-    position: Array1<f64>,
-    /// Force evaluations it took.
-    evaluations: usize,
-    /// Whether the solver stalled or spent the step cap instead of
-    /// reaching the force tolerance.
-    unconverged: bool,
 }
 
 /// Integrate plane gradients with the trapezoid rule.

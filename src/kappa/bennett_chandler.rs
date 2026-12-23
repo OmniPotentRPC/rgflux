@@ -61,14 +61,15 @@
 //!   <https://doi.org/10.1016/S0031-8914(40)90098-2>
 
 use ndarray::ArrayView2;
-use rgmin::vecops::dot;
 
-use crate::engine::{DynamicsEngine, HyperplaneConstraint, validate_finite_slice};
+use crate::engine::{DynamicsEngine, HyperplaneConstraint};
 use crate::error::FluxError;
+use crate::kappa::quench::Endpoint;
+use crate::kappa::shooting;
 pub use crate::kappa::{DEFAULT_COMMIT_CHECKPOINTS, KappaConfig};
 use crate::stats::{
-    MIN_STATIONARITY_SAMPLES, SERIES_FLAT_TOL, StationarityReport, StatsConfig, batch_means,
-    check_stationarity,
+    BatchEstimate, MIN_STATIONARITY_SAMPLES, SERIES_FLAT_TOL, StationarityReport, StatsConfig,
+    batch_means, check_stationarity,
 };
 
 /// Default start fraction of the trajectory length defining the plateau window.
@@ -82,12 +83,6 @@ pub const DEFAULT_SHOOTING_STEPS: usize = 200;
 
 /// Default integration timestep in [`ShootingConfig`].
 pub const DEFAULT_SHOOTING_TIME_STEP: f64 = 0.01;
-
-/// SplitMix64 golden-ratio increment separating per-configuration PRNG seeds.
-const SHOT_SEED_INCREMENT: u64 = 0x9E37_79B9_7F4A_7C15;
-
-/// SplitMix64 mixing constant separating antithetic `(-v)` Langevin noise streams.
-const ANTITHETIC_SEED_MIX: u64 = 0xBF58_476D_1CE4_E5B9;
 
 /// Side of the dividing surface occupied by a trajectory at a given step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -141,6 +136,10 @@ pub struct ReactiveTrajectory {
     pub initial_normal_velocity: f64,
     /// Dividing-surface side occupied at each recorded post-launch time index `t = 0..T`.
     pub sides: Vec<Side>,
+    /// State whose basin holds the last configuration. `None` when it was not
+    /// quenched, when the quench did not converge, and when it ended in
+    /// neither state.
+    pub end_state: Option<Endpoint>,
 }
 
 impl ReactiveTrajectory {
@@ -159,7 +158,15 @@ impl ReactiveTrajectory {
         Ok(Self {
             initial_normal_velocity,
             sides,
+            end_state: None,
         })
+    }
+
+    /// Set [`Self::end_state`].
+    #[must_use]
+    pub fn with_end_state(mut self, end_state: Endpoint) -> Self {
+        self.end_state = Some(end_state);
+        self
     }
 }
 
@@ -326,6 +333,17 @@ pub fn estimate_bennett_chandler(
     trajectories: &[ReactiveTrajectory],
     config: &BennettChandlerConfig,
 ) -> Result<BennettChandlerEstimate, FluxError> {
+    // Two consecutive trajectories can be the halves of an antithetic pair.
+    estimate_flux_ratio(trajectories, config, 2)
+}
+
+/// [`estimate_bennett_chandler`] for trajectories in groups of `group`, which
+/// no error block divides.
+pub(super) fn estimate_flux_ratio(
+    trajectories: &[ReactiveTrajectory],
+    config: &BennettChandlerConfig,
+    group: usize,
+) -> Result<BennettChandlerEstimate, FluxError> {
     if trajectories.is_empty() {
         return Err(FluxError::EmptyInput(
             "no reactive-flux trajectories supplied",
@@ -451,11 +469,7 @@ pub fn estimate_bennett_chandler(
         });
     }
 
-    // Linearized ratio influence values around `plateau`, whose full-sample mean is
-    // `plateau` and whose batch-means SE accounts for numerator-denominator covariance
-    // and inter-trajectory correlation.
-    let mut linearized = Vec::with_capacity(n_traj);
-    for traj in trajectories {
+    let terms = trajectories.iter().map(|traj| {
         let theta_bar = traj.sides[win_start..win_end]
             .iter()
             .map(|s| s.indicator())
@@ -466,27 +480,9 @@ pub fn estimate_bennett_chandler(
         } else {
             0.0
         };
-        let influence =
-            (n_traj as f64) * traj.initial_normal_velocity * (theta_bar - plateau * pos_ind)
-                / pos_flux_sum;
-        linearized.push(plateau + influence);
-    }
-
-    // When consecutive trajectories are antithetic pairs or correlated configurations,
-    // align blocks to even widths whenever `n_traj >= 4` and no explicit batch_size was set.
-    let ensemble_stats_cfg = if config.stats.batch_size.is_none() && n_traj >= 4 {
-        let base_est = batch_means(&linearized, &config.stats)?;
-        let bs = base_est.batch_size;
-        let even_bs = if bs.is_multiple_of(2) { bs } else { bs + 1 };
-        if n_traj / even_bs >= 2 {
-            config.stats.clone().with_batch_size(even_bs)
-        } else {
-            config.stats.clone()
-        }
-    } else {
-        config.stats.clone()
-    };
-    let batch_est = batch_means(&linearized, &ensemble_stats_cfg)?;
+        (traj.initial_normal_velocity, theta_bar, pos_ind)
+    });
+    let batch_est = ratio_error(plateau, pos_flux_sum, terms, group, &config.stats)?;
 
     Ok(BennettChandlerEstimate {
         kappa_t,
@@ -499,48 +495,36 @@ pub fn estimate_bennett_chandler(
     })
 }
 
-fn restore_constraint_and_fail<E: DynamicsEngine + ?Sized>(
-    engine: &mut E,
-    saved: Option<HyperplaneConstraint>,
-    err: FluxError,
-) -> FluxError {
-    let _ = engine.set_constraint(saved);
-    err
-}
-
-fn shoot_half<E: DynamicsEngine + ?Sized>(
-    engine: &mut E,
-    dividing_surface: &HyperplaneConstraint,
-    steps: usize,
-    time_step: f64,
-    commit_checkpoints: usize,
-    commitment_distance: f64,
-) -> Result<Vec<Side>, FluxError> {
-    let mut sides = Vec::with_capacity(steps);
-    let mut run: (Option<Side>, usize) = (None, 0);
-    for _ in 0..steps {
-        engine.step(time_step)?;
-        let s = dividing_surface.signed_distance(engine.positions())?;
-        let side = Side::from_signed_distance(s);
-        sides.push(side);
-        let state = if s <= -commitment_distance {
-            Some(Side::Reactant)
-        } else if s >= commitment_distance {
-            Some(Side::Product)
-        } else {
-            None
-        };
-        run = match (state, run.0) {
-            (Some(curr), Some(prev)) if curr == prev => (state, run.1 + 1),
-            (Some(_), _) => (state, 1),
-            (None, _) => (None, 0),
-        };
-        if commit_checkpoints > 0 && run.1 >= commit_checkpoints {
-            sides.resize(steps, side);
-            break;
+/// Block-averaged error of `ratio = sum_i(w_i s_i) / sum_i(w_i p_i)` from the
+/// terms `(w_i, s_i, p_i)` in the order they were sampled, with `total` the
+/// denominator.
+///
+/// The blocks average the linearized ratio. Its mean is `ratio`, and its
+/// fluctuations hold the covariance of numerator and denominator. Unless
+/// [`StatsConfig::batch_size`] is set, the width of a block is a multiple of
+/// `group`, so terms that belong together stay together.
+pub(super) fn ratio_error(
+    ratio: f64,
+    total: f64,
+    terms: impl ExactSizeIterator<Item = (f64, f64, f64)>,
+    group: usize,
+    stats: &StatsConfig,
+) -> Result<BatchEstimate, FluxError> {
+    let n = terms.len();
+    let linearized: Vec<f64> = terms
+        .map(|(weight, score, counted)| {
+            ratio + (n as f64) * weight * (score - ratio * counted) / total
+        })
+        .collect();
+    if group > 1 && stats.batch_size.is_none() && n >= 2 * group {
+        let width = batch_means(&linearized, stats)?
+            .batch_size
+            .next_multiple_of(group);
+        if n / width >= 2 {
+            return batch_means(&linearized, &stats.clone().with_batch_size(width));
         }
     }
-    Ok(sides)
+    batch_means(&linearized, stats)
 }
 
 /// Shoot reactive-flux trajectories from `initial_positions` on `dividing_surface`
@@ -578,134 +562,9 @@ pub fn shoot_reactive_trajectories<E: DynamicsEngine + ?Sized>(
     initial_positions: ArrayView2<'_, f64>,
     config: &ShootingConfig,
 ) -> Result<Vec<ReactiveTrajectory>, FluxError> {
-    if initial_positions.nrows() == 0 {
-        return Err(FluxError::EmptyInput(
-            "shoot_reactive_trajectories requires at least one initial configuration",
-        ));
-    }
-    let dof = engine.dof();
-    if initial_positions.ncols() != dof {
-        return Err(FluxError::Shape {
-            expected: dof,
-            got: initial_positions.ncols(),
-            context: "shoot_reactive_trajectories initial_positions columns",
-        });
-    }
-    dividing_surface.validate()?;
-    if dividing_surface.normal.len() != dof {
-        return Err(FluxError::Shape {
-            expected: dof,
-            got: dividing_surface.normal.len(),
-            context: "shoot_reactive_trajectories dividing_surface normal",
-        });
-    }
-    if config.steps < MIN_STATIONARITY_SAMPLES {
-        return Err(FluxError::InvalidConfig(
-            "ShootingConfig::steps must be at least 4",
-        ));
-    }
-    if !config.time_step.is_finite() || config.time_step <= 0.0 {
-        return Err(FluxError::InvalidConfig(
-            "ShootingConfig::time_step must be finite and positive",
-        ));
-    }
-    let commit_checkpoints = config.kappa.commit_checkpoints;
-    if commit_checkpoints > config.steps {
-        return Err(FluxError::InvalidConfig(
-            "KappaConfig::commit_checkpoints must not exceed ShootingConfig::steps",
-        ));
-    }
-    let commitment_distance = config.kappa.commitment_distance;
-    if !commitment_distance.is_finite() {
-        return Err(FluxError::NonFinite("KappaConfig::commitment_distance"));
-    }
-    if commit_checkpoints > 0 && commitment_distance <= 0.0 {
-        return Err(FluxError::InvalidConfig(
-            "KappaConfig::commitment_distance must be strictly positive when early commitment is enabled",
-        ));
-    }
-    if commit_checkpoints == 0 && commitment_distance < 0.0 {
-        return Err(FluxError::InvalidConfig(
-            "KappaConfig::commitment_distance must be non-negative",
-        ));
-    }
-    for row in initial_positions.rows() {
-        validate_finite_slice(row, "shoot_reactive_trajectories initial_positions")?;
-    }
-
-    let saved_constraint = engine.constraint().cloned();
-    engine.set_constraint(None)?;
-
-    let capacity = if config.antithetic {
-        2 * initial_positions.nrows()
-    } else {
-        initial_positions.nrows()
-    };
-    let mut trajectories = Vec::with_capacity(capacity);
-
-    for (idx, x0) in initial_positions.rows().into_iter().enumerate() {
-        let shot_seed = config
-            .seed
-            .wrapping_add((idx as u64).wrapping_mul(SHOT_SEED_INCREMENT));
-
-        if let Err(e) = engine.set_positions(x0) {
-            return Err(restore_constraint_and_fail(engine, saved_constraint, e));
-        }
-        if let Err(e) = engine.shoot_velocities(shot_seed) {
-            return Err(restore_constraint_and_fail(engine, saved_constraint, e));
-        }
-        let v_plus = engine.velocities().to_owned();
-        let v0_normal = dot(dividing_surface.normal.view(), v_plus.view());
-
-        let sides_plus = match shoot_half(
-            engine,
-            dividing_surface,
-            config.steps,
-            config.time_step,
-            commit_checkpoints,
-            commitment_distance,
-        ) {
-            Ok(sides) => sides,
-            Err(e) => return Err(restore_constraint_and_fail(engine, saved_constraint, e)),
-        };
-        match ReactiveTrajectory::new(v0_normal, sides_plus) {
-            Ok(t) => trajectories.push(t),
-            Err(e) => return Err(restore_constraint_and_fail(engine, saved_constraint, e)),
-        }
-
-        if config.antithetic {
-            let v_minus = v_plus.mapv(|c| -c);
-            if let Err(e) = engine.set_positions(x0) {
-                return Err(restore_constraint_and_fail(engine, saved_constraint, e));
-            }
-            // Seed an independent thermal-noise stream before installing `-v_plus`.
-            if let Err(e) = engine.shoot_velocities(shot_seed ^ ANTITHETIC_SEED_MIX) {
-                return Err(restore_constraint_and_fail(engine, saved_constraint, e));
-            }
-            if let Err(e) = engine.set_velocities(v_minus.view()) {
-                return Err(restore_constraint_and_fail(engine, saved_constraint, e));
-            }
-
-            let sides_minus = match shoot_half(
-                engine,
-                dividing_surface,
-                config.steps,
-                config.time_step,
-                commit_checkpoints,
-                commitment_distance,
-            ) {
-                Ok(sides) => sides,
-                Err(e) => return Err(restore_constraint_and_fail(engine, saved_constraint, e)),
-            };
-            match ReactiveTrajectory::new(-v0_normal, sides_minus) {
-                Ok(t) => trajectories.push(t),
-                Err(e) => return Err(restore_constraint_and_fail(engine, saved_constraint, e)),
-            }
-        }
-    }
-
-    engine.set_constraint(saved_constraint)?;
-    Ok(trajectories)
+    shooting::trajectories(engine, dividing_surface, initial_positions, config, |_| {
+        Ok(None)
+    })
 }
 
 /// Shoot reactive-flux trajectories through `engine` and compute the
