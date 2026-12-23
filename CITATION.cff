@@ -13,7 +13,7 @@ repository-code: "https://github.com/OmniPotentRPC/rgflux"
 version: "1.4.0"
 # [[[end]]]
 # [[[cog import rgflux_version as v; cog.outl(f'date-released: {v.RELEASE_DATE}')]]]
-date-released: 2026-12-20
+date-released: 2026-12-23
 # [[[end]]]
 license: MIT
 keywords:
