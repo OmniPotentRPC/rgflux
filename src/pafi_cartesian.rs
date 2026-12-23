@@ -1004,10 +1004,13 @@ struct Walk<'a, S> {
 impl<S: PointSurface> Walk<'_, S> {
     fn gradient(&self, x: &Array1<f64>) -> Result<Array1<f64>, SaddleError> {
         let (_energy, gradient) = self.surface.eval(x.view())?;
-        if gradient.len() != x.len() || !gradient.iter().all(|value| value.is_finite()) {
+        if gradient.len() != x.len() {
             return Err(SaddleError::Shape(
                 "PAFI gradient must match the path".into(),
             ));
+        }
+        if !gradient.iter().all(|value| value.is_finite()) {
+            return Err(SaddleError::NonFinite("PAFI gradient"));
         }
         Ok(gradient)
     }

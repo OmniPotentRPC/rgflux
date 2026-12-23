@@ -787,6 +787,8 @@ enum Fault {
     Fails,
     /// Every gradient is one entry short.
     ShortGradient,
+    /// The in-plane entry of every gradient is not a number.
+    NotANumber,
     /// The gradient reverses on every call, so every step goes against the
     /// force that follows it and FIRE never gains speed.
     Reversing,
@@ -815,6 +817,7 @@ impl PointSurface for Faulty {
         match self.fault {
             Fault::Fails => Err(SaddleError::Invalid("surface failed in the quench".into())),
             Fault::ShortGradient => Ok((energy, Array1::from_vec(vec![gx]))),
+            Fault::NotANumber => Ok((energy, Array1::from_vec(vec![gx, f64::NAN]))),
             Fault::Reversing => {
                 let sign = if call & 1 == 0 { 1.0 } else { -1.0 };
                 Ok((energy, Array1::from_vec(vec![sign * (gx + 1.0), sign * gy])))
@@ -873,6 +876,21 @@ fn a_gradient_of_the_wrong_length_in_the_quench_is_a_shape_error() {
             assert!(message.contains("quench gradient"), "{message}");
         }
         other => panic!("the shape error was hidden: {other:?}"),
+    }
+}
+
+/// Without the basin test the walk is the first to see the gradient.
+#[test]
+fn a_gradient_that_is_not_finite_is_no_shape_error() {
+    let geometry = widening_plane();
+    for max_jump in [None, Some(0.4)] {
+        let surface = Faulty::new(Fault::NotANumber);
+        let config = quench_config().with_max_jump(max_jump);
+        let result = average_hyperplane(&surface, &geometry, &config);
+        assert!(
+            matches!(result, Err(SaddleError::NonFinite(_))),
+            "max_jump {max_jump:?}: {result:?}"
+        );
     }
 }
 
