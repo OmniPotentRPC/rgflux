@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import tempfile
 import unittest
@@ -72,13 +73,13 @@ class CodeSpanTests(unittest.TestCase):
         text = (ROOT / "docs" / "orgmode" / "contributing" / "index.org").read_text(
             encoding="utf-8"
         )
-        line = next(
-            row
+        line, version = next(
+            (row, match[1])
             for row in text.splitlines()
-            if row.startswith("=rgsaddle= 1.0.0, =rgmin= 1.0.0,")
+            if (match := re.match(r"=rgsaddle= ([0-9.]+), =rgmin= [0-9.]+,", row))
         )
         rendered = generate_llms.clean_inline(line)
-        self.assertIn('`version = "1.0.0"`', rendered)
+        self.assertIn(f'`version = "{version}"`', rendered)
         self.assertNotIn("`version `", rendered)
 
     def test_index_html_attributes_are_not_split(self) -> None:

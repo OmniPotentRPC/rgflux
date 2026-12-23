@@ -5,8 +5,11 @@
 `src/` contains the Rust library. The public method modules are `pafi`,
 `ohtst`, `hyperplane`, `ffs`, `opes`, `network`, `kappa`, `stats`, and
 `engine`.
-Optional engine adapters live below `src/engine/`. Integration tests are in
-`tests/`. Canonical documentation sources are Org files in `docs/orgmode/`.
+Optional engine adapters live below `src/engine/`. `src/capi/` is the C ABI
+of `include/rgflux.h`, which hosts load at run time: within one ABI major the
+wire layouts are frozen, and `rgflux_ops_t` and `rgflux_caps_t` grow at their
+end. Integration tests are in `tests/`. Canonical documentation sources are
+Org files in `docs/orgmode/`.
 Files in `docs/source/` are Sphinx support files and exported documentation
 is generated during the documentation build. CI helpers are in `ci/`.
 
@@ -21,13 +24,13 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-Feature gated engines need their external libraries. The default, `rgpot`,
-and `rgpot-session` feature combinations can be checked with:
+Feature gated engines need their external libraries. The default, `capi`,
+`rgpot`, and `rgpot-session` feature combinations can be checked with:
 
 ```sh
 cargo check --locked --features rgpot
 cargo check --locked --features rgpot-session
-cargo check --locked --features rgpot,rgpot-session
+cargo check --locked --features capi,rgpot,rgpot-session
 ```
 
 ## Documentation
@@ -53,7 +56,7 @@ python3 ci/check_links.py
 emacs --batch -l docs/export.el
 python3 -m pip install -r docs/requirements.txt
 sphinx-build -b linkcheck -n -W --keep-going docs/source target/docs-linkcheck
-cargo doc --locked --no-deps --features rgpot,rgpot-session
+cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
 sphinx-build -b html -n -W --keep-going docs/source docs/build
 ci/check_rustdoc.sh
 ```

@@ -137,6 +137,7 @@ The optional engines are Cargo features:
 | Feature | Enables | Needs outside Cargo |
 |---+---+---|
 | none | `engine::native`, every estimator and sampler | nothing |
+| `capi` | the C ABI of `include/rgflux.h` in `librgflux` (doc:`howto/c-abi <howto/c-abi>`) | nothing |
 | `rgpot` | `engine::rgpot::RgpotSurface` over `rgpot-core` potential callbacks | nothing |
 | `rgpot-session` | `engine::rgpot_session::RgpotSessionEngine` over the `rgpot` MD session ABI | nothing |
 | `lammpc` | `engine::lammpc::LammpcEngine` over `liblammpc` | `liblammpc`, its LAMMPS runtime, and the `capnp` command-line tool |
@@ -1155,7 +1156,7 @@ A polyline cannot be used. Its tangent is the chord, which jumps at every image,
 | `trajectories`| 1                   | independent trajectories per plane; with more than one, the error is the spread of their means, as in the reference code |
 | `integrator`  | `LeimkuhlerMatthews`| `PafiIntegrator::EulerMaruyama` is the direct step of the paper's Eq. (9)                |
 | `mean_force`  | `ReferenceCode`     | `PafiMeanForce::PublishedEquation8` adds the Jacobian term of the paper's Eq. (8)        |
-| `seed`        | 1                   | seed of the noise; trajectory `i` takes `seed + i`                                       |
+| `seed`        | 1                   | seed of the noise; trajectory `i` takes `seed + 1000003 i`                               |
 | `fix_com`     | `true`              | hold the center of mass, when the vector has at least two atoms                          |
 | `retain`      | 16                  | configurations kept per plane, evenly spaced from sample 0 through `samples` minus one; both ends are kept when this is above 1, and it must not exceed `samples` |
 | `target_error`| `None`              | stop when the barrier error is at or below this; `None` runs one pass                    |
@@ -1166,7 +1167,7 @@ A polyline cannot be used. Its tangent is the chord, which jumps at every image,
 
 By default the step is the one of Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), doi:10.1093/amrx/abs010, Eq. (3), the high-friction limit of BAOAB: the noise of a step is the sum of two consecutive draws. Averages are second order in `time_step`, and on a harmonic plane at `μ k dt = 1.2` the tests find `⟨y²⟩` within four errors of its exact value. `μ dt ∇E` is a length, so `μ dt` is length² per energy. The step must be small against the stiffest mode of the plane. `tests/pafi_analytic.rs` runs a harmonic plane at `μ k dt = 1.2`, where an Euler-Maruyama step samples `⟨y²⟩` 2.5 times too wide. Set `integrator` to `PafiIntegrator::EulerMaruyama` to take that step anyway.
 
-A configuration is checked on entry. `thermal`, `mobility` and `time_step` must be finite and positive, `stride` and `trajectories` positive, `blocks` at least 2, `samples` at least `2 * blocks`, `retain` at most `samples`, and a given `max_jump` finite and positive. A bad value is `SaddleError::Invalid`.
+A configuration is checked on entry. `thermal`, `mobility` and `time_step` must be finite and positive, and so must `mobility * time_step`, which scales the drift of a step, and `2 * mobility * time_step * thermal`, the variance of its noise. `stride` and `trajectories` must be positive, `blocks` at least 2, `samples` at least `2 * blocks`, `retain` at most `samples`, and a given `max_jump` finite and positive. A bad value is `SaddleError::Invalid`.
 
 `max_jump` keeps the walk in the basin of the path. The production run is cut into `blocks` stretches. The thermalized configuration and the end of every stretch are quenched within the plane and compared with the minimum of the plane quenched from the path. If one atom is farther than `max_jump`, the configuration has left the basin. A stretch that left it is dropped and sampled again from the end of the last kept one, and a thermalization is sampled again from the path. The reference code drops such a trajectory the same way, at 0.4 Å. More dropped stretches than `blocks` is an error, because walks keep leaving the basin on that plane. `HyperplaneAverage::rejected` counts them.
 
@@ -1315,7 +1316,7 @@ Optimal hyperplanar transition state theory (OH-TST), in `rgflux::ohtst`, also w
 ## What is computed
 OH-TST takes the dividing surface to be a hyperplane and moves it to the maximum of its free energy. By the variational principle of transition state theory that plane gives the smallest hyperplanar TST rate. Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001), doi:10.1063/1.1415499, introduced the method; Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005), doi:10.1016/j.cpc.2005.03.064, follow the same optimum on two-dimensional surfaces where the free energy of a line is a single integral.
 
-:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940,voterDynamicalCorrections1985`
+:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940,voterDynamicalCorrections1985,kirkwoodStatisticalMechanics1935`
 
 The module `rgflux::ohtst` takes any `PointSurface`. It does not know what a vacancy or a molecule is. Coordinates are mass-weighted, `q = M^{1/2} x`; `MassWeighted` wraps a Cartesian surface with a checked `MassMetric`. A plane is a point `p` and a unit normal `ν` pointing from the reactant to the product, and its free energy is
 
@@ -1363,12 +1364,12 @@ let config = PlaneOptimizerConfig::default().with_sampler(sampler.clone())
 - *Hard region and chained starts.* With `LangevinConfig::with_region` a chain of planes starts each sample from the last configuration of the plane before, projected onto the new plane. When that projection lands outside the region, the start is drawn back along the plane toward the plane's own point to the first admitted configuration, and the burn-in equilibrates it. A region that has no usable boundary normal, such as a site-occupancy predicate, needs `PlaneIntegrator::Ghmc`, which refuses a step that leaves the region and reverses the momentum.
 - *Force and torque.* Each sample returns the Euclidean gradient blocks `∂A/∂p = ⟨ν · ∇V⟩ ν` and `∂A/∂ν = -⟨(ν · ∇V)(q - p)⟩`, the torque about the sample centroid `-Cov(ν · ∇V, q)`, and the in-plane virial `⟨P∇V · (q - p)⟩`, which is `(n - 1 - held) kT` on any plane without walls. Errors are block standard errors, with the block width at least twice the integrated autocorrelation time.
 - *Control variates.* `LangevinConfig::with_control(HarmonicReference::new(saddle))` adds the zero-variance control variates of Assaraf and Caffarel, Phys. Rev. Lett. 83, 4682 (1999), doi:10.1103/PhysRevLett.83.4682, as carried over to Markov chains by Mira, Solgi and Imparato, Stat. Comput. 23, 653 (2013), doi:10.1007/s11222-012-9344-6, built from the Hessian at the saddle by conjugate gradients on Hessian actions. They are unbiased for any reference. They remove the part of the fluctuations linear in the in-plane coordinates, so they pay on planes turned away from the saddle mode and not on the saddle plane itself, where `P H₀ ν` vanishes. The raw estimates stay in `PlaneSample::uncontrolled`.
-- *Optimizer.* `PlaneOptimizer` climbs `A` by the Riemannian trust region of Absil, Baker and Gallivan, Found. Comput. Math. 7, 303 (2007), doi:10.1007/s10208-005-0179-9, as rgmin runs it on `S(U) × R`. Every plane is sampled from the start plane's point with one seed and burn-in, so nearby planes share their noise, and the change of `A` from the current plane to a trial is the trapezoid of their sampled gradients along the chord between them, exact when `A` is quadratic. The trust region compares that change with its model to accept the trial and to size the radius, which is at most `max_translation`, a length along the normal. The model Hessian is one curvature per factor measured along the trial steps, or the harmonic one of `PlaneMetric::Harmonic`. The sample grows by the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127 (2012), doi:10.1007/s10107-012-0572-5, and the run stops when both gradient blocks have been within a confidence band of zero for `patience` accepted planes in a row. `PlaneOptimum` reports the outer and inner (truncated conjugate gradient) iterations, the accepted planes, the planes sampled and the force calls, Hessian actions included.
+- *Optimizer.* `PlaneOptimizer` climbs `A` by the Riemannian trust region of Absil, Baker and Gallivan, Found. Comput. Math. 7, 303 (2007), doi:10.1007/s10208-005-0179-9, as rgmin runs it on `S(U) × R`. Every plane is sampled from the start plane's point with one seed and burn-in, so nearby planes share their noise, and the change of `A` from the current plane to a trial is the trapezoid of their sampled gradients along the chord between them, exact when `A` is quadratic. The trust region compares that change with its model to accept the trial and to size the radius, which is at most `max_translation`, a length along the normal. The model Hessian is one curvature per factor measured along the trial steps, or the harmonic one of `PlaneMetric::Harmonic`. The sample grows by the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127 (2012), doi:10.1007/s10107-012-0572-5, and the run stops when, for `patience` accepted planes in a row, both gradient blocks are within `confidence` standard errors of zero and the steps that reached those planes are within the same errors divided by the model curvature. The gradient is tested as well as the step because a step cut at the trust radius is short whatever the gradient. A trial plane whose sample would pass `max_evaluations` is not sampled, and the run ends with `MaxEvaluations`. `PlaneOptimum` reports the outer iterations that sampled a trial plane, the inner (truncated conjugate gradient) iterations, the accepted planes, the planes sampled and the force calls, Hessian actions included.
 - *Reactant normalization.* `basin_density` samples planes parallel to a given normal around the minimum, spaced by the harmonic standard deviation `σ_ξ² = kT nᵀ H_R⁻¹ n` from conjugate gradients on Hessian actions, and returns `Z_H(0)/Z_R = [∫ exp(-ΔA(ξ)/kT) dξ]⁻¹`. The planes are sampled from the minimum outward, each from the last configuration of the plane inside it, and each side keeps its own window: it ends where the rise of `A` passes `BasinConfig::cap` (10 kT by default), where `A` turns over at the edge of the basin, or at `BasinConfig::width` standard deviations, so a wall behind the minimum and a shoulder before the barrier take as many planes as they need. A not-a-knot cubic spline through the mean forces integrates to `A`. Leaving out each interior plane in turn estimates the interpolation error, and planes are added where it is largest until it falls below `BasinConfig::refine` statistical errors. The spline is linear in the mean forces, so the delta method gives the error of `ln ρ` exactly to first order, and Stein control variates from the Hessian at the minimum (`BasinConfig::control`) remove the harmonic part of each mean force's fluctuations. The crossing estimator of the 2001 paper, Eq. 22, kept as `ReactantDensity::crossing_density`, has infinite variance.
 - *Work.* `reversible_work_along` integrates `dA` along a `PlanePath` by Simpson's rule (or the trapezoid rule); `reversible_work` is the same along straight legs. `PlanePath::curve` gives the planes of projected average force integration (PAFI; Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503): through each point of a curve, such as a minimum energy path from the reactant minimum to the saddle, normal to its tangent, with a chord-length cubic spline whose end tangents can be clamped to the soft mode at the minimum and the unstable mode at the saddle. `PlanePath::trace` gives the optimizer's own iterates, `PlanePath::legs` straight legs, and `PlanePath::then` joins paths that share a plane. `A` is a function of the plane, so every path between two planes gives the same work. The same nodes give the work without quadrature error by Bennett's acceptance ratio, J. Comput. Phys. 22, 245 (1976), doi:10.1016/0021-9991(76)90078-4, between neighbours, and with `with_mbar(true)` by MBAR across all nodes (Shirts and Chodera, J. Chem. Phys. 129, 124105 (2008), doi:10.1063/1.2978177). `Transport::Rigid` carries one plane onto the next by the minimal rotation; `Transport::Gaussian` first applies, within the plane, the optimal transport map between Gaussians with the two planes' fitted moments (Olkin and Pukelsheim, Linear Algebra Appl. 48, 257 (1982), doi:10.1016/0024-3795(82)90112-4), as targeted free-energy perturbation (Jarzynski, Phys. Rev. E 65, 046122 (2002), doi:10.1103/PhysRevE.65.046122). The map is fitted to configurations interleaved with, and never the same as, the ones it is applied to, since a map fitted to its own evaluation samples biases the estimate (Rizzi, Carloni and Parrinello, J. Phys. Chem. Lett. 12, 9449 (2021), doi:10.1021/acs.jpclett.1c02135). The fitted change is shrunk toward the rigid map by the positive-part James–Stein factor (James and Stein, Proc. Fourth Berkeley Symp. 1, 361 (1961)) of its size against the change between two halves of one plane's samples, so in many dimensions with few samples the map does not add noise. Each neighbouring pair reports its two-state overlap (Klimovich, Shirts and Mobley, J. Comput.-Aided Mol. Des. 29, 397 (2015), doi:10.1007/s10822-015-9840-9), and pairs below `ReversibleWorkConfig::min_overlap` (0.03) are named in `ReversibleWork::warnings`. `WorkEstimate` picks the integrated, BAR or MBAR value that the rate uses.
 - *Recrossing.* `transmission_coefficient` and `plane_transmission` shoot trajectories from the configurations a sample retained, forward and backward from flux-weighted velocities, with a mass for every coordinate and Langevin friction or none; the friction must be that of the dynamics `κ` corrects, since `κ` depends on it (Kramers, Physica 7, 284 (1940), doi:10.1016/S0031-8914(40)90098-2). `Counting::Final` is the reactive flux of Bennett (1977) and Chandler, J. Chem. Phys. 68, 2959 (1978), doi:10.1063/1.436049, and `Counting::FirstCrossing` the effective positive flux of van Erp, Moroni and Bolhuis, J. Chem. Phys. 118, 7762 (2003), doi:10.1063/1.1562614, after Anderson, J. Chem. Phys. 58, 4684 (1973), doi:10.1063/1.1679032, which counts a reactive trajectory once and keeps the variance down when trajectories recross. The end state is the side of the plane (`EndState::Side`) or the basin a steepest-descent quench reaches (`EndState::Quench`), assigned to the nearest reference minimum by the Euclidean distance or the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730 (`PermutationDistance`), so that relabelled like atoms are one state. `TransmissionConfig::commit` ends a half once that many checkpoints in a row agree on a state.
 - *Harmonic limit.* `anharmonic_correction` gives the first-order correction to harmonic TST, `ln(k / k_HTST) = c₁ kT + O(kT²)`, and the first-order offset of the optimal plane, from Hessian actions and third and fourth directional derivatives at Gaussian probes. No full Hessian is formed.
-- *Restricted thermodynamic integration.* On a fixed plane, lambda thermodynamic integration estimates the anharmonic factor `F_full - F_harm` from the ensemble average `⟨V_full - V_harm⟩_λ`. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: `V_λ = (1-λ) V_harm + λ V_full`. The stable scalar observable is `THERMODYNAMIC_DERIVATIVE` (`potential.full_minus_harmonic`). `ThermodynamicDerivative` evaluates it on any sampled configuration; `ThermodynamicSurfaceSampler` runs projected BAOAB on `V_λ` for analytic surfaces; `ThermodynamicSampler` attaches the observable to any `HyperplaneSampler` that returns positions; `thermodynamic_integration` and `restricted_thermodynamic_integration` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, `LammpsSamplerConfig::with_thermodynamic_reference` stores the Taylor model in the sampler coordinates. `lammpc_session_md_set_thermodynamic_coupling` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. `lammpc_session_md_potential_energy` supplies the unmixed `V_full`.
+- *Restricted thermodynamic integration.* On a fixed plane, lambda thermodynamic integration (Kirkwood, J. Chem. Phys. 3, 300 (1935), doi:10.1063/1.1749657) estimates the anharmonic factor `F_full - F_harm` from the ensemble average `⟨V_full - V_harm⟩_λ`. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: `V_λ = (1-λ) V_harm + λ V_full`. The stable scalar observable is `THERMODYNAMIC_DERIVATIVE` (`potential.full_minus_harmonic`). `ThermodynamicDerivative` evaluates it on any sampled configuration; `ThermodynamicSurfaceSampler` runs projected BAOAB on `V_λ` for analytic surfaces; `ThermodynamicSampler` attaches the observable to any `HyperplaneSampler` that returns positions; `thermodynamic_integration` and `restricted_thermodynamic_integration` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, `LammpsSamplerConfig::with_thermodynamic_reference` stores the Taylor model in the sampler coordinates. `lammpc_session_md_set_thermodynamic_coupling` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. `lammpc_session_md_potential_energy` supplies the unmixed `V_full`.
 
 ## A hop rate for diffusion
 When a site has several exits and the barrier is a few `kT`, a trajectory that has crossed the plane hops again before it has settled, and the Bennett-Chandler `κ` depends on the window that decides commitment. `displacement_transmission` asks for the net displacement instead and needs no window.
@@ -1417,8 +1418,8 @@ Every reference is computed independently of the sampler: closed forms, quadratu
 | `tests/ohtst_transmission.rs` | Kramers' `κ_K` and its value on a turned plane | `κ_K = 0.5` at `γ = 1.5`: 0.48975 ± 0.01139 (Bennett–Chandler), 0.50415 ± 0.00681 (first crossing); turned 25°, 0.88133 without friction: 0.88647 ± 0.00623 and 0.88696 ± 0.00469; with masses, 0.81404: 0.81079 ± 0.00624 and 0.81445 ± 0.00597 |
 | `tests/ohtst_displacement.rs` | diffusion of Langevin trajectories on a periodic potential; the Bennett-Chandler coefficient | barrier `2 kT`, friction 0.3: `κ_D` 1.39227 ± 0.01093, above one since a crossing carries on over further barriers, and `k a² κ_D` 1.01406 ± 0.00796 against 1.01024 ± 0.02230 from the trajectories, where `k a²` alone is 0.72835; barrier `8 kT`, friction 1: `κ_D` 0.78516 ± 0.00858 against `κ` 0.77271 ± 0.00808 |
 | `tests/ohtst_bligaard_jonsson.rs` | the 2005 paper's Eckart model, line quadrature | the paper's angles 1.16°, 43° at 0.1182, 1.33° and 71.2° at 0.2266, 1.43° and 75.6° at 0.3 against quadrature; its 1.24° at 0.01 is 1.170°; `κ(1.405°)/κ(75.6°)` 0.63679 ± 0.01465 against 0.62660 from the quadrature `k_TST` ratio |
-| `tests/ohtst_skewed_well.rs` | two-dimensional quadrature | `Z_H/Z_R` 1.3966 ± 0.0017 against 1.396348 at `kT = 0.1`; `ln κ k_TST` -12.11548 and -12.13886 on lines whose `ln k_TST` are -11.78081 and -10.32538; work along the PAFI planes of the minimum energy path at `kT = 0.4`, 0.87431 ± 0.00679 (Simpson), 0.87673 ± 0.00545 (MBAR) against 0.87272; along the optimizer's trace 0.06295 ± 0.00392 against 0.06199 |
-| `tests/ohtst_coupled_modes.rs` | product quadrature, 48 dimensions | `Z_H/Z_R` 3.4669 ± 0.0035 against 3.466707; the optimizer from the saddle plane turned 0.3 rad ends 0.0022 rad off the axis at the offset 0.068867 ± 0.000224 against 0.068873; `ln κ + ln Z` -47.57538 ± 0.00853 and -47.63150 ± 0.02744 on two planes; work to the saddle plane 2.60477 ± 0.00192 (Simpson), 2.60107 ± 0.00431 (MBAR, rigid) and 2.60063 ± 0.00519 (MBAR, Gaussian) against 2.60354 |
+| `tests/ohtst_skewed_well.rs` | two-dimensional quadrature | `Z_H/Z_R` 1.3966 ± 0.0017 against 1.396348 at `kT = 0.1`; `ln κ k_TST` -12.11548 and -12.13886 on lines whose `ln k_TST` are -11.78081 and -10.32538; work along the PAFI planes of the minimum energy path at `kT = 0.4`, 0.87431 ± 0.00679 (Simpson), 0.87673 ± 0.00545 (MBAR) against 0.87272; along the optimizer's trace 0.06374 ± 0.00385 against 0.06167 |
+| `tests/ohtst_coupled_modes.rs` | product quadrature, 48 dimensions | `Z_H/Z_R` 3.4669 ± 0.0035 against 3.466707; the optimizer from the saddle plane turned 0.3 rad ends 0.0021 rad off the axis at the offset 0.068819 ± 0.000256 against 0.068873; `ln κ + ln Z` -47.57538 ± 0.00853 and -47.63150 ± 0.02744 on two planes; work to the saddle plane 2.60477 ± 0.00192 (Simpson), 2.60107 ± 0.00431 (MBAR, rigid) and 2.60063 ± 0.00519 (MBAR, Gaussian) against 2.60354 |
 | `tests/ohtst_leps.rs` | line quadrature, harmonic TST | the dimer seed, the climb from it, `Z_H/Z_R` 0.6516 ± 0.0007 against 0.6509, the rate against quadrature, the approach to harmonic TST; `κ k_TST` 2.9441e-5 and 2.9078e-5 on two lines; work along the PAFI planes 2.92179 ± 0.03840 (Simpson), 2.92919 ± 0.00290 (MBAR) against 2.92859, with the smallest neighbour overlap 0.346 under the rigid map and 0.471 under the Gaussian one |
 
 ## Limits
@@ -1778,46 +1779,142 @@ The relaxed minimum sits at \(x = -0.372\), close to the \(A\)-anchored basin pr
 ## Next
 :doc:`../tutorials/pafi` and :doc:`../tutorials/oh-tst` run the full sampling machinery, on an analytic surface, that this how-to's potential could equally be dropped into: nothing downstream of ``PointSurface`` distinguishes an rgpot potential from any other.
 
-## Use the C ABI for Cartesian PAFI and OH-TST
+## Use the rate and free-energy methods from C
 
-~include/rgflux.h~ (ABI 1.1) exports Cartesian PAFI and, from minor 1, OH-TST transmission. The config, result,
-callback and status layouts match the PAFI types in ~rgsaddle.h~, and the
-estimator behind them is ~pafi::cartesian::pafi_profile~.
+`include/rgflux.h` (ABI 1.2) exports PAFI, OH-TST transmission, lambda integration on a fixed hyperplane and Bennett-Chandler shooting from the shared library `librgflux`. A host links the library or opens it at run time.
 
-Build the shared library with the ~capi~ feature:
+| Functions | Method | Rust function | Since |
+|---+---+---+---|
+| `rgflux_pafi_*` | Projected average force integration along a path of configurations cite:`swinburneUnsupervisedCalculation2018` | `pafi::cartesian::pafi_profile` | 1.0 |
+| `rgflux_ohtst_*` | Transmission coefficient of a hyperplane that the library samples cite:`johannessonOptimizationHyperplanar2001` | `ohtst::sample_plane` and `ohtst::transmission_coefficient` | 1.1 |
+| `rgflux_hyperplane_*` | Free energy of the full potential against a harmonic one on a fixed hyperplane, by integration over the coupling \(\lambda\) cite:`kirkwoodStatisticalMechanics1935` with a sampler of the host | `ohtst::thermodynamic_integration` | 1.2 |
+| `rgflux_bennett_chandler_*` | Transmission coefficient \(\kappa(t)\) from configurations of the host on the dividing surface cite:`bennettMolecularDynamics1977,chandlerStatisticalMechanics1978` | `kappa::surface::bennett_chandler` | 1.2 |
+
+The config, result, callback and status layouts of the first three are those of the same types in `rgsaddle.h`. A caller of `rgsaddle_pafi_*`, `rgsaddle_ohtst_*` or `rgsaddle_hyperplane_*` renames the prefix and the constants.
+
+## Build the library
 
 ```console
-cargo rustc --release --lib --features capi --crate-type cdylib
+$ cargo build --release --features capi
 ```
 
-This writes ~target/release/librgflux.so~ (~.dylib~ on macOS). Call
-~rgflux_abi_stamp~ first: it returns the ABI major and minor and the sizes of
-the wire structs, and a caller refuses a library whose major differs from
-~RGFLUX_ABI_MAJOR~.
+This writes `target/release/librgflux.so` (`.dylib` on macOS, `rgflux.dll` on Windows). The library exports the functions of the header only when it is built with the `capi` feature.
 
-## OH-TST transmission
+## Load it at run time
 
-~rgflux_ohtst_create~ takes an ~rgflux_ohtst_config_t~, the number of degrees
-of freedom, and a point and a normal in mass-weighted coordinates.
-~rgflux_ohtst_run~ samples that plane with ~ohtst::sample_plane~ and shoots
-from the retained configurations with ~ohtst::transmission_coefficient~, the
-Bennett-Chandler coefficient counted at the end of the halves
-(~RGFLUX_OHTST_COUNT_FINAL~) or at the first crossing
-(~RGFLUX_OHTST_COUNT_FIRST_CROSSING~). ~rgflux_ohtst_result~ returns \(\kappa\),
-its block standard error and the shot counts, and ~rgflux_ohtst_curve~ returns
-\(\kappa(t)\) at the checkpoints. A failed run drops the previous result, and
-the getters then return ~RGFLUX_NO_EVALUATION~. ~rgflux_ohtst_abi_stamp~ gives
-the sizes of the two OH-TST structs.
+A host that links `librgflux` calls every function by name. A host that opens the library by path resolves two functions by name and takes every other operation from a table:
 
-The surface callback is ~rgflux_point_surface_fn~, the one PAFI uses. A run
-may enter it from more than one thread at once, so it must be thread safe.
-The layouts are those of the OH-TST types that ~rgsaddle.h~ carried at its ABI
-minor 72; a caller of ~rgsaddle_ohtst_*~ renames the prefix and the status
-constants.
+1. `rgflux_abi_compatible` takes the ABI version and the struct sizes that the host was compiled with. It returns `RGFLUX_OK` when the library serves that host, and `RGFLUX_ABI_MISMATCH` when it does not. Call it before anything else. `rgflux_abi_stamp` gives the values of the library, for the message of a refusal.
+2. `rgflux_ops_get` fills `rgflux_ops_t`. The host sets `size` to the size of the struct it compiled; the library writes the members that fit and nulls the ones it does not have. A null member is an operation this library lacks.
+
+The layouts of the stamps, the configs, the results and the callbacks do not change within one `RGFLUX_ABI_MAJOR`, and the minor is informational. `rgflux_ops_t` and `rgflux_caps_t` grow at their end. `rgflux_capabilities` says which methods the library supports, and `rgflux_ohtst_abi_stamp`, `rgflux_hyperplane_abi_stamp` and `rgflux_bennett_chandler_abi_stamp` give the struct sizes of one method each.
+
+Keep the library loaded once a method has run: its worker threads outlive the call.
+
+The program below opens the library that its argument names and prints the barrier of \((1 - x^2)^2\) from the first well to the top. Along a path of one coordinate the plane is a point, so the result has no sampling error: it is \(1 - h^2 = 0.99\), the trapezoid rule at the frame spacing \(h = 0.1\).
+
+```C
+#include <dlfcn.h>
+#include <stdio.h>
+
+#include "rgflux.h"
+
+static rgflux_status_t double_well(void *user, int64_t n_dof, const double *position,
+                                   double *energy, double *gradient) {
+  (void)user;
+  if (n_dof != 1)
+    return RGFLUX_SHAPE;
+  const double x = position[0];
+  *energy = (1.0 - x * x) * (1.0 - x * x);
+  gradient[0] = -4.0 * x * (1.0 - x * x);
+  return RGFLUX_OK;
+}
+
+int main(int argc, char **argv) {
+  void *library = argc == 2 ? dlopen(argv[1], RTLD_NOW | RTLD_LOCAL) : NULL;
+  if (library == NULL) {
+    fprintf(stderr, "usage: %s /path/to/librgflux.so\n", argv[0]);
+    return 1;
+  }
+  rgflux_status_t (*abi_compatible)(const rgflux_abi_stamp_t *);
+  rgflux_status_t (*ops_get)(rgflux_ops_t *);
+  *(void **)&abi_compatible = dlsym(library, "rgflux_abi_compatible");
+  *(void **)&ops_get = dlsym(library, "rgflux_ops_get");
+  if (abi_compatible == NULL || ops_get == NULL)
+    return 1;
+
+  const rgflux_abi_stamp_t host = {RGFLUX_ABI_MAJOR, RGFLUX_ABI_MINOR, sizeof(rgflux_version_t),
+                                   sizeof(rgflux_pafi_config_t), sizeof(rgflux_pafi_result_t)};
+  rgflux_ops_t rgflux = {.size = sizeof rgflux};
+  if (abi_compatible(&host) != RGFLUX_OK || ops_get(&rgflux) != RGFLUX_OK ||
+      rgflux.pafi_create == NULL)
+    return 1;
+
+  double frames[11];
+  for (int i = 0; i < 11; ++i)
+    frames[i] = -1.0 + 0.1 * i;
+  const rgflux_pafi_config_t config = {
+      .version = RGFLUX_VERSION_INIT,
+      .thermal = 0.02,
+      .mobility = 1.0,
+      .time_step = 0.01,
+      .thermalize = 5,
+      .stride = 1,
+      .samples = 200,
+      .blocks = 2,
+      .seed = 3,
+      .max_rounds = 1,
+  };
+  RgfluxPafi *session = rgflux.pafi_create(&config, 11, 1, frames, NULL, 0);
+  rgflux_pafi_result_t result;
+  if (session == NULL || rgflux.pafi_run(session, double_well, NULL) != RGFLUX_OK ||
+      rgflux.pafi_result(session, &result) != RGFLUX_OK) {
+    fprintf(stderr, "%s\n", rgflux.last_error());
+    return 1;
+  }
+  printf("library %s: barrier %.4f\n", rgflux.version(), result.barrier);
+  rgflux.pafi_free(session);
+  return 0;
+}
+```
+
+```console
+$ cc -std=c11 -I include barrier.c -ldl -o barrier
+$ ./barrier target/release/librgflux.so
+library 2.0.0: barrier 0.9900
+```
+
+`tests/c/abi_host.c` is a host of the same kind that runs all four methods and compares each with an exact value.
+
+`rgsaddle` is such a host. From version 3.0.0, `rgsaddle_pafi_*`, `rgsaddle_ohtst_*` and `rgsaddle_hyperplane_*` forward to the library that the environment variable `RGFLUX_LIBRARY` names, or to `librgflux` on the search path of the loader.
+
+## Status codes, errors and threads
+
+Every function that returns a status returns `RGFLUX_OK` on success. A `create` function returns `NULL` when it refuses its arguments. Branch on the code; `rgflux_last_error` has the reason of the last call that failed on the calling thread. A failed run drops the previous result, and the getters then return `RGFLUX_NO_EVALUATION`.
+
+Distinct sessions may run at the same time. One session must not be used by two threads at once.
+
+## PAFI and OH-TST
+
+Both methods take the surface as a `rgflux_point_surface_fn`: positions in, energy and gradient out. A run may enter it from more than one thread at once, so it must be thread safe. The positions are finite, and an energy or a gradient that is not finite ends the run with `RGFLUX_NON_FINITE`.
+
+`rgflux_pafi_create` takes the path as `n_frames` rows of `n_dof` doubles and, optionally, the arc lengths of the planes. `rgflux_pafi_result` returns the barrier with its standard error, and `rgflux_pafi_profile` the mean force and the free energy on every plane.
+
+`rgflux_ohtst_create` takes a point and a normal in mass-weighted coordinates. `rgflux_ohtst_run` samples that plane and shoots from the retained configurations. The coefficient is counted at the end of the halves (`RGFLUX_OHTST_COUNT_FINAL`) or at the first crossing (`RGFLUX_OHTST_COUNT_FIRST_CROSSING`). `rgflux_ohtst_result` returns \(\kappa\), its block standard error and the shot counts, and `rgflux_ohtst_curve` returns \(\kappa(t)\) at the checkpoints.
+
+## Lambda integration on a fixed plane
+
+The host owns the sampler. `rgflux_hyperplane_sampler_create` wraps a `rgflux_sample_hyperplane_fn`, and `rgflux_hyperplane_thermodynamic_integration` calls it once for each Gauss-Legendre value of \(\lambda\), on the calling thread. A request (`rgflux_hyperplane_budget_t`) carries \(\lambda\), the thermal energy, a seed, the warm-up, the stride and the number of records. The callback samples \(V_{\mathrm{harmonic}} + \lambda (V_{\mathrm{full}} - V_{\mathrm{harmonic}})\) on the plane and hands every record to the emit function, with \(V_{\mathrm{full}} - V_{\mathrm{harmonic}}\) in `thermodynamic_derivative`.
+
+The result is \(F_{\mathrm{full}} - F_{\mathrm{harmonic}}\) with the block standard error of the sampling; the error of the quadrature is not in it. A mean that drifts over the records returns `RGFLUX_NOT_EQUILIBRATED`, and records that are too correlated for the blocks return `RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES`.
+
+## Bennett-Chandler shooting
+
+`rgflux_bennett_chandler_create` takes configurations on the dividing surface, one after another, a reference point on that surface and the direction of the product. `rgflux_bennett_chandler_run` draws thermal velocities, integrates every shot with one mass for all coordinates, and stores \(\kappa(t)\). `plateau_record` is the index of the stored value that `rgflux_bennett_chandler_result` returns as \(\kappa\); `rgflux_bennett_chandler_curve` returns the whole curve, which is how to choose it.
 
 ## Use the Fortran bindings
 
-`fortran/rgflux.f90` is a Fortran 2008 module, `rgflux`, over `include/rgflux.h` (ABI major 1, minor 1) through `iso_c_binding`. It binds the two session families of the C ABI: Cartesian PAFI and OH-TST transmission. See doc:`the C ABI how-to <c-abi>` for the C functions behind it.
+`fortran/rgflux.f90` is a Fortran 2008 module, `rgflux`, over `include/rgflux.h` (ABI major 1, minor 2) through `iso_c_binding`. It binds two of the session families of the C ABI: Cartesian PAFI and OH-TST transmission. Lambda integration and Bennett-Chandler shooting have no Fortran interface. See doc:`the C ABI how-to <c-abi>` for the C functions behind it.
 
 ## Build and link
 
@@ -2575,14 +2672,14 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `cu_reference` | This page, copper vacancy mobility types and functions, and generated inventory | `explanation.org`, /Copper vacancy mobility reference (`cu_reference`)/; `examples/cu_vacancy_adaptive.rs` |
 | `engine` | This page, features, configuration, traits, types, methods, constants, and generated inventory | `howto.org` examples for hyperplanes, trajectory methods, and `EindirSurface`; `getting-started.org`, /Choose an engine/ |
 | internal `config` | This page, /Configuration structs and field defaults/, plus every `with_*` path in the generated inventory | No separate guide; the convention is the section named here |
-| C ABI and Python | This page, /Binding surface/, doc:`howto/c-abi <howto/c-abi>` | `capi` PAFI and OH-TST; no Python |
+| C ABI and Python | This page, /Binding surface/, doc:`howto/c-abi <howto/c-abi>` | `capi`: PAFI, OH-TST transmission, lambda integration and Bennett-Chandler shooting; no Python |
 
 ## Cargo features
 
 | Feature | Dependencies | Description |
 |---+---+---|
 | `default` | none | Pure-Rust `engine::native`, `stats`, `kappa`, `hyperplane`, `ohtst`, `ffs`, `pafi`, and `network` over `rgsaddle` and `rgmin` |
-| `capi` | none | `cdylib` C ABI of Cartesian PAFI and OH-TST transmission (`include/rgflux.h`) |
+| `capi` | none | C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting (`include/rgflux.h`), exported by the shared library `librgflux` |
 | `rgpot` | `dep:rgpot-core` | Enables `engine::rgpot::RgpotSurface` and `RgpotConfig` over `rgpot_core::potential::PotentialImpl` DLPack callbacks |
 | `rgpot-session` | `dep:rgpot-core` | Enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`OpenMm`, `NbLib`, `Lammps`) |
 | `rgpot-md-session` | `rgpot-session`, `rgpot-core/profile` | Enables `engine::md_session::MdSessionEngine` over a live `rgpot_core::md_session::MdSession` |
@@ -2949,15 +3046,18 @@ field set is listed above.
 
 ### C ABI
 
-With `capi`, `include/rgflux.h` exports `rgflux_abi_stamp` and `rgflux_pafi_*`.
-Layouts match `rgsaddle.h` PAFI; the estimator is `pafi::cartesian::pafi_profile`.
-See doc:`howto/c-abi <howto/c-abi>`.
+With `capi`, the shared library `librgflux` exports `include/rgflux.h`. The guide is doc:`howto/c-abi <howto/c-abi>`.
 
-From ABI minor 1 the header also exports `rgflux_ohtst_abi_stamp` and
-`rgflux_ohtst_*` (`create`, `set_config`, `run`, `result`, `curve`, `free`) from
-`capi::ohtst`. A run calls `ohtst::sample_plane` and
-`ohtst::transmission_coefficient`; the layouts match the OH-TST types of
-`rgsaddle.h` at its ABI minor 72.
+| Functions | Since minor | Rust module |
+|---+---+---|
+| `rgflux_abi_stamp` | 0 | `capi` |
+| `rgflux_pafi_create`, `_set_config`, `_run`, `_result`, `_profile`, `_free` | 0 | `capi`, over `pafi::cartesian::pafi_profile` |
+| `rgflux_ohtst_abi_stamp`, `rgflux_ohtst_create`, `_set_config`, `_run`, `_result`, `_curve`, `_free` | 1 | `capi::ohtst`, over `ohtst::sample_plane` and `ohtst::transmission_coefficient` |
+| `rgflux_abi_compatible`, `rgflux_last_error`, `rgflux_version`, `rgflux_capabilities`, `rgflux_ops_get` | 2 | `capi::abi` |
+| `rgflux_hyperplane_abi_stamp`, `rgflux_hyperplane_sampler_create`, `rgflux_hyperplane_sampler_free`, `rgflux_hyperplane_thermodynamic_integration`, `rgflux_thermodynamic_derivative_observable` | 2 | `capi::hyperplane`, over `ohtst::thermodynamic_integration` |
+| `rgflux_bennett_chandler_abi_stamp`, `rgflux_bennett_chandler_create`, `_set_config`, `_run`, `_result`, `_curve`, `_free` | 2 | `capi::bennett_chandler`, over `kappa::surface::bennett_chandler` |
+
+The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in `rgsaddle.h`. `rgflux_ops_t` holds every function of the table except `rgflux_abi_stamp`, `rgflux_abi_compatible` and `rgflux_ops_get`, which a host resolves by name.
 
 ### Fortran
 
@@ -3023,7 +3123,7 @@ stale, and refuses a hand-written count outside the block.
 ### Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2095 qualified public item paths.
+This inventory lists 2221 qualified public item paths.
 
 #### `DynamicsEngine`
 
@@ -3182,6 +3282,7 @@ This inventory lists 2095 qualified public item paths.
 - `rgflux::capi`
 - `rgflux::capi::RGFLUX_ABI_MAJOR`
 - `rgflux::capi::RGFLUX_ABI_MINOR`
+- `rgflux::capi::RGFLUX_ABI_MISMATCH`
 - `rgflux::capi::RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES`
 - `rgflux::capi::RGFLUX_INVALID_PARAMETER`
 - `rgflux::capi::RGFLUX_LANDSCAPE_BOUND`
@@ -3226,6 +3327,102 @@ This inventory lists 2095 qualified public item paths.
 - `rgflux::capi::RgfluxPointSurfaceFn`
 - `rgflux::capi::RgfluxVersion::major`
 - `rgflux::capi::RgfluxVersion::minor`
+- `rgflux::capi::abi`
+- `rgflux::capi::abi::RgfluxCaps::bennett_chandler`
+- `rgflux::capi::abi::RgfluxCaps::hyperplane_ti`
+- `rgflux::capi::abi::RgfluxCaps::ohtst`
+- `rgflux::capi::abi::RgfluxCaps::pafi`
+- `rgflux::capi::abi::RgfluxCaps::size`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_abi_stamp`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_create`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_curve`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_free`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_result`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_run`
+- `rgflux::capi::abi::RgfluxOps::bennett_chandler_set_config`
+- `rgflux::capi::abi::RgfluxOps::capabilities`
+- `rgflux::capi::abi::RgfluxOps::hyperplane_abi_stamp`
+- `rgflux::capi::abi::RgfluxOps::hyperplane_sampler_create`
+- `rgflux::capi::abi::RgfluxOps::hyperplane_sampler_free`
+- `rgflux::capi::abi::RgfluxOps::hyperplane_thermodynamic_integration`
+- `rgflux::capi::abi::RgfluxOps::last_error`
+- `rgflux::capi::abi::RgfluxOps::ohtst_abi_stamp`
+- `rgflux::capi::abi::RgfluxOps::ohtst_create`
+- `rgflux::capi::abi::RgfluxOps::ohtst_curve`
+- `rgflux::capi::abi::RgfluxOps::ohtst_free`
+- `rgflux::capi::abi::RgfluxOps::ohtst_result`
+- `rgflux::capi::abi::RgfluxOps::ohtst_run`
+- `rgflux::capi::abi::RgfluxOps::ohtst_set_config`
+- `rgflux::capi::abi::RgfluxOps::pafi_create`
+- `rgflux::capi::abi::RgfluxOps::pafi_free`
+- `rgflux::capi::abi::RgfluxOps::pafi_profile`
+- `rgflux::capi::abi::RgfluxOps::pafi_result`
+- `rgflux::capi::abi::RgfluxOps::pafi_run`
+- `rgflux::capi::abi::RgfluxOps::pafi_set_config`
+- `rgflux::capi::abi::RgfluxOps::reserved`
+- `rgflux::capi::abi::RgfluxOps::size`
+- `rgflux::capi::abi::RgfluxOps::thermodynamic_derivative_observable`
+- `rgflux::capi::abi::RgfluxOps::version`
+- `rgflux::capi::bennett_chandler`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandler`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::major`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::minor`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::sizeof_bennett_chandler_config`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::sizeof_bennett_chandler_result`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::blocks`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::flags`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::friction`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::mass`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::plateau_record`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::record_every`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::seed`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::shots`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::steps`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::thermal`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::time_step`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::version`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::error`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::flags`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::forward`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::kappa`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::records`
+- `rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::version`
+- `rgflux::capi::hyperplane`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::major`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::minor`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_budget`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_observation`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_ti_config`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_ti_result`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::flags`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::lambda`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::positions`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::samples`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::seed`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::stride`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::thermal`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::thermalize`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneBudget::version`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneEmitFn`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneObservation::constraint_force`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneObservation::position`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneObservation::projected_force`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneObservation::thermodynamic_derivative`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneSampler`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneSampler::sample_hyperplane`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::blocks`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::flags`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::nodes`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::samples`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::seed`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::stride`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::thermal`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::thermalize`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::version`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiResult::error`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiResult::evaluations`
+- `rgflux::capi::hyperplane::RgfluxHyperplaneTiResult::free_energy`
+- `rgflux::capi::hyperplane::RgfluxSampleHyperplaneFn`
 - `rgflux::capi::ohtst`
 - `rgflux::capi::ohtst::RgfluxOhtst`
 - `rgflux::capi::ohtst::RgfluxOhtstAbiStamp::major`
@@ -4595,8 +4792,37 @@ This inventory lists 2095 qualified public item paths.
 - `rgflux::ohtst::ThermodynamicDerivative::reference`
 - `rgflux::ohtst::ThermodynamicDerivative::with_reference`
 - `rgflux::ohtst::ThermodynamicIntegrationConfig`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::blocks`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::default`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::nodes`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::observable`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::samples`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::seed`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::stride`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::thermal`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::thermalize`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_blocks`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_nodes`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_observable`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_samples`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_seed`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_stride`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_thermal`
+- `rgflux::ohtst::ThermodynamicIntegrationConfig::with_thermalize`
 - `rgflux::ohtst::ThermodynamicIntegrationEstimate`
+- `rgflux::ohtst::ThermodynamicIntegrationEstimate::error`
+- `rgflux::ohtst::ThermodynamicIntegrationEstimate::evaluations`
+- `rgflux::ohtst::ThermodynamicIntegrationEstimate::free_energy`
+- `rgflux::ohtst::ThermodynamicIntegrationEstimate::nodes`
 - `rgflux::ohtst::ThermodynamicIntegrationNode`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::derivative`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::effective_samples`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::equilibration`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::error`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::evaluations`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::lambda`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::tau`
+- `rgflux::ohtst::ThermodynamicIntegrationNode::weight`
 - `rgflux::ohtst::ThermodynamicSampler`
 - `rgflux::ohtst::ThermodynamicSampler::constrained_directions`
 - `rgflux::ohtst::ThermodynamicSampler::energy`
@@ -5268,7 +5494,7 @@ Full API documentation for every item below is in the rustdoc, under `rgflux::oh
 ## Engines
 | Type | Role |
 |------+------|
-| `HyperplaneSampler` | The trait every constrained-ensemble engine implements: it samples one `Hyperplane` under a `HyperplaneSampleBudget` and returns a `HyperplaneEnsemble` of `HyperplaneObservation`. `reversible_work`, `reversible_work_along` and PAFI's `average_hyperplane_with_sampler` take one |
+| `HyperplaneSampler` | The trait every constrained-ensemble engine implements: it samples one `Hyperplane` under a `HyperplaneSampleBudget` and returns a `HyperplaneEnsemble` of `HyperplaneObservation`. `reversible_work`, `reversible_work_along` and PAFI's `average_hyperplane_with_sampler` take one. A record with a value that is not finite is `SaddleError::NonFinite` |
 | `AnalyticSurfaceSampler` | The reference `HyperplaneSampler` for a `PointSurface`: projected BAOAB or GHMC dynamics. `new(&surface, config)` then `with_start(position)` seeds the first plane, as the `start` argument of `sample_plane` does |
 | `HyperplaneDynamics` | The trait that shoots trajectories from a plane for `transmission_coefficient` |
 | `AnalyticSurfaceDynamics` | The reference `HyperplaneDynamics` for a `PointSurface`: `new(&surface)` |
@@ -5276,17 +5502,17 @@ Full API documentation for every item below is in the rustdoc, under `rgflux::oh
 ## Plane optimization
 | Type | Role |
 |------+------|
-| `PlaneOptimizerConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `max_records = 16_000`, `norm_test = 0.5`, `max_translation = 0.1`, `max_rotation = 0.05`, `metric = PlaneMetric::Blocks`, `metric_rank = 32`, `rotation_basis = None`, `translate = true`, `rotate = true`, `recenter = true`, `confidence = 2.0`, `tolerance = 0.0`, `patience = 3`, `max_iterations = 100`, `max_evaluations = 10_000_000`. `with_sampler` sets the `LangevinConfig` each trial plane is sampled with; `with_rotation_basis` restricts the sphere of normals to a subspace |
+| `PlaneOptimizerConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `max_records = 16_000`, `norm_test = 0.5`, `max_translation = 0.1`, `max_rotation = 0.05`, `metric = PlaneMetric::Blocks`, `metric_rank = 32`, `rotation_basis = None`, `translate = true`, `rotate = true`, `recenter = true`, `confidence = 2.0`, `tolerance = 0.0`, `patience = 3`, `max_iterations = 100`, `max_evaluations = 10_000_000`. `with_sampler` sets the `LangevinConfig` each trial plane is sampled with; `with_rotation_basis` restricts the sphere of normals to a subspace. `max_evaluations` has to admit the first sample and, with `PlaneMetric::Harmonic`, the Hessian actions of the metric before it |
 | `PlaneMetric` | `Blocks` (the default, weights the sphere by `l^2` with `l = max_translation / max_rotation`) or `Harmonic(HarmonicReference)` (the Hessian at a reference point as the sphere's tangent metric, so a step on a quadratic saddle is a Newton step) |
 | `PlaneOptimizer` | `new(seed, config)` then `run(surface)`: a Riemannian trust region on the product manifold of the sphere of normals and the offset along it, reporting the optimized plane in `PlaneOptimum::plane` |
-| `PlaneOptimum` | The optimized `plane`, outer and inner (truncated conjugate-gradient) iteration counts, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
+| `PlaneOptimum` | The optimized `plane`, the outer iterations that sampled a trial plane, the inner (truncated conjugate-gradient) iterations, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
 | `PlaneTrace` | One of the optimizer's accepted planes along its own iterates: `plane`, `normal_force` and its error, and the length `rotation` of the torque about the pivot, with its `rotation_error` and the `records` sampled. `PlanePath::trace` threads these into a path for `reversible_work_along` |
-| `PlaneOptimizerStatus` | Why `PlaneOptimizer::run` stopped: `Converged` when the accepted-step criterion passed for the configured patience, `MaxIterations` when the outer iteration cap was reached with a finite last estimate, or `MaxEvaluations` when another sample would exceed the evaluation cap |
+| `PlaneOptimizerStatus` | Why `PlaneOptimizer::run` stopped: `Converged` when the gradient blocks and the step to the plane passed the convergence test for the configured patience, or the gradient vanished exactly, `MaxIterations` when the outer iteration cap was reached with a finite last estimate, or `MaxEvaluations` when another sample would exceed the evaluation cap |
 
 ## Reactant normalization
 | Type | Role |
 |------+------|
-| `BasinConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `spacing = 1.0`, `width = 8.0`, `cap = 10.0`, `refine = 0.5`, `resolution = 1e-4`, `refinements = 8`, `control = true`, `hvp_step = 1e-4`, `tolerance = 1e-10`. `with_sampler` sets the per-plane `LangevinConfig`; `cap`, `width` and `refine` bound the window on each side of the minimum and the leave-one-out spline refinement; `with_control` adds Stein control variates from the Hessian at the minimum |
+| `BasinConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `spacing = 1.0`, `width = 8.0`, `cap = 10.0`, `refine = 0.5`, `resolution = 1e-4`, `refinements = 8`, `control = true`, `hvp_step = 1e-4`, `tolerance = 1e-10`. `with_sampler` sets the per-plane `LangevinConfig`; `cap`, `width` and `refine` bound the window on each side of the minimum and the leave-one-out spline refinement, and `width` is at least one and at most 1 048 576 times `spacing`; `with_control` adds Stein control variates from the Hessian at the minimum |
 | `basin_density` | `basin_density(surface, minimum, normal, config)` samples planes parallel to `normal`, spreading from `minimum`, and returns a `BasinDensity` |
 | `BasinDensity` | `plane` (through the minimum, with the integration normal), `thermal`, `density` (`Z_H(0)/Z_R`) and its `density_error`, the harmonic `spread` (`sigma_xi`) and `harmonic_density`, per-plane `offsets`, `slopes` and their errors, the integrated `profile`, the `window` and how each side `ends` (`BasinEnd`), the extrapolated-tail fraction `tail`, a leave-one-out `quadrature_error`, and `evaluations`. Implements `PlaneDensity`, the trait `ohtst_rate` reads a reactant normalization through |
 | `BasinEnd` | `Cap` (the free energy rose past `BasinConfig::cap`), `Turn` (it turned over: the true edge of the basin), or `Width` (the window ran out at `BasinConfig::width` before either) |
@@ -5344,15 +5570,17 @@ For a hop with vector `d` between two coarse positions, such as lattice sites of
 `tests/ohtst_displacement.rs` checks `k a² κ_D` on `V = -A cos x + ½ c y²` at a barrier of `2 kT` and friction 0.3 against the diffusion constant of Langevin trajectories (1.01406 ± 0.00796 against 1.01024 ± 0.02230, with `κ_D` 1.39227 ± 0.01093), `κ_D` against the Bennett-Chandler coefficient at a barrier of `8 kT` (0.78516 ± 0.00858 against 0.77271 ± 0.00808), and that a run is repeated bit for bit.
 
 ## Thermodynamic integration on one plane
+`thermodynamic_integration` and `restricted_thermodynamic_integration` integrate \(\langle \partial V_\lambda / \partial \lambda \rangle_\lambda\) over Gauss-Legendre values of the coupling \(\lambda\) (Kirkwood, J. Chem. Phys. 3, 300 (1935), doi:10.1063/1.1749657). Every node is one ensemble of a `HyperplaneSampler` under a budget that carries `lambda` and the name of the observable, by default `THERMODYNAMIC_DERIVATIVE`.
+
 | Type | Role |
 |------+------|
 | `HarmonicExpansion` | Second-order Taylor expansion of a `PointSurface` about a `HarmonicReference` point |
 | `ThermodynamicDerivative` | Observable `V_full - V_harmonic` at a sampled configuration |
 | `ThermodynamicSampler` | Records `V_full - V_harmonic` from sampled positions and attaches that observable to an inner sampler |
 | `ThermodynamicSurfaceSampler` | Projected BAOAB or GHMC sampler on `V_lambda` built from a harmonic Taylor expansion of the full surface |
-| `ThermodynamicIntegrationConfig` | Settings for fixed-plane lambda thermodynamic integration |
-| `ThermodynamicIntegrationNode` | One lambda node and its block estimate |
-| `ThermodynamicIntegrationEstimate` | `F_full - F_harmonic` on one fixed hyperplane |
+| `ThermodynamicIntegrationConfig` | Non-exhaustive. Defaults: `thermal = 0.02585`, `nodes = 8`, `thermalize = 500`, `stride = 5`, `samples = 2000`, `blocks = 20`, `seed = 1`, `observable = THERMODYNAMIC_DERIVATIVE`. Setters `with_thermal`, `with_nodes`, `with_thermalize`, `with_stride`, `with_samples`, `with_blocks`, `with_seed`, `with_observable`. Needs a positive `kT`, one node, a stride of one, two blocks and two records per block |
+| `ThermodynamicIntegrationNode` | One lambda node: `lambda`, its `weight`, the mean `derivative` with its block `error`, `tau`, `effective_samples`, `evaluations` and the `equilibration` report |
+| `ThermodynamicIntegrationEstimate` | `free_energy`, `F_full - F_harmonic` on the plane, its `error` from the independent nodes (the quadrature error is not in it), the `nodes` in ascending lambda and the total `evaluations` |
 | `AnalyticThermodynamicSampler` | Analytic reference backend for `V_lambda = (1-lambda) V_harmonic + lambda V_full` |
 
 ## Exact samples of a quadratic plane
@@ -5409,6 +5637,8 @@ The site carries the `rustdoc` output of the crate, built from the same commit a
      - Direct forward flux sampling
    * - `rgflux::opes <../rustdoc/rgflux/opes/index.html>`_
      - Multithermal OPES bias, driver, state files, and reweighting
+   * - `rgflux::capi <../rustdoc/rgflux/capi/index.html>`_
+     - C ABI of ``include/rgflux.h`` (feature ``capi``)
    * - `rgflux::stats <../rustdoc/rgflux/stats/index.html>`_
      - Batch means, effective sample size, and stationarity checks
    * - `rgflux::defect_pair <../rustdoc/rgflux/defect_pair/index.html>`_
@@ -5425,7 +5655,7 @@ The site carries the `rustdoc` output of the crate, built from the same commit a
 ## Build it from a checkout
 
 ```console
-$ cargo doc --locked --no-deps --features rgpot,rgpot-session --open
+$ cargo doc --locked --no-deps --features capi,rgpot,rgpot-session --open
 ```
 
 The `lammpc` feature runs a build script that looks for `liblammpc`, so `--all-features` needs that library, or `LAMMPC_LIB_DIR` set to any existing directory when only the documentation is built. `sphinx-build` copies `target/doc` into the site as `rustdoc/` when that directory exists.
@@ -5478,23 +5708,23 @@ The full list of references is on the doc:`Bibliography <reference/bibliography>
 
 ## Build and test
 
-The default, `rgpot`, and `rgpot-session` feature sets need no external MD
-library:
+The default, `capi`, `rgpot`, and `rgpot-session` feature sets need no external
+MD library. The C ABI tests compile C programs with `cc`:
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
-cargo clippy --locked --all-targets --features rgpot,rgpot-session -- -D warnings
-cargo test --locked --features rgpot,rgpot-session
-cargo test --locked --doc --features rgpot,rgpot-session
+cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
+cargo test --locked --features capi,rgpot,rgpot-session
+cargo test --locked --doc --features capi,rgpot,rgpot-session
 ci/check_rustdoc.sh
 python3 ci/check_dependency_pins.py
 python3 docs/check_paths.py
 python3 ci/check_links.py
 emacs --batch -l docs/export.el
 sphinx-build -b linkcheck -n -W --keep-going docs/source target/docs-linkcheck
-cargo doc --locked --no-deps --features rgpot,rgpot-session
+cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
 sphinx-build -b html -n -W --keep-going docs/source docs/build
 ```
 

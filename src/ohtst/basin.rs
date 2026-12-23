@@ -55,6 +55,10 @@ use rgsaddle::{PointSurface, SaddleError};
 /// Simpson pairs per spline interval of the integral.
 const PAIRS: usize = 32;
 
+/// Most planes on one side of the window. Every one of them is sampled when
+/// neither the cap nor a turn ends the side.
+const MAX_SIDE_PLANES: f64 = 1_048_576.0;
+
 /// Parallel-plane integration of the reactant normalization.
 #[non_exhaustive]
 #[derive(Clone, Debug)]
@@ -65,7 +69,8 @@ pub struct BasinConfig {
     /// Spacing of the first planes, in harmonic standard deviations of
     /// `ξ`.
     pub spacing: f64,
-    /// Farthest plane on either side, in harmonic standard deviations.
+    /// Farthest plane on either side, in harmonic standard deviations: at
+    /// least one and at most 1 048 576 times [`Self::spacing`].
     pub width: f64,
     /// Rise of the plane free energy, in `kT`, past which a side of the
     /// window takes no more planes.
@@ -188,6 +193,11 @@ impl BasinConfig {
         if !(self.width.is_finite() && self.width >= self.spacing) {
             return Err(SaddleError::Invalid(
                 "the basin width must be finite and at least one spacing".into(),
+            ));
+        }
+        if self.width / self.spacing > MAX_SIDE_PLANES {
+            return Err(SaddleError::Invalid(
+                "the basin width holds more than 1048576 planes of this spacing".into(),
             ));
         }
         if !(self.cap.is_finite() && self.cap > 0.0) {
@@ -1041,6 +1051,28 @@ mod tests {
                     "refine {refine}, resolution {resolution}: {checked:?}"
                 );
             }
+        }
+    }
+
+    /// A side takes `width / spacing` planes when neither the cap nor a turn
+    /// ends it, so that quotient bounds the work.
+    #[test]
+    fn the_window_holds_a_bounded_number_of_planes() {
+        for (spacing, width, ok) in [
+            (1.0, 8.0, true),
+            (1.0e-3, 8.0, true),
+            (1.0e-12, 8.0, false),
+            (1.0e-300, 1.0e300, false),
+        ] {
+            let checked = BasinConfig::default()
+                .with_spacing(spacing)
+                .with_width(width)
+                .check();
+            assert_eq!(
+                checked.is_ok(),
+                ok,
+                "spacing {spacing}, width {width}: {checked:?}"
+            );
         }
     }
 }

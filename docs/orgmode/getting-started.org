@@ -23,6 +23,7 @@ The optional engines are Cargo features:
 | Feature | Enables | Needs outside Cargo |
 |---+---+---|
 | none | =engine::native=, every estimator and sampler | nothing |
+| =capi= | the C ABI of =include/rgflux.h= in =librgflux= (@@rst::doc:`howto/c-abi <howto/c-abi>`@@) | nothing |
 | =rgpot= | =engine::rgpot::RgpotSurface= over =rgpot-core= potential callbacks | nothing |
 | =rgpot-session= | =engine::rgpot_session::RgpotSessionEngine= over the =rgpot= MD session ABI | nothing |
 | =lammpc= | =engine::lammpc::LammpcEngine= over =liblammpc= | =liblammpc=, its LAMMPS runtime, and the =capnp= command-line tool |

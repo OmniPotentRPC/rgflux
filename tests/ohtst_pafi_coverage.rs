@@ -10,10 +10,12 @@ use rgflux::ohtst::{
     ExactGaussianPlaneSampler, FixedCell, GaussianTransport, HarmonicExpansion, HarmonicReference,
     Hyperplane, LangevinConfig, MassWeighted, OhTstRate, PermutationDistance, PlaneMetric,
     PlaneOptimizer, PlaneOptimizerConfig, PlanePath, QuadraticModel, QuenchConfig,
-    QuenchedTransitionRegion, RateMultiplicity, ReversibleWorkConfig, ThermodynamicDerivative,
-    ThermodynamicSampler, ThermodynamicSurfaceSampler, TransmissionConfig, Transport, WorkEstimate,
+    QuenchedTransitionRegion, RateMultiplicity, ReversibleWorkConfig, THERMODYNAMIC_DERIVATIVE,
+    ThermodynamicDerivative, ThermodynamicIntegrationConfig, ThermodynamicSampler,
+    ThermodynamicSurfaceSampler, TransmissionConfig, Transport, WorkEstimate,
     mass_weighted_rigid_translations, ohtst_rate, plane_transmission, reactant_density,
-    reversible_work_along, transmission_coefficient,
+    restricted_thermodynamic_integration, reversible_work_along, thermodynamic_integration,
+    transmission_coefficient,
 };
 use rgflux::pafi::cartesian::{
     PafiConfig, integrate_profile, pafi_profile, zero_temperature_barrier,
@@ -21,8 +23,7 @@ use rgflux::pafi::cartesian::{
 use rgmin::Method;
 use rgsaddle::{
     ArcPath, HyperplaneSampleBudget, HyperplaneSampler, PlanarBoundary, PointSurface, Region,
-    SaddleError, THERMODYNAMIC_DERIVATIVE, ThermodynamicIntegrationConfig, flux_mass,
-    restricted_thermodynamic_integration, thermodynamic_integration,
+    SaddleError, flux_mass,
 };
 
 include!("common/ohtst_surfaces.rs");

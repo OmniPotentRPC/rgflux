@@ -3,6 +3,7 @@
 //! The estimator is Swinburne and Marinica, Phys. Rev. Lett. 120, 135503
 //! (2018), doi:10.1103/PhysRevLett.120.135503: `dF/ds = ⟨(∇E · n)(1-ψ)⟩`.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ndarray::{Array1, ArrayView1};
@@ -207,7 +208,7 @@ fn trajectory_ensemble_uses_the_reference_error() {
                 &config
                     .clone()
                     .with_trajectories(1)
-                    .with_seed(config.seed + index as u64),
+                    .with_seed(config.seed + 1_000_003 * index as u64),
             )
             .expect("trajectory")
             .gradient
@@ -223,6 +224,52 @@ fn trajectory_ensemble_uses_the_reference_error() {
     assert_eq!(ensemble.gradient, mean);
     assert_eq!(ensemble.error, error);
     assert_eq!(ensemble.samples, trajectories * config.samples);
+}
+
+/// A surface without a force that notes every `y` it is asked for. The walk
+/// in a plane across `x` is the running sum of its noise.
+#[derive(Default)]
+struct Flat {
+    visited: Mutex<Vec<u64>>,
+}
+
+impl PointSurface for Flat {
+    fn eval(&self, x: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+        let mut visited = self.visited.lock().expect("no evaluation panics");
+        visited.push(x[1].to_bits());
+        Ok((0.0, Array1::zeros(x.len())))
+    }
+}
+
+/// The error of a barrier adds the plane errors in quadrature, which holds
+/// for planes that share no noise. Two trajectories with one seed would
+/// visit the same `y`, so past their common start all of them differ.
+#[test]
+fn no_two_trajectories_of_a_profile_share_their_noise() {
+    let (planes, trajectories) = (6, 4);
+    let frames: Vec<Array1<f64>> = (0..planes)
+        .map(|i| Array1::from_vec(vec![i as f64 / 10.0, 0.0]))
+        .collect();
+    let path = ArcPath::from_positions(&frames).expect("path");
+    let config = PafiConfig::default()
+        .with_thermalize(2)
+        .with_stride(1)
+        .with_samples(4)
+        .with_blocks(2)
+        .with_trajectories(trajectories)
+        .with_fix_com(false)
+        .with_retain(0)
+        .with_max_jump(None);
+    let surface = Flat::default();
+    pafi_profile(&surface, &path, &path.arcs(), &config).expect("profile");
+    let mut visited = surface.visited.into_inner().expect("no evaluation panics");
+    visited.retain(|&y| y != 0.0_f64.to_bits());
+    let steps = config.thermalize + config.stride * config.samples;
+    assert_eq!(visited.len(), planes * trajectories * (steps - 1));
+    let all = visited.len();
+    visited.sort_unstable();
+    visited.dedup();
+    assert_eq!(visited.len(), all, "distinct positions");
 }
 
 #[test]
@@ -747,6 +794,8 @@ enum Fault {
     Fails,
     /// Every gradient is one entry short.
     ShortGradient,
+    /// The in-plane entry of every gradient is not a number.
+    NotANumber,
     /// The gradient reverses on every call, so every step goes against the
     /// force that follows it and FIRE never gains speed.
     Reversing,
@@ -775,6 +824,7 @@ impl PointSurface for Faulty {
         match self.fault {
             Fault::Fails => Err(SaddleError::Invalid("surface failed in the quench".into())),
             Fault::ShortGradient => Ok((energy, Array1::from_vec(vec![gx]))),
+            Fault::NotANumber => Ok((energy, Array1::from_vec(vec![gx, f64::NAN]))),
             Fault::Reversing => {
                 let sign = if call & 1 == 0 { 1.0 } else { -1.0 };
                 Ok((energy, Array1::from_vec(vec![sign * (gx + 1.0), sign * gy])))
@@ -833,6 +883,21 @@ fn a_gradient_of_the_wrong_length_in_the_quench_is_a_shape_error() {
             assert!(message.contains("quench gradient"), "{message}");
         }
         other => panic!("the shape error was hidden: {other:?}"),
+    }
+}
+
+/// Without the basin test the walk is the first to see the gradient.
+#[test]
+fn a_gradient_that_is_not_finite_is_no_shape_error() {
+    let geometry = widening_plane();
+    for max_jump in [None, Some(0.4)] {
+        let surface = Faulty::new(Fault::NotANumber);
+        let config = quench_config().with_max_jump(max_jump);
+        let result = average_hyperplane(&surface, &geometry, &config);
+        assert!(
+            matches!(result, Err(SaddleError::NonFinite(_))),
+            "max_jump {max_jump:?}: {result:?}"
+        );
     }
 }
 

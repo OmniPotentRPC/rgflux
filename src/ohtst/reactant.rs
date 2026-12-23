@@ -8,7 +8,10 @@
 //! The reactant region is the part of space behind every wall: a proposal
 //! past a wall is rejected and the velocity reversed, so the walls
 //! reflect. A system with several exit channels needs a wall in each; the
-//! optimal plane, or one a little past it, is the natural wall.
+//! optimal plane, or one a little past it, is the natural wall. A wall
+//! across a direction that the dynamics holds is never reached and plays no
+//! part. A drift that the reflections do not bring back behind the walls is
+//! an error: the walls stand closer together than a step is long.
 //!
 //! The density comes from the mean force on `ξ`. Its marginal is
 //! `ρ(ξ) ∝ exp(-F(ξ)/kT)` with `F'(ξ) = ⟨ν · ∇V⟩_ξ`, so integrating from the
@@ -155,7 +158,9 @@ pub fn reactant_density<S: PointSurface>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ndarray::array;
+    use crate::ohtst::sample::{PlaneIntegrator, SamplingMetric};
+    use ndarray::{Array2, array};
+    use std::sync::Arc;
 
     /// `V = ½ (2 x² + y²)`: `x` is normal with variance `kT / 2`.
     struct Well;
@@ -222,5 +227,76 @@ mod tests {
         assert!(
             reactant_density(&Well, &plane, array![0.7, 0.0].view(), &[wall], &config).is_err()
         );
+    }
+
+    /// `V = ½ |q - t (t · q)|²`, flat along the excluded mode
+    /// `t = (1, 2, 3) / √14`.
+    struct Rail;
+
+    impl PointSurface for Rail {
+        fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+            let t = array![1.0, 2.0, 3.0] / 14.0_f64.sqrt();
+            let g = &q - &(&t * t.dot(&q));
+            Ok((0.5 * g.dot(&g), g))
+        }
+
+        fn excluded_modes(&self, _q: ArrayView1<f64>) -> Result<Array2<f64>, SaddleError> {
+            Ok(array![[1.0, 2.0, 3.0]])
+        }
+    }
+
+    /// The dynamics holds `t · q`, so it cannot reach a wall across `t`. All
+    /// that is left of the wall's normal in the plane is rounding, and the
+    /// walk is the one without the wall.
+    #[test]
+    fn a_wall_across_a_held_mode_is_never_reached() {
+        let start = array![0.1, 0.2, 0.3];
+        let plane = Hyperplane::new(array![0.0, 0.0, 0.0], array![3.0, 0.0, -1.0]).unwrap();
+        let wall = Hyperplane::new(start.clone(), array![0.3, 0.6, 0.9]).unwrap();
+        let metric =
+            Arc::new(SamplingMetric::from_modes(array![[0.6, 0.0, 0.8]], array![1.5]).unwrap());
+        for integrator in [PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
+            for metric in [None, Some(Arc::clone(&metric))] {
+                let config = LangevinConfig::default()
+                    .with_thermal(0.5)
+                    .with_time_step(0.3)
+                    .with_records(400)
+                    .with_integrator(integrator)
+                    .with_metric(metric.clone());
+                let run = |walls: &[Hyperplane]| {
+                    reactant_density(&Rail, &plane, start.view(), walls, &config).unwrap()
+                };
+                let (free, walled) = (run(&[]), run(std::slice::from_ref(&wall)));
+                let case = format!("{integrator:?}, metric {}", metric.is_some());
+                assert_eq!(walled.wall_hits, 0, "{case}");
+                assert_eq!(walled.last, free.last, "{case}");
+                assert_eq!(walled.density, free.density, "{case}");
+            }
+        }
+    }
+
+    /// Two walls 2e-6 apart hold a walk whose drift is about 0.1. No number
+    /// of reflections per drift that is worth taking brings it back.
+    #[test]
+    fn a_drift_that_the_walls_do_not_turn_back_is_an_error() {
+        let plane = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let walls = [
+            Hyperplane::new(array![1.0e-6, 0.0], array![1.0, 0.0]).unwrap(),
+            Hyperplane::new(array![-1.0e-6, 0.0], array![-1.0, 0.0]).unwrap(),
+        ];
+        let metric = Arc::new(SamplingMetric::from_modes(array![[0.6, 0.8]], array![1.5]).unwrap());
+        for metric in [None, Some(metric)] {
+            let config = LangevinConfig::default()
+                .with_thermal(0.5)
+                .with_time_step(0.3)
+                .with_metric(metric.clone());
+            let result = reactant_density(&Well, &plane, array![0.0, 0.0].view(), &walls, &config);
+            assert!(
+                matches!(result, Err(SaddleError::Solver(_))),
+                "metric {}: {:?}",
+                metric.is_some(),
+                result.map(|density| density.last)
+            );
+        }
     }
 }

@@ -28,11 +28,15 @@ include = [
 ]
 
 [lib]
-crate-type = ["lib"]
+# `librgflux` is what a host links or loads at run time. It exports
+# `include/rgflux.h` when it is built with the `capi` feature.
+crate-type = ["lib", "cdylib"]
 
 [features]
 default = []
-# C ABI of Cartesian PAFI and OH-TST transmission (`include/rgflux.h`).
+# C ABI of the rate and free-energy methods (`include/rgflux.h`): Cartesian
+# PAFI, OH-TST transmission, fixed-plane lambda integration and
+# Bennett-Chandler shooting.
 capi = []
 # Static PES adapter over the published rgpot-core DLPack callback ABI,
 # consumed by the native BAOAB integrator. Concrete potentials must be

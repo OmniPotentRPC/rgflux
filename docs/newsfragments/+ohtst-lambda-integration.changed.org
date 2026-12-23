@@ -1,0 +1,1 @@
+=ohtst::thermodynamic_integration= and its config, node and estimate types are defined in =rgflux=. They were re-exports of =rgsaddle::hyperplane_ti=, which leaves =rgsaddle=. The paths under =rgflux::ohtst=, the defaults and the results do not change.

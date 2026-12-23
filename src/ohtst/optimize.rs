@@ -35,11 +35,20 @@
 //! when the variance of the mean gradient at an accepted plane exceeds
 //! `θ² |g|²`, the sample grows by that ratio, up to
 //! [`PlaneOptimizerConfig::max_records`], and the plane is sampled again.
-//! Convergence instead compares each accepted translational and orientational
-//! step with its gradient error propagated through the current model
-//! curvature, or with an absolute step tolerance. The criterion must hold
-//! for [`PlaneOptimizerConfig::patience`] accepted steps. Iteration and
-//! evaluation caps return a finite [`PlaneOptimum`] with a typed
+//!
+//! Convergence tests the translational and the orientational block of each
+//! accepted plane, with `σ` the block error of the gradient `g`, `h` the
+//! model curvature and `k` the [`PlaneOptimizerConfig::confidence`]. The
+//! gradient must satisfy `|g| ≤ k σ`, and the step that reached the plane
+//! `|s| ≤ k σ / h`, the same bound propagated through the model. The step
+//! alone would not do. Inside the trust region it is `H⁻¹ g` and carries
+//! the size of the gradient, but a step cut at the trust radius is shorter
+//! and says nothing about it. An absolute step length `t`, the
+//! [`PlaneOptimizerConfig::tolerance`], may stand in for the noise: then
+//! `|s| ≤ t` and `|g| ≤ h t`, which keeps the next model step
+//! `|H⁻¹ g| ≤ |g| / h` below `t` as well. Both must hold for
+//! [`PlaneOptimizerConfig::patience`] accepted planes in a row. Iteration
+//! and evaluation caps return a finite [`PlaneOptimum`] with a typed
 //! [`PlaneOptimizerStatus`] rather than turning sampling noise into an
 //! unbounded run.
 
@@ -127,18 +136,22 @@ pub struct PlaneOptimizerConfig {
     /// [`Self::translate`] is set, because a plane that cannot move turns
     /// about its point.
     pub recenter: bool,
-    /// `k` in the accepted-step convergence test: a translation or
-    /// orientation step is converged when it is below `k` propagated
-    /// standard errors.
+    /// `k` in the convergence test: at an accepted plane each gradient
+    /// block is below `k` standard errors, and the step that reached the
+    /// plane is below `k` errors propagated through the model curvature.
     pub confidence: f64,
-    /// Absolute accepted-step length below which a block is converged.
+    /// Absolute step length that counts as converged whatever the noise: a
+    /// step below it passes, and so does a gradient block whose next model
+    /// step would be below it.
     pub tolerance: f64,
-    /// Converged accepted steps in a row that end [`PlaneOptimizer::run`].
+    /// Converged accepted planes in a row that end [`PlaneOptimizer::run`].
     pub patience: usize,
     /// Outer trust-region iterations of [`PlaneOptimizer::run`], one trial
     /// plane each.
     pub max_iterations: usize,
-    /// Hard cap on reported force/energy evaluations.
+    /// Hard cap on reported force/energy evaluations. It has to admit the
+    /// first sample and, for [`PlaneMetric::Harmonic`], the Hessian actions
+    /// of the metric before it.
     pub max_evaluations: usize,
 }
 
@@ -278,6 +291,14 @@ impl PlaneOptimizerConfig {
         self
     }
 
+    /// Evaluations of one sample of `records` records.
+    fn sample_cost(&self, records: usize) -> usize {
+        self.sampler
+            .burn_in
+            .saturating_add(self.sampler.stride.saturating_mul(records))
+            .saturating_add(1)
+    }
+
     fn check(&self, dim: usize) -> Result<(), SaddleError> {
         self.sampler.check()?;
         let positive = |v: f64| v.is_finite() && v > 0.0;
@@ -303,15 +324,10 @@ impl PlaneOptimizerConfig {
                 "the plane optimizer has to translate, rotate, or both".into(),
             ));
         }
-        let first_sample = self
-            .sampler
-            .burn_in
-            .saturating_add(self.sampler.stride.saturating_mul(self.sampler.records))
-            .saturating_add(1);
         if self.patience == 0
             || self.max_records < self.sampler.records
             || self.max_iterations == 0
-            || self.max_evaluations < first_sample
+            || self.max_evaluations < self.sample_cost(self.sampler.records)
         {
             return Err(SaddleError::Invalid(
                 "optimizer caps must admit one iteration and the first sample".into(),
@@ -364,7 +380,9 @@ pub struct PlaneTrace {
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlaneOptimizerStatus {
-    /// The accepted-step criterion passed for the configured patience.
+    /// Every gradient block and the step to the plane passed the
+    /// convergence test for the configured patience, or the gradient
+    /// vanished exactly.
     Converged,
     /// The outer iteration cap was reached with a finite last estimate.
     MaxIterations,
@@ -382,7 +400,7 @@ pub struct PlaneOptimum {
     pub plane: Hyperplane,
     /// Its sample.
     pub sample: PlaneSample,
-    /// Outer trust-region iterations, one trial plane each.
+    /// Outer trust-region iterations that sampled a trial plane.
     pub iterations: usize,
     /// Conjugate-gradient iterations of the trust-region subproblems.
     pub inner_iterations: usize,
@@ -426,8 +444,10 @@ impl PlaneOptimizer {
     }
 
     /// Climb `A` on `surface` until [`PlaneOptimizerConfig::patience`]
-    /// accepted planes in a row are within the confidence. Running out of
-    /// iterations is an error.
+    /// accepted planes in a row pass the convergence test. An iteration or
+    /// evaluation cap returns the last finite plane with
+    /// [`PlaneOptimizerStatus::MaxIterations`] or
+    /// [`PlaneOptimizerStatus::MaxEvaluations`].
     pub fn run<S: PointSurface>(&self, surface: &S) -> Result<PlaneOptimum, SaddleError> {
         let config = &self.config;
         let dim = self.plane.dim();
@@ -459,6 +479,12 @@ impl PlaneOptimizer {
                     rank,
                     &mut evaluations,
                 )?);
+                let first_sample = config.sample_cost(config.sampler.records);
+                if evaluations.saturating_add(first_sample) > config.max_evaluations {
+                    return Err(SaddleError::Invalid(
+                        "optimizer caps must admit the harmonic metric and the first sample".into(),
+                    ));
+                }
                 let model = Model::Harmonic {
                     curvature: metric.curvature,
                     metric: Arc::clone(&metric),
@@ -538,9 +564,9 @@ impl PlaneOptimizer {
             trial: None,
             tested: false,
             streak: 0,
-            converged: false,
             status: None,
             accepted_step: None,
+            trials: 0,
             samples: 0,
             evaluations,
             trace: Vec::new(),
@@ -567,7 +593,7 @@ impl PlaneOptimizer {
         let Some(current) = climb.current else {
             return Err(SaddleError::Solver("no plane was sampled".into()));
         };
-        let status = climb.status.unwrap_or(if climb.converged {
+        let status = climb.status.unwrap_or(if result.grad_norm == 0.0 {
             PlaneOptimizerStatus::Converged
         } else {
             PlaneOptimizerStatus::MaxIterations
@@ -576,7 +602,7 @@ impl PlaneOptimizer {
             status,
             plane: current.plane,
             sample: current.sample,
-            iterations: result.iterations,
+            iterations: climb.trials,
             inner_iterations: result.inner_iterations,
             accepted: result.accepted,
             samples: climb.samples,
@@ -839,10 +865,13 @@ impl Model {
         }
     }
 
+    /// Curvature of the turn and of the offset, the smallest eigenvalue of
+    /// the model Hessian on each. A turn has `|λ₁| G` with
+    /// `G = s I + Σ_k w_k y_k y_kᵀ`, whose smallest eigenvalue is `s`.
     fn curvatures(&self) -> (f64, f64) {
         match self {
             Self::Secant { rotation, offset } => (*rotation, *offset),
-            Self::Harmonic { curvature, .. } => (*curvature, *curvature),
+            Self::Harmonic { curvature, metric } => (*curvature * metric.scale, *curvature),
         }
     }
 }
@@ -887,9 +916,11 @@ struct Climb<'a, E> {
     /// The current plane has had its convergence test.
     tested: bool,
     streak: usize,
-    converged: bool,
+    /// Why the run ends. Once it is set no plane is sampled any more.
     status: Option<PlaneOptimizerStatus>,
     accepted_step: Option<AcceptedStep>,
+    /// Trial planes sampled.
+    trials: usize,
     samples: usize,
     evaluations: usize,
     trace: Vec<PlaneTrace>,
@@ -898,17 +929,9 @@ struct Climb<'a, E> {
 }
 
 impl<E: HyperplaneSampler> Climb<'_, E> {
-    fn sample_cost(&self, records: usize) -> usize {
-        self.config
-            .sampler
-            .burn_in
-            .saturating_add(self.config.sampler.stride.saturating_mul(records))
-            .saturating_add(1)
-    }
-
     fn reserve_sample(&mut self, records: usize) -> bool {
-        if self.evaluations.saturating_add(self.sample_cost(records)) > self.config.max_evaluations
-        {
+        let cost = self.config.sample_cost(records);
+        if self.evaluations.saturating_add(cost) > self.config.max_evaluations {
             self.status = Some(PlaneOptimizerStatus::MaxEvaluations);
             false
         } else {
@@ -976,6 +999,8 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 self.tested = false;
                 return Ok(0.0);
             }
+            // The trust region rejects what is left of its iterations.
+            Some(_) if self.status.is_some() => return Ok(f64::INFINITY),
             Some(current) if current.x == *x => return Ok(current.value),
             Some(_) => {}
         }
@@ -983,11 +1008,16 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             return Ok(f64::INFINITY);
         }
         let mut trial = self.sample(x)?;
+        self.trials += 1;
         let current = self.current.as_ref().expect("a current plane");
         let step = x - &current.x;
         let rise = 0.5 * (&current.gradient + &trial.gradient).dot(&step);
         trial.value = current.value - rise;
         let change = &trial.gradient - &current.gradient;
+        // A trial that is about to be rejected measured the curvature too.
+        // The updated model reproduces the trapezoid on that chord, so the
+        // next step is the maximum of the interpolant. The refuted
+        // curvature would send it past the maximum again, only shorter.
         self.model.update(&self.layout, &step, &change);
         let value = trial.value;
         self.trial = Some(trial);
@@ -1004,6 +1034,14 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     fn try_gauge(&mut self, x: &mut Array1<f64>) -> Result<(), SaddleError> {
+        let current = self.current.as_ref().expect("a current plane");
+        if current.x == *x {
+            // The step was below the rounding of the plane, which has been
+            // sampled. It counts as a step of length zero.
+            self.accepted_step = Some(AcceptedStep::default());
+            self.tested = false;
+            return Ok(());
+        }
         let mut trial = match self.trial.take() {
             Some(trial) if trial.x == *x => trial,
             _ => {
@@ -1012,7 +1050,6 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 ));
             }
         };
-        let current = self.current.as_ref().expect("an accepted plane");
         let step = &trial.x - &current.x;
         let rotation = if self.layout.rotate {
             step.slice(s![..self.layout.dim])
@@ -1055,14 +1092,11 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 "the trust region asked for the gradient off the current plane".into(),
             ));
         }
-        if self.status == Some(PlaneOptimizerStatus::MaxEvaluations) {
-            return Ok(Array1::zeros(x.len()));
-        }
         if !self.tested {
             self.tested = true;
             self.test()?;
         }
-        if self.converged {
+        if self.status.is_some() {
             return Ok(Array1::zeros(x.len()));
         }
         let current = self.current.as_ref().expect("checked above");
@@ -1070,13 +1104,13 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     /// Grow the sample by the norm test, test the blocks, and record the
-    /// plane.
+    /// plane. A sample that the norm test wants larger than the evaluation
+    /// cap admits does not converge.
     fn test(&mut self) -> Result<(), SaddleError> {
         let mut blocks = self.blocks();
-        if let Some(records) = self.grown(&blocks) {
-            if !self.reserve_sample(records) {
-                return Ok(());
-            }
+        if let Some(records) = self.grown(&blocks)
+            && self.reserve_sample(records)
+        {
             self.records = records;
             let current = self.current.take().expect("an accepted plane");
             let mut again = self.sample(&current.x)?;
@@ -1088,31 +1122,34 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             blocks = self.blocks();
         }
         let (rotation_curvature, translation_curvature) = self.model.curvatures();
-        let propagated = |error: f64, curvature: f64| {
+        let tolerance = self.config.tolerance;
+        let settled = |step: f64, gradient: f64, error: f64, curvature: f64| {
+            let noise = self.config.confidence * error;
             if curvature.is_finite() && curvature > 0.0 {
-                error / curvature
+                (step <= noise / curvature || step <= tolerance)
+                    && (gradient <= noise || gradient <= curvature * tolerance)
             } else {
-                0.0
+                step <= tolerance && gradient <= noise
             }
-        };
-        let zero = |step: f64, error: f64| {
-            step <= self.config.confidence * error || step <= self.config.tolerance
         };
         let within = self.accepted_step.is_some_and(|step| {
             (!self.layout.translate
-                || zero(
+                || settled(
                     step.translation,
-                    propagated(blocks.translation_error, translation_curvature),
+                    blocks.translation,
+                    blocks.translation_error,
+                    translation_curvature,
                 ))
                 && (!self.layout.rotate
-                    || zero(
+                    || settled(
                         step.rotation,
-                        propagated(blocks.rotation_error, rotation_curvature),
+                        blocks.rotation,
+                        blocks.rotation_error,
+                        rotation_curvature,
                     ))
         });
         self.streak = if within { self.streak + 1 } else { 0 };
-        self.converged = self.streak >= self.config.patience;
-        if self.converged {
+        if self.status.is_none() && self.streak >= self.config.patience {
             self.status = Some(PlaneOptimizerStatus::Converged);
         }
         self.blocks = blocks;
@@ -1490,7 +1527,10 @@ mod tests {
     use super::*;
     use crate::ohtst::{ExactGaussianPlaneSampler, QuadraticModel};
     use ndarray::array;
-    use rgsaddle::projector::{HyperplaneEnsemble, HyperplaneSampleBudget, HyperplaneSampler};
+    use rgsaddle::projector::{
+        HyperplaneEnsemble, HyperplaneObservation, HyperplaneSampleBudget, HyperplaneSampler,
+    };
+    use rgsaddle::stats::Rng;
 
     /// `V = -½ x² + y² + 1.5 z²`: the free energy of a plane is
     /// `(kT/2) ln|νᵀH⁻¹ν| + (ν · p)² / (2 νᵀH⁻¹ν)`, a maximum at `ν = e_x`
@@ -1531,6 +1571,41 @@ mod tests {
                 array![-x + 0.2 * (y * y - 0.1), 2.0 * y + 0.4 * x * y],
             ))
         }
+    }
+
+    /// `A = -d²/2` for a plane that moves along `e_x`, read through
+    /// Gaussian noise. The budget's seed fixes the draws, so all planes see
+    /// the same noise and the curvature along a step is exactly one.
+    struct NoisyRidge {
+        noise: f64,
+    }
+
+    impl HyperplaneSampler for NoisyRidge {
+        fn sample_hyperplane(
+            &mut self,
+            plane: &Hyperplane,
+            budget: &HyperplaneSampleBudget,
+        ) -> Result<HyperplaneEnsemble, SaddleError> {
+            let mut rng = Rng::new(budget.seed);
+            let point = plane.point().to_owned();
+            let still = Array1::zeros(point.len());
+            let observations = (0..budget.samples)
+                .map(|_| {
+                    HyperplaneObservation::default()
+                        .with_constraint_force(point[0] + self.noise * rng.normal())
+                        .with_position(point.clone())
+                        .with_projected_force(still.clone())
+                })
+                .collect();
+            Ok(HyperplaneEnsemble::new(observations, budget.samples, 1.0))
+        }
+    }
+
+    fn ridge_config() -> PlaneOptimizerConfig {
+        PlaneOptimizerConfig::default()
+            .with_sampler(LangevinConfig::default().with_records(400).with_blocks(16))
+            .with_max_records(400)
+            .with_rotate(false)
     }
 
     fn config() -> PlaneOptimizerConfig {
@@ -1592,6 +1667,57 @@ mod tests {
         assert_at_the_saddle_plane(&optimum);
     }
 
+    /// The block error is `0.4 / √400 = 0.02` and the trust radius holds
+    /// every step at 0.02, so each step from `d = 1` is below two
+    /// propagated errors although the normal force is 50 errors from zero.
+    #[test]
+    fn steps_cut_at_the_trust_radius_do_not_converge() {
+        let start = Hyperplane::new(array![1.0, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config()
+            .with_max_translation(0.02)
+            .with_max_iterations(400);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.4 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::Converged);
+        let (force, error) = (
+            optimum.sample.normal_force,
+            optimum.sample.normal_force_error,
+        );
+        assert!(
+            force.abs() <= config.confidence * error,
+            "normal force {force} with error {error} after {} accepted planes",
+            optimum.accepted
+        );
+    }
+
+    /// The first radius is one, so the first trial goes from `d = 0.1` to
+    /// `-0.9`, where `A` is lower, and is rejected. It still measured the
+    /// curvature, which puts the second trial on the maximum. Without it
+    /// the second trial would step to the edge of the smaller radius, past
+    /// the maximum again.
+    #[test]
+    fn a_rejected_trial_measures_the_curvature() {
+        let start = Hyperplane::new(array![0.1, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config()
+            .with_max_translation(8.0)
+            .with_max_iterations(2);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.0 }, &start, &config).unwrap();
+        assert_eq!((optimum.iterations, optimum.accepted), (2, 1));
+        let offset = optimum.plane.point()[0];
+        assert!(offset.abs() < 1.0e-14, "offset {offset}");
+    }
+
+    /// The same two trials from `d = 1/8`, whose steps are exact in binary:
+    /// the accepted plane has no gradient left and the run ends there.
+    #[test]
+    fn a_vanished_gradient_is_converged() {
+        let start = Hyperplane::new(array![0.125, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config().with_max_translation(8.0);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.0 }, &start, &config).unwrap();
+        assert_eq!((optimum.iterations, optimum.accepted), (2, 1));
+        assert_eq!(optimum.sample.normal_force, 0.0);
+        assert_eq!(optimum.status, PlaneOptimizerStatus::Converged);
+    }
+
     #[test]
     fn noisy_zero_mean_optimum_terminates_under_the_force_call_cap() {
         let start = Hyperplane::new(array![0.02, 0.0], array![1.0, 0.03]).unwrap();
@@ -1646,6 +1772,137 @@ mod tests {
         assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
         assert!(optimum.evaluations <= config.max_evaluations);
         assert!(optimum.sample.normal_force.is_finite());
+    }
+
+    /// At `d = 0` the norm test asks for a larger sample than the cap
+    /// admits. The start plane has still been sampled, so the trace holds
+    /// it.
+    #[test]
+    fn a_plane_whose_larger_sample_is_refused_is_in_the_trace() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config()
+            .with_max_records(40_000)
+            .with_max_evaluations(3000);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.4 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert!(optimum.evaluations <= config.max_evaluations);
+        assert_eq!(optimum.trace.len(), optimum.accepted + 1);
+        assert_eq!(
+            optimum.trace[0].normal_force_error,
+            optimum.sample.normal_force_error
+        );
+    }
+
+    /// The cap admits the start and refuses the first trial.
+    #[test]
+    fn an_iteration_without_a_sample_is_not_counted() {
+        let start = Hyperplane::new(array![0.3, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config()
+            .with_norm_test(0.0)
+            .with_max_evaluations(2800);
+        let optimum = optimize_plane(&mut NoisyRidge { noise: 0.4 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!(optimum.samples, 1);
+        assert_eq!(optimum.iterations + 1, optimum.samples);
+    }
+
+    /// A plane that only turns, with a cap below the first trial. The trust
+    /// region shrinks its radius for every refused trial, until a step
+    /// leaves the normal as it is.
+    #[test]
+    fn a_refused_turn_ends_at_the_cap() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![0.6, 0.8]).unwrap();
+        let sampling = LangevinConfig::default().with_records(40).with_blocks(4);
+        let first_sample = sampling.burn_in + sampling.stride * sampling.records + 1;
+        let config = PlaneOptimizerConfig::default()
+            .with_sampler(sampling)
+            .with_max_records(40)
+            .with_translate(false)
+            .with_max_evaluations(first_sample);
+        let optimum = optimize_plane(&mut TurningRidge { peak: 0.5 }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!((optimum.iterations, optimum.accepted), (0, 0));
+        assert_eq!((optimum.samples, optimum.trace.len()), (1, 1));
+    }
+
+    /// `A = -(θ - peak - 10⁻¹⁷)² / 2` in the angle `θ` of the normal,
+    /// without noise.
+    struct TurningRidge {
+        peak: f64,
+    }
+
+    impl HyperplaneSampler for TurningRidge {
+        fn sample_hyperplane(
+            &mut self,
+            plane: &Hyperplane,
+            budget: &HyperplaneSampleBudget,
+        ) -> Result<HyperplaneEnsemble, SaddleError> {
+            let normal = plane.normal();
+            let miss = normal[1].atan2(normal[0]) - self.peak - 1.0e-17;
+            let arm = array![-normal[1], normal[0]];
+            let record = HyperplaneObservation::default()
+                .with_constraint_force(-miss)
+                .with_position(&plane.point() + &arm)
+                .with_projected_force(Array1::zeros(2));
+            Ok(HyperplaneEnsemble::new(
+                vec![record; budget.samples],
+                budget.samples,
+                1.0,
+            ))
+        }
+    }
+
+    /// The first trial, a trust radius from the start, measures the
+    /// curvature. The step to the maximum is then 10⁻¹⁷, which leaves the
+    /// normal as it is: the trial is the current plane and is not sampled.
+    #[test]
+    fn a_step_below_the_rounding_of_the_plane_is_converged() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![0.6, 0.8]).unwrap();
+        let peak = start.normal()[1].atan2(start.normal()[0]);
+        let config = PlaneOptimizerConfig::default()
+            .with_sampler(LangevinConfig::default().with_records(40).with_blocks(4))
+            .with_max_records(40)
+            .with_translate(false)
+            .with_tolerance(1.0e-12);
+        let optimum = optimize_plane(&mut TurningRidge { peak }, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::Converged);
+        assert_eq!(optimum.plane.normal(), start.normal());
+        assert_eq!(optimum.trace.len(), optimum.accepted + 1);
+        assert_eq!(optimum.iterations + 1, optimum.samples);
+    }
+
+    /// Three Hessian actions of two evaluations each, then the first sample
+    /// of 151: the harmonic metric needs a cap of 157.
+    #[test]
+    fn the_evaluation_cap_counts_the_harmonic_metric() {
+        let start = Hyperplane::new(array![0.3, 0.1, -0.2], array![1.0, 0.3, -0.25]).unwrap();
+        let reference = HarmonicReference::new(array![0.0, 0.0, 0.0]);
+        let run = |cap| {
+            let config = PlaneOptimizerConfig::default()
+                .with_sampler(
+                    LangevinConfig::default()
+                        .with_thermal(0.2)
+                        .with_time_step(0.3)
+                        .with_burn_in(50)
+                        .with_stride(1)
+                        .with_records(100)
+                        .with_blocks(4),
+                )
+                .with_metric(PlaneMetric::Harmonic(reference.clone()))
+                .with_max_evaluations(cap);
+            PlaneOptimizer::new(&start, config)
+                .unwrap()
+                .run(&HarmonicSaddle)
+        };
+        let refused = run(156);
+        assert!(
+            matches!(refused, Err(SaddleError::Invalid(_))),
+            "{:?}",
+            refused.map(|optimum| (optimum.status, optimum.evaluations))
+        );
+        let optimum = run(157).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!(optimum.evaluations, 157);
     }
 
     #[test]
@@ -1715,6 +1972,45 @@ mod tests {
                 "{back} against {v}"
             );
             assert!(gv.dot(&v) > 0.0);
+        }
+    }
+
+    /// The convergence test divides a gradient error by the curvature, so
+    /// each factor's curvature is the smallest eigenvalue of the model
+    /// Hessian on it: `kT` for a turn and `|λ₁|` for the offset. Here
+    /// `|λ₁| G = kT diag(1.5, 4/3)` on the tangent space of `e_x`.
+    #[test]
+    fn harmonic_curvatures_bound_the_model_hessian_from_below() {
+        let normal = array![1.0, 0.0, 0.0];
+        let kt = 0.2;
+        let subspace = Subspace::new(3, Vec::new(), None, true).unwrap();
+        let metric = HarmonicRotation::new(
+            &HarmonicSaddle,
+            &HarmonicReference::new(array![0.0, 0.0, 0.0]),
+            &subspace,
+            normal.view(),
+            kt,
+            8,
+            &mut 0,
+        )
+        .unwrap();
+        let model = Model::Harmonic {
+            curvature: metric.curvature,
+            metric: Arc::new(metric),
+        };
+        let (rotation, offset) = model.curvatures();
+        assert!((rotation - kt).abs() < 1.0e-6, "rotation {rotation}");
+        assert!((offset - 1.0).abs() < 1.0e-6, "offset {offset}");
+        let Model::Harmonic { curvature, metric } = &model else {
+            unreachable!()
+        };
+        for (turn, exact) in [
+            (array![0.0, 1.0, 0.0], 1.5 * kt),
+            (array![0.0, 0.0, 1.0], 4.0 / 3.0 * kt),
+        ] {
+            let along = curvature * turn.dot(&metric.apply(&normal, &turn));
+            assert!((along - exact).abs() < 1.0e-6, "{along} against {exact}");
+            assert!(rotation <= along);
         }
     }
 

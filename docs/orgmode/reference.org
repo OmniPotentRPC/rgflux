@@ -34,14 +34,14 @@
 | =cu_reference= | This page, copper vacancy mobility types and functions, and generated inventory | =explanation.org=, /Copper vacancy mobility reference (=cu_reference=)/; =examples/cu_vacancy_adaptive.rs= |
 | =engine= | This page, features, configuration, traits, types, methods, constants, and generated inventory | =howto.org= examples for hyperplanes, trajectory methods, and =EindirSurface=; =getting-started.org=, /Choose an engine/ |
 | internal =config= | This page, /Configuration structs and field defaults/, plus every =with_*= path in the generated inventory | No separate guide; the convention is the section named here |
-| C ABI and Python | This page, /Binding surface/, @@rst::doc:`howto/c-abi <howto/c-abi>`@@ | =capi= PAFI and OH-TST; no Python |
+| C ABI and Python | This page, /Binding surface/, @@rst::doc:`howto/c-abi <howto/c-abi>`@@ | =capi=: PAFI, OH-TST transmission, lambda integration and Bennett-Chandler shooting; no Python |
 
 * Cargo features
 
 | Feature | Dependencies | Description |
 |---+---+---|
 | =default= | none | Pure-Rust =engine::native=, =stats=, =kappa=, =hyperplane=, =ohtst=, =ffs=, =pafi=, and =network= over =rgsaddle= and =rgmin= |
-| =capi= | none | =cdylib= C ABI of Cartesian PAFI and OH-TST transmission (=include/rgflux.h=) |
+| =capi= | none | C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting (=include/rgflux.h=), exported by the shared library =librgflux= |
 | =rgpot= | =dep:rgpot-core= | Enables =engine::rgpot::RgpotSurface= and =RgpotConfig= over =rgpot_core::potential::PotentialImpl= DLPack callbacks |
 | =rgpot-session= | =dep:rgpot-core= | Enables =engine::rgpot_session::RgpotSessionEngine=, =RgpotSessionConfig=, and =SessionEngineKind= (=OpenMm=, =NbLib=, =Lammps=) |
 | =rgpot-md-session= | =rgpot-session=, =rgpot-core/profile= | Enables =engine::md_session::MdSessionEngine= over a live =rgpot_core::md_session::MdSession= |
@@ -408,15 +408,18 @@ field set is listed above.
 
 ** C ABI
 
-With =capi=, =include/rgflux.h= exports =rgflux_abi_stamp= and =rgflux_pafi_*=.
-Layouts match =rgsaddle.h= PAFI; the estimator is =pafi::cartesian::pafi_profile=.
-See @@rst::doc:`howto/c-abi <howto/c-abi>`@@.
+With =capi=, the shared library =librgflux= exports =include/rgflux.h=. The guide is @@rst::doc:`howto/c-abi <howto/c-abi>`@@.
 
-From ABI minor 1 the header also exports =rgflux_ohtst_abi_stamp= and
-=rgflux_ohtst_*= (=create=, =set_config=, =run=, =result=, =curve=, =free=) from
-=capi::ohtst=. A run calls =ohtst::sample_plane= and
-=ohtst::transmission_coefficient=; the layouts match the OH-TST types of
-=rgsaddle.h= at its ABI minor 72.
+| Functions | Since minor | Rust module |
+|---+---+---|
+| =rgflux_abi_stamp= | 0 | =capi= |
+| =rgflux_pafi_create=, =_set_config=, =_run=, =_result=, =_profile=, =_free= | 0 | =capi=, over =pafi::cartesian::pafi_profile= |
+| =rgflux_ohtst_abi_stamp=, =rgflux_ohtst_create=, =_set_config=, =_run=, =_result=, =_curve=, =_free= | 1 | =capi::ohtst=, over =ohtst::sample_plane= and =ohtst::transmission_coefficient= |
+| =rgflux_abi_compatible=, =rgflux_last_error=, =rgflux_version=, =rgflux_capabilities=, =rgflux_ops_get= | 2 | =capi::abi= |
+| =rgflux_hyperplane_abi_stamp=, =rgflux_hyperplane_sampler_create=, =rgflux_hyperplane_sampler_free=, =rgflux_hyperplane_thermodynamic_integration=, =rgflux_thermodynamic_derivative_observable= | 2 | =capi::hyperplane=, over =ohtst::thermodynamic_integration= |
+| =rgflux_bennett_chandler_abi_stamp=, =rgflux_bennett_chandler_create=, =_set_config=, =_run=, =_result=, =_curve=, =_free= | 2 | =capi::bennett_chandler=, over =kappa::surface::bennett_chandler= |
+
+The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in =rgsaddle.h=. =rgflux_ops_t= holds every function of the table except =rgflux_abi_stamp=, =rgflux_abi_compatible= and =rgflux_ops_get=, which a host resolves by name.
 
 ** Fortran
 
@@ -482,7 +485,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2095 qualified public item paths.
+This inventory lists 2221 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -641,6 +644,7 @@ This inventory lists 2095 qualified public item paths.
 - =rgflux::capi=
 - =rgflux::capi::RGFLUX_ABI_MAJOR=
 - =rgflux::capi::RGFLUX_ABI_MINOR=
+- =rgflux::capi::RGFLUX_ABI_MISMATCH=
 - =rgflux::capi::RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES=
 - =rgflux::capi::RGFLUX_INVALID_PARAMETER=
 - =rgflux::capi::RGFLUX_LANDSCAPE_BOUND=
@@ -685,6 +689,102 @@ This inventory lists 2095 qualified public item paths.
 - =rgflux::capi::RgfluxPointSurfaceFn=
 - =rgflux::capi::RgfluxVersion::major=
 - =rgflux::capi::RgfluxVersion::minor=
+- =rgflux::capi::abi=
+- =rgflux::capi::abi::RgfluxCaps::bennett_chandler=
+- =rgflux::capi::abi::RgfluxCaps::hyperplane_ti=
+- =rgflux::capi::abi::RgfluxCaps::ohtst=
+- =rgflux::capi::abi::RgfluxCaps::pafi=
+- =rgflux::capi::abi::RgfluxCaps::size=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_abi_stamp=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_create=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_curve=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_free=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_result=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_run=
+- =rgflux::capi::abi::RgfluxOps::bennett_chandler_set_config=
+- =rgflux::capi::abi::RgfluxOps::capabilities=
+- =rgflux::capi::abi::RgfluxOps::hyperplane_abi_stamp=
+- =rgflux::capi::abi::RgfluxOps::hyperplane_sampler_create=
+- =rgflux::capi::abi::RgfluxOps::hyperplane_sampler_free=
+- =rgflux::capi::abi::RgfluxOps::hyperplane_thermodynamic_integration=
+- =rgflux::capi::abi::RgfluxOps::last_error=
+- =rgflux::capi::abi::RgfluxOps::ohtst_abi_stamp=
+- =rgflux::capi::abi::RgfluxOps::ohtst_create=
+- =rgflux::capi::abi::RgfluxOps::ohtst_curve=
+- =rgflux::capi::abi::RgfluxOps::ohtst_free=
+- =rgflux::capi::abi::RgfluxOps::ohtst_result=
+- =rgflux::capi::abi::RgfluxOps::ohtst_run=
+- =rgflux::capi::abi::RgfluxOps::ohtst_set_config=
+- =rgflux::capi::abi::RgfluxOps::pafi_create=
+- =rgflux::capi::abi::RgfluxOps::pafi_free=
+- =rgflux::capi::abi::RgfluxOps::pafi_profile=
+- =rgflux::capi::abi::RgfluxOps::pafi_result=
+- =rgflux::capi::abi::RgfluxOps::pafi_run=
+- =rgflux::capi::abi::RgfluxOps::pafi_set_config=
+- =rgflux::capi::abi::RgfluxOps::reserved=
+- =rgflux::capi::abi::RgfluxOps::size=
+- =rgflux::capi::abi::RgfluxOps::thermodynamic_derivative_observable=
+- =rgflux::capi::abi::RgfluxOps::version=
+- =rgflux::capi::bennett_chandler=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandler=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::major=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::minor=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::sizeof_bennett_chandler_config=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerAbiStamp::sizeof_bennett_chandler_result=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::blocks=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::flags=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::friction=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::mass=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::plateau_record=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::record_every=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::seed=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::shots=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::steps=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::thermal=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::time_step=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerConfig::version=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::error=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::flags=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::forward=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::kappa=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::records=
+- =rgflux::capi::bennett_chandler::RgfluxBennettChandlerResult::version=
+- =rgflux::capi::hyperplane=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::major=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::minor=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_budget=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_observation=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_ti_config=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneAbiStamp::sizeof_hyperplane_ti_result=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::flags=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::lambda=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::positions=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::samples=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::seed=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::stride=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::thermal=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::thermalize=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneBudget::version=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneEmitFn=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneObservation::constraint_force=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneObservation::position=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneObservation::projected_force=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneObservation::thermodynamic_derivative=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneSampler=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneSampler::sample_hyperplane=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::blocks=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::flags=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::nodes=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::samples=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::seed=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::stride=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::thermal=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::thermalize=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiConfig::version=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiResult::error=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiResult::evaluations=
+- =rgflux::capi::hyperplane::RgfluxHyperplaneTiResult::free_energy=
+- =rgflux::capi::hyperplane::RgfluxSampleHyperplaneFn=
 - =rgflux::capi::ohtst=
 - =rgflux::capi::ohtst::RgfluxOhtst=
 - =rgflux::capi::ohtst::RgfluxOhtstAbiStamp::major=
@@ -2054,8 +2154,37 @@ This inventory lists 2095 qualified public item paths.
 - =rgflux::ohtst::ThermodynamicDerivative::reference=
 - =rgflux::ohtst::ThermodynamicDerivative::with_reference=
 - =rgflux::ohtst::ThermodynamicIntegrationConfig=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::blocks=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::default=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::nodes=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::observable=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::samples=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::seed=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::stride=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::thermal=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::thermalize=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_blocks=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_nodes=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_observable=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_samples=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_seed=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_stride=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_thermal=
+- =rgflux::ohtst::ThermodynamicIntegrationConfig::with_thermalize=
 - =rgflux::ohtst::ThermodynamicIntegrationEstimate=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::error=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::evaluations=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::free_energy=
+- =rgflux::ohtst::ThermodynamicIntegrationEstimate::nodes=
 - =rgflux::ohtst::ThermodynamicIntegrationNode=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::derivative=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::effective_samples=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::equilibration=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::error=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::evaluations=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::lambda=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::tau=
+- =rgflux::ohtst::ThermodynamicIntegrationNode::weight=
 - =rgflux::ohtst::ThermodynamicSampler=
 - =rgflux::ohtst::ThermodynamicSampler::constrained_directions=
 - =rgflux::ohtst::ThermodynamicSampler::energy=

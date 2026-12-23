@@ -46,7 +46,7 @@ jobs:
       # `lammpc` links liblammpc, so it stays out of this job. The lammpc job
       # runs the same clippy command with every feature, including lammpc.
       - name: Clippy (library features)
-        run: cargo clippy --locked --all-targets --features rgpot,rgpot-session -- -D warnings
+        run: cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
 
   test:
     runs-on: ubuntu-latest
@@ -61,11 +61,11 @@ jobs:
       # `lammpc` links liblammpc, so it stays out of this job. The lammpc job
       # tests every feature, including lammpc.
       - name: Test (library features)
-        run: cargo test --locked --features rgpot,rgpot-session --verbose
+        run: cargo test --locked --features capi,rgpot,rgpot-session --verbose
       - name: Doc tests (library features)
-        run: cargo test --locked --doc --features rgpot,rgpot-session --verbose
+        run: cargo test --locked --doc --features capi,rgpot,rgpot-session --verbose
       - name: Public items are documented
-        run: cargo rustdoc --locked --features rgpot,rgpot-session -- -D missing_docs
+        run: cargo rustdoc --locked --features capi,rgpot,rgpot-session -- -D missing_docs
       - name: Rustdoc builds without warnings
         run: ci/check_rustdoc.sh
       - name: Reject machine-local paths
@@ -148,9 +148,9 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
       - name: Clippy (library features)
-        run: cargo clippy --locked --all-targets --features rgpot,rgpot-session -- -D warnings
+        run: cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
       - name: Test (library features)
-        run: cargo test --locked --features rgpot,rgpot-session
+        run: cargo test --locked --features capi,rgpot,rgpot-session
 
   fortran:
     runs-on: ubuntu-latest

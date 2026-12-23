@@ -15,6 +15,7 @@ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 
 Optional Cargo features (for example `cargo add rgflux --features rgpot`, or `cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot`):
 
+- `capi`: exports the C ABI of `include/rgflux.h` from the shared library `librgflux`: Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting. A host links the library or loads it at run time.
 - `rgpot`: enables `engine::rgpot::RgpotSurface` and `RgpotConfig` wrapping `rgpot-core` DLPack potential callbacks.
 - `rgpot-session`: enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`openmm`, `nblib`, `lammps`).
 - `rgpot-md-session`: enables `engine::md_session::MdSessionEngine`, a live engine over `rgpot_core::md_session`. It needs `rgpot-core` 3.8.0 or later.
@@ -62,20 +63,20 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 ## Development checks
 
-The default, `rgpot`, and `rgpot-session` feature sets do not need an external
-MD library:
+The default, `capi`, `rgpot`, and `rgpot-session` feature sets do not need an
+external MD library:
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
-cargo clippy --locked --all-targets --features rgpot,rgpot-session -- -D warnings
-cargo test --locked --features rgpot,rgpot-session
+cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
+cargo test --locked --features capi,rgpot,rgpot-session
 ci/check_rustdoc.sh
 python3 docs/check_paths.py
 python3 ci/check_dependency_pins.py
 emacs --batch -l docs/export.el
-cargo doc --locked --no-deps --features rgpot,rgpot-session
+cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
 sphinx-build -b html -n -W --keep-going docs/source docs/build
 ```
 
