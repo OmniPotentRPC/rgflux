@@ -9321,6 +9321,7 @@ fn record_pafi(
             k_min: 0.1,
             k_max: 5.0,
             reference: rgsaddle::spring::EnergyReference::HigherEndpoint,
+            ends: rgsaddle::spring::EnergyEnds::Window,
         });
     let config = config
         .with_band(segment)

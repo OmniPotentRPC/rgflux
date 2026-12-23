@@ -548,6 +548,33 @@ mod tests {
         }
     }
 
+    /// A leg turns by the angle between its normals, also where the cosine
+    /// of that angle rounds to one: `arccos(ν₀ · ν₁)` is zero below 1.5e-8
+    /// rad and wrong in the fourth digit at 1e-6 rad.
+    ///
+    /// Products, sums and the division leave each stored normal within 4 ε
+    /// of its direction. The angle and the tangent add at most 3 ε to a
+    /// turn of half a radian, so 8 ε bounds the difference.
+    #[test]
+    fn a_leg_turns_by_small_angles_in_full() {
+        let normal = array![1.0, 2.0, 2.0];
+        let across = array![2.0, 1.0, -2.0];
+        let from = Hyperplane::new(Array1::zeros(3), normal.clone()).unwrap();
+        for angle in [1.0e-10, 1.0e-9, 1.0e-8, 1.0e-6, 1.0e-3, 0.5_f64] {
+            let turned = &normal * angle.cos() + &across * angle.sin();
+            let to = Hyperplane::new(Array1::zeros(3), turned).unwrap();
+            let path = PlanePath::legs(&[from.clone(), to]).unwrap();
+            for s in [0.0, 0.5, 1.0] {
+                let tangent = path.tangent(0, s).unwrap();
+                let rate = tangent.slice(s![3..]).dot(&tangent.slice(s![3..])).sqrt();
+                assert!(
+                    (rate - angle).abs() <= 8.0 * f64::EPSILON,
+                    "{angle:e} at {s}: {rate:e}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn paths_join_only_on_a_shared_plane() {
         let a = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();

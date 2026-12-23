@@ -1501,3 +1501,155 @@ fn checked_sum(left: usize, right: usize) -> Result<usize, SaddleError> {
     left.checked_add(right)
         .ok_or_else(|| SaddleError::Invalid("adaptive OH-TST evaluation count overflows".into()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ndarray::{Array2, array};
+    use rgsaddle::stats::EquilibrationReport;
+
+    const THERMAL: f64 = 0.2;
+
+    fn plane(point: [f64; 2], angle: f64) -> Hyperplane {
+        let normal = array![angle.cos(), angle.sin()];
+        Hyperplane::new(Array1::from(point.to_vec()), normal).unwrap()
+    }
+
+    /// A noise-free sample of `plane` with the given gradient along the
+    /// normal and torque, and a rotation scale of one.
+    fn sample(plane: &Hyperplane, gradient: f64, torque: f64) -> PlaneSample {
+        let along = array![-plane.normal()[1], plane.normal()[0]];
+        let grad_point = &plane.normal() * gradient;
+        let centroid_torque = &along * torque;
+        let packed = [
+            grad_point[0],
+            grad_point[1],
+            centroid_torque[0],
+            centroid_torque[1],
+        ];
+        let blocks = Array2::from_shape_fn((2, 4), |(_, column)| packed[column]);
+        PlaneSample {
+            plane: plane.clone(),
+            normal_force: -gradient,
+            normal_force_error: 0.0,
+            grad_point,
+            grad_normal: centroid_torque.clone(),
+            grad_normal_error: Array1::zeros(2),
+            centroid: plane.point().to_owned(),
+            block_gradients: blocks.clone(),
+            centroid_torque,
+            centroid_torque_error: Array1::zeros(2),
+            centroid_block_gradients: blocks,
+            virial: THERMAL,
+            virial_error: 0.0,
+            free_dimensions: 1,
+            thermal: THERMAL,
+            effective_samples: 2.0,
+            tau: 0.5,
+            records: 2,
+            evaluations: 2,
+            acceptance: 1.0,
+            last: plane.point().to_owned(),
+            retained: vec![&plane.point() + &along, &plane.point() - &along],
+            uncontrolled: None,
+            equilibration: EquilibrationReport::new(0, 0, 0.5, 2.0, 0.0, 0.0, 1.0, true),
+        }
+    }
+
+    /// The middle plane after one step, and whether the string held still.
+    fn step(planes: [Hyperplane; 3], gradients: [(f64, f64); 3]) -> (Hyperplane, bool) {
+        let samples: Vec<PlaneSample> = planes
+            .iter()
+            .zip(gradients)
+            .map(|(plane, (gradient, torque))| sample(plane, gradient, torque))
+            .collect();
+        let config = AdaptiveOhTstConfig::default().with_thermal(THERMAL);
+        let (next, converged) = string_step(&planes, &samples, &config).unwrap();
+        (next[1].clone(), converged)
+    }
+
+    /// Neighbours turned by less than the rounding of the cosine give no
+    /// secant of the torque. Its change over 1e-9 rad would be a curvature
+    /// of 1e8 and hold the plane still; a turn of 0.1 rad is resolved and
+    /// does limit the step.
+    #[test]
+    fn an_unresolved_turn_gives_no_rotational_curvature() {
+        let turned = |angle: f64| {
+            step(
+                [
+                    plane([-1.0, 0.0], -angle),
+                    plane([0.0, 0.0], 0.0),
+                    plane([1.0, 0.0], angle),
+                ],
+                [(0.0, -0.06), (0.0, 0.06), (0.0, -0.06)],
+            )
+        };
+        // Equipartition alone: a rotation of 0.06 / kT.
+        let (parallel, converged) = turned(0.0);
+        assert!(!converged);
+        let expected = 0.3 / 1.0_f64.hypot(0.3);
+        assert!((parallel.normal()[1] - expected).abs() < 1.0e-12);
+        let (unresolved, converged) = turned(1.0e-9);
+        assert!(!converged);
+        assert!((unresolved.normal()[1] - expected).abs() < 1.0e-8);
+        let (resolved, converged) = turned(0.1);
+        assert!(converged);
+        assert_eq!(resolved, plane([0.0, 0.0], 0.0));
+    }
+
+    /// The same for the offset: a neighbour five units along the plane and
+    /// 1e-16 off it is on it.
+    #[test]
+    fn an_unresolved_offset_gives_no_translational_curvature() {
+        let shifted = |offset: f64| {
+            step(
+                [
+                    plane([-1.0, 0.0], -0.3),
+                    plane([0.0, 0.0], 0.0),
+                    plane([offset, 5.0], 0.3),
+                ],
+                [(0.1, -0.1); 3],
+            )
+        };
+        let (on, converged) = shifted(0.0);
+        assert!(!converged);
+        assert!(on.point()[0] > 0.1, "{on:?}");
+        let (off, converged) = shifted(1.0e-16);
+        assert!(!converged);
+        assert!((off.point()[0] - on.point()[0]).abs() < 1.0e-12, "{off:?}");
+    }
+
+    /// The normal between two planes turns by the given fraction of a small
+    /// angle.
+    #[test]
+    fn interpolation_follows_small_turns() {
+        let from = plane([0.0, 0.0], 0.0);
+        for angle in [1.0e-10, 1.0e-9, 1.0e-6] {
+            let between = interpolate_plane(&from, &plane([1.0, 0.0], angle), 0.25).unwrap();
+            let turned = between.normal()[1];
+            assert!(
+                (turned / (0.25 * angle) - 1.0).abs() < 1.0e-9,
+                "{angle:e}: {turned:e}"
+            );
+        }
+    }
+
+    /// Opposite normals share no great circle. Near one, the direction
+    /// between them is their rounding error.
+    #[test]
+    fn opposite_normals_are_not_interpolated() {
+        let from = plane([0.0, 0.0], 0.0);
+        for short in [0.0, 1.0e-15, 1.0e-13] {
+            let to = plane([1.0, 0.0], std::f64::consts::PI - short);
+            let refused = interpolate_plane(&from, &to, 0.5);
+            assert!(
+                matches!(refused, Err(SaddleError::Invalid(_))),
+                "{short:e}: {refused:?}"
+            );
+        }
+        // One nanoradian short of it the plane between is well defined.
+        let to = plane([1.0, 0.0], std::f64::consts::PI - 1.0e-9);
+        let between = interpolate_plane(&from, &to, 0.5).unwrap();
+        assert!(between.normal()[0].abs() < 1.0e-6, "{between:?}");
+    }
+}
