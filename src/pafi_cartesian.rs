@@ -144,6 +144,12 @@ use rgsaddle::projector::{
 use rgsaddle::relax::RelaxConfig;
 use rgsaddle::stats::{EquilibrationReport, Rng, block_mean, equilibrate};
 
+/// Seed distance between the trajectories of one plane. Plane `k` of round
+/// `r` in a profile takes the seed `seed + 10000 r + k + 1`, so up to 10 000
+/// planes and 100 rounds stay below one distance and no two walks of the
+/// profile share a seed.
+const TRAJECTORY_SEED_STRIDE: u64 = 1_000_003;
+
 /// Time discretization of the projected overdamped Langevin equation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
@@ -606,8 +612,9 @@ fn check_barriers(
 /// blocks is an error: the plane does not hold the system in the basin.
 ///
 /// With [`PafiConfig::trajectories`] above one, the plane is sampled by
-/// that many independent trajectories, seeded `seed + i`, and the error is
-/// the spread of their means.
+/// that many independent trajectories and the error is the spread of their
+/// means. Trajectory `i` takes the seed `seed + 1000003 i`, which is no seed
+/// of another plane or round of [`pafi_profile`].
 pub fn average_hyperplane<S: PointSurface>(
     surface: &S,
     geometry: &PathGeometry,
@@ -619,10 +626,11 @@ pub fn average_hyperplane<S: PointSurface>(
     }
     let mut trajectories = Vec::with_capacity(config.trajectories);
     for index in 0..config.trajectories {
-        let local = config
-            .clone()
-            .with_trajectories(1)
-            .with_seed(config.seed.wrapping_add(index as u64));
+        let local = config.clone().with_trajectories(1).with_seed(
+            config
+                .seed
+                .wrapping_add((index as u64).wrapping_mul(TRAJECTORY_SEED_STRIDE)),
+        );
         trajectories.push(average_trajectory(surface, geometry, &local)?);
     }
     let count = trajectories.len() as f64;
