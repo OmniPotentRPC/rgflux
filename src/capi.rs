@@ -125,6 +125,9 @@ impl PointSurface for CPointSurface {
         if x.len() != self.n_dof {
             return Err(SaddleError::Shape("point callback shape mismatch".into()));
         }
+        if !x.iter().all(|value| value.is_finite()) {
+            return Err(SaddleError::NonFinite("point callback position"));
+        }
         let mut energy = 0.0;
         let mut gradient = vec![0.0; self.n_dof];
         let layout = x.as_standard_layout();
@@ -137,6 +140,9 @@ impl PointSurface for CPointSurface {
         );
         if rc != RGFLUX_OK {
             return Err(SaddleError::Surface(format!("host callback rc={rc}")));
+        }
+        if !energy.is_finite() || !gradient.iter().all(|value| value.is_finite()) {
+            return Err(SaddleError::NonFinite("point callback energy or gradient"));
         }
         Ok((energy, Array1::from_vec(gradient)))
     }

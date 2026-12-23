@@ -116,7 +116,7 @@ Distinct sessions may run at the same time. One session must not be used by two 
 
 * PAFI and OH-TST
 
-Both methods take the surface as a =rgflux_point_surface_fn=: positions in, energy and gradient out. A run may enter it from more than one thread at once, so it must be thread safe.
+Both methods take the surface as a =rgflux_point_surface_fn=: positions in, energy and gradient out. A run may enter it from more than one thread at once, so it must be thread safe. The positions are finite, and an energy or a gradient that is not finite ends the run with =RGFLUX_NON_FINITE=.
 
 =rgflux_pafi_create= takes the path as =n_frames= rows of =n_dof= doubles and, optionally, the arc lengths of the planes. =rgflux_pafi_result= returns the barrier with its standard error, and =rgflux_pafi_profile= the mean force and the free energy on every plane.
 

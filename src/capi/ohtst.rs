@@ -380,9 +380,10 @@ mod tests {
     use rgsaddle::stats::EquilibrationReport;
 
     use super::super::{
-        RGFLUX_INVALID_PARAMETER, RGFLUX_NO_EVALUATION, RGFLUX_OK, RGFLUX_SURFACE_FAILED,
-        RgfluxPafiConfig, RgfluxPafiResult, rgflux_pafi_create, rgflux_pafi_free,
-        rgflux_pafi_profile, rgflux_pafi_result, rgflux_pafi_run, rgflux_pafi_set_config,
+        RGFLUX_INVALID_PARAMETER, RGFLUX_NO_EVALUATION, RGFLUX_NON_FINITE, RGFLUX_OK,
+        RGFLUX_SURFACE_FAILED, RgfluxPafiConfig, RgfluxPafiResult, rgflux_pafi_create,
+        rgflux_pafi_free, rgflux_pafi_profile, rgflux_pafi_result, rgflux_pafi_run,
+        rgflux_pafi_set_config, status_of,
     };
     use crate::pafi::cartesian::{FreeEnergyProfile, HyperplaneAverage};
 
@@ -703,6 +704,48 @@ mod tests {
         let (energy, gradient) = surface.eval(row).expect("strided eval");
         assert_eq!(energy, 6.0);
         assert_eq!(gradient.as_slice(), Some(&[1.0, 2.0, 3.0][..]));
+    }
+
+    /// The host sees finite positions only, and an energy or a gradient
+    /// that is not finite is the status `RGFLUX_NON_FINITE`.
+    #[test]
+    fn a_value_that_is_not_finite_does_not_pass_the_callback() {
+        /// `user` holds the energy, the gradient and the number of calls.
+        extern "C" fn constant(
+            user: *mut c_void,
+            _n_dof: i64,
+            _x: *const f64,
+            energy: *mut f64,
+            gradient: *mut f64,
+        ) -> i32 {
+            let state = unsafe { slice::from_raw_parts_mut(user.cast::<f64>(), 3) };
+            state[2] += 1.0;
+            unsafe {
+                *energy = state[0];
+                *gradient = state[1];
+            }
+            RGFLUX_OK
+        }
+
+        for (x, energy, slope, calls, ok) in [
+            (0.5, 1.0, 2.0, 1.0, true),
+            (f64::NAN, 1.0, 2.0, 0.0, false),
+            (f64::INFINITY, 1.0, 2.0, 0.0, false),
+            (0.5, f64::NAN, 2.0, 1.0, false),
+            (0.5, 1.0, f64::NEG_INFINITY, 1.0, false),
+        ] {
+            let mut state = [energy, slope, 0.0];
+            let surface = CPointSurface {
+                callback: constant,
+                user: state.as_mut_ptr().cast(),
+                n_dof: 1,
+            };
+            let result = surface.eval(ndarray::array![x].view());
+            let status = result.as_ref().map_or_else(status_of, |_| RGFLUX_OK);
+            let expected = if ok { RGFLUX_OK } else { RGFLUX_NON_FINITE };
+            assert_eq!(status, expected, "x {x}: {result:?}");
+            assert_eq!(state[2], calls, "calls at x {x}");
+        }
     }
 
     fn equilibration() -> EquilibrationReport {
