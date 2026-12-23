@@ -135,6 +135,15 @@ jobs:
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
           components: clippy
+      # rust-toolchain.toml asks for stable and wins over the default that the
+      # step above sets. The environment wins over the file.
+      - name: Select it over rust-toolchain.toml
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.msrv.outputs.version }}
+        run: |
+          set -euo pipefail
+          rustc --version | grep -F "rustc ${RUSTUP_TOOLCHAIN}"
+          echo "RUSTUP_TOOLCHAIN=${RUSTUP_TOOLCHAIN}" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
