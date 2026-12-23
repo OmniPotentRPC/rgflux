@@ -5,10 +5,9 @@
 //! non-overlapping batch means, Geyer's initial-monotone-sequence effective
 //! sample size, and Geweke's two-window stationarity check.
 //!
-//! Note: spline-propagated profile covariance helpers are not yet
-//! implemented; the core batch-means, `n_eff`, and stationarity
-//! estimators used by [`crate::kappa::bennett_chandler`] and engine validation
-//! live here directly.
+//! The functions take one series. [`crate::pafi`] propagates the errors of its
+//! planes to the free-energy profile, the barrier and the rate, with the
+//! weights of its quadrature.
 //!
 //! ## Example
 //!
