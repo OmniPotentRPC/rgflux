@@ -1,0 +1,1 @@
+The C ABI calls the point surface of the host at finite positions only, and an energy or a gradient of the host that is not finite returns =RGFLUX_NON_FINITE=. PAFI did not look at the energy.

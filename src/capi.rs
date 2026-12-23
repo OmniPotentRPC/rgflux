@@ -1,5 +1,10 @@
-//! C ABI for Cartesian PAFI. See `include/rgflux.h`.
-//! Status codes and PAFI wire layouts match `rgsaddle`.
+//! C ABI of the rate and free-energy methods. See `include/rgflux.h`.
+//!
+//! Cartesian PAFI is here. [`ohtst`], [`hyperplane`] and
+//! [`bennett_chandler`] hold the other methods, and [`abi`] the entry
+//! points a host resolves when it loads the library at run time. Status
+//! codes, wire layouts and callbacks match `rgsaddle`.
+use self::abi::{Failure, guard, guard_handle};
 use crate::pafi::cartesian::{FreeEnergyProfile, HyperplaneAverage, PafiConfig, pafi_profile};
 use ndarray::{Array1, ArrayView1};
 use rgsaddle::arc_path::ArcPath;
@@ -9,10 +14,13 @@ use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
 use std::slice;
 
+pub mod abi;
+pub mod bennett_chandler;
+pub mod hyperplane;
 pub mod ohtst;
 
 pub const RGFLUX_ABI_MAJOR: u32 = 1;
-pub const RGFLUX_ABI_MINOR: u32 = 1;
+pub const RGFLUX_ABI_MINOR: u32 = 2;
 pub const RGFLUX_OK: i32 = 0;
 pub const RGFLUX_NULL_SESSION: i32 = -1;
 pub const RGFLUX_NULL_SURFACE: i32 = -3;
@@ -21,6 +29,7 @@ pub const RGFLUX_SHAPE: i32 = -5;
 pub const RGFLUX_SURFACE_FAILED: i32 = -6;
 pub const RGFLUX_NON_FINITE: i32 = -7;
 pub const RGFLUX_SOLVER: i32 = -8;
+pub const RGFLUX_ABI_MISMATCH: i32 = -9;
 pub const RGFLUX_INVALID_PARAMETER: i32 = -11;
 pub const RGFLUX_NO_EVALUATION: i32 = -12;
 pub const RGFLUX_STALLED: i32 = -13;
@@ -116,6 +125,9 @@ impl PointSurface for CPointSurface {
         if x.len() != self.n_dof {
             return Err(SaddleError::Shape("point callback shape mismatch".into()));
         }
+        if !x.iter().all(|value| value.is_finite()) {
+            return Err(SaddleError::NonFinite("point callback position"));
+        }
         let mut energy = 0.0;
         let mut gradient = vec![0.0; self.n_dof];
         let layout = x.as_standard_layout();
@@ -129,6 +141,9 @@ impl PointSurface for CPointSurface {
         if rc != RGFLUX_OK {
             return Err(SaddleError::Surface(format!("host callback rc={rc}")));
         }
+        if !energy.is_finite() || !gradient.iter().all(|value| value.is_finite()) {
+            return Err(SaddleError::NonFinite("point callback energy or gradient"));
+        }
         Ok((energy, Array1::from_vec(gradient)))
     }
 }
@@ -138,6 +153,40 @@ pub struct RgfluxPafi {
     arcs: Vec<f64>,
     profile: Option<FreeEnergyProfile>,
     planes: Vec<HyperplaneAverage>,
+}
+/// The failure of a getter called before a successful run.
+fn no_run() -> Failure {
+    Failure::new(RGFLUX_NO_EVALUATION, "no successful run to report")
+}
+/// Copy columns of one length into the host's arrays, skipping null ones.
+/// `written`, when not null, receives the length before the capacity is
+/// checked, so a call with capacity zero is a length query.
+///
+/// # Safety
+/// A non-null array holds `capacity` doubles; `written` is null or writable.
+unsafe fn copy_columns<const N: usize>(
+    columns: [(*mut f64, &[f64]); N],
+    capacity: i64,
+    written: *mut i64,
+) -> Result<(), Failure> {
+    let length = columns[0].1.len();
+    let room = usize::try_from(capacity)
+        .map_err(|_| Failure::new(RGFLUX_SHAPE, format!("capacity {capacity} is negative")))?;
+    if let Some(written) = unsafe { written.as_mut() } {
+        *written = as_i64_saturated(length);
+    }
+    if room < length {
+        return Err(Failure::new(
+            RGFLUX_INVALID_PARAMETER,
+            format!("capacity {capacity} is below the {length} entries"),
+        ));
+    }
+    for (out, column) in columns {
+        if !out.is_null() {
+            unsafe { slice::from_raw_parts_mut(out, length) }.copy_from_slice(column);
+        }
+    }
+    Ok(())
 }
 fn stamp_version(out: &mut RgfluxVersion) {
     out.major = RGFLUX_ABI_MAJOR;
@@ -260,21 +309,26 @@ fn parse_frames(
     }
     Ok((path, arc))
 }
+fn abi_stamp() -> RgfluxAbiStamp {
+    RgfluxAbiStamp {
+        major: RGFLUX_ABI_MAJOR,
+        minor: RGFLUX_ABI_MINOR,
+        sizeof_version: size_of::<RgfluxVersion>() as u64,
+        sizeof_pafi_config: size_of::<RgfluxPafiConfig>() as u64,
+        sizeof_pafi_result: size_of::<RgfluxPafiResult>() as u64,
+    }
+}
 /// # Safety
 /// `out` is a valid stamp or NULL.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rgflux_abi_stamp(out: *mut RgfluxAbiStamp) -> i32 {
-    if out.is_null() {
-        return RGFLUX_INVALID_PARAMETER;
-    }
-    unsafe {
-        (*out).major = RGFLUX_ABI_MAJOR;
-        (*out).minor = RGFLUX_ABI_MINOR;
-        (*out).sizeof_version = size_of::<RgfluxVersion>() as u64;
-        (*out).sizeof_pafi_config = size_of::<RgfluxPafiConfig>() as u64;
-        (*out).sizeof_pafi_result = size_of::<RgfluxPafiResult>() as u64;
-    }
-    RGFLUX_OK
+    guard(|| {
+        if out.is_null() {
+            return Err(Failure::parameter("ABI stamp"));
+        }
+        unsafe { out.write(abi_stamp()) };
+        Ok(())
+    })
 }
 /// # Safety
 /// `config` and `frames` required; frames are row-major `n_frames` by `n_dof`.
@@ -287,22 +341,20 @@ pub unsafe extern "C" fn rgflux_pafi_create(
     arcs: *const f64,
     n_arcs: i64,
 ) -> *mut RgfluxPafi {
-    if config.is_null() {
-        return std::ptr::null_mut();
-    }
-    let Ok(parsed_config) = parse_pafi_config(unsafe { &*config }) else {
-        return std::ptr::null_mut();
-    };
-    let Ok((path, arc_values)) = parse_frames(n_frames, n_dof, frames, arcs, n_arcs) else {
-        return std::ptr::null_mut();
-    };
-    Box::into_raw(Box::new(RgfluxPafi {
-        config: parsed_config,
-        path,
-        arcs: arc_values,
-        profile: None,
-        planes: Vec::new(),
-    }))
+    guard_handle(|| {
+        if config.is_null() {
+            return Err(Failure::parameter("PAFI config"));
+        }
+        let config = parse_pafi_config(unsafe { &*config })?;
+        let (path, arcs) = parse_frames(n_frames, n_dof, frames, arcs, n_arcs)?;
+        Ok(RgfluxPafi {
+            config,
+            path,
+            arcs,
+            profile: None,
+            planes: Vec::new(),
+        })
+    })
 }
 /// # Safety
 /// `session` and `config` must be valid.
@@ -311,21 +363,17 @@ pub unsafe extern "C" fn rgflux_pafi_set_config(
     session: *mut RgfluxPafi,
     config: *const RgfluxPafiConfig,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    if config.is_null() {
-        return RGFLUX_INVALID_PARAMETER;
-    }
-    let parsed = match parse_pafi_config(unsafe { &*config }) {
-        Ok(c) => c,
-        Err(err) => return status_of(&err),
-    };
-    let session = unsafe { &mut *session };
-    session.config = parsed;
-    session.profile = None;
-    session.planes.clear();
-    RGFLUX_OK
+    guard(|| {
+        let session =
+            unsafe { session.as_mut() }.ok_or_else(|| Failure::session("PAFI session"))?;
+        if config.is_null() {
+            return Err(Failure::parameter("PAFI config"));
+        }
+        session.config = parse_pafi_config(unsafe { &*config })?;
+        session.profile = None;
+        session.planes.clear();
+        Ok(())
+    })
 }
 /// # Safety
 /// `session` valid; `surface` called with `user`.
@@ -335,32 +383,24 @@ pub unsafe extern "C" fn rgflux_pafi_run(
     surface: Option<RgfluxPointSurfaceFn>,
     user: *mut c_void,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    let session = unsafe { &mut *session };
-    session.profile = None;
-    session.planes.clear();
-    let Some(callback) = surface else {
-        return RGFLUX_NULL_SURFACE;
-    };
-    let n_dof = match session.path.geometry(session.arcs[0]) {
-        Ok(g) => g.positions.len(),
-        Err(err) => return status_of(&err),
-    };
-    let c_surface = CPointSurface {
-        callback,
-        user,
-        n_dof,
-    };
-    match pafi_profile(&c_surface, &session.path, &session.arcs, &session.config) {
-        Ok((profile, planes)) => {
-            session.profile = Some(profile);
-            session.planes = planes;
-            RGFLUX_OK
-        }
-        Err(err) => status_of(&err),
-    }
+    guard(|| {
+        let session =
+            unsafe { session.as_mut() }.ok_or_else(|| Failure::session("PAFI session"))?;
+        session.profile = None;
+        session.planes.clear();
+        let callback = surface.ok_or_else(|| Failure::surface("PAFI point surface"))?;
+        let n_dof = session.path.geometry(session.arcs[0])?.positions.len();
+        let surface = CPointSurface {
+            callback,
+            user,
+            n_dof,
+        };
+        let (profile, planes) =
+            pafi_profile(&surface, &session.path, &session.arcs, &session.config)?;
+        session.profile = Some(profile);
+        session.planes = planes;
+        Ok(())
+    })
 }
 /// # Safety
 /// `session` and `out` must be valid.
@@ -369,28 +409,23 @@ pub unsafe extern "C" fn rgflux_pafi_result(
     session: *const RgfluxPafi,
     out: *mut RgfluxPafiResult,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    if out.is_null() {
-        return RGFLUX_NULL_REPORT;
-    }
-    let session = unsafe { &*session };
-    let Some(profile) = session.profile.as_ref() else {
-        return RGFLUX_NO_EVALUATION;
-    };
-    let evaluations = session.planes.iter().fold(0i64, |t, p| {
-        t.saturating_add(as_i64_saturated(p.evaluations))
-    });
-    let out = unsafe { &mut *out };
-    stamp_version(&mut out.version);
-    out.flags = 0;
-    out.barrier = profile.barrier;
-    out.barrier_error = profile.barrier_error;
-    out.dividing = as_i64_saturated(profile.dividing);
-    out.samples = as_i64_saturated(profile.samples);
-    out.evaluations = evaluations;
-    RGFLUX_OK
+    guard(|| {
+        let session =
+            unsafe { session.as_ref() }.ok_or_else(|| Failure::session("PAFI session"))?;
+        let out = unsafe { out.as_mut() }.ok_or_else(|| Failure::report("PAFI result"))?;
+        let profile = session.profile.as_ref().ok_or_else(no_run)?;
+        let evaluations = session.planes.iter().fold(0i64, |t, p| {
+            t.saturating_add(as_i64_saturated(p.evaluations))
+        });
+        stamp_version(&mut out.version);
+        out.flags = 0;
+        out.barrier = profile.barrier;
+        out.barrier_error = profile.barrier_error;
+        out.dividing = as_i64_saturated(profile.dividing);
+        out.samples = as_i64_saturated(profile.samples);
+        out.evaluations = evaluations;
+        Ok(())
+    })
 }
 /// # Safety
 /// Non-null arrays hold at least `capacity` doubles; `written` may be null.
@@ -405,38 +440,24 @@ pub unsafe extern "C" fn rgflux_pafi_profile(
     capacity: i64,
     written: *mut i64,
 ) -> i32 {
-    if session.is_null() {
-        return RGFLUX_NULL_SESSION;
-    }
-    let session = unsafe { &*session };
-    let Some(profile) = session.profile.as_ref() else {
-        return RGFLUX_NO_EVALUATION;
-    };
-    let n = profile.arc.len();
-    let Ok(cap) = usize::try_from(capacity) else {
-        return RGFLUX_SHAPE;
-    };
-    if !written.is_null() {
+    guard(|| {
+        let session =
+            unsafe { session.as_ref() }.ok_or_else(|| Failure::session("PAFI session"))?;
+        let profile = session.profile.as_ref().ok_or_else(no_run)?;
         unsafe {
-            *written = as_i64_saturated(n);
+            copy_columns(
+                [
+                    (arcs, &profile.arc),
+                    (gradients, &profile.gradient),
+                    (gradient_errors, &profile.gradient_error),
+                    (free_energy, &profile.free_energy),
+                    (free_energy_errors, &profile.free_energy_error),
+                ],
+                capacity,
+                written,
+            )
         }
-    }
-    if cap < n {
-        return RGFLUX_INVALID_PARAMETER;
-    }
-    let copy = |ptr: *mut f64, src: &[f64]| {
-        if !ptr.is_null() {
-            unsafe {
-                slice::from_raw_parts_mut(ptr, src.len()).copy_from_slice(src);
-            }
-        }
-    };
-    copy(arcs, &profile.arc);
-    copy(gradients, &profile.gradient);
-    copy(gradient_errors, &profile.gradient_error);
-    copy(free_energy, &profile.free_energy);
-    copy(free_energy_errors, &profile.free_energy_error);
-    RGFLUX_OK
+    })
 }
 /// # Safety
 /// `session` from create; free once.

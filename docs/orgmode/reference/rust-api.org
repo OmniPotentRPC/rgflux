@@ -50,6 +50,8 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
      - Direct forward flux sampling
    * - `rgflux::opes <../rustdoc/rgflux/opes/index.html>`_
      - Multithermal OPES bias, driver, state files, and reweighting
+   * - `rgflux::capi <../rustdoc/rgflux/capi/index.html>`_
+     - C ABI of ``include/rgflux.h`` (feature ``capi``)
    * - `rgflux::stats <../rustdoc/rgflux/stats/index.html>`_
      - Batch means, effective sample size, and stationarity checks
    * - `rgflux::defect_pair <../rustdoc/rgflux/defect_pair/index.html>`_
@@ -69,7 +71,7 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
 * Build it from a checkout
 
 #+begin_src console
-$ cargo doc --locked --no-deps --features rgpot,rgpot-session --open
+$ cargo doc --locked --no-deps --features capi,rgpot,rgpot-session --open
 #+end_src
 
 The =lammpc= feature runs a build script that looks for =liblammpc=, so =--all-features= needs that library, or =LAMMPC_LIB_DIR= set to any existing directory when only the documentation is built. =sphinx-build= copies =target/doc= into the site as =rustdoc/= when that directory exists.

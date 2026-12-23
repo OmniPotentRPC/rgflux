@@ -25,7 +25,7 @@ Full API documentation for every item below is in the rustdoc, under =rgflux::oh
 * Engines
 | Type | Role |
 |------+------|
-| =HyperplaneSampler= | The trait every constrained-ensemble engine implements: it samples one =Hyperplane= under a =HyperplaneSampleBudget= and returns a =HyperplaneEnsemble= of =HyperplaneObservation=. =reversible_work=, =reversible_work_along= and PAFI's =average_hyperplane_with_sampler= take one |
+| =HyperplaneSampler= | The trait every constrained-ensemble engine implements: it samples one =Hyperplane= under a =HyperplaneSampleBudget= and returns a =HyperplaneEnsemble= of =HyperplaneObservation=. =reversible_work=, =reversible_work_along= and PAFI's =average_hyperplane_with_sampler= take one. A record with a value that is not finite is =SaddleError::NonFinite= |
 | =AnalyticSurfaceSampler= | The reference =HyperplaneSampler= for a =PointSurface=: projected BAOAB or GHMC dynamics. =new(&surface, config)= then =with_start(position)= seeds the first plane, as the =start= argument of =sample_plane= does |
 | =HyperplaneDynamics= | The trait that shoots trajectories from a plane for =transmission_coefficient= |
 | =AnalyticSurfaceDynamics= | The reference =HyperplaneDynamics= for a =PointSurface=: =new(&surface)= |
@@ -33,17 +33,17 @@ Full API documentation for every item below is in the rustdoc, under =rgflux::oh
 * Plane optimization
 | Type | Role |
 |------+------|
-| =PlaneOptimizerConfig= | Non-exhaustive. Defaults: =sampler = LangevinConfig::default()=, =max_records = 16_000=, =norm_test = 0.5=, =max_translation = 0.1=, =max_rotation = 0.05=, =metric = PlaneMetric::Blocks=, =metric_rank = 32=, =rotation_basis = None=, =translate = true=, =rotate = true=, =recenter = true=, =confidence = 2.0=, =tolerance = 0.0=, =patience = 3=, =max_iterations = 100=, =max_evaluations = 10_000_000=. =with_sampler= sets the =LangevinConfig= each trial plane is sampled with; =with_rotation_basis= restricts the sphere of normals to a subspace |
+| =PlaneOptimizerConfig= | Non-exhaustive. Defaults: =sampler = LangevinConfig::default()=, =max_records = 16_000=, =norm_test = 0.5=, =max_translation = 0.1=, =max_rotation = 0.05=, =metric = PlaneMetric::Blocks=, =metric_rank = 32=, =rotation_basis = None=, =translate = true=, =rotate = true=, =recenter = true=, =confidence = 2.0=, =tolerance = 0.0=, =patience = 3=, =max_iterations = 100=, =max_evaluations = 10_000_000=. =with_sampler= sets the =LangevinConfig= each trial plane is sampled with; =with_rotation_basis= restricts the sphere of normals to a subspace. =max_evaluations= has to admit the first sample and, with =PlaneMetric::Harmonic=, the Hessian actions of the metric before it |
 | =PlaneMetric= | =Blocks= (the default, weights the sphere by =l^2= with =l = max_translation / max_rotation=) or =Harmonic(HarmonicReference)= (the Hessian at a reference point as the sphere's tangent metric, so a step on a quadratic saddle is a Newton step) |
 | =PlaneOptimizer= | =new(seed, config)= then =run(surface)=: a Riemannian trust region on the product manifold of the sphere of normals and the offset along it, reporting the optimized plane in =PlaneOptimum::plane= |
-| =PlaneOptimum= | The optimized =plane=, outer and inner (truncated conjugate-gradient) iteration counts, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
+| =PlaneOptimum= | The optimized =plane=, the outer iterations that sampled a trial plane, the inner (truncated conjugate-gradient) iterations, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
 | =PlaneTrace= | One of the optimizer's accepted planes along its own iterates: =plane=, =normal_force= and its error, and the length =rotation= of the torque about the pivot, with its =rotation_error= and the =records= sampled. =PlanePath::trace= threads these into a path for =reversible_work_along= |
-| =PlaneOptimizerStatus= | Why =PlaneOptimizer::run= stopped: =Converged= when the accepted-step criterion passed for the configured patience, =MaxIterations= when the outer iteration cap was reached with a finite last estimate, or =MaxEvaluations= when another sample would exceed the evaluation cap |
+| =PlaneOptimizerStatus= | Why =PlaneOptimizer::run= stopped: =Converged= when the gradient blocks and the step to the plane passed the convergence test for the configured patience, or the gradient vanished exactly, =MaxIterations= when the outer iteration cap was reached with a finite last estimate, or =MaxEvaluations= when another sample would exceed the evaluation cap |
 
 * Reactant normalization
 | Type | Role |
 |------+------|
-| =BasinConfig= | Non-exhaustive. Defaults: =sampler = LangevinConfig::default()=, =spacing = 1.0=, =width = 8.0=, =cap = 10.0=, =refine = 0.5=, =resolution = 1e-4=, =refinements = 8=, =control = true=, =hvp_step = 1e-4=, =tolerance = 1e-10=. =with_sampler= sets the per-plane =LangevinConfig=; =cap=, =width= and =refine= bound the window on each side of the minimum and the leave-one-out spline refinement; =with_control= adds Stein control variates from the Hessian at the minimum, unless the sampler has its own =control= or =regression=, or a =region= |
+| =BasinConfig= | Non-exhaustive. Defaults: =sampler = LangevinConfig::default()=, =spacing = 1.0=, =width = 8.0=, =cap = 10.0=, =refine = 0.5=, =resolution = 1e-4=, =refinements = 8=, =control = true=, =hvp_step = 1e-4=, =tolerance = 1e-10=. =with_sampler= sets the per-plane =LangevinConfig=; =cap=, =width= and =refine= bound the window on each side of the minimum and the leave-one-out spline refinement, and =width= is at least one and at most 1 048 576 times =spacing=; =with_control= adds Stein control variates from the Hessian at the minimum, unless the sampler has its own =control= or =regression=, or a =region= |
 | =basin_density= | =basin_density(surface, minimum, normal, config)= samples planes parallel to =normal=, spreading from =minimum=, and returns a =BasinDensity= |
 | =BasinDensity= | =plane= (through the minimum, with the integration normal), =thermal=, =density= (=Z_H(0)/Z_R=) and its =density_error=, the harmonic =spread= (=sigma_xi=) and =harmonic_density=, per-plane =offsets=, =slopes= and their errors, the integrated =profile=, the =window= and how each side =ends= (=BasinEnd=), the extrapolated-tail fraction =tail=, a leave-one-out =quadrature_error=, and =evaluations=. Implements =PlaneDensity=, the trait =ohtst_rate= reads a reactant normalization through |
 | =BasinEnd= | =Cap= (the free energy rose past =BasinConfig::cap=), =Turn= (it turned over: the true edge of the basin), or =Width= (the window ran out at =BasinConfig::width= before either) |
@@ -101,15 +101,17 @@ For a hop with vector =d= between two coarse positions, such as lattice sites of
 =tests/ohtst_displacement.rs= checks =k a² κ_D= on =V = -A cos x + ½ c y²= at a barrier of =2 kT= and friction 0.3 against the diffusion constant of Langevin trajectories (1.01406 ± 0.00796 against 1.01024 ± 0.02230, with =κ_D= 1.39227 ± 0.01093), =κ_D= against the Bennett-Chandler coefficient at a barrier of =8 kT= (0.78516 ± 0.00858 against 0.77271 ± 0.00808), and that a run is repeated bit for bit.
 
 * Thermodynamic integration on one plane
+=thermodynamic_integration= and =restricted_thermodynamic_integration= integrate \(\langle \partial V_\lambda / \partial \lambda \rangle_\lambda\) over Gauss-Legendre values of the coupling \(\lambda\) (Kirkwood, J. Chem. Phys. 3, 300 (1935), doi:10.1063/1.1749657). Every node is one ensemble of a =HyperplaneSampler= under a budget that carries =lambda= and the name of the observable, by default =THERMODYNAMIC_DERIVATIVE=.
+
 | Type | Role |
 |------+------|
 | =HarmonicExpansion= | Second-order Taylor expansion of a =PointSurface= about a =HarmonicReference= point |
 | =ThermodynamicDerivative= | Observable =V_full - V_harmonic= at a sampled configuration |
 | =ThermodynamicSampler= | Records =V_full - V_harmonic= from sampled positions and attaches that observable to an inner sampler |
 | =ThermodynamicSurfaceSampler= | Projected BAOAB or GHMC sampler on =V_lambda= built from a harmonic Taylor expansion of the full surface |
-| =ThermodynamicIntegrationConfig= | Settings for fixed-plane lambda thermodynamic integration |
-| =ThermodynamicIntegrationNode= | One lambda node and its block estimate |
-| =ThermodynamicIntegrationEstimate= | =F_full - F_harmonic= on one fixed hyperplane |
+| =ThermodynamicIntegrationConfig= | Non-exhaustive. Defaults: =thermal = 0.02585=, =nodes = 8=, =thermalize = 500=, =stride = 5=, =samples = 2000=, =blocks = 20=, =seed = 1=, =observable = THERMODYNAMIC_DERIVATIVE=. Setters =with_thermal=, =with_nodes=, =with_thermalize=, =with_stride=, =with_samples=, =with_blocks=, =with_seed=, =with_observable=. Needs a positive =kT=, one node, a stride of one, two blocks and two records per block |
+| =ThermodynamicIntegrationNode= | One lambda node: =lambda=, its =weight=, the mean =derivative= with its block =error=, =tau=, =effective_samples=, =evaluations= and the =equilibration= report |
+| =ThermodynamicIntegrationEstimate= | =free_energy=, =F_full - F_harmonic= on the plane, its =error= from the independent nodes (the quadrature error is not in it), the =nodes= in ascending lambda and the total =evaluations= |
 | =AnalyticThermodynamicSampler= | Analytic reference backend for =V_lambda = (1-lambda) V_harmonic + lambda V_full= |
 
 * Exact samples of a quadratic plane

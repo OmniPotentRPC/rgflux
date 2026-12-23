@@ -143,6 +143,12 @@ use rgsaddle::projector::{
 use rgsaddle::relax::RelaxConfig;
 use rgsaddle::stats::{EquilibrationReport, Rng, block_mean, equilibrate};
 
+/// Seed distance between the trajectories of one plane. Plane `k` of round
+/// `r` in a profile takes the seed `seed + 10000 r + k + 1`, so up to 10 000
+/// planes and 100 rounds stay below one distance and no two walks of the
+/// profile share a seed.
+const TRAJECTORY_SEED_STRIDE: u64 = 1_000_003;
+
 /// Time discretization of the projected overdamped Langevin equation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
@@ -326,9 +332,17 @@ impl PafiConfig {
                 "PAFI time step must be finite and positive".into(),
             ));
         }
+        let drift = self.mobility * self.time_step;
+        let variance = 2.0 * drift * self.thermal;
+        if !(drift.is_finite() && variance.is_finite() && variance > 0.0) {
+            return Err(SaddleError::Invalid(
+                "PAFI mobility times time step, and twice that times kT, must stay inside the range of a double"
+                    .into(),
+            ));
+        }
         if self.stride == 0
             || self.blocks < 2
-            || self.samples < self.blocks * 2
+            || self.samples / 2 < self.blocks
             || self.trajectories == 0
         {
             return Err(SaddleError::Invalid(
@@ -597,8 +611,9 @@ fn check_barriers(
 /// blocks is an error: the plane does not hold the system in the basin.
 ///
 /// With [`PafiConfig::trajectories`] above one, the plane is sampled by
-/// that many independent trajectories, seeded `seed + i`, and the error is
-/// the spread of their means.
+/// that many independent trajectories and the error is the spread of their
+/// means. Trajectory `i` takes the seed `seed + 1000003 i`, which is no seed
+/// of another plane or round of [`pafi_profile`].
 pub fn average_hyperplane<S: PointSurface>(
     surface: &S,
     geometry: &PathGeometry,
@@ -610,10 +625,11 @@ pub fn average_hyperplane<S: PointSurface>(
     }
     let mut trajectories = Vec::with_capacity(config.trajectories);
     for index in 0..config.trajectories {
-        let local = config
-            .clone()
-            .with_trajectories(1)
-            .with_seed(config.seed.wrapping_add(index as u64));
+        let local = config.clone().with_trajectories(1).with_seed(
+            config
+                .seed
+                .wrapping_add((index as u64).wrapping_mul(TRAJECTORY_SEED_STRIDE)),
+        );
         trajectories.push(average_trajectory(surface, geometry, &local)?);
     }
     let count = trajectories.len() as f64;
@@ -987,10 +1003,13 @@ struct Walk<'a, S> {
 impl<S: PointSurface> Walk<'_, S> {
     fn gradient(&self, x: &Array1<f64>) -> Result<Array1<f64>, SaddleError> {
         let (_energy, gradient) = self.surface.eval(x.view())?;
-        if gradient.len() != x.len() || !gradient.iter().all(|value| value.is_finite()) {
+        if gradient.len() != x.len() {
             return Err(SaddleError::Shape(
                 "PAFI gradient must match the path".into(),
             ));
+        }
+        if !gradient.iter().all(|value| value.is_finite()) {
+            return Err(SaddleError::NonFinite("PAFI gradient"));
         }
         Ok(gradient)
     }
@@ -1454,6 +1473,35 @@ mod tests {
                 .collect();
             Ok(HyperplaneEnsemble::new(observations, budget.samples, 1.0))
         }
+    }
+
+    /// `μ dt` scales the drift of a step and `2 μ kT dt` is the variance of
+    /// its noise. When the variance underflows the walk has no noise, and
+    /// the mean force it reports has an error of zero.
+    #[test]
+    fn a_step_outside_the_range_of_a_double_is_refused() {
+        for (mobility, time_step, ok) in [
+            (1.0, 1.0e-3, true),
+            (1.0e200, 1.0e200, false),
+            (1.0e-200, 1.0e-200, false),
+        ] {
+            let checked = PafiConfig::default()
+                .with_mobility(mobility)
+                .with_time_step(time_step)
+                .check();
+            assert_eq!(
+                checked.is_ok(),
+                ok,
+                "mobility {mobility}, time step {time_step}: {checked:?}"
+            );
+        }
+    }
+
+    /// Two samples per block of this count pass the largest integer.
+    #[test]
+    fn a_block_count_past_half_the_largest_integer_is_refused() {
+        let config = PafiConfig::default().with_blocks(usize::MAX / 2 + 1);
+        assert!(config.check().is_err());
     }
 
     #[test]

@@ -249,8 +249,8 @@ fn skewed_well_first_order_correction() {
 /// from the saddle plane, and the sampled rate matches the quadrature
 /// rate of that line, `ln(k/k_HTST) = -0.0310`. The virial on the final
 /// plane is `kT`, one free direction. The work along the optimizer's own
-/// nine accepted steps, trapezoid on each, is 0.06295 ± 0.00392 by
-/// integration and 0.05682 ± 0.00753 by BAR, against 0.06199 by
+/// thirteen accepted steps, trapezoid on each, is 0.06374 ± 0.00385 by
+/// integration and 0.04788 ± 0.00715 by BAR, against 0.06167 by
 /// quadrature of its first and last lines.
 #[test]
 fn skewed_well_optimum_and_rate_at_high_temperature() {

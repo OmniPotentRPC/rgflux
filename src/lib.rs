@@ -11,7 +11,8 @@
 //! - `rgpot-session`: engine-agnostic MD session adapter over `rgpot-core`.
 //! - `lammpc`: direct LAMMPS engine, `engine::lammpc::LammpcEngine`, over
 //!   `liblammpc`. It needs the `capnp` CLI at build time.
-//! - `capi`: C ABI of Cartesian PAFI and OH-TST transmission (`include/rgflux.h`).
+//! - `capi`: C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane
+//!   lambda integration and Bennett-Chandler shooting (`include/rgflux.h`).
 //! - `conf`: `rgconf` Cap'n Proto overlays for PAFI, OH-TST, FFS, and the
 //!   LAMMPS MD initialize knobs. An empty message keeps this crate's defaults.
 //!

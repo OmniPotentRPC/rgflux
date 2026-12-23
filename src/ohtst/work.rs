@@ -49,6 +49,7 @@ use rgsaddle::error::SaddleError;
 use rgsaddle::minmode::PointSurface;
 use rgsaddle::projector::Hyperplane;
 use rgsaddle::projector::HyperplaneSampler;
+use rgsaddle::spline::simpson_rule;
 
 /// Which estimate [`ReversibleWork::work`] holds.
 #[non_exhaustive]
@@ -272,26 +273,18 @@ pub struct ReversibleWork {
     pub warnings: Vec<String>,
 }
 
+/// Weights of `nodes` equally spaced nodes on `[0, 1]`: Simpson's rule,
+/// which needs an odd number of them, or the trapezoid rule.
 fn weights(nodes: usize, simpson: bool) -> Vec<f64> {
-    let h = 1.0 / (nodes - 1) as f64;
+    let intervals = nodes - 1;
+    if simpson {
+        return simpson_rule(0.0, 1.0, intervals / 2)
+            .map(|(_, weight)| weight)
+            .collect();
+    }
+    let h = 1.0 / intervals as f64;
     (0..nodes)
-        .map(|i| {
-            let ends = i == 0 || i == nodes - 1;
-            if simpson {
-                h / 3.0
-                    * if ends {
-                        1.0
-                    } else if i % 2 == 1 {
-                        4.0
-                    } else {
-                        2.0
-                    }
-            } else if ends {
-                h / 2.0
-            } else {
-                h
-            }
-        })
+        .map(|i| if i == 0 || i == intervals { h / 2.0 } else { h })
         .collect()
 }
 
@@ -722,6 +715,29 @@ mod tests {
         fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
             let g = array![K[0] * q[0], K[1] * q[1], K[2] * q[2]];
             Ok((0.5 * q.dot(&g), g))
+        }
+    }
+
+    /// `h f / 3` with a factor `f` of 1, 2 or 4 has one value whatever the
+    /// order of the products, because the factor only moves the exponent.
+    #[test]
+    fn simpson_weights_keep_the_bits_of_the_composite_rule() {
+        for nodes in [3, 5, 9, 21] {
+            let h = 1.0 / (nodes - 1) as f64;
+            for (i, weight) in weights(nodes, true).into_iter().enumerate() {
+                let factor = if i == 0 || i == nodes - 1 {
+                    1.0
+                } else if i % 2 == 1 {
+                    4.0
+                } else {
+                    2.0
+                };
+                assert_eq!(
+                    weight.to_bits(),
+                    (h / 3.0 * factor).to_bits(),
+                    "node {i} of {nodes}"
+                );
+            }
         }
     }
 

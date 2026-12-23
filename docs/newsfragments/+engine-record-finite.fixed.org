@@ -1,0 +1,1 @@
+A =HyperplaneSampler= record with a constraint force, a position or a projected force that is not finite is =SaddleError::NonFinite= in =PlaneOptimizer=, =reversible_work= and =sample_plane_with_sampler=, and so is an ensemble whose acceptance is not finite. The plane force and torque were returned as NaN before.
