@@ -4,8 +4,10 @@ use std::collections::BTreeMap;
 
 use ndarray::{Array1, Array2, ArrayView1};
 
+use crate::engine::gle::Householder;
 use rgsaddle::error::SaddleError;
-use rgsaddle::minmode::{MinModeConfig, PointSurface};
+use rgsaddle::minmode::PointSurface;
+use rgsaddle::nichols::sym_eigh;
 use rgsaddle::projector::{
     Hyperplane, HyperplaneEnsemble, HyperplaneObservation, HyperplaneSampleBudget,
     HyperplaneSampler, TangentProjector,
@@ -179,6 +181,37 @@ impl<'a> ExactGaussianPlaneSampler<'a> {
     }
 }
 
+/// Eigenvectors of `hessian` within `plane`, one per column, and their
+/// curvatures in ascending order.
+///
+/// The basis of the plane is the reflection that carries the first axis onto
+/// the normal, without that column. It is orthogonal to the normal to
+/// rounding, whatever the normal. The axes projected onto the plane are not:
+/// for a normal along one of them that axis cancels, and what is left of it
+/// points anywhere, also along the normal.
+fn plane_modes(
+    hessian: &Array2<f64>,
+    plane: &Hyperplane,
+) -> Result<(Array2<f64>, Array1<f64>), SaddleError> {
+    let dim = plane.dim();
+    if dim < 2 {
+        return Ok((Array2::zeros((dim, 0)), Array1::zeros(0)));
+    }
+    let mirror = Householder::from_axis(&plane.normal().to_vec());
+    let mut basis = Array2::zeros((dim, dim - 1));
+    let mut axis = vec![0.0; dim];
+    let mut image = vec![0.0; dim];
+    for (index, mut column) in basis.columns_mut().into_iter().enumerate() {
+        axis[index + 1] = 1.0;
+        mirror.apply(&axis, &mut image);
+        axis[index + 1] = 0.0;
+        column.assign(&ArrayView1::from(&image));
+    }
+    let restricted = basis.t().dot(&hessian.dot(&basis));
+    let (curvatures, vectors) = sym_eigh(restricted.view())?;
+    Ok((basis.dot(&vectors), curvatures))
+}
+
 impl HyperplaneSampler for ExactGaussianPlaneSampler<'_> {
     fn sample_hyperplane(
         &mut self,
@@ -196,23 +229,16 @@ impl HyperplaneSampler for ExactGaussianPlaneSampler<'_> {
                 "Gaussian sampling needs a finite positive temperature".into(),
             ));
         }
-        let free = plane.dim().saturating_sub(1);
-        let (modes, curvatures, actions) = if free == 0 {
-            (Array2::zeros((plane.dim(), 0)), Array1::zeros(0), 0)
-        } else {
-            let rows = Array2::zeros((0, plane.dim()));
-            let block = plane.lowest_modes(
-                &self.model,
-                rows.view(),
-                free,
-                &MinModeConfig::default().with_rotation_tol(1.0e-12),
-            )?;
-            (block.modes, block.curvatures, block.actions)
-        };
+        let (modes, curvatures) = plane_modes(&self.model.hessian, plane)?;
+        let actions = curvatures.len();
+        // The eigenvalues carry an error of about `dim ε` times the largest,
+        // so a smaller one is not told from a flat direction.
+        let largest = curvatures.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let floor = plane.dim() as f64 * f64::EPSILON * largest;
         if let Some(value) = curvatures
             .iter()
             .copied()
-            .find(|value| !value.is_finite() || *value <= 0.0)
+            .find(|value| !value.is_finite() || *value <= floor)
         {
             return Err(SaddleError::Invalid(format!(
                 "the Gaussian plane has non-positive free curvature {value:.3e}"
@@ -301,6 +327,92 @@ mod tests {
                 .abs()
                 < 1.0e-12
         }));
+    }
+
+    /// Planes whose normal lies along an axis or a small turn away from it.
+    fn planes_near_the_axes() -> Vec<Hyperplane> {
+        let mut planes = Vec::new();
+        for axis in 0..3 {
+            for turn in [
+                0.0, 1.0e-16, 1.0e-14, 1.0e-12, 1.0e-10, 4.0e-8, 1.0e-6, 1.0e-3, 0.3,
+            ] {
+                let mut normal = array![0.6 * turn, -0.8 * turn, 0.5 * turn];
+                normal[axis] = -1.0;
+                planes.push(Hyperplane::new(Array1::zeros(3), normal).unwrap());
+            }
+        }
+        planes
+    }
+
+    #[test]
+    fn plane_modes_diagonalize_the_hessian_for_every_normal() {
+        let hessian = array![[2.0, 0.3, 0.0], [0.3, 1.0, 0.2], [0.0, 0.2, 0.5]];
+        for plane in planes_near_the_axes() {
+            let (modes, curvatures) = plane_modes(&hessian, &plane).unwrap();
+            assert_eq!(modes.dim(), (3, 2));
+            let overlap = modes.t().dot(&modes);
+            let restricted = modes.t().dot(&hessian.dot(&modes));
+            for i in 0..2 {
+                let along = modes.column(i).dot(&plane.normal());
+                assert!(along.abs() < 1.0e-14, "{along:.1e} along the normal");
+                for j in 0..2 {
+                    let (unit, curvature) = if i == j {
+                        (1.0, curvatures[i])
+                    } else {
+                        (0.0, 0.0)
+                    };
+                    assert!((overlap[(i, j)] - unit).abs() < 1.0e-14);
+                    assert!((restricted[(i, j)] - curvature).abs() < 1.0e-14);
+                }
+            }
+        }
+    }
+
+    /// No curvature in a plane is below the lowest one of the Hessian, so no
+    /// width is above `(kT / λ_min)^(1/2)`. A normal deviate passes eight of
+    /// its widths once in `1e15`.
+    #[test]
+    fn a_plane_along_an_axis_is_sampled_within_its_widths() {
+        let thermal = 0.2;
+        let hessian = array![[2.0, 0.3, 0.0], [0.3, 1.0, 0.2], [0.0, 0.2, 0.5]];
+        let lowest = sym_eigh(hessian.view()).unwrap().0[0];
+        let reach = 8.0 * (2.0 * thermal / lowest).sqrt();
+        let budget = HyperplaneSampleBudget::default()
+            .with_thermal(thermal)
+            .with_seed(3)
+            .with_samples(200)
+            .with_positions(true);
+        for plane in planes_near_the_axes() {
+            let model = QuadraticModel::new(Array1::zeros(3), hessian.clone());
+            let mut sampler = ExactGaussianPlaneSampler::new(model).unwrap();
+            let ensemble = sampler.sample_hyperplane(&plane, &budget).unwrap();
+            for observation in &ensemble.observations {
+                let position = observation.position.as_ref().unwrap();
+                assert!(position.dot(position).sqrt() < reach, "{position}");
+                assert!(plane.distance(position.view()).abs() < 1.0e-14 * reach);
+            }
+        }
+    }
+
+    /// A flat direction leaves a curvature of rounding size and either sign.
+    #[test]
+    fn a_flat_plane_direction_is_rejected() {
+        let budget = HyperplaneSampleBudget::default().with_samples(2);
+        for step in 0..40 {
+            let (sin, cos) = (0.1 + 0.07 * f64::from(step)).sin_cos();
+            // Curvature 3 along (cos, sin) and none along (-sin, cos).
+            let mut hessian = Array2::zeros((3, 3));
+            hessian[(0, 0)] = -1.0;
+            hessian[(1, 1)] = 3.0 * cos * cos;
+            hessian[(2, 2)] = 3.0 * sin * sin;
+            hessian[(1, 2)] = 3.0 * sin * cos;
+            hessian[(2, 1)] = 3.0 * sin * cos;
+            let plane = Hyperplane::new(Array1::zeros(3), array![1.0, 0.0, 0.0]).unwrap();
+            let model = QuadraticModel::new(Array1::zeros(3), hessian);
+            let mut sampler = ExactGaussianPlaneSampler::new(model).unwrap();
+            let error = sampler.sample_hyperplane(&plane, &budget).unwrap_err();
+            assert!(error.to_string().contains("non-positive"), "{error}");
+        }
     }
 
     #[test]
