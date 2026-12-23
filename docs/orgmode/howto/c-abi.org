@@ -101,12 +101,12 @@ int main(int argc, char **argv) {
 #+begin_src console
 $ cc -std=c11 -I include barrier.c -ldl -o barrier
 $ ./barrier target/release/librgflux.so
-library 1.4.0: barrier 0.9900
+library 2.0.0: barrier 0.9900
 #+end_src
 
 =tests/c/abi_host.c= is a host of the same kind that runs all four methods and compares each with an exact value.
 
-=rgsaddle= is such a host. From its ABI minor 78, =rgsaddle_pafi_*=, =rgsaddle_ohtst_*= and =rgsaddle_hyperplane_*= forward to the library that the environment variable =RGFLUX_LIBRARY= names, or to =librgflux= on the search path of the loader.
+=rgsaddle= is such a host. From version 3.0.0, =rgsaddle_pafi_*=, =rgsaddle_ohtst_*= and =rgsaddle_hyperplane_*= forward to the library that the environment variable =RGFLUX_LIBRARY= names, or to =librgflux= on the search path of the loader.
 
 * Status codes, errors and threads
 
