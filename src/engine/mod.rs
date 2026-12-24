@@ -4,10 +4,10 @@
 //! simulation package. Static potential energy surfaces enter through
 //! [`ForceSurface`], which is implemented for every [`rgsaddle::PointSurface`],
 //! for [`eindir_core::DifferentiableObjective`] via [`EindirSurface`], and
-//! (behind the `rgpot` feature) for `rgpot` callback potentials. Direct
-//! LAMMPS sessions enter through `lammpc` (behind the `lammpc` feature), and
-//! external molecular dynamics packages (OpenMM, GROMACS `nblib`, and LAMMPS)
-//! also enter through `rgpot_session` (behind the `rgpot-session` feature).
+//! (behind the `rgpot` feature) for `rgpot` callback potentials. LAMMPS enters
+//! through `lammpc` (behind the `lammpc` feature). The MD sessions of `rgpot`,
+//! among them GROMACS `nblib` and OpenMM, enter through `md_session` (behind
+//! the `rgpot-session` feature).
 //!
 //! ## References
 //!
@@ -38,13 +38,11 @@
 pub mod gle;
 #[cfg(feature = "lammpc")]
 pub mod lammpc;
-#[cfg(feature = "rgpot-md-session")]
+#[cfg(feature = "rgpot-session")]
 pub mod md_session;
 pub mod native;
 #[cfg(feature = "rgpot")]
 pub mod rgpot;
-#[cfg(feature = "rgpot-session")]
-pub mod rgpot_session;
 
 use eindir_core::DifferentiableObjective;
 use ndarray::{Array1, ArrayView1};

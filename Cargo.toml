@@ -47,18 +47,17 @@ capi = []
 # consumed by the native BAOAB integrator. Concrete potentials must be
 # supplied as rgpot-core PotentialImpl handles.
 rgpot = ["dep:rgpot-core"]
-# Engine-agnostic MD session adapter wrapping rgpot's MdSession / CAbiMdSession
-# contract ("openmm", "nblib", "lammps").
-rgpot-session = ["dep:rgpot-core"]
-# Live MD sessions over rgpot_core::md_session. Needs an rgpot-core release
-# that carries the module.
-rgpot-md-session = ["rgpot-session", "rgpot-core/profile"]
-# Direct lammpc-backed DynamicsEngine over lammpc_session_* C ABI. Only this
-# engine uses the Cap'n Proto profile wire format, so only it enables the
-# rgpot-core `profile` and `schema` features, whose build script needs the
-# `capnp` CLI.
-pafi-repro = ["dep:capnp", "dep:rgpot-core", "rgpot-core/profile"]
+# Dynamics of an external MD code through a session of rgpot_core::md_session.
+# rgpot-core opens engine libraries behind its `profile` feature, whose build
+# script needs the `capnp` CLI.
+rgpot-session = ["dep:rgpot-core", "rgpot-core/profile"]
+# The former name of `rgpot-session`.
+rgpot-md-session = ["rgpot-session"]
+# Direct lammpc-backed DynamicsEngine over lammpc_session_* C ABI. It exchanges
+# the Cap'n Proto messages of rgpot-core, so its build needs the `capnp` CLI.
 lammpc = ["dep:rgpot-core", "rgpot-core/profile", "rgpot-core/schema", "dep:capnp"]
+# The full-length copper PAFI test `tests/pafi_swinburne_full.rs`.
+pafi-repro = ["dep:capnp", "dep:rgpot-core", "rgpot-core/profile"]
 # Lattice sites of `ohtst::OccupancySites` from a CON frame or file.
 readcon = ["dep:readcon-core"]
 # Lattice sites of `ohtst::OccupancySites` from a frame of a readcon-db
@@ -116,5 +115,9 @@ name = "cu_vacancy_adaptive"
 required-features = ["rgpot"]
 
 [[example]]
+name = "howto_md_session"
+required-features = ["rgpot-session"]
+
+[[example]]
 name = "session_pafi"
-required-features = ["rgpot-md-session"]
+required-features = ["rgpot-session"]

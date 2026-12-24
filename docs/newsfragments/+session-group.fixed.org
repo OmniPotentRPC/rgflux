@@ -1,0 +1,1 @@
+=MdSessionEngine::check_rigid_translation= gives an error for a group with an atom that the session does not have. It stopped the program with an index out of bounds.

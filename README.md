@@ -17,8 +17,7 @@ Optional Cargo features (for example `cargo add rgflux --features rgpot`, or `ca
 
 - `capi`: exports the C ABI of `include/rgflux.h` from the shared library `librgflux`: Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting. A host links the library or loads it at run time.
 - `rgpot`: enables `engine::rgpot::RgpotSurface` and `RgpotConfig` wrapping `rgpot-core` DLPack potential callbacks.
-- `rgpot-session`: enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`openmm`, `nblib`, `lammps`).
-- `rgpot-md-session`: enables `engine::md_session::MdSessionEngine`, a live engine over `rgpot_core::md_session`. It needs `rgpot-core` 3.8.0 or later.
+- `rgpot-session`: enables `engine::md_session::MdSessionEngine`, the dynamics of an external MD code over a session of `rgpot_core::md_session`, and needs the `capnp` command-line tool at build time. `rgpot-md-session` is its former name.
 - `lammpc`: enables `engine::lammpc::LammpcEngine`, `LammpcConfig`, and `MASS_VELOCITY_TO_EV` over `liblammpc` (`lammpc_session_*`), and needs the `capnp` command-line tool at build time.
 - `readcon`: enables `ohtst::OccupancySites::from_con_frame` and `from_con`, which read the lattice sites and cell from a CON frame or file with `readcon-core`.
 - `readcon-db`: enables `ohtst::OccupancySites::from_corpus`, which reads them from a frame of a `readcon-db` corpus. It implies `readcon`.
@@ -31,7 +30,7 @@ the Org files under `docs/orgmode/`.
 
 ## Modules
 
-- `engine`: object-safe `DynamicsEngine` trait, `ForceSurface`, `EindirSurface`, `HyperplaneConstraint`, `ThermostatConfig`, `SurfaceVelocityPolicy`, `StepReport`, the in-process `engine::native` BAOAB Langevin + RATTLE/SHAKE reference backend, the optional `rgpot` static PES wrapper, the optional direct `engine::lammpc` backend over `lammpc_session_*`, and the optional `rgpot-session` adapter wrapping `rgpot`'s engine-agnostic MD session ABI (`openmm`, `nblib`, `lammps`).
+- `engine`: object-safe `DynamicsEngine` trait, `ForceSurface`, `EindirSurface`, `HyperplaneConstraint`, `ThermostatConfig`, `SurfaceVelocityPolicy`, `StepReport`, the in-process `engine::native` BAOAB Langevin + RATTLE/SHAKE reference backend, the optional `rgpot` static PES wrapper, the optional direct `engine::lammpc` backend over `lammpc_session_*`, and the optional `engine::md_session` backend over the MD sessions of `rgpot`, such as GROMACS `nblib` and OpenMM.
 - `stats`: non-overlapping batch means, Geyer initial-monotone-sequence effective sample size (`n_eff`), and Geweke two-window stationarity diagnostics.
 - `kappa` and `kappa::bennett_chandler`: transmission coefficients from trajectories shot from a dividing surface on any `DynamicsEngine`, or recorded elsewhere. `shoot_bennett_chandler` counts every crossing with its sign, the Bennett-Chandler reactive flux. `shoot_first_crossing` counts a reactive trajectory once, at its first crossing, which takes fewer steps and has a smaller error where trajectories recross. `shoot_end_states` counts either way and quenches the ends of the shots to find their states. `kramers_transmission_coefficient` is Kramers' spatial-diffusion barrier-recrossing factor.
 - `hyperplane`: holonomic hyperplane mean constraint force (`<lambda> = dA/dc`) and dividing-surface configuration sampling (`sample_hyperplane`). `plane_gradient` turns sampled configurations and gradients into the derivatives of the free energy of the plane with its offset and its tilt, and the in-plane virial, with zero-variance control variates fitted to the same samples.
@@ -65,7 +64,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 ## Development checks
 
 The default, `capi`, `rgpot`, and `rgpot-session` feature sets do not need an
-external MD library:
+external MD library. `rgpot-session` needs the `capnp` command-line tool:
 
 ```sh
 cargo fmt --all -- --check

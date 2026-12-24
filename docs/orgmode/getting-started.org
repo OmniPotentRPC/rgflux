@@ -25,7 +25,7 @@ The optional engines are Cargo features:
 | none | =engine::native=, every estimator and sampler | nothing |
 | =capi= | the C ABI of =include/rgflux.h= in =librgflux= (@@rst::doc:`howto/c-abi <howto/c-abi>`@@) | nothing |
 | =rgpot= | =engine::rgpot::RgpotSurface= over =rgpot-core= potential callbacks | nothing |
-| =rgpot-session= | =engine::rgpot_session::RgpotSessionEngine= over the =rgpot= MD session ABI | nothing |
+| =rgpot-session= | =engine::md_session::MdSessionEngine= over an MD session of =rgpot-core= (@@rst::ref:`the guide <howto-md-session>`@@) | the =capnp= command-line tool, and the engine library that a program opens at run time |
 | =lammpc= | =engine::lammpc::LammpcEngine= over =liblammpc= | =liblammpc=, its LAMMPS runtime, and the =capnp= command-line tool |
 
 #+begin_src console
@@ -33,7 +33,7 @@ $ cargo add rgflux --features rgpot
 $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot
 #+end_src
 
-The =lammpc= feature links =liblammpc= from =LAMMPC_LIB_DIR=, from =pkg-config= when available, or from =LAMMPC_DIR= (install prefix with =lib/= or =lib64/= and =include/=) when =pkg-config= is not configured. Include both =liblammpc= and its LAMMPS runtime on the loader path. Its build also needs the =capnp= command-line tool on =PATH=. =--all-features= therefore requires those libraries; builds with no features, or with =rgpot= or =rgpot-session=, do not.
+The =lammpc= feature links =liblammpc= from =LAMMPC_LIB_DIR=, from =pkg-config= when available, or from =LAMMPC_DIR= (install prefix with =lib/= or =lib64/= and =include/=) when =pkg-config= is not configured. Include both =liblammpc= and its LAMMPS runtime on the loader path. =--all-features= therefore requires those libraries; builds with no features, or with =rgpot= or =rgpot-session=, do not. The builds of =lammpc= and =rgpot-session= need the =capnp= command-line tool on =PATH=.
 
 * 1. Engine-free Bennett-Chandler recrossing
 

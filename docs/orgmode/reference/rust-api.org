@@ -20,8 +20,8 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
      - Colored-noise generalized Langevin thermostat
    * - `rgflux::engine::rgpot <../rustdoc/rgflux/engine/rgpot/index.html>`_
      - ``RgpotSurface`` over ``rgpot-core`` callbacks (feature ``rgpot``)
-   * - `rgflux::engine::rgpot_session <../rustdoc/rgflux/engine/rgpot_session/index.html>`_
-     - ``RgpotSessionEngine`` over the ``rgpot`` MD session ABI (feature ``rgpot-session``)
+   * - `rgflux::engine::md_session <../rustdoc/rgflux/engine/md_session/index.html>`_
+     - ``MdSessionEngine`` over an MD session of ``rgpot-core`` (feature ``rgpot-session``)
    * - `rgflux::engine::lammpc <../rustdoc/rgflux/engine/lammpc/index.html>`_
      - ``LammpcEngine`` over ``liblammpc`` (feature ``lammpc``)
    * - `rgflux::pafi <../rustdoc/rgflux/pafi/index.html>`_
