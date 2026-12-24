@@ -423,7 +423,7 @@ fn the_slow_block_error_is_honest_small() {
 /// Finding 3 over 5000 seeds, with the 95% coverage.
 ///
 /// ```text
-/// cargo test --release --test equilibration_repair -- --ignored the_slow_block_error_is_honest_full --nocapture
+/// cargo test --release --offline --test equilibration_repair -- --ignored --nocapture the_slow_block_error_is_honest_full
 /// ```
 #[test]
 #[ignore]

@@ -1321,9 +1321,12 @@ impl PlaneSample {
     ///
     /// [`SaddleError::NotEquilibrated`] with the worst of the differences. At
     /// equilibrium a run fails with a probability below `2.9e-4` when its
-    /// blocks are much longer than the correlation time. Blocks of just twice
-    /// that time leave the standard error a quarter too small: of 20 000 runs
-    /// whose halves held 25 correlation times each, 20 failed.
+    /// blocks are much longer than the correlation time. At the default
+    /// width the zero-lugsail error of the slow torque matches the
+    /// root-mean-square over seeds: 5 000 seeds gave a ratio of
+    /// 0.9964139904702267, with root-mean-square 2.1034697097644095 and
+    /// mean reported error 2.1110399190317892
+    /// (`cargo test --release --offline --test equilibration_repair -- --ignored --nocapture the_slow_block_error_is_honest_full`).
     pub fn check_torque(&self) -> Result<(), SaddleError> {
         match &self.torque_drift {
             Some(drift) => drift.check(self.equilibration.equilibration_steps),
