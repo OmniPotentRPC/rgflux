@@ -30,11 +30,21 @@ use rgsaddle::projector::{
     HyperplaneEnsemble, HyperplaneObservation, HyperplaneSampleBudget, HyperplaneSampler,
 };
 use rgsaddle::region::Region;
-use rgsaddle::stats::{EquilibrationReport, Rng, autocorr_time, batch_blocks, equilibrate};
+use rgsaddle::stats::{
+    EquilibrationReport, Rng, autocorr_time, batch_blocks, block_mean, equilibrate,
+};
 
-/// Random projections of `(ν · ∇V) (q - p)` whose correlation times
-/// join that of `ν · ∇V` in the block width.
+/// Random directions of the plane along which the centroid and the torque
+/// are followed: their correlation times join that of `ν · ∇V` in the block
+/// width, and [`PlaneSample::check_torque`] compares both between the halves
+/// of the run.
 const PROJECTIONS: usize = 3;
+
+/// Probability that a [`Drift`] refuses a run at equilibrium: the two-sided
+/// tail of Student's *t* at four standard errors with the 38 degrees of
+/// freedom of two halves of 20 blocks. [`equilibrate`] grants the force the
+/// same at the default [`LangevinConfig::blocks`].
+const FALSE_REFUSAL: f64 = 2.824e-4;
 
 /// Upper bound on the stored partial sums, so the memory does not grow
 /// with the number of records.
@@ -1014,10 +1024,12 @@ fn admissible_start(
     Ok(at(admitted))
 }
 
-/// Analytic-`PointSurface` reference backend for [`HyperplaneSampler`].
+/// The dynamics of [`sample_plane`] as a [`HyperplaneSampler`], for any
+/// [`PointSurface`].
 ///
-/// This projected BAOAB/GHMC implementation exists for analytic tests. A
-/// production molecular-dynamics engine implements the same trait.
+/// The first plane starts from its own point or from [`Self::with_start`],
+/// and every later one from the last configuration of the plane before. A
+/// molecular-dynamics engine implements the same trait.
 pub struct AnalyticSurfaceSampler<'a, S> {
     surface: &'a S,
     config: LangevinConfig,
@@ -1027,7 +1039,7 @@ pub struct AnalyticSurfaceSampler<'a, S> {
 }
 
 impl<'a, S: PointSurface> AnalyticSurfaceSampler<'a, S> {
-    /// Build the reference backend with no explicit starting position.
+    /// A sampler of `surface` that starts from the point of its first plane.
     pub fn new(surface: &'a S, config: LangevinConfig) -> Self {
         Self {
             surface,
@@ -1131,16 +1143,36 @@ pub struct PlaneSample {
     pub plane: Hyperplane,
     /// Mean force along the normal, `⟨-ν · ∇V⟩`.
     pub normal_force: f64,
-    /// Block standard error of [`Self::normal_force`].
+    /// Block standard error of [`Self::normal_force`]: the standard
+    /// deviation of the block means over the root of their count `B`, the
+    /// number of rows of [`Self::block_gradients`].
+    ///
+    /// The mean of `B` blocks follows Student's *t* with `B - 1` degrees of
+    /// freedom, here and for every other error of the sample. An interval of
+    /// 1.96 errors on either side covers 93.5% at 20 blocks and 85.5% at
+    /// four, not the 95% of a normal distribution.
     pub normal_force_error: f64,
     /// `∂A/∂p`.
     pub grad_point: Array1<f64>,
     /// `∂A/∂ν`.
     pub grad_normal: Array1<f64>,
     /// Block standard error of each entry of [`Self::grad_normal`].
+    ///
+    /// The torque about the plane's point carries the noise of the lever
+    /// arm `L = q - p`. With `λ = ν · ∇V` and a bar for the mean of the
+    /// sample it is, in block `b`,
+    ///
+    /// `τ_b = τ_{c,b} - λ_b L̄ - λ̄ (L_b - L̄)`,
+    ///
+    /// where `τ_{c,b}` is the torque about the centroid, a row of
+    /// [`Self::centroid_block_gradients`]. A [`LangevinConfig::control`]
+    /// takes noise from `λ` and `τ_c` only. When it leaves none, the error is
+    /// `|λ̄|` times [`Self::centroid_error`].
     pub grad_normal_error: Array1<f64>,
     /// Mean configuration `⟨q⟩`.
     pub centroid: Array1<f64>,
+    /// Block standard error of each entry of [`Self::centroid`].
+    pub centroid_error: Array1<f64>,
     /// Block means of the packed gradient `[∂A/∂p; ∂A/∂ν]`, one row per
     /// block, for the standard error of any linear functional.
     pub block_gradients: Array2<f64>,
@@ -1172,8 +1204,9 @@ pub struct PlaneSample {
     /// Independent records behind [`Self::normal_force`]: the variance of
     /// `ν · ∇V` over the records divided by the squared block error.
     pub effective_samples: f64,
-    /// Largest integrated autocorrelation time of the monitored series, in
-    /// records.
+    /// Largest integrated autocorrelation time, in records, of `ν · ∇V` and
+    /// of the position and the torque along three random directions of the
+    /// plane. A pilot follows the force alone.
     pub tau: f64,
     /// Records inside the blocks.
     pub records: usize,
@@ -1191,8 +1224,14 @@ pub struct PlaneSample {
     /// they were applied. The fields above are then the controlled ones;
     /// [`Self::effective_samples`] stays uncontrolled.
     pub uncontrolled: Option<Uncontrolled>,
-    /// Automated equilibration, correlation and split-half drift report.
+    /// Automated equilibration, correlation and split-half drift report of
+    /// `ν · ∇V`. [`Self::check_torque`] has that of the centroid and the
+    /// torque.
     pub equilibration: EquilibrationReport,
+    /// How far the halves of the run differ in the centroid or in the
+    /// torque, whichever is worse. `None` for a pilot, and without a free
+    /// direction.
+    pub(crate) torque_drift: Option<Drift>,
 }
 
 /// Plane estimates without control variates.
@@ -1233,13 +1272,56 @@ impl PlaneSample {
         g
     }
 
+    /// Refuse a sample whose centroid or torque has not equilibrated.
+    ///
+    /// The two halves of the run are compared in the centroid and in the
+    /// torque along three random directions of the plane, over blocks of at
+    /// least twice the correlation time and by Student's *t*. The mean force
+    /// passes such a test before a sample is returned. It need not depend on
+    /// a direction that is slow, so it alone does not vouch for the rest.
+    ///
+    /// [`sample_plane`] has made this test. A sample of
+    /// [`sample_plane_with_sampler`] needs it before [`Self::centroid`],
+    /// [`Self::grad_normal`] or [`Self::centroid_torque`] is used, and
+    /// [`Self::directional`] makes it for a direction that turns the plane.
+    /// A pilot passes, because it is sized by its force.
+    ///
+    /// Along a direction in which something diffuses, such as a periodic
+    /// coordinate or a solvent, there is no centroid to find. A share of such
+    /// runs is refused however long they are, although their mean force is
+    /// right.
+    ///
+    /// # Errors
+    ///
+    /// [`SaddleError::NotEquilibrated`] with the worst of the differences. At
+    /// equilibrium a run fails with a probability below `2.9e-4` when its
+    /// blocks are much longer than the correlation time. Blocks of just twice
+    /// that time leave the standard error a quarter too small: of 20 000 runs
+    /// whose halves held 25 correlation times each, 20 failed.
+    pub fn check_torque(&self) -> Result<(), SaddleError> {
+        match &self.torque_drift {
+            Some(drift) => drift.check(self.equilibration.equilibration_steps),
+            None => Ok(()),
+        }
+    }
+
     /// The derivative of `A` along a packed direction `[δp; δν]`, and its
     /// block standard error.
+    ///
+    /// # Errors
+    ///
+    /// [`SaddleError::Shape`] when `direction` is not twice as long as a
+    /// configuration, and the error of [`Self::check_torque`] when it turns
+    /// the plane. A `δν` within the rounding of `direction` does not.
     pub fn directional(&self, direction: ArrayView1<f64>) -> Result<(f64, f64), SaddleError> {
         if direction.len() != self.block_gradients.ncols() {
             return Err(SaddleError::Shape(
                 "a packed direction has twice the configuration length".into(),
             ));
+        }
+        let turn = direction.slice(s![self.plane.dim()..]);
+        if turn.dot(&turn) > 1.0e-24 * direction.dot(&direction) {
+            self.check_torque()?;
         }
         let values: Vec<f64> = self
             .block_gradients
@@ -1306,13 +1388,15 @@ pub(crate) fn normal_is_free(normal: ArrayView1<f64>, modes: &[Array1<f64>]) -> 
     overlap <= 1.0e-6
 }
 
-/// The estimates that the control variates correct.
+/// What a caller takes from a plane. The control variates correct it, and a
+/// run that has not equilibrated in it is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Controlled {
-    /// The normal force and the torques.
+    /// The normal force, the centroid and the torques.
     All,
     /// The normal force only, which spares the linear solve per block that
-    /// the torques need. The torques stay uncontrolled.
+    /// the torques need. The torques stay uncontrolled. A direction in which
+    /// something diffuses does not get in the way.
     NormalForce,
 }
 
@@ -1445,11 +1529,145 @@ fn column_statistics(rows: &Array2<f64>, columns: Range<usize>) -> (Array1<f64>,
     (Array1::from(means), Array1::from(errors))
 }
 
+/// Two-sided tail `P(|t| > x)` of Student's *t* with `freedom` degrees of
+/// freedom, by the finite sums 26.7.3 and 26.7.4 of Abramowitz and Stegun,
+/// *Handbook of Mathematical Functions* (1964).
+fn student_tail(x: f64, freedom: usize) -> f64 {
+    let odd = freedom % 2;
+    let angle = (x / (freedom as f64).sqrt()).atan();
+    let (sine, cosine) = angle.sin_cos();
+    let mut term = if odd == 1 { cosine } else { 1.0 };
+    let mut sum = 0.0;
+    for j in 1..=freedom / 2 {
+        sum += term;
+        let k = (2 * j + odd) as f64;
+        term *= (k - 1.0) / k * cosine * cosine;
+    }
+    let inside = if odd == 1 {
+        std::f64::consts::FRAC_2_PI * (angle + sine * sum)
+    } else {
+        sine * sum
+    };
+    1.0 - inside
+}
+
+/// Multiple of its standard error that a stationary difference exceeds with
+/// probability `refusal`, for `freedom` degrees of freedom.
+fn student_multiple(refusal: f64, freedom: usize) -> f64 {
+    let (mut low, mut high) = (0.0, 4.0);
+    while student_tail(high, freedom) > refusal {
+        (low, high) = (high, 2.0 * high);
+    }
+    for _ in 0..f64::MANTISSA_DIGITS {
+        let middle = 0.5 * (low + high);
+        if student_tail(middle, freedom) > refusal {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    high
+}
+
+/// Mean of a series over blocks of at least twice its correlation time.
+struct BlockMean {
+    mean: f64,
+    error: f64,
+    blocks: usize,
+}
+
+impl BlockMean {
+    /// At most `blocks` of them, and at least two.
+    fn new(values: &[f64], blocks: usize) -> Self {
+        let blocks = blocks.min(values.len());
+        let (mean, error, tau, _) = block_mean(values, blocks);
+        // The layout of `block_mean`, which does not return its count.
+        let width = (values.len() / blocks).max((2.0 * tau).ceil() as usize);
+        Self {
+            mean,
+            error,
+            blocks: (values.len() / width).max(2),
+        }
+    }
+}
+
+/// A difference that vanishes at equilibrium, and how large it may be.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Drift {
+    size: f64,
+    /// Block standard error of the difference.
+    error: f64,
+    /// Errors that the difference may span.
+    multiple: f64,
+    /// Rounding error of the difference, which passes whatever `error` is.
+    roundoff: f64,
+}
+
+impl Drift {
+    /// A difference of `size` between numbers of magnitude `scale`. A run at
+    /// equilibrium exceeds the granted multiple of `error`, which has
+    /// `freedom` degrees of freedom, with probability `refusal`.
+    fn new(size: f64, error: f64, freedom: usize, refusal: f64, scale: f64) -> Self {
+        Self {
+            size,
+            error,
+            multiple: student_multiple(refusal, freedom),
+            roundoff: 32.0 * f64::EPSILON * scale.max(1.0),
+        }
+    }
+
+    /// The difference over the largest one granted. One that is not a number
+    /// exceeds everything.
+    fn excess(&self) -> f64 {
+        let excess = self.size / (self.multiple * self.error).max(self.roundoff);
+        if excess.is_nan() {
+            f64::INFINITY
+        } else {
+            excess
+        }
+    }
+
+    /// Refuse a run whose difference is larger than its error explains.
+    fn check(&self, equilibration_steps: usize) -> Result<(), SaddleError> {
+        if self.excess() <= 1.0 {
+            return Ok(());
+        }
+        Err(SaddleError::NotEquilibrated {
+            equilibration_steps,
+            drift: self.size,
+            standard_error: self.error,
+            sigma_multiple: self.multiple,
+        })
+    }
+}
+
 /// Sample the plane at `config.thermal` and average the gradient blocks
 /// of its free energy.
 ///
 /// `start` is projected onto the plane; `None` starts at the plane's
-/// point. Held modes keep the values of the start.
+/// point. Held modes keep the values of the start. The automatic discard
+/// follows the mean force alone. A direction that relaxes more slowly needs a
+/// [`LangevinConfig::burn_in`] of its own.
+///
+/// # Errors
+///
+/// [`SaddleError::NotEquilibrated`] when the records that the discard leaves
+/// are not those of an equilibrated run:
+///
+/// - Their two halves differ in the mean force by more than four standard
+///   errors. At equilibrium that has a probability of `2.9e-4` with 20
+///   blocks and of 0.7% with four.
+/// - They fail [`PlaneSample::check_torque`], which compares the halves in
+///   the centroid and in the torque. An excluded mode that is not held is
+///   left out.
+///
+/// A plane along which something diffuses, such as a periodic coordinate,
+/// has a mean force but no centroid.
+/// [`sample_plane_with_sampler`] with an [`AnalyticSurfaceSampler`] runs the
+/// same dynamics and tests the mean force alone.
+///
+/// [`SaddleError::InsufficientEffectiveSamples`] when the force is too
+/// correlated for [`LangevinConfig::blocks`].
 pub fn sample_plane<S: PointSurface>(
     surface: &S,
     plane: &Hyperplane,
@@ -1463,6 +1681,17 @@ pub fn sample_plane<S: PointSurface>(
 ///
 /// The backend supplies records through [`HyperplaneSampler`]; this function
 /// performs only the free-energy-gradient and standard-error calculations.
+///
+/// Only the mean force is tested, which has a value on every plane. The
+/// centroid and the torques need [`PlaneSample::check_torque`] first.
+///
+/// # Errors
+///
+/// [`SaddleError::NotEquilibrated`] when the two halves of the records
+/// differ in the mean force by more than four standard errors.
+///
+/// [`SaddleError::InsufficientEffectiveSamples`] when the records are too
+/// few or too correlated for [`LangevinConfig::blocks`].
 pub fn sample_plane_with_sampler<E: HyperplaneSampler>(
     sampler: &mut E,
     plane: &Hyperplane,
@@ -1513,7 +1742,8 @@ fn sample_plane_with_sampler_policy<E: HyperplaneSampler>(
     estimate_engine_plane(plane, config, &constrained, ensemble, pilot)
 }
 
-/// Directions held in the plane, with the normal component removed.
+/// Directions held in the plane, with the normal component removed. One
+/// along the normal leaves none.
 fn independent_constraints(
     plane: &Hyperplane,
     constrained: &[Array1<f64>],
@@ -1533,7 +1763,10 @@ fn independent_constraints(
         let mut row = direction.to_owned();
         let along = normal.dot(&row);
         row.scaled_add(-along, &normal);
-        rows.row_mut(index).assign(&row);
+        // What is left of the normal itself is rounding, not a direction.
+        if row.dot(&row) > 1.0e-20 * direction.dot(direction) {
+            rows.row_mut(index).assign(&row);
+        }
     }
     Ok(orthonormal_rows(rows.view(), n))
 }
@@ -1562,35 +1795,91 @@ fn random_directions(rng: &mut Rng, n: usize, held: &[Array1<f64>]) -> Vec<Array
     directions
 }
 
-/// Largest integrated autocorrelation time, in records, of `ν · ∇V` and of
-/// `(ν · ∇V) (q - p)` along each of `probes`.
-fn correlation_time(
-    observations: &[HyperplaneObservation],
-    point: &Array1<f64>,
-    probes: &[Array1<f64>],
-) -> Result<f64, SaddleError> {
-    let mut series = vec![Vec::with_capacity(observations.len()); 1 + probes.len()];
-    for observation in observations {
-        let q = observation
-            .position
-            .as_ref()
-            .ok_or_else(|| SaddleError::Invalid("OH-TST sampler omitted positions".into()))?;
-        if q.len() != point.len() {
-            return Err(SaddleError::Shape(
-                "OH-TST engine vectors differ from the plane".into(),
-            ));
+/// The records of a retained tail as the tests and the block width see them.
+struct TailSeries {
+    /// `ν · ∇V`.
+    along: Vec<f64>,
+    /// `q - p` along each probe.
+    arms: Vec<Vec<f64>>,
+    /// `(ν · ∇V) (q - p)` along each probe.
+    torques: Vec<Vec<f64>>,
+}
+
+impl TailSeries {
+    fn new(
+        observations: &[HyperplaneObservation],
+        point: &Array1<f64>,
+        probes: &[Array1<f64>],
+    ) -> Result<Self, SaddleError> {
+        let records = observations.len();
+        let mut series = Self {
+            along: Vec::with_capacity(records),
+            arms: vec![Vec::with_capacity(records); probes.len()],
+            torques: vec![Vec::with_capacity(records); probes.len()],
+        };
+        for observation in observations {
+            let q = observation
+                .position
+                .as_ref()
+                .ok_or_else(|| SaddleError::Invalid("OH-TST sampler omitted positions".into()))?;
+            if q.len() != point.len() {
+                return Err(SaddleError::Shape(
+                    "OH-TST engine vectors differ from the plane".into(),
+                ));
+            }
+            let d = -observation.constraint_force;
+            let arm = contiguous(q - point);
+            series.along.push(d);
+            for ((probe, arms), torques) in
+                probes.iter().zip(&mut series.arms).zip(&mut series.torques)
+            {
+                let component = dot(slice(probe), slice(&arm));
+                arms.push(component);
+                torques.push(d * component);
+            }
         }
-        let d = -observation.constraint_force;
-        let arm = contiguous(q - point);
-        series[0].push(d);
-        for (values, probe) in series[1..].iter_mut().zip(probes) {
-            values.push(d * dot(slice(probe), slice(&arm)));
-        }
+        Ok(series)
     }
-    Ok(series
-        .iter()
-        .map(|values| autocorr_time(values))
-        .fold(0.5, f64::max))
+
+    /// The largest difference between the halves of the tail, in the centroid
+    /// and in the torque along the probes. `None` without a probe.
+    ///
+    /// This is the comparison of [`equilibrate`] for the force, after Geweke
+    /// in *Bayesian Statistics 4*, 169 (1992),
+    /// <https://doi.org/10.1093/oso/9780198522669.003.0010>. The probes share
+    /// [`FALSE_REFUSAL`]. A slow series has few blocks, and the multiple
+    /// grows accordingly.
+    fn drift(&self, blocks: usize) -> Option<Drift> {
+        let refusal = FALSE_REFUSAL / (self.arms.len() + self.torques.len()) as f64;
+        self.arms
+            .iter()
+            .chain(&self.torques)
+            .map(|values| {
+                let (first, second) = values.split_at(values.len() / 2);
+                let first = BlockMean::new(first, blocks);
+                let second = BlockMean::new(second, blocks);
+                Drift::new(
+                    (first.mean - second.mean).abs(),
+                    first.error.hypot(second.error),
+                    first.blocks + second.blocks - 2,
+                    refusal,
+                    first.mean.abs().max(second.mean.abs()),
+                )
+            })
+            .max_by(|a, b| a.excess().total_cmp(&b.excess()))
+    }
+
+    /// Largest integrated autocorrelation time, in records, of `ν · ∇V` and
+    /// of the position and the torque along each probe. Without a mean force
+    /// the torque forgets faster than the position, which the error of the
+    /// centroid needs.
+    fn correlation_time(&self) -> f64 {
+        std::iter::once(&self.along)
+            .chain(&self.arms)
+            .chain(&self.torques)
+            .map(|values| autocorr_time(values))
+            .fold(0.5, f64::max)
+    }
 }
 
 fn pilot_report(
@@ -1700,14 +1989,19 @@ pub(crate) fn estimate_engine_plane(
     let mut held = vec![normal.clone()];
     held.extend(independent_constraints(plane, constrained)?);
     let independent = &held[1..];
-    // A pilot is sized by its force alone. Elsewhere the torque can stay
-    // correlated for longer than the force, and its error needs the blocks
-    // to cover that.
-    let tau = if pilot.is_some() {
-        equilibration.tau
+    // A pilot is tested and sized by its force alone. The position and the
+    // torque of a production run can stay correlated for longer than the
+    // force, and its blocks have to cover that. Whether the two have
+    // equilibrated is for the caller who uses them to ask.
+    let (tau, torque_drift) = if pilot.is_some() {
+        (equilibration.tau, None)
     } else {
         let probes = random_directions(&mut Rng::new(config.seed), n, &held);
-        correlation_time(observations, &point, &probes)?.max(equilibration.tau)
+        let series = TailSeries::new(observations, &point, &probes)?;
+        (
+            series.correlation_time().max(equilibration.tau),
+            series.drift(config.blocks),
+        )
     };
     // Width is floor(tail / requested blocks), and at least ceil(2 tau).
     // The remainder is dropped so every block has that width. Ceiling the
@@ -1780,6 +2074,7 @@ pub(crate) fn estimate_engine_plane(
     let centroid = block_centroids.mean_axis(ndarray::Axis(0)).ok_or_else(|| {
         SaddleError::Invalid("OH-TST sampling produced no centroid blocks".into())
     })?;
+    let (_, centroid_error) = column_statistics(&block_centroids, 0..n);
     let mut centroids = Centroids {
         lever: &centroid - &point,
         shifts: block_centroids - &centroid,
@@ -1851,6 +2146,7 @@ pub(crate) fn estimate_engine_plane(
         grad_normal: averages.grad_normal,
         grad_normal_error: averages.grad_normal_error,
         centroid,
+        centroid_error,
         block_gradients: blocks.rows,
         centroid_torque: averages.centroid_torque,
         centroid_torque_error: averages.centroid_torque_error,
@@ -1868,10 +2164,12 @@ pub(crate) fn estimate_engine_plane(
         retained,
         uncontrolled,
         equilibration,
+        torque_drift,
     })
 }
 
-/// [`sample_plane`] with the control variates restricted to `controlled`.
+/// [`sample_plane`] with the control variates and the tests restricted to
+/// `controlled`.
 pub(crate) fn sample_plane_controlled<S: PointSurface>(
     surface: &S,
     plane: &Hyperplane,
@@ -1898,8 +2196,15 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         Some(normal.view()),
         config.hold_excluded,
     )?;
+    // An excluded mode has no force. One that is left free diffuses, and its
+    // position and torque have no average that a test could follow.
+    let mut fixed = held.clone();
+    if !config.hold_excluded {
+        let excluded = held_directions(surface, point.view(), None, true)?;
+        fixed.extend(independent_constraints(plane, &excluded)?);
+    }
     let mut rng = Rng::new(config.seed);
-    let probes = random_directions(&mut rng, n, &held);
+    let probes = random_directions(&mut rng, n, &fixed);
     let free_dimensions = n - held.len();
     let mut control = match &config.control {
         Some(reference) => PlaneControl::new(surface, reference, &held)?,
@@ -1931,6 +2236,13 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         .collect();
     let equilibration = equilibrate(&force_series, config.burn_in, config.stride, config.blocks)?;
     let observations = &ensemble.observations[equilibration.discard..];
+    let series = TailSeries::new(observations, &point, &probes)?;
+    let torque_drift = series.drift(config.blocks);
+    if controlled == Controlled::All
+        && let Some(drift) = &torque_drift
+    {
+        drift.check(equilibration.equilibration_steps)?;
+    }
     let record_count = observations.len();
     let chunk = record_count.div_ceil(CHUNKS).max(1);
     let mut chunk_sums: Vec<Array1<f64>> = Vec::with_capacity(record_count.div_ceil(chunk));
@@ -1973,7 +2285,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             retained.push(Array1::from(q.to_vec()));
         }
     }
-    let tau = correlation_time(observations, &point, &probes)?;
+    let tau = series.correlation_time();
     let width = (record_count / config.blocks)
         .max((2.0 * tau).ceil() as usize)
         .div_ceil(chunk)
@@ -2012,6 +2324,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             block_controls.push(total.slice(s![2 * n + 2..]).to_owned());
         }
     }
+    let (_, centroid_error) = column_statistics(&block_centroids, 0..n);
     let mut centroids = Centroids {
         lever: &centroid - &point,
         shifts: block_centroids - &centroid,
@@ -2088,6 +2401,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         grad_normal: averages.grad_normal,
         grad_normal_error: averages.grad_normal_error,
         centroid,
+        centroid_error,
         block_gradients: blocks.rows,
         centroid_torque: averages.centroid_torque,
         centroid_torque_error: averages.centroid_torque_error,
@@ -2105,6 +2419,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         retained,
         uncontrolled,
         equilibration,
+        torque_drift,
     })
 }
 
@@ -2216,6 +2531,142 @@ mod tests {
             error,
             SaddleError::NotEquilibrated { .. } | SaddleError::InsufficientEffectiveSamples { .. }
         ));
+    }
+
+    /// Percentage points of Student's *t*, and the closed forms
+    /// `1 - 2 atan(x) / π` with one degree of freedom and
+    /// `1 - x / sqrt(2 + x²)` with two.
+    #[test]
+    fn the_student_tail_matches_percentage_points_and_closed_forms() {
+        for (x, freedom, tail) in [
+            (12.706_204_736_4, 1, 0.05),
+            (4.302_652_729_9, 2, 0.05),
+            (12.923_978_636_7, 3, 0.001),
+            (4.032_142_983_6, 5, 0.01),
+            (2.228_138_852_0, 10, 0.05),
+        ] {
+            let got = student_tail(x, freedom);
+            assert!(
+                (got - tail).abs() < 1.0e-10,
+                "{freedom} degrees of freedom at {x}: {got} against {tail}"
+            );
+        }
+        for x in [0.0_f64, 0.5, 4.0, 60.0] {
+            let one = 1.0 - std::f64::consts::FRAC_2_PI * x.atan();
+            let two = 1.0 - x / (2.0 + x * x).sqrt();
+            assert!((student_tail(x, 1) - one).abs() < 1.0e-15);
+            assert!((student_tail(x, 2) - two).abs() < 1.0e-15);
+        }
+    }
+
+    #[test]
+    fn a_student_multiple_leaves_the_stated_tail() {
+        assert!((student_tail(4.0, 38) - FALSE_REFUSAL).abs() < 1.0e-7);
+        for refusal in [FALSE_REFUSAL, FALSE_REFUSAL / 6.0] {
+            for freedom in [1, 2, 3, 6, 19, 38, 199] {
+                let tail = student_tail(student_multiple(refusal, freedom), freedom);
+                assert!(
+                    (tail - refusal).abs() < 1.0e-12,
+                    "{freedom} degrees of freedom: {tail} against {refusal}"
+                );
+            }
+        }
+    }
+
+    /// Stationary runs with four blocks in each half, whose difference has
+    /// six degrees of freedom. A multiple of four would refuse 0.7% of the
+    /// comparisons, six of which a run has to pass.
+    #[test]
+    fn stationary_halves_are_refused_no_more_often_than_stated() {
+        const RUNS: usize = 20_000;
+        let mut rng = Rng::new(7);
+        let mut draw = || (0..40).map(|_| rng.normal()).collect::<Vec<f64>>();
+        let mut refused = 0;
+        for _ in 0..RUNS {
+            let along = draw();
+            let arms = vec![draw(), draw(), draw()];
+            let torques = arms
+                .iter()
+                .map(|arm| along.iter().zip(arm).map(|(d, a)| d * a).collect())
+                .collect();
+            let series = TailSeries {
+                along,
+                arms,
+                torques,
+            };
+            let drift = series.drift(4).expect("three probes");
+            refused += usize::from(drift.check(0).is_err());
+        }
+        // Four standard deviations of a Poisson count above the stated rate.
+        let stated = FALSE_REFUSAL * RUNS as f64;
+        assert!(
+            refused as f64 <= stated + 4.0 * stated.sqrt(),
+            "{refused} of {RUNS} runs refused, {stated} stated"
+        );
+    }
+
+    /// A difference passes within its error or within the rounding of its
+    /// terms. One that is not a number does not pass.
+    #[test]
+    fn a_drift_passes_within_its_error_or_its_rounding() {
+        let drift = |size, error, scale| Drift::new(size, error, 38, FALSE_REFUSAL, scale);
+        for (size, error, scale, passes) in [
+            (3.9, 1.0, 1.0, true),
+            (4.1, 1.0, 1.0, false),
+            (1.0e-15, 0.0, 1.0, true),
+            (1.0e-12, 0.0, 1.0, false),
+            (1.0e-12, 0.0, 1.0e3, true),
+            (f64::NAN, 1.0, 1.0, false),
+            (f64::NAN, f64::NAN, f64::NAN, false),
+            (f64::INFINITY, f64::INFINITY, 1.0, false),
+        ] {
+            let drift = drift(size, error, scale);
+            assert_eq!(drift.check(0).is_ok(), passes, "{drift:?}");
+        }
+    }
+
+    /// The worst series decides, wherever it stands among the probes.
+    #[test]
+    fn the_worst_probe_decides() {
+        let flat: Vec<f64> = (0..40).map(|i| f64::from(i % 2)).collect();
+        let step: Vec<f64> = (0..40).map(|i| f64::from(i % 2 + i / 20 * 9)).collect();
+        for worst in 0..4 {
+            let mut series: [Vec<f64>; 4] = std::array::from_fn(|_| flat.clone());
+            series[worst].clone_from(&step);
+            let [a, b, c, d] = series;
+            let series = TailSeries {
+                along: flat.clone(),
+                arms: vec![a, b],
+                torques: vec![c, d],
+            };
+            let drift = series.drift(4).unwrap();
+            assert_eq!(drift.size, 9.0, "series {worst}");
+            assert!(drift.check(0).is_err());
+        }
+        let still = TailSeries {
+            along: flat,
+            arms: Vec::new(),
+            torques: Vec::new(),
+        };
+        assert!(still.drift(4).is_none());
+    }
+
+    /// The projection onto the plane leaves a rounding of a direction along
+    /// the normal, which is no constraint of the plane. The part of a tilted
+    /// direction in the plane is one.
+    #[test]
+    fn a_direction_along_the_normal_is_no_constraint() {
+        let along = array![1.0, 1.0, 1.0];
+        let within = array![1.0, -1.0, 0.0];
+        let plane = Hyperplane::new(Array1::zeros(3), along.clone()).unwrap();
+        let normal = plane.normal();
+        let left = &along - &(&normal * normal.dot(&along));
+        assert!(left.dot(&left) > 0.0, "the projection is exact");
+        let tilted = &along + &within;
+        let held = independent_constraints(&plane, &[along, tilted]).unwrap();
+        assert_eq!(held.len(), 1, "{held:?}");
+        let cosine = held[0].dot(&within) / within.dot(&within).sqrt();
+        assert!((cosine.abs() - 1.0).abs() < 1.0e-14, "{held:?}");
     }
 
     /// Two records per block of this count pass the largest integer.

@@ -569,6 +569,11 @@ pub fn sample_hyperplane<E: DynamicsEngine + ?Sized>(
 /// - [`PlaneSample::directional`] gives the derivative, with its error, for a
 ///   plane that moves and turns at once.
 ///
+/// Only the mean force is tested here. [`PlaneSample::check_torque`] refuses a
+/// trajectory whose mean configuration or torque has not equilibrated, and
+/// `directional` calls it for a plane that turns. Comparing the virial is left
+/// to the caller.
+///
 /// # Errors
 ///
 /// - [`FluxError::InvalidConfig`] when `thermal_energy` is not positive, there

@@ -1,0 +1,1 @@
+=PlaneSample::centroid_error= is the block standard error of each component of the centroid, and =PlaneSample::check_torque= tests whether the centroid and the torque of a run have equilibrated. The blocks are now also at least twice as long as the autocorrelation time of the position, so =PlaneSample::tau= can be larger and the blocks fewer on a plane with a small mean force.

@@ -1,11 +1,15 @@
 //! OH-TST transmission over the C ABI. See `include/rgflux.h`.
 //!
 //! One session holds a hyperplane and its two configurations. A run samples
-//! the plane with [`sample_plane`] and shoots from the retained points with
-//! [`transmission_coefficient`]; the transmission coefficient there is the
-//! Bennett-Chandler one, counted at the end of the halves or at the first
-//! crossing. The config, result, callback and status layouts match the
-//! OH-TST types that `rgsaddle.h` carried at its ABI minor 72.
+//! the plane as [`sample_plane`](crate::ohtst::sample_plane) does and shoots
+//! from the retained points with [`transmission_coefficient`]; the
+//! transmission coefficient there is the Bennett-Chandler one, counted at the
+//! end of the halves or at the first crossing. The run is tested for the
+//! equilibration of its mean force alone. A C surface has no way to name the
+//! directions that carry no force, such as the translations of a molecule,
+//! and those have no centroid and no virial to test. The config, result,
+//! callback and status layouts match the OH-TST types that `rgsaddle.h`
+//! carried at its ABI minor 72.
 
 use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
@@ -20,8 +24,8 @@ use super::{
     RgfluxVersion, as_i64_saturated, copy_columns, no_run, stamp_version,
 };
 use crate::ohtst::{
-    AnalyticSurfaceDynamics, Counting, Hyperplane, LangevinConfig, PlaneIntegrator,
-    TransmissionCoefficient, TransmissionConfig, sample_plane, transmission_coefficient,
+    AnalyticSurfaceDynamics, Controlled, Counting, Hyperplane, LangevinConfig, PlaneIntegrator,
+    TransmissionCoefficient, TransmissionConfig, sample_plane_controlled, transmission_coefficient,
 };
 
 /// Sizes of the OH-TST wire structs of the linked library.
@@ -291,11 +295,12 @@ pub unsafe extern "C" fn rgflux_ohtst_run(
             user,
             n_dof,
         };
-        let sample = sample_plane(
+        let sample = sample_plane_controlled(
             &surface,
             &session.plane,
             Some(session.plane.point()),
             &session.sampler,
+            Controlled::NormalForce,
         )?;
         let mut dynamics = AnalyticSurfaceDynamics::new(&surface);
         session.transmission = Some(transmission_coefficient(
@@ -428,6 +433,65 @@ mod tests {
         RGFLUX_OK
     }
 
+    /// The saddle of `ohtst_quadratic` beside a coordinate without a force,
+    /// as the translation of a molecule is one.
+    extern "C" fn ohtst_trough(
+        user: *mut c_void,
+        n_dof: i64,
+        x: *const f64,
+        energy: *mut f64,
+        gradient: *mut f64,
+    ) -> i32 {
+        if n_dof != 3 || gradient.is_null() {
+            return RGFLUX_INVALID_PARAMETER;
+        }
+        unsafe { *gradient.add(2) = 0.0 };
+        ohtst_quadratic(user, 2, x, energy, gradient)
+    }
+
+    fn ohtst_config(sample_seed: u64) -> RgfluxOhtstConfig {
+        RgfluxOhtstConfig {
+            version: RgfluxVersion {
+                major: RGFLUX_ABI_MAJOR,
+                minor: RGFLUX_ABI_MINOR,
+            },
+            flags: 0,
+            thermal: 0.5,
+            sample_time_step: 0.1,
+            sample_friction: 1.0,
+            sample_burn_in: 300,
+            sample_stride: 5,
+            sample_records: 1000,
+            sample_blocks: 16,
+            sample_seed,
+            sample_retain: 512,
+            sample_integrator: 0,
+            shooting_friction: 1.5,
+            shooting_time_step: 0.05,
+            shooting_steps: 400,
+            shooting_check_every: 40,
+            shooting_commit: 0,
+            shooting_shots: 4096,
+            shooting_blocks: 32,
+            shooting_seed: 17,
+            counting: 0,
+        }
+    }
+
+    fn ohtst_result() -> RgfluxOhtstResult {
+        RgfluxOhtstResult {
+            version: RgfluxVersion { major: 0, minor: 0 },
+            flags: 0,
+            kappa: 0.0,
+            error: 0.0,
+            shots: 0,
+            unassigned: 0,
+            reactive: 0,
+            recrossed: 0,
+            evaluations: 0,
+        }
+    }
+
     #[test]
     fn pafi_symbols_run_and_fill_outputs() {
         let mut config = RgfluxPafiConfig {
@@ -557,32 +621,7 @@ mod tests {
 
     #[test]
     fn ohtst_symbols_run_and_fill_outputs() {
-        let config = RgfluxOhtstConfig {
-            version: RgfluxVersion {
-                major: RGFLUX_ABI_MAJOR,
-                minor: RGFLUX_ABI_MINOR,
-            },
-            flags: 0,
-            thermal: 0.5,
-            sample_time_step: 0.1,
-            sample_friction: 1.0,
-            sample_burn_in: 300,
-            sample_stride: 5,
-            sample_records: 1000,
-            sample_blocks: 16,
-            sample_seed: 9,
-            sample_retain: 512,
-            sample_integrator: 0,
-            shooting_friction: 1.5,
-            shooting_time_step: 0.05,
-            shooting_steps: 400,
-            shooting_check_every: 40,
-            shooting_commit: 0,
-            shooting_shots: 4096,
-            shooting_blocks: 32,
-            shooting_seed: 17,
-            counting: 0,
-        };
+        let config = ohtst_config(9);
         let point = [0.0, 0.0];
         let normal = [1.0, 0.0];
         let session = unsafe { rgflux_ohtst_create(&config, 2, point.as_ptr(), normal.as_ptr()) };
@@ -591,17 +630,7 @@ mod tests {
             unsafe { rgflux_ohtst_run(session, Some(ohtst_quadratic), std::ptr::null_mut()) },
             RGFLUX_OK
         );
-        let mut result = RgfluxOhtstResult {
-            version: RgfluxVersion { major: 0, minor: 0 },
-            flags: 0,
-            kappa: 0.0,
-            error: 0.0,
-            shots: 0,
-            unassigned: 0,
-            reactive: 0,
-            recrossed: 0,
-            evaluations: 0,
-        };
+        let mut result = ohtst_result();
         assert_eq!(
             unsafe { rgflux_ohtst_result(session, &mut result) },
             RGFLUX_OK
@@ -642,17 +671,7 @@ mod tests {
             unsafe { rgflux_ohtst_run(tilt_session, Some(ohtst_quadratic), std::ptr::null_mut()) },
             RGFLUX_OK
         );
-        let mut tilted_result = RgfluxOhtstResult {
-            version: RgfluxVersion { major: 0, minor: 0 },
-            flags: 0,
-            kappa: 0.0,
-            error: 0.0,
-            shots: 0,
-            unassigned: 0,
-            reactive: 0,
-            recrossed: 0,
-            evaluations: 0,
-        };
+        let mut tilted_result = ohtst_result();
         assert_eq!(
             unsafe { rgflux_ohtst_result(tilt_session, &mut tilted_result) },
             RGFLUX_OK
@@ -666,6 +685,39 @@ mod tests {
         );
         unsafe { rgflux_ohtst_free(tilt_session) };
         unsafe { rgflux_ohtst_free(session) };
+    }
+
+    /// A C surface has no way to name a direction without a force. The run
+    /// samples and shoots through it, and gives Kramers' transmission
+    /// coefficient of the saddle beside it.
+    #[test]
+    fn a_direction_without_a_force_does_not_stop_a_run() {
+        let kramers = (1.0 + (1.5_f64 / 2.0).powi(2)).sqrt() - 1.5_f64 / 2.0;
+        let point = [0.0, 0.0, 0.0];
+        let normal = [1.0, 0.0, 0.0];
+        for seed in 1..=4 {
+            let config = ohtst_config(seed);
+            let session =
+                unsafe { rgflux_ohtst_create(&config, 3, point.as_ptr(), normal.as_ptr()) };
+            assert!(!session.is_null());
+            assert_eq!(
+                unsafe { rgflux_ohtst_run(session, Some(ohtst_trough), std::ptr::null_mut()) },
+                RGFLUX_OK,
+                "seed {seed}"
+            );
+            let mut result = ohtst_result();
+            assert_eq!(
+                unsafe { rgflux_ohtst_result(session, &mut result) },
+                RGFLUX_OK
+            );
+            assert!(
+                (result.kappa - kramers).abs() < 4.0 * result.error,
+                "seed {seed}: {} ± {} against {kramers}",
+                result.kappa,
+                result.error
+            );
+            unsafe { rgflux_ohtst_free(session) };
+        }
     }
 
     #[test]
@@ -852,32 +904,7 @@ mod tests {
     fn ohtst_evaluations_saturate_past_i64_max() {
         let past = count_past_i64_max();
         assert!(i64::try_from(past).is_err());
-        let config = RgfluxOhtstConfig {
-            version: RgfluxVersion {
-                major: RGFLUX_ABI_MAJOR,
-                minor: RGFLUX_ABI_MINOR,
-            },
-            flags: 0,
-            thermal: 0.5,
-            sample_time_step: 0.1,
-            sample_friction: 1.0,
-            sample_burn_in: 300,
-            sample_stride: 5,
-            sample_records: 1000,
-            sample_blocks: 16,
-            sample_seed: 9,
-            sample_retain: 512,
-            sample_integrator: 0,
-            shooting_friction: 1.5,
-            shooting_time_step: 0.05,
-            shooting_steps: 400,
-            shooting_check_every: 40,
-            shooting_commit: 0,
-            shooting_shots: 4096,
-            shooting_blocks: 32,
-            shooting_seed: 17,
-            counting: 0,
-        };
+        let config = ohtst_config(9);
         let point = [0.0, 0.0];
         let normal = [1.0, 0.0];
         let session = unsafe { rgflux_ohtst_create(&config, 2, point.as_ptr(), normal.as_ptr()) };
@@ -895,17 +922,7 @@ mod tests {
                 evaluations: past,
             });
         }
-        let mut result = RgfluxOhtstResult {
-            version: RgfluxVersion { major: 0, minor: 0 },
-            flags: 0,
-            kappa: 0.0,
-            error: 0.0,
-            shots: 0,
-            unassigned: 0,
-            reactive: 0,
-            recrossed: 0,
-            evaluations: 0,
-        };
+        let mut result = ohtst_result();
         assert_eq!(
             unsafe { rgflux_ohtst_result(session, &mut result) },
             RGFLUX_OK
@@ -1027,17 +1044,7 @@ mod tests {
             unsafe { rgflux_ohtst_run(ohtst, Some(ohtst_quadratic), std::ptr::null_mut()) },
             RGFLUX_OK
         );
-        let mut ohtst_result = RgfluxOhtstResult {
-            version: RgfluxVersion { major: 0, minor: 0 },
-            flags: 0,
-            kappa: 0.0,
-            error: 0.0,
-            shots: 0,
-            unassigned: 0,
-            reactive: 0,
-            recrossed: 0,
-            evaluations: 0,
-        };
+        let mut ohtst_result = ohtst_result();
         assert_eq!(
             unsafe { rgflux_ohtst_result(ohtst, &mut ohtst_result) },
             RGFLUX_OK

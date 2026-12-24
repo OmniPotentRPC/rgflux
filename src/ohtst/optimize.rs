@@ -448,6 +448,15 @@ impl PlaneOptimizer {
     /// evaluation cap returns the last finite plane with
     /// [`PlaneOptimizerStatus::MaxIterations`] or
     /// [`PlaneOptimizerStatus::MaxEvaluations`].
+    ///
+    /// # Errors
+    ///
+    /// [`SaddleError::NotEquilibrated`] when the run on a plane has not
+    /// equilibrated in its mean force or, with
+    /// [`PlaneOptimizerConfig::rotate`], fails
+    /// [`PlaneSample::check_torque`]. A plane that only moves has no use for
+    /// the torque. [`SaddleError::InsufficientEffectiveSamples`] when the
+    /// force on a plane is too correlated for the blocks.
     pub fn run<S: PointSurface>(&self, surface: &S) -> Result<PlaneOptimum, SaddleError> {
         let config = &self.config;
         let dim = self.plane.dim();
@@ -509,6 +518,11 @@ impl PlaneOptimizer {
     /// The generic engine path uses the block metric. A harmonic metric
     /// additionally needs Hessian actions and remains available through
     /// [`Self::run`] for analytic [`PointSurface`] references.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::run`], and [`SaddleError::Invalid`] for
+    /// [`PlaneMetric::Harmonic`].
     pub fn run_with_sampler<E: HyperplaneSampler>(
         &self,
         sampler: &mut E,
@@ -943,6 +957,9 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         let plane = self.layout.plane(&self.pivot, x)?;
         let sampler = self.config.sampler.clone().with_records(self.records);
         let sample = sample_plane_with_sampler(self.sampler, &plane, &sampler)?;
+        if self.layout.rotate {
+            sample.check_torque()?;
+        }
         self.samples += 1;
         self.evaluations += sample.evaluations;
         let gradient = self.layout.gradient(

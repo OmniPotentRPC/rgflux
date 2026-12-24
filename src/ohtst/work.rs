@@ -302,6 +302,10 @@ struct Kept {
 
 /// The work to move from `planes[0]` to the last plane on straight legs
 /// through the planes between.
+///
+/// # Errors
+///
+/// Those of [`reversible_work_along`].
 pub fn reversible_work<E: HyperplaneSampler>(
     sampler: &mut E,
     planes: &[Hyperplane],
@@ -311,6 +315,17 @@ pub fn reversible_work<E: HyperplaneSampler>(
 }
 
 /// The work to move from the first plane of `path` to its last.
+///
+/// # Errors
+///
+/// - [`SaddleError::NotEquilibrated`] when the run on a node has not
+///   equilibrated in its mean force. Where the path turns, the node also has
+///   to pass [`PlaneSample::check_torque`]. Between parallel planes the mean
+///   force is enough, so something may diffuse along them.
+/// - [`SaddleError::InsufficientEffectiveSamples`] when the force on a node
+///   is too correlated for the blocks.
+/// - [`SaddleError::Invalid`] when the settings do not fit together, or when
+///   BAR or MBAR needs energies that the sampler does not give.
 pub fn reversible_work_along<E: HyperplaneSampler>(
     sampler: &mut E,
     path: &PlanePath,
