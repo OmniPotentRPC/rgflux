@@ -6,8 +6,9 @@
 //! kinetic pressure.  The default barostat is stochastic cell rescaling
 //! (Bernetti and Bussi, J. Chem. Phys. 153, 114107 (2020),
 //! doi:10.1063/5.0020514), which samples the isotropic NPT ensemble.  The
-//! Berendsen barostat remains available for equilibration and does not
-//! report ensemble fluctuations.
+//! barostat of Berendsen, Postma, van Gunsteren, DiNola and Haak
+//! (J. Chem. Phys. 81, 3684 (1984), doi:10.1063/1.448118) remains available
+//! for equilibration and does not report ensemble fluctuations.
 
 use ndarray::{Array1, ArrayView1};
 
@@ -24,7 +25,8 @@ pub enum NptBarostat {
     /// the volume variance does not depend on the coupling time.
     #[default]
     StochasticCellRescaling,
-    /// Berendsen pressure coupling, for equilibration only. The volume
+    /// The pressure coupling of Berendsen et al. (J. Chem. Phys. 81, 3684
+    /// (1984), doi:10.1063/1.448118), for equilibration only. The volume
     /// distribution is not the NPT ensemble and depends on the coupling
     /// time. The report carries means and no ensemble fluctuation
     /// statistics.
@@ -158,7 +160,8 @@ pub struct NptReport {
     pub ensemble_fluctuations: bool,
 }
 
-/// Seed expansion of Steele, Lea and Flood (the SplitMix64 generator).
+/// Seed expansion by the SplitMix64 generator of Steele, Lea and Flood
+/// (OOPSLA 2014, 453, doi:10.1145/2660193.2660195).
 fn splitmix64(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = *state;
@@ -167,9 +170,10 @@ fn splitmix64(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// xoshiro256** (Blackman and Vigna) with SplitMix64 seeding, the
-/// initialisation its authors prescribe. Nearby seeds give unrelated
-/// states, so no warm-up is needed.
+/// xoshiro256** (Blackman and Vigna, ACM Trans. Math. Softw. 47(4) (2021),
+/// doi:10.1145/3460772) with SplitMix64 seeding, the initialisation its
+/// authors prescribe. Nearby seeds give unrelated states, so no warm-up is
+/// needed.
 #[derive(Clone, Copy)]
 struct Rng {
     state: [u64; 4],
