@@ -1074,6 +1074,58 @@ mod tests {
         assert!(exact - uncut > 10.0 * result.density_error);
     }
 
+    /// `V = ½ x² (1 + ½ cos y)`: an oscillator beside a rotor that turns
+    /// freely at `x = 0` and is hindered elsewhere.
+    struct Rotor;
+
+    impl PointSurface for Rotor {
+        fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+            let (x, y) = (q[0], q[1]);
+            let stiffness = 1.0 + 0.5 * y.cos();
+            Ok((
+                0.5 * x * x * stiffness,
+                array![x * stiffness, -0.25 * x * x * y.sin()],
+            ))
+        }
+    }
+
+    /// The angle diffuses along every plane and has no centroid there, which
+    /// the mean force does not need. A turn of the angle cancels between
+    /// `Z_R` and `Z_H(0)`, so `ρ = 1 / (√(2π kT) ⟨(1 + ½ cos y)^(-1/2)⟩)`
+    /// with the mean over one turn, here by the trapezoid rule.
+    #[test]
+    fn a_rotor_beside_the_basin_is_no_obstacle() {
+        const TURN: i32 = 64;
+        let kt = 0.3;
+        let config = BasinConfig::default().with_control(false).with_sampler(
+            LangevinConfig::default()
+                .with_thermal(kt)
+                .with_time_step(0.2)
+                .with_records(4000)
+                .with_seed(3),
+        );
+        let result = basin_density(
+            &Rotor,
+            array![0.0, 0.0].view(),
+            array![1.0, 0.0].view(),
+            &config,
+        )
+        .unwrap();
+        let mean = (0..TURN)
+            .map(|i| (1.0 + 0.5 * (TAU * f64::from(i) / f64::from(TURN)).cos()).powf(-0.5))
+            .sum::<f64>()
+            / f64::from(TURN);
+        let exact = 1.0 / ((TAU * kt).sqrt() * mean);
+        assert!(
+            (result.density - exact).abs()
+                < 4.0 * result.density_error + result.quadrature_error * exact,
+            "{} ± {} against {exact}",
+            result.density,
+            result.density_error
+        );
+        assert!(result.harmonic_density - exact > 10.0 * result.density_error);
+    }
+
     /// Either refinement threshold may be zero, `-0.0` included, and is
     /// refused when it is NaN, negative or infinite.
     #[test]

@@ -120,7 +120,7 @@ Both methods take the surface as a =rgflux_point_surface_fn=: positions in, ener
 
 =rgflux_pafi_create= takes the path as =n_frames= rows of =n_dof= doubles and, optionally, the arc lengths of the planes. =rgflux_pafi_result= returns the barrier with its standard error, and =rgflux_pafi_profile= the mean force and the free energy on every plane.
 
-=rgflux_ohtst_create= takes a point and a normal in mass-weighted coordinates. =rgflux_ohtst_run= samples that plane and shoots from the retained configurations. The coefficient is counted at the end of the halves (=RGFLUX_OHTST_COUNT_FINAL=) or at the first crossing (=RGFLUX_OHTST_COUNT_FIRST_CROSSING=). =rgflux_ohtst_result= returns \(\kappa\), its block standard error and the shot counts, and =rgflux_ohtst_curve= returns \(\kappa(t)\) at the checkpoints.
+=rgflux_ohtst_create= takes a point and a normal in mass-weighted coordinates. =rgflux_ohtst_run= samples that plane and shoots from the retained configurations. A mean force that drifts over the sample returns =RGFLUX_NOT_EQUILIBRATED=. A direction without a force, such as a rigid translation, may stay in the plane: the configuration diffuses along it, and neither the mean force nor \(\kappa\) depends on it. The coefficient is counted at the end of the halves (=RGFLUX_OHTST_COUNT_FINAL=) or at the first crossing (=RGFLUX_OHTST_COUNT_FIRST_CROSSING=). =rgflux_ohtst_result= returns \(\kappa\), its block standard error and the shot counts, and =rgflux_ohtst_curve= returns \(\kappa(t)\) at the checkpoints.
 
 * Lambda integration on a fixed plane
 

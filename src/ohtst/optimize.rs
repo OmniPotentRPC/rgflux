@@ -20,14 +20,22 @@
 //!
 //! The trust region minimizes `-A`. Its gradient is the sampled one,
 //! `∂A/∂d = ⟨ν · ∇V⟩` and `∂A/∂ν` the torque about the pivot, which is
-//! [`PlaneSample::grad_normal`] of the plane. Every plane is sampled from
-//! the start plane's point with the sampler's seed and burn-in, so the
-//! samples of nearby planes share their noise, and the change of `A` from
-//! the current plane to a trial is the trapezoid of their gradients along
-//! the chord between them. The trust region compares that change with its
-//! model to accept the trial and to size the next radius. The model
-//! Hessian is the harmonic one of [`PlaneMetric::Harmonic`], or one
-//! curvature per factor measured along every trial step.
+//! [`PlaneSample::grad_normal`] of the plane. Every plane is sampled with
+//! the same seed and burn-in, so the samples of nearby planes share their
+//! noise, and the change of `A` from the current plane to a trial is the
+//! trapezoid of their gradients along the chord between them. The trust
+//! region compares that change with its model to accept the trial and to
+//! size the next radius. The model Hessian is the harmonic one of
+//! [`PlaneMetric::Harmonic`], or one curvature per factor measured along
+//! every trial step.
+//!
+//! The test of the two halves of a sample refuses up to two in a thousand
+//! equilibrated samples by chance, and a search takes tens of them. A
+//! refused plane is therefore sampled again, with the next seed, up to
+//! [`PlaneOptimizerConfig::retries`] times. A sampler that goes on from its
+//! last configuration, as [`AnalyticSurfaceSampler`] does, has the refused
+//! run as a longer burn-in, so a plane that was still relaxing can pass as
+//! well. A plane that stays refused ends the search with its error.
 //!
 //! Sample sizing and convergence use separate tests. The sample size follows
 //! the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127
@@ -101,9 +109,15 @@ pub enum PlaneMetric {
 #[derive(Clone, Debug)]
 pub struct PlaneOptimizerConfig {
     /// Sampling of each plane. Its records are the first sample size.
-    /// Every plane starts from the start plane's point with this seed and
-    /// burn-in.
+    /// Every plane has this burn-in and, until a sample is refused, this
+    /// seed. [`PlaneOptimizer::run`] starts the first plane from its own
+    /// point and every later one from the last configuration of the sample
+    /// before.
     pub sampler: LangevinConfig,
+    /// How often a plane is sampled again when its sample is refused with
+    /// [`SaddleError::NotEquilibrated`]. Each further sample raises the seed
+    /// by one, and the planes after it keep that seed.
+    pub retries: usize,
     /// Largest sample, in records.
     pub max_records: usize,
     /// `θ` of the norm test. Zero keeps the sample size fixed.
@@ -140,9 +154,14 @@ pub struct PlaneOptimizerConfig {
     /// block is below `k` standard errors, and the step that reached the
     /// plane is below `k` errors propagated through the model curvature.
     pub confidence: f64,
-    /// Absolute step length that counts as converged whatever the noise: a
-    /// step below it passes, and so does a gradient block whose next model
-    /// step would be below it.
+    /// Step length `t` that counts as converged whatever the noise: a step
+    /// below it passes, and so does a gradient block whose next model step
+    /// would be below it. It is absolute. For the move of the plane it is a
+    /// mass-weighted length, in the unit of [`Self::max_translation`], and
+    /// for the turn of the normal an angle in radians. A plane that is off
+    /// the maximum by `t` lies `h t² / 2` below it, with `h` the curvature of
+    /// the free energy there, so `t` well below `(2 kT / h)^½` leaves the
+    /// rate as it is. Zero, the default, converges by the noise alone.
     pub tolerance: f64,
     /// Converged accepted planes in a row that end [`PlaneOptimizer::run`].
     pub patience: usize,
@@ -159,6 +178,7 @@ impl Default for PlaneOptimizerConfig {
     fn default() -> Self {
         Self {
             sampler: LangevinConfig::default(),
+            retries: 3,
             max_records: 16_000,
             norm_test: 0.5,
             max_translation: 0.1,
@@ -183,6 +203,13 @@ impl PlaneOptimizerConfig {
     #[must_use]
     pub fn with_sampler(mut self, sampler: LangevinConfig) -> Self {
         self.sampler = sampler;
+        self
+    }
+
+    /// Set [`Self::retries`].
+    #[must_use]
+    pub fn with_retries(mut self, retries: usize) -> Self {
+        self.retries = retries;
         self
     }
 
@@ -406,10 +433,14 @@ pub struct PlaneOptimum {
     pub inner_iterations: usize,
     /// Trial planes the trust region accepted.
     pub accepted: usize,
-    /// Planes sampled: the start, the trials and the resamples.
+    /// Samples taken: of the start, of the trials, the larger ones of the
+    /// norm test and the refused ones.
     pub samples: usize,
+    /// Samples among them that were refused as not equilibrated.
+    pub refused: usize,
     /// Surface evaluations over the run, Hessian actions of the metric
-    /// included.
+    /// included. A run that the sampler refuses itself counts with the
+    /// evaluations set aside for it.
     pub evaluations: usize,
     /// Every accepted plane, the start first.
     pub trace: Vec<PlaneTrace>,
@@ -448,6 +479,15 @@ impl PlaneOptimizer {
     /// evaluation cap returns the last finite plane with
     /// [`PlaneOptimizerStatus::MaxIterations`] or
     /// [`PlaneOptimizerStatus::MaxEvaluations`].
+    ///
+    /// # Errors
+    ///
+    /// [`SaddleError::NotEquilibrated`] when a plane and all its
+    /// [`PlaneOptimizerConfig::retries`] have not equilibrated in the mean
+    /// force or, with [`PlaneOptimizerConfig::rotate`], fail
+    /// [`PlaneSample::check_torque`]. A plane that only moves has no use for
+    /// the torque. [`SaddleError::InsufficientEffectiveSamples`] when the
+    /// force on a plane is too correlated for the blocks.
     pub fn run<S: PointSurface>(&self, surface: &S) -> Result<PlaneOptimum, SaddleError> {
         let config = &self.config;
         let dim = self.plane.dim();
@@ -509,6 +549,11 @@ impl PlaneOptimizer {
     /// The generic engine path uses the block metric. A harmonic metric
     /// additionally needs Hessian actions and remains available through
     /// [`Self::run`] for analytic [`PointSurface`] references.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::run`], and [`SaddleError::Invalid`] for
+    /// [`PlaneMetric::Harmonic`].
     pub fn run_with_sampler<E: HyperplaneSampler>(
         &self,
         sampler: &mut E,
@@ -559,6 +604,7 @@ impl PlaneOptimizer {
             pivot: self.plane.point().to_owned(),
             layout,
             records: config.sampler.records,
+            seed: config.sampler.seed,
             model,
             current: None,
             trial: None,
@@ -568,6 +614,7 @@ impl PlaneOptimizer {
             accepted_step: None,
             trials: 0,
             samples: 0,
+            refused: 0,
             evaluations,
             trace: Vec::new(),
             blocks: Blocks::default(),
@@ -606,6 +653,7 @@ impl PlaneOptimizer {
             inner_iterations: result.inner_iterations,
             accepted: result.accepted,
             samples: climb.samples,
+            refused: climb.refused,
             evaluations: climb.evaluations,
             trace: climb.trace,
         })
@@ -910,6 +958,7 @@ struct Climb<'a, E> {
     layout: Layout,
     pivot: Array1<f64>,
     records: usize,
+    seed: u64,
     model: Model,
     current: Option<Iterate>,
     trial: Option<Iterate>,
@@ -922,6 +971,7 @@ struct Climb<'a, E> {
     /// Trial planes sampled.
     trials: usize,
     samples: usize,
+    refused: usize,
     evaluations: usize,
     trace: Vec<PlaneTrace>,
     blocks: Blocks,
@@ -939,12 +989,25 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         }
     }
 
+    /// Sample the plane at `x`, again with the next seed while it is refused
+    /// as not equilibrated. An error with [`Self::status`] set means that the
+    /// evaluation cap ended the repetitions.
     fn sample(&mut self, x: &Array1<f64>) -> Result<Iterate, SaddleError> {
         let plane = self.layout.plane(&self.pivot, x)?;
-        let sampler = self.config.sampler.clone().with_records(self.records);
-        let sample = sample_plane_with_sampler(self.sampler, &plane, &sampler)?;
-        self.samples += 1;
-        self.evaluations += sample.evaluations;
+        let mut retries = self.config.retries;
+        let sample = loop {
+            let refusal = match self.sample_once(&plane) {
+                Ok(sample) => break sample,
+                Err(refusal @ SaddleError::NotEquilibrated { .. }) => refusal,
+                Err(error) => return Err(error),
+            };
+            self.refused += 1;
+            if retries == 0 || !self.reserve_sample(self.records) {
+                return Err(refusal);
+            }
+            retries -= 1;
+            self.seed = self.seed.wrapping_add(1);
+        };
         let gradient = self.layout.gradient(
             plane.normal(),
             sample.grad_normal.view(),
@@ -957,6 +1020,28 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             gradient,
             value: 0.0,
         })
+    }
+
+    /// One run on `plane`, tested for what the search uses.
+    fn sample_once(&mut self, plane: &Hyperplane) -> Result<PlaneSample, SaddleError> {
+        let settings = self
+            .config
+            .sampler
+            .clone()
+            .with_records(self.records)
+            .with_seed(self.seed);
+        let sample = sample_plane_with_sampler(self.sampler, plane, &settings);
+        self.samples += 1;
+        // A refusal does not say what the run cost.
+        self.evaluations += match &sample {
+            Ok(sample) => sample.evaluations,
+            Err(_) => self.config.sample_cost(self.records),
+        };
+        let sample = sample?;
+        if self.layout.rotate {
+            sample.check_torque()?;
+        }
+        Ok(sample)
     }
 
     /// Put the pivot at the centroid of the plane's sample, the offset to
@@ -1007,7 +1092,11 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         if !self.reserve_sample(self.records) {
             return Ok(f64::INFINITY);
         }
-        let mut trial = self.sample(x)?;
+        let mut trial = match self.sample(x) {
+            Ok(trial) => trial,
+            Err(_) if self.status.is_some() => return Ok(f64::INFINITY),
+            Err(error) => return Err(error),
+        };
         self.trials += 1;
         let current = self.current.as_ref().expect("a current plane");
         let step = x - &current.x;
@@ -1105,21 +1194,27 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
 
     /// Grow the sample by the norm test, test the blocks, and record the
     /// plane. A sample that the norm test wants larger than the evaluation
-    /// cap admits does not converge.
+    /// cap admits does not converge. The plane then keeps the sample it has.
     fn test(&mut self) -> Result<(), SaddleError> {
         let mut blocks = self.blocks();
         if let Some(records) = self.grown(&blocks)
             && self.reserve_sample(records)
         {
             self.records = records;
-            let current = self.current.take().expect("an accepted plane");
-            let mut again = self.sample(&current.x)?;
-            again.value = current.value;
-            if self.config.recenter && self.config.translate {
-                self.recenter(&mut again)?;
+            let current = self.current.as_ref().expect("an accepted plane");
+            let (x, value) = (current.x.clone(), current.value);
+            match self.sample(&x) {
+                Ok(mut again) => {
+                    again.value = value;
+                    if self.config.recenter && self.config.translate {
+                        self.recenter(&mut again)?;
+                    }
+                    self.current = Some(again);
+                    blocks = self.blocks();
+                }
+                Err(_) if self.status.is_some() => {}
+                Err(error) => return Err(error),
             }
-            self.current = Some(again);
-            blocks = self.blocks();
         }
         let (rotation_curvature, translation_curvature) = self.model.curvatures();
         let tolerance = self.config.tolerance;
@@ -1531,6 +1626,7 @@ mod tests {
         HyperplaneEnsemble, HyperplaneObservation, HyperplaneSampleBudget, HyperplaneSampler,
     };
     use rgsaddle::stats::Rng;
+    use std::ops::Range;
 
     /// `V = -½ x² + y² + 1.5 z²`: the free energy of a plane is
     /// `(kT/2) ln|νᵀH⁻¹ν| + (ν · p)² / (2 νᵀH⁻¹ν)`, a maximum at `ν = e_x`
@@ -1665,6 +1761,172 @@ mod tests {
             .with_tolerance(2.0e-6);
         let optimum = optimize_plane(&mut sampler, &start, &config).unwrap();
         assert_at_the_saddle_plane(&optimum);
+    }
+
+    /// Independent records of the exact Gaussian have nothing to equilibrate,
+    /// so every refusal here is a false alarm. A search of a few hundred
+    /// meets one.
+    #[test]
+    fn a_false_alarm_does_not_end_the_search() {
+        let start = Hyperplane::new(array![0.05, 0.0, 0.0], array![1.0, 0.04, -0.03]).unwrap();
+        let model = QuadraticModel::new(
+            array![0.0, 0.0, 0.0],
+            Array2::from_diag(&array![-1.0, 2.0, 3.0]),
+        );
+        let mut refused = 0;
+        for seed in 0..200 {
+            let mut sampler = ExactGaussianPlaneSampler::new(model.clone()).unwrap();
+            let config = config()
+                .with_sampler(
+                    LangevinConfig::default()
+                        .with_thermal(0.2)
+                        .with_records(600)
+                        .with_blocks(12)
+                        .with_seed(seed),
+                )
+                .with_max_records(600)
+                .with_tolerance(2.0e-6);
+            let optimum = optimize_plane(&mut sampler, &start, &config)
+                .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
+            assert_at_the_saddle_plane(&optimum);
+            refused += optimum.refused;
+        }
+        assert!(refused > 0, "no sample raised a false alarm");
+    }
+
+    /// [`NoisyRidge`] that refuses the runs whose numbers are in `refused`
+    /// and keeps the seed of every run.
+    struct RefusingRidge {
+        refused: Range<usize>,
+        seeds: Vec<u64>,
+    }
+
+    impl RefusingRidge {
+        fn new(refused: Range<usize>) -> Self {
+            Self {
+                refused,
+                seeds: Vec::new(),
+            }
+        }
+    }
+
+    impl HyperplaneSampler for RefusingRidge {
+        fn sample_hyperplane(
+            &mut self,
+            plane: &Hyperplane,
+            budget: &HyperplaneSampleBudget,
+        ) -> Result<HyperplaneEnsemble, SaddleError> {
+            let run = self.seeds.len();
+            self.seeds.push(budget.seed);
+            if self.refused.contains(&run) {
+                return Err(SaddleError::NotEquilibrated {
+                    equilibration_steps: 0,
+                    drift: 1.0,
+                    standard_error: 0.1,
+                    sigma_multiple: 4.0,
+                });
+            }
+            NoisyRidge { noise: 0.4 }.sample_hyperplane(plane, budget)
+        }
+    }
+
+    /// Two runs of the third plane are refused. The third passes, the planes
+    /// after it keep its seed, and the two are in the counts.
+    #[test]
+    fn a_refused_plane_is_sampled_again_with_the_next_seed() {
+        let start = Hyperplane::new(array![0.3, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config().with_norm_test(0.0);
+        let mut sampler = RefusingRidge::new(2..4);
+        let optimum = optimize_plane(&mut sampler, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::Converged);
+        assert_eq!(optimum.refused, 2);
+        assert_eq!(optimum.samples, sampler.seeds.len());
+        assert_eq!(optimum.samples, 1 + optimum.iterations + 2);
+        let seed = config.sampler.seed;
+        assert_eq!(sampler.seeds[..5], [seed, seed, seed, seed + 1, seed + 2]);
+        assert!(sampler.seeds[5..].iter().all(|&later| later == seed + 2));
+        assert!(sampler.seeds.len() > 5, "no plane after the refused one");
+        let records = config.sampler.records;
+        assert_eq!(
+            optimum.evaluations,
+            2 * config.sample_cost(records) + (optimum.samples - 2) * records
+        );
+    }
+
+    #[test]
+    fn a_plane_that_stays_refused_ends_the_search() {
+        let start = Hyperplane::new(array![0.3, 0.0], array![1.0, 0.0]).unwrap();
+        for (first, retries) in [(0, 0), (0, 2), (1, 0), (1, 2)] {
+            let mut sampler = RefusingRidge::new(first..usize::MAX);
+            let config = ridge_config().with_norm_test(0.0).with_retries(retries);
+            let error = optimize_plane(&mut sampler, &start, &config).unwrap_err();
+            assert!(
+                matches!(error, SaddleError::NotEquilibrated { .. }),
+                "{error}"
+            );
+            assert_eq!(sampler.seeds.len(), first + 1 + retries);
+        }
+    }
+
+    /// The cap admits the start and a first trial. The trial is refused and
+    /// there is nothing left to sample it again, so the start is the result.
+    #[test]
+    fn the_evaluation_cap_ends_the_repetitions_of_a_trial() {
+        let start = Hyperplane::new(array![0.3, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config().with_norm_test(0.0);
+        let config = config
+            .clone()
+            .with_max_evaluations(2 * config.sample_cost(config.sampler.records));
+        let mut sampler = RefusingRidge::new(1..usize::MAX);
+        let optimum = optimize_plane(&mut sampler, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!((optimum.samples, optimum.refused), (2, 1));
+        assert_eq!((optimum.iterations, optimum.accepted), (0, 0));
+        assert!(optimum.evaluations <= config.max_evaluations);
+        let moved = &optimum.plane.point() - &start.point();
+        assert!(moved.dot(&moved).sqrt() < 1.0e-12, "moved by {moved}");
+    }
+
+    /// The norm test wants more records for the start plane. That sample is
+    /// refused, and the cap admits no other: the first one stays.
+    #[test]
+    fn the_evaluation_cap_ends_the_repetitions_of_a_larger_sample() {
+        let start = Hyperplane::new(array![0.0, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config().with_max_records(800);
+        let config = config
+            .clone()
+            .with_max_evaluations(400 + config.sample_cost(800));
+        let first =
+            sample_plane_with_sampler(&mut NoisyRidge { noise: 0.4 }, &start, &config.sampler)
+                .unwrap();
+        let mut sampler = RefusingRidge::new(1..usize::MAX);
+        let optimum = optimize_plane(&mut sampler, &start, &config).unwrap();
+        assert_eq!(optimum.status, PlaneOptimizerStatus::MaxEvaluations);
+        assert_eq!((optimum.samples, optimum.refused), (2, 1));
+        assert_eq!(
+            (optimum.sample.records, optimum.sample.normal_force),
+            (first.records, first.normal_force)
+        );
+        assert_eq!(optimum.trace.len(), 1);
+        assert!(optimum.evaluations <= config.max_evaluations);
+    }
+
+    /// The cap admits one sample, and it is refused: there is no plane to
+    /// return.
+    #[test]
+    fn a_refused_start_under_the_evaluation_cap_is_an_error() {
+        let start = Hyperplane::new(array![0.3, 0.0], array![1.0, 0.0]).unwrap();
+        let config = ridge_config();
+        let config = config
+            .clone()
+            .with_max_evaluations(config.sample_cost(config.sampler.records));
+        let mut sampler = RefusingRidge::new(0..usize::MAX);
+        let error = optimize_plane(&mut sampler, &start, &config).unwrap_err();
+        assert!(
+            matches!(error, SaddleError::NotEquilibrated { .. }),
+            "{error}"
+        );
+        assert_eq!(sampler.seeds.len(), 1);
     }
 
     /// The block error is `0.4 / √400 = 0.02` and the trust radius holds

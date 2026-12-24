@@ -1,0 +1,1 @@
+=HyperplaneConfig::sample_steps= defaults to 40_000. At the default step, 30 seeds of the documented coupled harmonic are refused at 4_000 steps and one is still refused at 20_000; 40_000 accepts all 30. =FluxError::UnresolvedCorrelation= names =HyperplaneConfig::sample_steps=, =PafiConfig::sample_steps= and =StatsConfig::batch_size= as what to change.

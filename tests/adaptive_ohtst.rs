@@ -1134,6 +1134,67 @@ fn production_samples_use_equilibrate_not_the_pilot_policy() {
     }
 }
 
+/// Runs whose configuration jumps along the plane after half of the records,
+/// beside a force that does not notice.
+struct JumpingSampler {
+    noisy: NoisySampler,
+    requested: Vec<usize>,
+}
+
+impl HyperplaneSampler for JumpingSampler {
+    fn sample_hyperplane(
+        &mut self,
+        plane: &Hyperplane,
+        budget: &HyperplaneSampleBudget,
+    ) -> Result<HyperplaneEnsemble, SaddleError> {
+        self.requested.push(budget.samples);
+        let normal = plane.normal();
+        let jump = array![-normal[1], normal[0]] * 10.0;
+        let mut ensemble = self.noisy.sample_hyperplane(plane, budget)?;
+        for observation in &mut ensemble.observations[budget.samples / 2..] {
+            if let Some(position) = &mut observation.position {
+                *position += &jump;
+            }
+        }
+        Ok(ensemble)
+    }
+}
+
+/// A pilot is sized by its force and passes. The string moves every plane to
+/// the centroid of its production run, so the first of them has to be at
+/// equilibrium in it.
+#[test]
+fn a_production_plane_without_a_steady_centroid_is_refused() {
+    let thermal = 0.2;
+    let initial = straight_planes();
+    let density = Density {
+        plane: initial[0].clone(),
+        thermal,
+        error: 0.0,
+    };
+    let mut sampler = JumpingSampler {
+        noisy: NoisySampler {
+            sigma: 0.25,
+            thermal,
+        },
+        requested: Vec::new(),
+    };
+    let error = adaptive_ohtst_string_rate(&mut sampler, &initial, &density, &config(thermal))
+        .expect_err("the halves of a production run lie apart");
+    assert!(
+        matches!(error, SaddleError::NotEquilibrated { .. }),
+        "{error}"
+    );
+    let (production, pilots) = sampler.requested.split_last().expect("runs");
+    assert!(pilots.len() >= initial.len(), "{:?}", sampler.requested);
+    assert!(
+        pilots
+            .iter()
+            .all(|records| *records == ADAPTIVE_OHTST_PILOT_SAMPLES)
+    );
+    assert!(*production > ADAPTIVE_OHTST_PILOT_SAMPLES);
+}
+
 #[test]
 fn pilot_drift_respects_roundoff() {
     let step = 4.0 * f64::EPSILON;

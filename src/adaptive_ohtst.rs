@@ -204,6 +204,19 @@ pub fn adaptive_ohtst_sample_count(current: usize, error: f64) -> Result<usize, 
 }
 
 /// Relax an OH-TST hyperplane string and estimate its rate.
+///
+/// # Errors
+///
+/// - [`SaddleError::NotEquilibrated`] when the run on a plane has not
+///   equilibrated in its mean force or fails [`PlaneSample::check_torque`].
+///   The string moves a plane to its centroid and turns it by its torque, so
+///   the sampler has to hold the directions in which something diffuses.
+/// - [`SaddleError::InsufficientEffectiveSamples`] when the force on a plane
+///   is too correlated for the blocks.
+/// - [`SaddleError::Solver`] when the string still moves after
+///   [`AdaptiveOhTstConfig::max_iterations`].
+/// - [`SaddleError::Invalid`] and [`SaddleError::Shape`] when the
+///   configuration and the planes do not fit together.
 pub fn adaptive_ohtst_string_rate<E, D>(
     sampler: &mut E,
     initial: &[Hyperplane],
@@ -385,10 +398,12 @@ fn sample_with_policy<E: HyperplaneSampler>(
     pilot_false_rejection: f64,
 ) -> Result<PlaneSample, SaddleError> {
     if pilot {
-        sample_plane_pilot_with_sampler(sampler, plane, local, pilot_false_rejection)
-    } else {
-        sample_plane_with_sampler(sampler, plane, local)
+        return sample_plane_pilot_with_sampler(sampler, plane, local, pilot_false_rejection);
     }
+    let sample = sample_plane_with_sampler(sampler, plane, local)?;
+    // The string moves the plane to the centroid and turns it by the torque.
+    sample.check_torque()?;
+    Ok(sample)
 }
 
 fn sample_config(config: &AdaptiveOhTstConfig, count: usize, salt: u64) -> LangevinConfig {
@@ -1536,6 +1551,7 @@ mod tests {
             grad_normal: centroid_torque.clone(),
             grad_normal_error: Array1::zeros(2),
             centroid: plane.point().to_owned(),
+            centroid_error: Array1::zeros(2),
             block_gradients: blocks.clone(),
             centroid_torque,
             centroid_torque_error: Array1::zeros(2),
@@ -1553,6 +1569,7 @@ mod tests {
             retained: vec![&plane.point() + &along, &plane.point() - &along],
             uncontrolled: None,
             equilibration: EquilibrationReport::new(0, 0, 0.5, 2.0, 0.0, 0.0, 1.0, true),
+            torque_drift: None,
         }
     }
 

@@ -139,6 +139,8 @@ pub use sample::{
     AnalyticSurfaceSampler, LangevinConfig, PlaneIntegrator, PlaneSample, SamplingMetric,
     Uncontrolled, sample_plane, sample_plane_with_sampler,
 };
+#[cfg(feature = "capi")]
+pub(crate) use sample::{Controlled, sample_plane_controlled};
 pub(crate) use sample::{estimate_engine_plane, normal_is_free, sample_plane_pilot_with_sampler};
 pub use ti::{
     AnalyticThermodynamicSampler, HarmonicExpansion, THERMODYNAMIC_DERIVATIVE,

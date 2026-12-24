@@ -29,7 +29,7 @@ pub enum FluxError {
 
     /// Sample series was too short to resolve its slow autocorrelation mode.
     #[error(
-        "unresolved correlation time: tau_int = {tau_int:.2} gives n_eff = {n_eff:.2} over {n_samples} samples (need at least {min_effective_samples:.1} effective samples; {reason})"
+        "unresolved correlation time: tau_int = {tau_int:.2} gives n_eff = {n_eff:.2} over {n_samples} samples (need at least {min_effective_samples:.1} effective samples; {reason}); record more samples until the blocking curve plateaus, raising HyperplaneConfig::sample_steps or PafiConfig::sample_steps, or set StatsConfig::batch_size"
     )]
     UnresolvedCorrelation {
         /// Estimated integrated autocorrelation time `tau_int` (`g = 2 * tau_int`).
