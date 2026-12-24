@@ -2,14 +2,17 @@
 //! planes.
 //!
 //! For a unit normal `n` and the planes `H(ξ)` through `x_R + ξ n`,
-//! `Z_R = ∫ Z_H(ξ) dξ` over the reactant basin, and the plane free energy
-//! `A_R(ξ) = -kT ln Z_H(ξ)` has slope `⟨n · ∇V⟩_ξ`. Hence
+//! `Z_R = ∫ Z_H(ξ) dξ` over the reactant basin. The plane free energy
+//! `A_R(ξ) = -kT ln Z_H(ξ)` has the slope `⟨n · ∇V⟩_ξ`, so thermodynamic
+//! integration (Kirkwood, J. Chem. Phys. 3, 300 (1935),
+//! doi:10.1063/1.1749657) gives it up to a constant, and the constant cancels
+//! when `Z_R` is divided by `Z_H(0)`:
 //!
-//! `Z_H(0) / Z_R = [∫ exp(-(A_R(ξ) - A_R(0)) / kT) dξ]⁻¹`,
+//! `Z_H(0) / Z_R = [∫ exp(-(A_R(ξ) - A_R(0)) / kT) dξ]⁻¹`.
 //!
-//! Eq. (7.3) of the OH-TST design survey. The harmonic standard deviation
-//! of `ξ`, `σ_ξ² = kT nᵀ H_R⁻¹ n`, comes from conjugate gradients on
-//! Hessian actions at the minimum and sets the spacing of the planes.
+//! The harmonic standard deviation of `ξ`, `σ_ξ² = kT nᵀ H_R⁻¹ n`, comes from
+//! conjugate gradients on Hessian actions at the minimum and sets the spacing
+//! of the planes.
 //!
 //! The planes are sampled from the minimum outward, each from the last
 //! configuration of its inner neighbour, and each side keeps its own

@@ -8,10 +8,12 @@
 //! of the crossing. With `h_P` one in the product state:
 //!
 //! - [`Counting::Final`] is the reactive flux of Bennett (1977) and
-//!   Chandler, J. Chem. Phys. 68, 2959 (1978), Eq. 8.1 of the design
-//!   survey with both halves of the velocity distribution folded onto the
-//!   positive one: `κ(t) = ⟨h_P(t) - h_P(-t)⟩`. A shot scores minus one,
-//!   zero or one.
+//!   Chandler, J. Chem. Phys. 68, 2959 (1978),
+//!   `κ(t) = ⟨(ν · v) h_P(t)⟩ / ⟨(ν · v)₊⟩` over the Maxwell–Boltzmann
+//!   distribution at the plane. By time reversal, a start with `ν · v < 0`
+//!   is a start with `ν · v > 0` run backward, which folds both halves onto
+//!   the flux-weighted one: `κ(t) = ⟨h_P(t) - h_P(-t)⟩`. A shot scores minus
+//!   one, zero or one.
 //! - [`Counting::FirstCrossing`] is the effective positive flux of van
 //!   Erp, Moroni and Bolhuis, J. Chem. Phys. 118, 7762 (2003),
 //!   doi:10.1063/1.1562614, after Anderson, J. Chem. Phys. 58, 4684
@@ -31,11 +33,11 @@
 //! ([`EndState::Quench`]): steepest-descent flow to a minimum, then the
 //! state of the nearest reference minimum. The distance to the references
 //! can be the intensive permutation-invariant one of Goswami and Jónsson,
-//! ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730, Eq. 12.5
-//! of the design survey ([`crate::kappa::PermutationDistance`]), so that
-//! configurations that differ only in which like atoms sit on which sites
-//! are one state. A trajectory still near the plane at the end is counted
-//! by its basin rather than by the side it happens to be on.
+//! ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730
+//! ([`crate::kappa::PermutationDistance`]), so that configurations that
+//! differ only in which like atoms sit on which sites are one state. A
+//! trajectory still near the plane at the end is counted by its basin rather
+//! than by the side it happens to be on.
 //!
 //! The dynamics is Langevin BAOAB with a mass for every coordinate, and
 //! Newtonian when the friction is zero. It must be the dynamics that `κ`

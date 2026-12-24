@@ -3,9 +3,9 @@
 //! A [`PlanePath`] is a chain of segments. Each is a smooth family of
 //! planes `Σ(s)`, `s ∈ [0, 1]`, with the derivative `[dp/ds; dν/ds]` that
 //! [`PlaneSample::directional`](crate::ohtst::PlaneSample::directional)
-//! contracts with the gradient of the plane free energy. Section 7.1 of
-//! the OH-TST design survey splits the barrier into two parts, and the
-//! constructors cover both:
+//! contracts with the gradient of the plane free energy. The barrier has two
+//! parts, from the reactant to the saddle plane and from there to the optimal
+//! plane, and the constructors cover both:
 //!
 //! - [`PlanePath::curve`]: PAFI planes along a cubic spline through path
 //!   points, the pivot on the curve and the unit tangent as the normal
@@ -16,7 +16,8 @@
 //!   the chord and the normal on the great circle, such as the geodesic
 //!   from the saddle plane to the optimum.
 //! - [`PlanePath::trace`]: straight legs through the optimizer's own
-//!   iterates, the path the 2001 paper integrates along.
+//!   iterates, the path that Jóhannesson and Jónsson, J. Chem. Phys. 115,
+//!   9644 (2001), integrate along.
 //!
 //! [`PlanePath::then`] joins paths that share an end plane, so one run can
 //! go from the reactant to the optimal plane, and MBAR can combine every

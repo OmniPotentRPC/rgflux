@@ -15,11 +15,12 @@
 //!
 //! `-⟨(ν · ∇V) r⟩ ≈ mean[-(ν · ∇V) r] + B mean[(u + h · r) P∇V - kT h]`.
 //!
-//! They are unbiased whatever the model is, as long as it does not depend on
-//! the records it is applied to. These are the zero-variance control variates
-//! of Assaraf and Caffarel (Phys. Rev. Lett. 83, 4682 (1999)) and of Mira,
-//! Solgi and Imparato (Stat. Comput. 23, 653 (2013)), in the form of Eqs.
-//! (6.2) and (6.3) of the OH-TST design survey. Two sources give the model:
+//! The constant `a` has no divergence. The second field has the divergence
+//! `(B h)_j`, which gives the term `kT h`. The estimators are unbiased whatever
+//! the model is, as long as it does not depend on the records it is applied to.
+//! These are the zero-variance control variates of Assaraf and Caffarel
+//! (Phys. Rev. Lett. 83, 4682 (1999)) and of Mira, Solgi and Imparato
+//! (Stat. Comput. 23, 653 (2013)) on a plane. Two sources give the model:
 //!
 //! - [`HarmonicReference`] takes a Hessian `H₀` fixed before sampling,
 //!   usually the saddle's: `H_∥ = P H₀ P`, `h = P H₀ ν`, `a = H_∥⁻¹ h`,

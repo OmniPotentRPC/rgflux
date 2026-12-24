@@ -16,11 +16,13 @@
 //! work without quadrature error, by Bennett's acceptance ratio between
 //! neighbours (J. Comput. Phys. 22, 245 (1976)). A map `T` from plane `a`
 //! onto plane `b` with Jacobian `J` gives
-//! `Z_b / Z_a = J ⟨exp(-ΔV/kT)⟩_a`, `ΔV = V(T q) - V(q)`, and the reverse
-//! average runs over `b` with `T⁻¹` (Eqs. 7.2 and 12.3 of the OH-TST
-//! design survey). [`ReversibleWorkConfig::transport`] picks the rigid map
-//! or the Gaussian optimal-transport map, which removes the loss of
-//! overlap from in-plane means and covariances that change between the
+//! `Z_b / Z_a = J ⟨exp(-ΔV/kT)⟩_a`, `ΔV = V(T q) - V(q)` (Jarzynski, Phys.
+//! Rev. E 65, 046122 (2002), doi:10.1103/PhysRevE.65.046122), and the reverse
+//! average runs over `b` with `T⁻¹`. The acceptance ratio joins the two
+//! directions of a map as in Hahn and Then, Phys. Rev. E 79, 011113 (2009),
+//! doi:10.1103/PhysRevE.79.011113. [`ReversibleWorkConfig::transport`] picks
+//! the rigid map or the Gaussian optimal-transport map, which removes the loss
+//! of overlap from in-plane means and covariances that change between the
 //! planes. The Gaussian map keeps only the share of its fitted change that
 //! the samples resolve, reported as [`WorkNode::transport_weight`], so in
 //! many dimensions with few samples it falls back toward the rigid map

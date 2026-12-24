@@ -50,7 +50,8 @@ pub enum Endpoint {
 }
 
 /// The intensive permutation-invariant distance between two sets of atom
-/// positions, Eq. 12.5 of the design survey:
+/// positions (Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026),
+/// doi:10.1002/cphc.202500730):
 ///
 /// `D = max_t (1/N_t) min_π Σ_k |r¹_k - r²_π(k)|`,
 ///
