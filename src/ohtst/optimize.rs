@@ -69,9 +69,11 @@ use rgmin::rtr::{RtrOptions, minimize_rtr_gauged};
 
 use crate::ohtst::anharmonic::hessian_action;
 use crate::ohtst::control::HarmonicReference;
+#[cfg(test)]
+use crate::ohtst::sample::sample_plane_with_sampler;
 use crate::ohtst::sample::{
-    AnalyticSurfaceSampler, LangevinConfig, PlaneSample, held_directions, mean_and_error,
-    sample_plane_with_sampler,
+    AnalyticSurfaceSampler, LangevinConfig, PlaneSample, SampleOrigin, held_directions,
+    mean_and_error, sample_plane_with_origin,
 };
 use rgsaddle::error::SaddleError;
 use rgsaddle::minmode::PointSurface;
@@ -989,24 +991,46 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         }
     }
 
-    /// Sample the plane at `x`, again with the next seed while it is refused
-    /// as not equilibrated. An error with [`Self::status`] set means that the
-    /// evaluation cap ended the repetitions.
+    /// Sample the plane at `x`.
+    ///
+    /// A refusal that the sampler itself raised is drawn again at the next
+    /// seed and the same length. A refusal that the estimator raised, because
+    /// the records have not equilibrated or cannot resolve a correlation
+    /// time, lengthens the same trajectory instead of replacing it.
     fn sample(&mut self, x: &Array1<f64>) -> Result<Iterate, SaddleError> {
         let plane = self.layout.plane(&self.pivot, x)?;
         let mut retries = self.config.retries;
         let sample = loop {
-            let refusal = match self.sample_once(&plane) {
+            let (origin, refusal) = match self.sample_once(&plane) {
                 Ok(sample) => break sample,
-                Err(refusal @ SaddleError::NotEquilibrated { .. }) => refusal,
-                Err(error) => return Err(error),
+                Err(staged) => staged,
             };
+            let not_equilibrated = matches!(refusal, SaddleError::NotEquilibrated { .. });
+            let too_few = matches!(refusal, SaddleError::InsufficientEffectiveSamples { .. });
+            let from_estimator = origin == SampleOrigin::Estimator && (not_equilibrated || too_few);
+            let from_sampler = origin == SampleOrigin::Sampler && not_equilibrated;
+            if !from_estimator && !from_sampler {
+                return Err(refusal);
+            }
             self.refused += 1;
-            if retries == 0 || !self.reserve_sample(self.records) {
+            let longer = self.records.saturating_mul(2).min(self.config.max_records);
+            // A short correlated record is continued at twice the length.
+            // Lengthening a run that is already at the cap, or an
+            // equilibrated false alarm, does not help: draw the next seed.
+            let lengthen = from_estimator && longer > self.records;
+            let reseed = !lengthen && not_equilibrated;
+            if !lengthen && !reseed || retries == 0 {
+                return Err(refusal);
+            }
+            let next = if lengthen { longer } else { self.records };
+            if !self.reserve_sample(next) {
                 return Err(refusal);
             }
             retries -= 1;
-            self.seed = self.seed.wrapping_add(1);
+            self.records = next;
+            if reseed {
+                self.seed = self.seed.wrapping_add(1);
+            }
         };
         let gradient = self.layout.gradient(
             plane.normal(),
@@ -1023,14 +1047,17 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     /// One run on `plane`, tested for what the search uses.
-    fn sample_once(&mut self, plane: &Hyperplane) -> Result<PlaneSample, SaddleError> {
+    fn sample_once(
+        &mut self,
+        plane: &Hyperplane,
+    ) -> Result<PlaneSample, (SampleOrigin, SaddleError)> {
         let settings = self
             .config
             .sampler
             .clone()
             .with_records(self.records)
             .with_seed(self.seed);
-        let sample = sample_plane_with_sampler(self.sampler, plane, &settings);
+        let sample = sample_plane_with_origin(self.sampler, plane, &settings);
         self.samples += 1;
         // A refusal does not say what the run cost.
         self.evaluations += match &sample {
@@ -1039,7 +1066,9 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         };
         let sample = sample?;
         if self.layout.rotate {
-            sample.check_torque()?;
+            sample
+                .check_torque()
+                .map_err(|error| (SampleOrigin::Estimator, error))?;
         }
         Ok(sample)
     }
