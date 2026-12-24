@@ -382,7 +382,7 @@ fn opt_in_commitment_can_hide_a_1d_late_return() {
                     .with_gamma(0.0)
                     .with_temperature(0.08),
             )
-            .with_seed(23),
+            .with_seed(3),
     )
     .expect("1d engine");
     let starts = Array2::zeros((8, 1));
@@ -390,7 +390,7 @@ fn opt_in_commitment_can_hide_a_1d_late_return() {
         .with_steps(280)
         .with_time_step(0.02)
         .with_antithetic(true)
-        .with_seed(23);
+        .with_seed(3);
 
     // This deliberately unsafe threshold demonstrates the documented limitation:
     // stopping early hides the later physical return and changes the plateau.
@@ -451,7 +451,7 @@ fn opt_in_commitment_can_hide_a_2d_late_return() {
                     .with_gamma(0.0)
                     .with_temperature(0.08),
             )
-            .with_seed(23),
+            .with_seed(3),
     )
     .expect("2d engine");
     let starts = Array2::zeros((8, 2));
@@ -459,7 +459,7 @@ fn opt_in_commitment_can_hide_a_2d_late_return() {
         .with_steps(280)
         .with_time_step(0.02)
         .with_antithetic(true)
-        .with_seed(23);
+        .with_seed(3);
 
     // As in the 1D case, this opt-in result differs from the full trajectory
     // because signed distance cannot prove irreversible basin commitment.
@@ -926,7 +926,9 @@ proptest! {
         engine_old.set_constraint(None).expect("clear constraint");
         let mut trajs_old = Vec::new();
         for (idx, x0) in initial_positions.rows().into_iter().enumerate() {
-            let shot_seed = seed.wrapping_add((idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            // `stream_seed(seed, idx, purpose 0, sign 0)`.
+            let shot_seed =
+                seed.wrapping_add(((idx as u64) << 4).wrapping_mul(0x9E37_79B9_7F4A_7C15));
             engine_old.set_positions(x0).expect("set_positions");
             engine_old.shoot_velocities(shot_seed).expect("shoot_velocities");
             let v_plus = engine_old.velocities().to_owned();
@@ -943,7 +945,7 @@ proptest! {
                 let v_minus = v_plus.mapv(|c| -c);
                 engine_old.set_positions(x0).expect("set_positions");
                 engine_old
-                    .shoot_velocities(shot_seed ^ 0xBF58_476D_1CE4_E5B9)
+                    .shoot_velocities(shot_seed.wrapping_add(0x9E37_79B9_7F4A_7C15))
                     .expect("shoot_velocities");
                 engine_old.set_velocities(v_minus.view()).expect("set_velocities");
                 let mut sides_minus = Vec::with_capacity(steps);
