@@ -806,12 +806,12 @@ fn both_thermostats_keep_canonical_constrained_kinetic_energy() {
                     .with_noise(noise),
             )
             .with_constraint(flat)
-            .with_seed(19);
+            .with_seed(11);
         let surface = EindirSurface::new(rgmin::Oracle::unbounded(2, |x| {
             (0.0, Array1::zeros(x.len()))
         }));
         let mut flat_engine = NativeEngine::new(surface, flat_cfg).expect("flat");
-        flat_engine.shoot_velocities(19).expect("shoot");
+        flat_engine.shoot_velocities(11).expect("shoot");
         let mut flat_kinetic = Vec::new();
         for step in 0..80_000 {
             let report = flat_engine.step(0.05).expect("step");
