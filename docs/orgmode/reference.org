@@ -359,7 +359,7 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =stats::check_stationarity= | Sample slice and =StatsConfig= | =StationarityReport=; Geweke equation and runnable example in =howto.org= |
 | =stats::check_correlation_time= | Sample slice and =StatsConfig= | =CorrelationReport=: the test that =batch_means= applies before it reports an error, without the refusal; explained in =explanation.org= |
 | =hyperplane::sample_hyperplane= | Mutable engine, plane, and =HyperplaneConfig= | =HyperplaneSample=; constrained mean-force guide in =howto.org= |
-| =hyperplane::plane_gradient= | Plane, configurations and gradients (one row each), \(k_{\mathrm{B}}T\), and =PlaneGradientConfig= | =ohtst::PlaneSample=: =normal_force= is \(-\partial A/\partial c\), =grad_normal= is \(\partial A/\partial \mathbf{n}\) about the pivot, =virial= equals =free_dimensions= times \(k_{\mathrm{B}}T\) at equilibrium, and =uncontrolled= holds the plain averages. A configuration off the plane returns =ConstraintViolation=, too few or too correlated records =UnresolvedCorrelation=, and a drifting run =NonStationaryPlateau= |
+| =hyperplane::plane_gradient= | Plane, configurations and gradients (one row each), \(k_{\mathrm{B}}T\), and =PlaneGradientConfig= | =ohtst::PlaneSample=: =normal_force= is \(-\partial A/\partial c\), =grad_normal= is \(\partial A/\partial \mathbf{n}\) about the pivot, =virial= equals =free_dimensions= times \(k_{\mathrm{B}}T\) at equilibrium, and =uncontrolled= holds the plain averages. A configuration off the plane returns =ConstraintViolation=, too few or too correlated records =UnresolvedCorrelation=, and records whose two halves differ in the mean force =NonStationaryPlateau=. =PlaneSample::check_torque= tests the mean configuration and the torque, and the virial is for the caller to compare |
 | =ffs::forward_flux_rate= | Mutable engine, order parameter, and =FfsConfig= | =FfsEstimate=; direct FFS guide in =howto.org= |
 | =ffs::forward_flux_rate_from_counts= | Flux \(\Phi_{A,0}\), its standard error (=0.0= when exact), and one =InterfaceCounts= per stage | =FfsCountsEstimate=. No dynamics: \(k_{AB} = \Phi_{A,0} \prod_i S_i/N_i\) through the product of =forward_flux_rate=, with the binomial stage error; equations in =explanation.org=, example in =howto.org= |
 | =pafi::group_displacement_scan= | Mutable engine, two 0-based atom-index slices, a 3-vector direction, strictly increasing windows of \(s\), rigid-group slices, and =HyperplaneConfig= | =GroupDisplacementProfile=. \(s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)\) for the mass-weighted centres of mass. The reported mean force is the plane multiplier divided by \(\lVert\nabla s\rVert_2\). Empty groups, overlapping groups, and a direction that splits a rigid group are rejected. The cell is held fixed and supplies the periodic reference |
@@ -439,7 +439,7 @@ field set is listed above.
 |---+---+---|
 | =EmptyInput= | =&'static str= | Empty sample slice, trajectory list, mass vector, or direction vector |
 | =NoPositiveFlux= | unit | No reactive-flux trajectory has =initial_normal_velocity > 0= |
-| =NonStationaryPlateau= | =z_score=, =max_z_score=, =drift_slope= | Candidate Bennett-Chandler plateau window exceeds =max_z_score= |
+| =NonStationaryPlateau= | =z_score=, =max_z_score=, =drift_slope= | The candidate Bennett-Chandler plateau window, or the two halves of the records of =hyperplane::plane_gradient=, differ by more than =max_z_score= |
 | =UnresolvedCorrelation= | =tau_int=, =n_eff=, =n_samples=, =min_effective_samples=, =reason= | A series is too short to resolve its correlation time, so its standard error would be too small. =StatsConfig::require_resolved_correlation= turns the test of =batch_means= off |
 | =Shape= | =expected=, =got=, =context= | Coordinate, velocity, normal, mass, or trajectory length mismatch |
 | =NonFinite= | =&'static str= | =NaN= or infinite input, energy, force, log partition exponent, or intermediate value (whereas finite PAFI log-space partitions and rates whose linear =exp= overflows or underflows =f64= succeed with =None= in =reactant_partition= and =normalized_rate=) |
@@ -539,7 +539,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2370 qualified public item paths.
+This inventory lists 2372 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -2232,9 +2232,11 @@ This inventory lists 2370 qualified public item paths.
 - =rgflux::ohtst::PlaneSample::block_gradients=
 - =rgflux::ohtst::PlaneSample::centroid=
 - =rgflux::ohtst::PlaneSample::centroid_block_gradients=
+- =rgflux::ohtst::PlaneSample::centroid_error=
 - =rgflux::ohtst::PlaneSample::centroid_packed_gradient=
 - =rgflux::ohtst::PlaneSample::centroid_torque=
 - =rgflux::ohtst::PlaneSample::centroid_torque_error=
+- =rgflux::ohtst::PlaneSample::check_torque=
 - =rgflux::ohtst::PlaneSample::directional=
 - =rgflux::ohtst::PlaneSample::effective_samples=
 - =rgflux::ohtst::PlaneSample::equilibration=
