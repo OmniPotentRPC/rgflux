@@ -1190,9 +1190,10 @@ pub struct PlaneSample {
     /// sample.
     pub centroid_block_gradients: Array2<f64>,
     /// Virial `⟨(P∇V) · (q - p)⟩`, `P` the projector onto the free
-    /// directions of the plane. At equilibrium on the plane it is
-    /// `free_dimensions · kT`, so a departure flags a run that has not
-    /// equilibrated or a time step that biases the sampling.
+    /// directions of the plane. At equilibrium on a plane that the surface
+    /// confines it is `free_dimensions · kT`, and [`sample_plane`] refuses a
+    /// run that misses it. A sample from another engine leaves the comparison
+    /// to the caller.
     pub virial: f64,
     /// Block standard error of [`Self::virial`].
     pub virial_error: f64,
@@ -1392,7 +1393,7 @@ pub(crate) fn normal_is_free(normal: ArrayView1<f64>, modes: &[Array1<f64>]) -> 
 /// run that has not equilibrated in it is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Controlled {
-    /// The normal force, the centroid and the torques.
+    /// The normal force, the centroid, the torques and the virial.
     All,
     /// The normal force only, which spares the linear solve per block that
     /// the torques need. The torques stay uncontrolled. A direction in which
@@ -1574,19 +1575,22 @@ struct BlockMean {
     mean: f64,
     error: f64,
     blocks: usize,
+    /// Independent records in the series.
+    effective: f64,
 }
 
 impl BlockMean {
     /// At most `blocks` of them, and at least two.
     fn new(values: &[f64], blocks: usize) -> Self {
         let blocks = blocks.min(values.len());
-        let (mean, error, tau, _) = block_mean(values, blocks);
+        let (mean, error, tau, effective) = block_mean(values, blocks);
         // The layout of `block_mean`, which does not return its count.
         let width = (values.len() / blocks).max((2.0 * tau).ceil() as usize);
         Self {
             mean,
             error,
             blocks: (values.len() / width).max(2),
+            effective,
         }
     }
 }
@@ -1641,6 +1645,25 @@ impl Drift {
     }
 }
 
+/// How far the mean of the `virials`, one per record, is from `free · kT`.
+///
+/// On a harmonic plane the virial is `kT` times a chi-square with `free`
+/// degrees of freedom, whose variance is `2 free (kT)²`. A run that has few
+/// large excursions by chance finds a low mean and, from the same records, a
+/// low block error. The error is therefore at least the one of that variance.
+fn virial_drift(virials: &[f64], free: usize, thermal: f64, blocks: usize) -> Drift {
+    let equipartition = free as f64 * thermal;
+    let virial = BlockMean::new(virials, blocks);
+    let harmonic = (2.0 * equipartition * thermal / virial.effective).sqrt();
+    Drift::new(
+        (virial.mean - equipartition).abs(),
+        virial.error.max(harmonic),
+        virial.blocks - 1,
+        FALSE_REFUSAL,
+        virial.mean.abs().max(equipartition),
+    )
+}
+
 /// Sample the plane at `config.thermal` and average the gradient blocks
 /// of its free energy.
 ///
@@ -1660,9 +1683,20 @@ impl Drift {
 /// - They fail [`PlaneSample::check_torque`], which compares the halves in
 ///   the centroid and in the torque. An excluded mode that is not held is
 ///   left out.
+/// - [`PlaneSample::virial`] is not `free_dimensions · kT`. The error then
+///   gives the miss as its drift. The run is too short, or the surface does
+///   not confine a direction of the plane. A direction without any force,
+///   such as a rigid translation, belongs to
+///   [`PointSurface::excluded_modes`], which the dynamics holds. The
+///   standard error of this test is never below that of a harmonic plane,
+///   and at most one of 20 000 runs at equilibrium failed it.
+///
+/// The virial is not tested under a [`LangevinConfig::region`], whose wall
+/// adds a surface term, with excluded modes that are not held, or without
+/// any force in the plane.
 ///
 /// A plane along which something diffuses, such as a periodic coordinate,
-/// has a mean force but no centroid.
+/// has a mean force but neither a centroid nor this virial.
 /// [`sample_plane_with_sampler`] with an [`AnalyticSurfaceSampler`] runs the
 /// same dynamics and tests the mean force alone.
 ///
@@ -1683,7 +1717,10 @@ pub fn sample_plane<S: PointSurface>(
 /// performs only the free-energy-gradient and standard-error calculations.
 ///
 /// Only the mean force is tested, which has a value on every plane. The
-/// centroid and the torques need [`PlaneSample::check_torque`] first.
+/// centroid and the torques need [`PlaneSample::check_torque`] first. The
+/// caller compares [`PlaneSample::virial`], because the engine may have walls,
+/// periodic directions or constraints of its own, for which
+/// `free_dimensions · kT` does not hold.
 ///
 /// # Errors
 ///
@@ -2251,6 +2288,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         .checked_div(config.retain)
         .map_or(usize::MAX, |every| every.max(1));
     let mut retained = Vec::with_capacity(config.retain);
+    let mut virial_series = Vec::with_capacity(record_count);
     let mut arm = vec![0.0; n];
     for (record, observation) in observations.iter().enumerate() {
         let q = slice(
@@ -2271,7 +2309,9 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         total[0] += d;
         axpy(&mut total[1..=n], d, &arm);
         axpy(&mut total[n + 1..=2 * n], 1.0, q);
-        total[2 * n + 1] -= dot(force, &arm);
+        let virial = -dot(force, &arm);
+        total[2 * n + 1] += virial;
+        virial_series.push(virial);
         if let Some(control) = &control {
             let lever = dot(slice(control.coupling()), &arm);
             let (gradient, weighted) = total[2 * n + 2..].split_at_mut(n);
@@ -2284,6 +2324,21 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         if retained.len() < config.retain && record % retain_every == retain_every - 1 {
             retained.push(Array1::from(q.to_vec()));
         }
+    }
+    // A wall adds a surface term to the identity behind the virial, and
+    // neither an excluded mode that is left free nor a plane without any
+    // force has a virial of its own.
+    let confined = config.region.is_none()
+        && fixed.len() == held.len()
+        && virial_series.iter().any(|virial| *virial != 0.0);
+    if controlled == Controlled::All && confined {
+        virial_drift(
+            &virial_series,
+            free_dimensions,
+            config.thermal,
+            config.blocks,
+        )
+        .check(equilibration.equilibration_steps)?;
     }
     let tau = series.correlation_time();
     let width = (record_count / config.blocks)
@@ -2602,6 +2657,45 @@ mod tests {
         assert!(
             refused as f64 <= stated + 4.0 * stated.sqrt(),
             "{refused} of {RUNS} runs refused, {stated} stated"
+        );
+    }
+
+    /// Chi-square virials of a harmonic plane at equilibrium, from runs of a
+    /// few independent records. Their block error alone would refuse more
+    /// than 1% of the runs with one free direction.
+    #[test]
+    fn harmonic_virials_are_refused_no_more_often_than_stated() {
+        const RUNS: usize = 20_000;
+        const THERMAL: f64 = 0.3;
+        let mut rng = Rng::new(11);
+        for (free, records) in [(1, 40), (1, 80), (8, 40)] {
+            let mut refused = 0;
+            for _ in 0..RUNS {
+                let virials: Vec<f64> = (0..records)
+                    .map(|_| (0..free).map(|_| THERMAL * rng.normal().powi(2)).sum())
+                    .collect();
+                let drift = virial_drift(&virials, free, THERMAL, 20);
+                refused += usize::from(drift.check(0).is_err());
+            }
+            let stated = FALSE_REFUSAL * RUNS as f64;
+            assert!(
+                refused as f64 <= stated + 4.0 * stated.sqrt(),
+                "{free} free, {records} records: {refused} of {RUNS} runs refused, {stated} stated"
+            );
+        }
+    }
+
+    /// A direction without a force leaves the virial one `kT` short.
+    #[test]
+    fn a_virial_that_misses_a_direction_is_refused() {
+        const THERMAL: f64 = 0.3;
+        let mut rng = Rng::new(3);
+        let virials: Vec<f64> = (0..400).map(|_| THERMAL * rng.normal().powi(2)).collect();
+        assert!(virial_drift(&virials, 1, THERMAL, 20).check(0).is_ok());
+        let error = virial_drift(&virials, 2, THERMAL, 20).check(0).unwrap_err();
+        assert!(
+            matches!(error, SaddleError::NotEquilibrated { .. }),
+            "{error}"
         );
     }
 

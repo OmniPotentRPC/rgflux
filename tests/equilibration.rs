@@ -102,6 +102,27 @@ impl PointSurface for Trough {
     }
 }
 
+/// A direction without a force never comes to equilibrium. The position along
+/// it wanders for the whole run, which leaves the comparison of the halves
+/// too few blocks to notice. The virial misses the `kT` of that direction.
+#[test]
+fn a_plane_with_an_unnamed_free_direction_is_refused() {
+    let plane = Hyperplane::new(array![0.3, 0.0, 0.0], array![1.0, 0.0, 0.0]).expect("plane");
+    let config = LangevinConfig::default()
+        .with_thermal(THERMAL)
+        .with_time_step(0.2)
+        .with_records(4000);
+    let held = sample_plane(&Trough { named: true }, &plane, None, &config)
+        .expect("a plane that holds the direction");
+    assert_eq!(held.free_dimensions, 1);
+    let error = sample_plane(&Trough { named: false }, &plane, None, &config)
+        .expect_err("a plane that is free along a direction");
+    let SaddleError::NotEquilibrated { drift, .. } = error else {
+        panic!("{error}");
+    };
+    assert!((drift - THERMAL).abs() < 0.2 * THERMAL, "missing {drift}");
+}
+
 /// The mean force of a trough does not depend on `z`, so it is right however
 /// far a run has wandered. The position along `z` is not, and the two halves
 /// of some runs show it.
