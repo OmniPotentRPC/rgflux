@@ -539,7 +539,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2372 qualified public item paths.
+This inventory lists 2375 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -2180,6 +2180,7 @@ This inventory lists 2372 qualified public item paths.
 - =rgflux::ohtst::PlaneOptimizerConfig::norm_test=
 - =rgflux::ohtst::PlaneOptimizerConfig::patience=
 - =rgflux::ohtst::PlaneOptimizerConfig::recenter=
+- =rgflux::ohtst::PlaneOptimizerConfig::retries=
 - =rgflux::ohtst::PlaneOptimizerConfig::rotate=
 - =rgflux::ohtst::PlaneOptimizerConfig::rotation_basis=
 - =rgflux::ohtst::PlaneOptimizerConfig::sampler=
@@ -2196,6 +2197,7 @@ This inventory lists 2372 qualified public item paths.
 - =rgflux::ohtst::PlaneOptimizerConfig::with_norm_test=
 - =rgflux::ohtst::PlaneOptimizerConfig::with_patience=
 - =rgflux::ohtst::PlaneOptimizerConfig::with_recenter=
+- =rgflux::ohtst::PlaneOptimizerConfig::with_retries=
 - =rgflux::ohtst::PlaneOptimizerConfig::with_rotate=
 - =rgflux::ohtst::PlaneOptimizerConfig::with_rotation_basis=
 - =rgflux::ohtst::PlaneOptimizerConfig::with_sampler=
@@ -2211,6 +2213,7 @@ This inventory lists 2372 qualified public item paths.
 - =rgflux::ohtst::PlaneOptimum::inner_iterations=
 - =rgflux::ohtst::PlaneOptimum::iterations=
 - =rgflux::ohtst::PlaneOptimum::plane=
+- =rgflux::ohtst::PlaneOptimum::refused=
 - =rgflux::ohtst::PlaneOptimum::sample=
 - =rgflux::ohtst::PlaneOptimum::samples=
 - =rgflux::ohtst::PlaneOptimum::status=
