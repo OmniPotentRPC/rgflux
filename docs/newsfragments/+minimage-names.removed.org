@@ -1,0 +1,1 @@
+=librgflux= no longer exports the 34 =minimage_*= functions of the =minimage= crate, which =include/rgflux.h= does not declare. A program that calls them links =libminimage=. The 31 functions of the header and ABI 1.2 stay.

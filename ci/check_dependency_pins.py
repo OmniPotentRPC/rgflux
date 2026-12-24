@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Fail on a git source, a patch override, a non-caret requirement, or a second copy of our crates.
+"""Fail on a git source, a patch override, an exact requirement, or a second copy of our crates.
 
-The published manifest asks crates.io for caret requirements, so downstream
-patch releases unify. `Cargo.lock` must resolve every package from crates.io,
-and the manifest must carry no git dependency and no `[patch]` table, so a
-local build resolves what `cargo publish` verifies. Each locked version must
-satisfy the requirement that asks for it.
+The published manifest asks crates.io for ranges, so downstream patch releases
+unify: a caret requirement, or two bounds for a crate whose minor releases all
+fit. `Cargo.lock` must resolve every package from crates.io, and the manifest
+must carry no git dependency and no `[patch]` table, so a local build resolves
+what `cargo publish` verifies. Each locked version must satisfy the
+requirement that asks for it.
 """
 
 from __future__ import annotations
@@ -26,10 +27,13 @@ OWN = frozenset(
         "minimage",
         "readcon-core",
         "readcon-db",
+        "rgconf",
         "rgflux",
         "rgmin",
         "rgpot-core",
+        "rgpot-pair",
         "rgsaddle",
+        "rgsafemath-core",
     }
 )
 VERSION = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?")
