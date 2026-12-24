@@ -2,15 +2,14 @@
 //! free-energy perturbation (Jarzynski, Phys. Rev. E 65, 046122 (2002)),
 //! BAR and MBAR between planes.
 //!
-//! [`Transport::Rigid`] is Eq. (7.1) of the OH-TST design survey: the
-//! minimal rotation taking `ν_a` to `ν_b` about the pivot of `a`, then the
-//! shift of the pivot off the held modes. It preserves the area measure,
-//! so `Z_b / Z_a = ⟨exp(-ΔV/kT)⟩_a` exactly.
+//! [`Transport::Rigid`] is the minimal rotation taking `ν_a` to `ν_b` about
+//! the pivot of `a`, then the shift of the pivot off the held modes. An
+//! isometry preserves the area measure, so `Z_b / Z_a = ⟨exp(-ΔV/kT)⟩_a`
+//! exactly.
 //!
 //! [`Transport::Gaussian`] first applies, within plane `a`, the optimal
 //! transport map between Gaussians with the moments of the two planes
-//! (Eq. 12.2 of the survey; Olkin and Pukelsheim, Linear Algebra Appl. 48,
-//! 257 (1982)),
+//! (Olkin and Pukelsheim, Linear Algebra Appl. 48, 257 (1982)),
 //!
 //! ```text
 //! y ↦ m_b + L (y - m_a),   L = Σ_a^{-1/2} (Σ_a^{1/2} Σ_b Σ_a^{1/2})^{1/2} Σ_a^{-1/2},

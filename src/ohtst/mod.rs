@@ -39,7 +39,6 @@
 //! and a [`GradientRegression`] from the sampled gradients; and
 //! [`anharmonic_correction`] gives the first-order correction to harmonic
 //! TST from Hessian actions alone. No full Hessian is formed anywhere.
-//! These follow the decisions of Sec. 2 of the OH-TST design survey.
 //!
 //! Nothing here names a system. A crystal at a fixed volume or lattice
 //! parameter for each temperature is a surface evaluated in that cell:

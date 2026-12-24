@@ -16,7 +16,8 @@
 //!
 //! whatever the condition number of `A` (Alfa, Xue, and Ye 2001, restated as
 //! theorem 4.1 of Nguyen and Poloni 2015). The bound does not depend on the
-//! order of elimination, which is chosen to keep the fill low.
+//! order of elimination, so the order may keep the fill low: the next state is
+//! the one with the smallest count of Markowitz (1957).
 
 use std::collections::BTreeSet;
 
@@ -67,7 +68,8 @@ impl Elimination {
                 sources[j].push(i);
             }
         }
-        // Markowitz count: the largest number of entries the step can create.
+        // The count of Markowitz (1957) for a pivot on the diagonal: the largest
+        // number of entries the step can create.
         let mut fill: Vec<usize> = (0..n).map(|i| rows[i].len() * sources[i].len()).collect();
         let mut queue: BTreeSet<(usize, usize)> =
             fill.iter().enumerate().map(|(i, &f)| (f, i)).collect();
@@ -229,8 +231,9 @@ pub(super) fn reaching(
     found
 }
 
-/// Communicating class of every state and the number of classes (Tarjan's
-/// strongly connected components, without recursion).
+/// Communicating class of every state and the number of classes: the strongly
+/// connected components by the depth-first search of Tarjan (1972), without
+/// recursion.
 ///
 /// A class is numbered only after every class it leads to, so class `0` has
 /// no way out.
