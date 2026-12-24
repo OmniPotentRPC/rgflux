@@ -76,7 +76,10 @@
 //! polynomial in the number of states times the rounding unit, whatever the
 //! condition number (O'Cinneide 1993; Alfa, Xue, and Ye 2001). A Gaussian
 //! elimination on the assembled generator has no such bound: on a network
-//! with rates of `1` and `10^-3` it can return a negative time.
+//! with rates of `1` and `10^-3` it can return a negative time. The order of
+//! elimination does not enter the bound, so the state that can create the
+//! fewest new rates goes first (Markowitz 1957). Which states reach each other
+//! follows from one depth-first search (Tarjan 1972).
 //!
 //! ## Example
 //!
@@ -175,6 +178,11 @@
 //! - Nguyen, G. T., and Poloni, F. (2015). *Componentwise accurate fluid queue
 //!   computations using doubling algorithms*. Numerische Mathematik, 130,
 //!   763-792. <https://doi.org/10.1007/s00211-014-0675-4>
+//! - Markowitz, H. M. (1957). *The Elimination Form of the Inverse and its
+//!   Application to Linear Programming*. Management Science, 3, 255-269.
+//!   <https://doi.org/10.1287/mnsc.3.3.255>
+//! - Tarjan, R. (1972). *Depth-First Search and Linear Graph Algorithms*. SIAM
+//!   Journal on Computing, 1, 146-160. <https://doi.org/10.1137/0201010>
 //! - Henkelman, G., and Jónsson, H. (2001). *Long time scale kinetic Monte
 //!   Carlo simulations without lattice approximation and predefined event
 //!   table*. The Journal of Chemical Physics, 115, 9657-9666.
