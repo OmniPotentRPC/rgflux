@@ -260,7 +260,10 @@ pub struct HyperplaneConfig {
     pub burn_in_steps: usize,
     /// Production steps integrated on the hyperplane (`>= 2`).
     ///
-    /// Default: `4_000`.
+    /// Default: `40_000`. At the default step, the coupled harmonic of the
+    /// module example is refused with [`FluxError::UnresolvedCorrelation`] for
+    /// each of 30 seeds after `4_000` steps, and for one of them after
+    /// `20_000`. `40_000` steps are enough for all 30.
     pub sample_steps: usize,
     /// Steps between retained dividing-surface configurations (`>= 1`).
     ///
@@ -290,7 +293,7 @@ impl Default for HyperplaneConfig {
     fn default() -> Self {
         Self {
             burn_in_steps: 500,
-            sample_steps: 4_000,
+            sample_steps: 40_000,
             retention_stride: 10,
             time_step: 0.005,
             seed: 1,

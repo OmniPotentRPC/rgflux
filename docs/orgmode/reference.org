@@ -174,7 +174,7 @@ A new position, velocity or plane is projected onto the active hyperplane at onc
 | Field | Type | Default | Constraint / Meaning |
 |---+---+---+---|
 | =burn_in_steps= | =usize= | =500= | Equilibration steps discarded before recording |
-| =sample_steps= | =usize= | =4_000= | Production steps integrated on the hyperplane (\(\ge 2\)) |
+| =sample_steps= | =usize= | =40_000= | Production steps integrated on the hyperplane (\(\ge 2\)). At the default step a coupled harmonic force is still correlated after 4_000 steps |
 | =retention_stride= | =usize= | =10= | Steps between retained configurations (\(\ge 1\)) |
 | =time_step= | =f64= | =0.005= | Integration timestep \(\Delta t > 0\) |
 | =seed= | =u64= | =1= | Deterministic PRNG seed |
