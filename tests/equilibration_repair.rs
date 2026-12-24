@@ -234,11 +234,10 @@ fn well_config(seed: u64) -> LangevinConfig {
 /// One chain of generalized hybrid Monte Carlo, 16 000 records and a
 /// burn-in of 2 000.
 ///
-/// The default BAOAB length is short of the quadrature: 200 seeds gave
-/// 0.732967521151427 ± 0.0014259097721651885. At this length, 5 000 seeds
-/// before the covariance factor gave 0.7395813177603101 ± 0.00009368638840690265
-/// against 0.7403705425029766. Both came from
-/// `cargo test --release --test equilibration_repair`.
+/// Before the sample-covariance factor, 5 000 seeds of this configuration
+/// gave 0.7395813177603101 ± 0.00009368638840690265 against the quadrature
+/// 0.7403705425029766
+/// (`cargo test --release --offline --test equilibration_repair -- --ignored --test-threads=8 --nocapture`).
 fn exact_well_config(seed: u64) -> LangevinConfig {
     well_config(seed)
         .with_integrator(PlaneIntegrator::Ghmc)
