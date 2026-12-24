@@ -143,8 +143,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#engine-native-nativeconfig"><code class="docutils literal notranslate"><span class="pre">engine::native::NativeConfig</span></code></a></li>
 <li><a class="reference internal" href="#engine-lammpc-lammpcconfig-feature-lammpc"><code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>)</a></li>
 <li><a class="reference internal" href="#engine-rgpot-rgpotconfig-feature-rgpot"><code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>)</a></li>
-<li><a class="reference internal" href="#engine-rgpot-session-rgpotsessionconfig-feature-rgpot-session"><code class="docutils literal notranslate"><span class="pre">engine::rgpot_session::RgpotSessionConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>)</a></li>
-<li><a class="reference internal" href="#engine-md-session-mdsessionengine-feature-rgpot-md-session"><code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-md-session</span></code>)</a></li>
+<li><a class="reference internal" href="#engine-md-session-mdsessionengine-feature-rgpot-session"><code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>)</a></li>
 <li><a class="reference internal" href="#stats-statsconfig"><code class="docutils literal notranslate"><span class="pre">stats::StatsConfig</span></code></a></li>
 <li><a class="reference internal" href="#kappa-kappaconfig"><code class="docutils literal notranslate"><span class="pre">kappa::KappaConfig</span></code></a></li>
 <li><a class="reference internal" href="#kappa-bennett-chandler-bennettchandlerconfig-and-shootingconfig"><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler::BennettChandlerConfig</span></code> and <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code></a></li>
@@ -270,8 +269,8 @@ data-aria-dark="Switch to auto color mode">
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trait, <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint</span></code>, <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">SurfaceVelocityPolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">StepReport</span></code>, <code class="docutils literal notranslate"><span class="pre">native</span></code> BAOAB/RATTLE backend, optional direct <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> backend, <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> static PES wrapper, and <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> MD session skeleton (<code class="docutils literal notranslate"><span class="pre">openmm</span></code>, <code class="docutils literal notranslate"><span class="pre">nblib</span></code>, <code class="docutils literal notranslate"><span class="pre">lammps</span></code>)</p></td>
-<td><p>Implemented (<code class="docutils literal notranslate"><span class="pre">native</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>, <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>) and <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> skeleton</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trait, <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint</span></code>, <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">SurfaceVelocityPolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">StepReport</span></code>, <code class="docutils literal notranslate"><span class="pre">native</span></code> BAOAB/RATTLE backend, optional direct <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> backend, optional <code class="docutils literal notranslate"><span class="pre">md_session</span></code> backend over an external MD code, and <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> static PES wrapper</p></td>
+<td><p>Implemented</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stats</span></code></p></td>
 <td><p>Batch means, effective sample size <code class="docutils literal notranslate"><span class="pre">n_eff</span></code>, and the tests of the correlation time and of stationarity</p></td>
@@ -394,7 +393,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine</span></code></p></td>
 <td><p>This page, features, configuration, traits, types, methods, constants, and generated inventory</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">howto.org</span></code> examples for hyperplanes, trajectory methods, and <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>; <code class="docutils literal notranslate"><span class="pre">getting-started.org</span></code>, <em>Choose an engine</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">howto.org</span></code> examples for hyperplanes, trajectory methods, <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>, and <em>Run the dynamics in an external MD code</em>; <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>How each engine backend is wired</em></p></td>
 </tr>
 <tr class="row-odd"><td><p>internal <code class="docutils literal notranslate"><span class="pre">config</span></code></p></td>
 <td><p>This page, <em>Configuration structs and field defaults</em>, plus every <code class="docutils literal notranslate"><span class="pre">with_*</span></code> path in the generated inventory</p></td>
@@ -432,12 +431,12 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Enables <code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotSurface</span></code> and <code class="docutils literal notranslate"><span class="pre">RgpotConfig</span></code> over <code class="docutils literal notranslate"><span class="pre">rgpot_core::potential::PotentialImpl</span></code> DLPack callbacks</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">dep:rgpot-core</span></code></p></td>
-<td><p>Enables <code class="docutils literal notranslate"><span class="pre">engine::rgpot_session::RgpotSessionEngine</span></code>, <code class="docutils literal notranslate"><span class="pre">RgpotSessionConfig</span></code>, and <code class="docutils literal notranslate"><span class="pre">SessionEngineKind</span></code> (<code class="docutils literal notranslate"><span class="pre">OpenMm</span></code>, <code class="docutils literal notranslate"><span class="pre">NbLib</span></code>, <code class="docutils literal notranslate"><span class="pre">Lammps</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dep:rgpot-core</span></code>, <code class="docutils literal notranslate"><span class="pre">rgpot-core/profile</span></code></p></td>
+<td><p>Enables <code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> over a session of <code class="docutils literal notranslate"><span class="pre">rgpot_core::md_session</span></code>. The build script of <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> calls <code class="docutils literal notranslate"><span class="pre">capnp</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rgpot-md-session</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>, <code class="docutils literal notranslate"><span class="pre">rgpot-core/profile</span></code></p></td>
-<td><p>Enables <code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> over a live <code class="docutils literal notranslate"><span class="pre">rgpot_core::md_session::MdSession</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code></p></td>
+<td><p>The former name of <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lammpc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dep:rgpot-core</span></code>, <code class="docutils literal notranslate"><span class="pre">dep:capnp</span></code></p></td>
@@ -662,72 +661,57 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
-<section id="engine-rgpot-session-rgpotsessionconfig-feature-rgpot-session">
-<h3><code class="docutils literal notranslate"><span class="pre">engine::rgpot_session::RgpotSessionConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>)<a class="headerlink" href="#engine-rgpot-session-rgpotsessionconfig-feature-rgpot-session" title="Link to this heading">#</a></h3>
+<section id="engine-md-session-mdsessionengine-feature-rgpot-session">
+<h3><code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>)<a class="headerlink" href="#engine-md-session-mdsessionengine-feature-rgpot-session" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">MdSessionEngine::new(session,</span> <span class="pre">thermostat)</span></code> takes over a session of <code class="docutils literal notranslate"><span class="pre">rgpot_core::md_session</span></code> at its state. It has no configuration struct: the system, its box, its masses and its rigid constraints belong to the session, and the thermostat is a <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code> with white noise and <span class="math notranslate nohighlight">\(k_{\mathrm{B}} T &gt; 0\)</span>. Positions are in Å, velocities in Å/ps, energies in eV and <code class="docutils literal notranslate"><span class="pre">masses</span></code> in eV ps²/Å², the amu of the session divided by <code class="docutils literal notranslate"><span class="pre">AMU_A2_PS2_PER_EV</span></code>. The guide is <a class="reference internal" href="howto.html#howto-md-session"><span class="std std-ref">Run the dynamics in an external MD code</span></a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CAbiMdSession::open_engine(path,</span> <span class="pre">spec,</span> <span class="pre">options)</span></code> opens one of the engine libraries that <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> builds:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Field</p></th>
-<th class="head"><p>Type</p></th>
-<th class="head"><p>Default</p></th>
-<th class="head"><p>Constraint / Meaning</p></th>
+<tr class="row-odd"><th class="head"><p>Library</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">spec</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">options</span></code></p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">SessionEngineKind</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">SessionEngineKind::OpenMm</span></code></p></td>
-<td><p>Target MD session backend: <code class="docutils literal notranslate"><span class="pre">OpenMm</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;openmm&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">NbLib</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;nblib&quot;</span></code>), or <code class="docutils literal notranslate"><span class="pre">Lammps</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;lammps&quot;</span></code>)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">libnblib_engine.so</span></code>, GROMACS <code class="docutils literal notranslate"><span class="pre">nblib</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tpr</span> <span class="pre">PATH</span></code> with a run input file, or a topology text that begins with <code class="docutils literal notranslate"><span class="pre">nblib</span> <span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">threads=N</span></code> with a run input file</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">engine_path</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;PathBuf&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional explicit shared-library plugin path</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">spec</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Vec&lt;u8&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">vec![]</span></code></p></td>
-<td><p>Serialized system specification bytes forwarded to <code class="docutils literal notranslate"><span class="pre">rgpot_md_session_create</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">options</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;String&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional backend-specific option string</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">masses</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Array1&lt;f64&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Array1::from_elem(3,</span> <span class="pre">1.0)</span></code></p></td>
-<td><p>Per-coordinate masses in amu (length must be a positive multiple of 3)</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">thermostat</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ThermostatConfig::default()</span></code></p></td>
-<td><p>White-noise Langevin thermostat (<span class="math notranslate nohighlight">\(\gamma\)</span> in <span class="math notranslate nohighlight">\(\mathrm{ps}^{-1}\)</span>, <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span> in eV); colored-noise models are unsupported and return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">constraint</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;HyperplaneConstraint&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional hyperplane constraint forwarded to <code class="docutils literal notranslate"><span class="pre">rgpot_md_session_step_langevin</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cell</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;[f64;</span> <span class="pre">9]&gt;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Optional row-major <span class="math notranslate nohighlight">\(3 \times 3\)</span> periodic box in Å</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">seed</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">u64</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
-<td><p>Deterministic 64-bit PRNG seed</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">libopenmm_engine.so</span></code>, OpenMM</p></td>
+<td><p>the XML of a serialized <code class="docutils literal notranslate"><span class="pre">System</span></code></p></td>
+<td><p>the platform, <code class="docutils literal notranslate"><span class="pre">Reference</span></code> when absent</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-</section>
-<section id="engine-md-session-mdsessionengine-feature-rgpot-md-session">
-<h3><code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-md-session</span></code>)<a class="headerlink" href="#engine-md-session-mdsessionengine-feature-rgpot-md-session" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">MdSessionEngine::new(session,</span> <span class="pre">thermostat)</span></code> takes over an <code class="docutils literal notranslate"><span class="pre">MdSession</span></code> at its state. Units are Å, ps and eV, with masses scaled by <code class="docutils literal notranslate"><span class="pre">AMU_A2_PS2_PER_EV</span></code>.
-<code class="docutils literal notranslate"><span class="pre">run(dt,</span> <span class="pre">steps)</span></code> advances in one call and returns the plane multiplier of each step. <code class="docutils literal notranslate"><span class="pre">session()</span></code> borrows the session.
-<code class="docutils literal notranslate"><span class="pre">check_rigid_translation(normal,</span> <span class="pre">groups)</span></code> refuses a hyperplane normal that does not translate each rigid group as a whole, because the mean multiplier then needs a metric weight.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">new</span></code></p></td>
+<td><p>Evaluate the forces at the state of the session and start the noise of seed 1. A topology text and a <code class="docutils literal notranslate"><span class="pre">System</span></code> bring no positions, so set them on the session first, and with a topology text the box too</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">run(dt,</span> <span class="pre">steps)</span></code></p></td>
+<td><p>Advance in one session call and return the multiplier <span class="math notranslate nohighlight">\(\lambda\)</span> of each step, empty without a hyperplane</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">metrics</span></code></p></td>
+<td><p>Plane metric <span class="math notranslate nohighlight">\(Z\)</span> of each step of the last <code class="docutils literal notranslate"><span class="pre">run</span></code> in 1/amu, empty when the session does not report it. The free energy along the offset is the integral of <span class="math notranslate nohighlight">\(\langle\lambda\rangle\)</span> minus <span class="math notranslate nohighlight">\(k_{\mathrm{B}} T \ln\langle Z^{-1/2}\rangle\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">check_rigid_translation(normal,</span> <span class="pre">groups)</span></code></p></td>
+<td><p>Refuse a normal that does not translate every rigid group as a whole. With one that does, <span class="math notranslate nohighlight">\(Z\)</span> is constant and <span class="math notranslate nohighlight">\(\langle\lambda\rangle\)</span> is the free-energy derivative</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span></code></p></td>
+<td><p>Borrow the session</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A new position, velocity or plane is projected onto the active hyperplane at once and starts a noise stream of its own. <code class="docutils literal notranslate"><span class="pre">reseed</span></code> starts the stream of its seed from the beginning.</p>
 </section>
 <section id="stats-statsconfig">
 <h3><code class="docutils literal notranslate"><span class="pre">stats::StatsConfig</span></code><a class="headerlink" href="#stats-statsconfig" title="Link to this heading">#</a></h3>
@@ -907,8 +891,8 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sample_steps</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">4_000</span></code></p></td>
-<td><p>Production steps integrated on the hyperplane (<span class="math notranslate nohighlight">\(\ge 2\)</span>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">40_000</span></code></p></td>
+<td><p>Production steps integrated on the hyperplane (<span class="math notranslate nohighlight">\(\ge 2\)</span>). At the default step a coupled harmonic force is still correlated after 4<sub>000</sub>steps</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">retention_stride</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
@@ -1646,7 +1630,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hyperplane::plane_gradient</span></code></p></td>
 <td><p>Plane, configurations and gradients (one row each), <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span>, and <code class="docutils literal notranslate"><span class="pre">PlaneGradientConfig</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ohtst::PlaneSample</span></code>: <code class="docutils literal notranslate"><span class="pre">normal_force</span></code> is <span class="math notranslate nohighlight">\(-\partial A/\partial c\)</span>, <code class="docutils literal notranslate"><span class="pre">grad_normal</span></code> is <span class="math notranslate nohighlight">\(\partial A/\partial \mathbf{n}\)</span> about the pivot, <code class="docutils literal notranslate"><span class="pre">virial</span></code> equals <code class="docutils literal notranslate"><span class="pre">free_dimensions</span></code> times <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span> at equilibrium, and <code class="docutils literal notranslate"><span class="pre">uncontrolled</span></code> holds the plain averages. A configuration off the plane returns <code class="docutils literal notranslate"><span class="pre">ConstraintViolation</span></code>, too few or too correlated records <code class="docutils literal notranslate"><span class="pre">UnresolvedCorrelation</span></code>, and a drifting run <code class="docutils literal notranslate"><span class="pre">NonStationaryPlateau</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ohtst::PlaneSample</span></code>: <code class="docutils literal notranslate"><span class="pre">normal_force</span></code> is <span class="math notranslate nohighlight">\(-\partial A/\partial c\)</span>, <code class="docutils literal notranslate"><span class="pre">grad_normal</span></code> is <span class="math notranslate nohighlight">\(\partial A/\partial \mathbf{n}\)</span> about the pivot, <code class="docutils literal notranslate"><span class="pre">virial</span></code> equals <code class="docutils literal notranslate"><span class="pre">free_dimensions</span></code> times <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span> at equilibrium, and <code class="docutils literal notranslate"><span class="pre">uncontrolled</span></code> holds the plain averages. A configuration off the plane returns <code class="docutils literal notranslate"><span class="pre">ConstraintViolation</span></code>, too few or too correlated records <code class="docutils literal notranslate"><span class="pre">UnresolvedCorrelation</span></code>, and records whose two halves differ in the mean force <code class="docutils literal notranslate"><span class="pre">NonStationaryPlateau</span></code>. <code class="docutils literal notranslate"><span class="pre">PlaneSample::check_torque</span></code> tests the mean configuration and the torque, and the virial is for the caller to compare</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate</span></code></p></td>
 <td><p>Mutable engine, order parameter, and <code class="docutils literal notranslate"><span class="pre">FfsConfig</span></code></p></td>
@@ -1821,13 +1805,16 @@ blanket <code class="docutils literal notranslate"><span class="pre">PointSurfac
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RgpotSurface::new</span></code>, <code class="docutils literal notranslate"><span class="pre">RgpotSurface::n_atoms</span></code></p></td>
 <td><p>Build the optional static callback surface and read its atom count</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SessionEngineKind::engine_name</span></code></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">openmm</span></code>, <code class="docutils literal notranslate"><span class="pre">nblib</span></code>, or <code class="docutils literal notranslate"><span class="pre">lammps</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MdSessionEngine::new</span></code>, <code class="docutils literal notranslate"><span class="pre">MdSessionEngine::session</span></code></p></td>
+<td><p>Build the optional engine over an external MD code from its session, and borrow the session</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RgpotSessionEngine::new</span></code>, <code class="docutils literal notranslate"><span class="pre">engine_kind</span></code>, <code class="docutils literal notranslate"><span class="pre">rgpot_version_major</span></code></p></td>
-<td><p>Build and inspect the optional session adapter</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MdSessionEngine::run</span></code>, <code class="docutils literal notranslate"><span class="pre">MdSessionEngine::metrics</span></code></p></td>
+<td><p>Advance many steps in one call with the multiplier of each, and read their plane metric</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LammpcEngine::new</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MdSessionEngine::check_rigid_translation</span></code></p></td>
+<td><p>Refuse a hyperplane normal that bends or turns a rigid group</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LammpcEngine::new</span></code></p></td>
 <td><p>Build the direct optional <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> session engine</p></td>
 </tr>
 </tbody>
@@ -1867,7 +1854,7 @@ field set is listed above.</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NonStationaryPlateau</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">z_score</span></code>, <code class="docutils literal notranslate"><span class="pre">max_z_score</span></code>, <code class="docutils literal notranslate"><span class="pre">drift_slope</span></code></p></td>
-<td><p>Candidate Bennett-Chandler plateau window exceeds <code class="docutils literal notranslate"><span class="pre">max_z_score</span></code></p></td>
+<td><p>The candidate Bennett-Chandler plateau window, or the two halves of the records of <code class="docutils literal notranslate"><span class="pre">hyperplane::plane_gradient</span></code>, differ by more than <code class="docutils literal notranslate"><span class="pre">max_z_score</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UnresolvedCorrelation</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tau_int</span></code>, <code class="docutils literal notranslate"><span class="pre">n_eff</span></code>, <code class="docutils literal notranslate"><span class="pre">n_samples</span></code>, <code class="docutils literal notranslate"><span class="pre">min_effective_samples</span></code>, <code class="docutils literal notranslate"><span class="pre">reason</span></code></p></td>
@@ -1899,11 +1886,11 @@ field set is listed above.</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Surface</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">String</span></code></p></td>
-<td><p>Potential energy surface callback failure, converted <code class="docutils literal notranslate"><span class="pre">rgsaddle::SaddleError</span></code>, or an I/O failure reading or writing an OPES state</p></td>
+<td><p>Potential energy surface callback failure, converted <code class="docutils literal notranslate"><span class="pre">rgsaddle::SaddleError</span></code>, a failing call of an MD session with the message of its engine, or an I/O failure reading or writing an OPES state</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BackendUnavailable</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&amp;'static</span> <span class="pre">str</span></code></p></td>
-<td><p>Unlinked external MD session call on <code class="docutils literal notranslate"><span class="pre">RgpotSessionEngine</span></code> or unsupported unconstrained Langevin / constrained NVE mode in <code class="docutils literal notranslate"><span class="pre">LammpcEngine</span></code></p></td>
+<td><p>Unsupported unconstrained Langevin / constrained NVE mode in <code class="docutils literal notranslate"><span class="pre">LammpcEngine</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Lammpc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">String</span></code></p></td>
@@ -2019,14 +2006,15 @@ colored-noise selections return <code class="docutils literal notranslate"><span
 treated as canonical sampling.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> feature consumes <code class="docutils literal notranslate"><span class="pre">rgpot_core::potential::PotentialImpl</span></code> through
 the external <code class="docutils literal notranslate"><span class="pre">rgpot_force_input_t</span></code> and <code class="docutils literal notranslate"><span class="pre">rgpot_force_out_t</span></code> callback contract.
-The <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> feature targets the external <code class="docutils literal notranslate"><span class="pre">rgpot_md_session_*</span></code> session
-contract for creation, state transfer, force evaluation, reseeding, and
-Langevin stepping. It accepts only white-noise thermostat configurations;
-colored-noise selections return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> before a session
-can silently substitute a different noise model. These symbols are not
-declared or exported by <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>. Unavailable session calls return
-<code class="docutils literal notranslate"><span class="pre">FluxError::BackendUnavailable</span></code>, while direct <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> failures return
-<code class="docutils literal notranslate"><span class="pre">FluxError::Lammpc</span></code>.</p>
+The <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code> feature uses <code class="docutils literal notranslate"><span class="pre">rgpot_core::md_session</span></code>, which defines the
+C ABI <code class="docutils literal notranslate"><span class="pre">rgpot_md_session_*</span></code> for creation, state transfer, forces and Langevin
+steps, and loads an engine library through
+<code class="docutils literal notranslate"><span class="pre">rgpot_md_session_engine_create</span></code> at run time. These symbols are not declared
+or exported by <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>. The engine accepts only white-noise thermostat
+configurations; colored-noise selections return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code>
+before a session can silently substitute a different noise model. A failing
+session call returns <code class="docutils literal notranslate"><span class="pre">FluxError::Surface</span></code> with the message of the engine, and
+direct <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> failures return <code class="docutils literal notranslate"><span class="pre">FluxError::Lammpc</span></code>.</p>
 </section>
 <section id="python">
 <h3>Python<a class="headerlink" href="#python" title="Link to this heading">#</a></h3>
@@ -2056,7 +2044,7 @@ Rust, equations, and literature citations.</p>
 stale, and refuses a hand-written count outside the block.</p>
 <section id="complete-qualified-rust-inventory">
 <h3>Complete qualified Rust inventory<a class="headerlink" href="#complete-qualified-rust-inventory" title="Link to this heading">#</a></h3>
-<p>This inventory lists 2419 qualified public item paths.</p>
+<p>This inventory lists 2375 qualified public item paths.</p>
 <section id="dynamicsengine">
 <h4><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code><a class="headerlink" href="#dynamicsengine" title="Link to this heading">#</a></h4>
 <ul class="simple">
@@ -2922,55 +2910,6 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::energy_and_forces</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::n_atoms</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::new</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::cell</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::constraint</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::default</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::engine</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::engine_path</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::masses</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::options</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::seed</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::spec</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::thermostat</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_cell</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_constraint</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_engine</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_engine_path</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_masses</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_options</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_seed</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_spec</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionConfig::with_thermostat</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::apply_dividing_surface</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::cell</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::constraint</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::dof</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::energy_and_forces</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::engine_kind</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::kinetic_energy</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::masses</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::new</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::positions</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::reflect_velocity</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::reseed</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::rgpot_version_major</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::set_cell</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::set_constraint</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::set_positions</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::set_thermostat</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::set_velocities</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::shoot_velocities</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::step</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::thermostat</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::RgpotSessionEngine::velocities</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::SessionEngineKind</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::SessionEngineKind::Lammps</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::SessionEngineKind::NbLib</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::SessionEngineKind::OpenMm</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot_session::SessionEngineKind::engine_name</span></code></p></li>
 </ul>
 </section>
 <section id="error">
@@ -3786,6 +3725,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::norm_test</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::patience</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::recenter</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::retries</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::rotate</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::rotation_basis</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::sampler</span></code></p></li>
@@ -3802,6 +3742,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_norm_test</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_patience</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_recenter</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_retries</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_rotate</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_rotation_basis</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimizerConfig::with_sampler</span></code></p></li>
@@ -3817,6 +3758,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::inner_iterations</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::iterations</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::plane</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::refused</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::sample</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::samples</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneOptimum::status</span></code></p></li>
@@ -3838,9 +3780,11 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::block_gradients</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_block_gradients</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_error</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_packed_gradient</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_torque</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_torque_error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::check_torque</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::directional</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::effective_samples</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::equilibration</span></code></p></li>
@@ -4666,7 +4610,7 @@ stale, and refuses a hand-written count outside the block.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=51b770b3"></script>
+      <script src="_static/documentation_options.js?v=acc74ff5"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

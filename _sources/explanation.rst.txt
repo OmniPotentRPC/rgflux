@@ -28,8 +28,18 @@ How each engine backend is wired
 2. **Direct LAMMPS backend (``engine::lammpc::LammpcEngine``, feature ``lammpc``)**:
    Links ``liblammpc`` and drives its persistent ``lammpc_session_*`` C ABI with ``PotentialConfig`` and ``ForceInput`` Cap'n Proto messages from ``rgpot-core``. It supports constrained white-noise Langevin (:math:`\gamma > 0`) or zero-friction projected velocity-Verlet (:math:`\gamma = 0`) dynamics on a ``HyperplaneConstraint`` via ``lammpc_session_md_initialize``, ``lammpc_session_md_step``, and ``lammpc_session_md_state`` (evaluating endpoint potential energy and physical forces via ``lammpc_session_calculate_result`` to form the mass-weighted multiplier :math:`\lambda`), as well as unconstrained velocity-Verlet NVE (:math:`\gamma = 0`, no constraint) via ``lammpc_session_nve_*`` with periodic image-flag coordinate unwrapping. Colored-noise selections return ``FluxError::InvalidConfig`` instead of being silently treated as white noise. Unconstrained Langevin (:math:`\gamma > 0`, no constraint) returns ``FluxError::BackendUnavailable``, and C ABI failures return ``FluxError::Lammpc``.
 
-3. **External MD session adapter (``engine::rgpot_session::RgpotSessionEngine``, feature ``rgpot-session``)**:
-   Targets ``rgpot``'s engine-neutral session C ABI (``rgpot_md_session_*`` and ``rgpot_core::md_session``) across OpenMM (``SessionEngineKind::OpenMm``, ``"openmm"``), GROMACS ``nblib`` (``SessionEngineKind::NbLib``, ``"nblib"``), and LAMMPS (``SessionEngineKind::Lammps``, ``"lammps"``). State accessors, Maxwell-Boltzmann velocity draws, and mass-weighted Householder dividing-surface reflections operate in-process; on ``develop``, ``step``, ``energy_and_forces``, and ``reseed`` return ``FluxError::BackendUnavailable`` until ``rgpot_core::md_session`` merges onto ``rgpot`` ``develop``.
+3. **Session of an external MD code (``engine::md_session::MdSessionEngine``, feature ``rgpot-session``)**:
+   Drives a session of ``rgpot_core::md_session``. The MD code holds the state, evaluates the forces and integrates, with rigid constraints of its own. A session is a Rust type that implements ``MdSession``, or an engine library that ``CAbiMdSession::open_engine`` loads at run time through the C ABI ``rgpot_md_session_*``; ``rgpot`` builds one for GROMACS ``nblib`` and one for OpenMM. The engine supports white-noise Langevin dynamics with :math:`k_{\mathrm{B}} T > 0`, with or without a ``HyperplaneConstraint``:
+
+   - New positions, velocities and planes are projected onto the hyperplane at once. The rigid groups return to their constraints when the next run starts, where the session solves the plane and its own constraints together :cite:`ryckaertShake1977,andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
+
+   - The multiplier of a step is the mean of its two force kicks, :math:`\tfrac12\bigl(\lambda(\mathbf{x}_k) + \lambda(\mathbf{x}_{k+1})\bigr)`, where ``NativeEngine`` reports :math:`\lambda(\mathbf{x}_{k+1})`. Both have the same mean over a run :cite:`sprikFreeEnergyConstrained1998`.
+
+   - A normal that turns or bends a rigid group makes the metric of the plane vary along the run, so that the mean of the multiplier is not the free-energy derivative. ``check_rigid_translation`` refuses such a normal, and ``metrics`` gives the metric of each step.
+
+   - A session starts its random sequence, SplitMix64 :cite:`steeleFastSplittable2014`, at the seed it gets. Two seeds a few increments of that generator apart give shifted copies of one sequence, so the engine hashes the seed and the number of the state before it hands them over: every state has noise of its own, and a run that goes on from the last one continues its noise.
+
+   - Colored-noise thermostats return ``FluxError::InvalidConfig``. A failing call returns ``FluxError::Surface`` with the message of the MD code.
 
 .. _explain-units:
 
@@ -48,7 +58,7 @@ Units across engines and estimators
 
 - First-order transition rates (:math:`k_{\mathrm{OHTST}}` in ``ohtst``, :math:`k_{AB}` in ``ffs``, and ``normalized_rate`` in ``pafi``) have inverse time units :math:`[T]^{-1}`.
 
-- Across the ``lammpc``, ``rgpot``, and ``rgpot-session`` boundaries, quantities follow LAMMPS ``metal`` / ``rgpot`` units: coordinates and box vectors in Å, velocities in Å/ps, forces in eV/Å, energies and :math:`k_{\mathrm{B}}T` in eV, masses in amu (with dynamical conversion factor ``MASS_VELOCITY_TO_EV`` :math:`= 1.0364269656262175 \times 10^{-4}\;\mathrm{eV / (amu \cdot \AA^2 / ps^2)}` in ``LammpcEngine``), time steps in ps, and Langevin friction :math:`\gamma` in :math:`\mathrm{ps}^{-1}`.
+- Across the ``lammpc``, ``rgpot``, and ``rgpot-session`` boundaries, quantities follow LAMMPS ``metal`` / ``rgpot`` units: coordinates and box vectors in Å, velocities in Å/ps, forces in eV/Å, energies and :math:`k_{\mathrm{B}}T` in eV, time steps in ps, and Langevin friction :math:`\gamma` in :math:`\mathrm{ps}^{-1}`. The masses of ``LammpcEngine`` are in amu, with the dynamical conversion factor ``MASS_VELOCITY_TO_EV`` :math:`= 1.0364269656262175 \times 10^{-4}\;\mathrm{eV / (amu \cdot \AA^2 / ps^2)}`. The session of ``MdSessionEngine`` counts in amu as well, and the engine multiplies its masses by that factor, so its ``masses`` are in :math:`\mathrm{eV\,ps^2/\AA^2}` and :math:`m v^2` is in eV.
 
 .. _explain-hyperplane:
 
@@ -136,7 +146,7 @@ Assumptions and scope
 Engine wiring
 ~~~~~~~~~~~~~
 
-``sample_hyperplane`` captures an internal ``EngineSnapshot`` (``positions``, ``velocities``, ``cell``, ``thermostat``, and ``constraint``) before modifying the engine and restores those five fields on exit (returning any restoration error if sampling succeeded, or preserving the primary sampling error if both failed). In ``NativeEngine`` and ``LammpcEngine``, two-pass linear SHAKE projects positions to relative residual :math:`\lvert \mathbf{n} \cdot \mathbf{x} - c \rvert / (1 + \lvert c \rvert + \|\mathbf{x}\|_2) \le 16\,\varepsilon_{\mathrm{mach}}` (``HYPERPLANE_PROJECTION_TOL``) :cite:`ryckaertShake1977`, and RATTLE projects velocities to the mass-metric tangent space :math:`\mathbf{n} \cdot \mathbf{v} = 0` :cite:`andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
+``sample_hyperplane`` captures an internal ``EngineSnapshot`` (``positions``, ``velocities``, ``cell``, ``thermostat``, and ``constraint``) before modifying the engine and restores those five fields on exit (returning any restoration error if sampling succeeded, or preserving the primary sampling error if both failed). In ``NativeEngine``, ``LammpcEngine`` and ``MdSessionEngine``, two-pass linear SHAKE projects positions to relative residual :math:`\lvert \mathbf{n} \cdot \mathbf{x} - c \rvert / (1 + \lvert c \rvert + \|\mathbf{x}\|_2) \le 16\,\varepsilon_{\mathrm{mach}}` (``HYPERPLANE_PROJECTION_TOL``) :cite:`ryckaertShake1977`, and RATTLE projects velocities to the mass-metric tangent space :math:`\mathbf{n} \cdot \mathbf{v} = 0` :cite:`andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
 
 .. _explain-ohtst:
 
@@ -574,7 +584,7 @@ Both fits return a ``BalanceTest``. Its statistic follows a chi-square law with 
 Passage times, committors, and stationary weights
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The mean first-passage times :math:`t_i` solve :math:`\sum_j k_{ij}(t_i - t_j) = 1` with :math:`t = 0` on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of :math:`1` and :math:`10^{-3}` can return a negative time. ``RateTable`` eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs :cite:`grassmannRegenerativeAnalysis1985`. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number :cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`.
+The mean first-passage times :math:`t_i` solve :math:`\sum_j k_{ij}(t_i - t_j) = 1` with :math:`t = 0` on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of :math:`1` and :math:`10^{-3}` can return a negative time. ``RateTable`` eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs :cite:`grassmannRegenerativeAnalysis1985`. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number :cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`. The bound does not depend on the order of elimination, so the state that can create the fewest new rates goes first :cite:`markowitzEliminationForm1957`, which keeps a sparse network sparse. The classes of states that reach each other are the strongly connected components of the network, found by one depth-first search :cite:`tarjanDepthFirst1972`.
 
 Assumptions and scope
 ~~~~~~~~~~~~~~~~~~~~~

@@ -125,12 +125,12 @@ $ cargo add rgflux
 $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 ```
 
-`rgsaddle` and `rgmin` are required from crates.io with the caret requirements in this repository's `Cargo.toml` (`rgsaddle` 2.1, with default features off and `ohtst` on, and `rgmin` 1.6 with default features off). The examples on this site also use `ndarray`, and `rgsaddle` for the `PointSurface` trait that a custom potential implements:
+`rgsaddle` and `rgmin` are required from crates.io with the caret requirements in this repository's `Cargo.toml` (`rgsaddle` 3 and `rgmin` 2, both with default features off). The examples on this site also use `ndarray`, and `rgsaddle` for the `PointSurface` trait that a custom potential implements:
 
 ```console
 $ cargo add ndarray@0.17
-$ cargo add rgsaddle@2.1 --no-default-features --features ohtst
-$ cargo add rgmin@1.6 --no-default-features
+$ cargo add rgsaddle@3 --no-default-features
+$ cargo add rgmin@2 --no-default-features
 ```
 
 The optional engines are Cargo features:
@@ -140,7 +140,7 @@ The optional engines are Cargo features:
 | none | `engine::native`, every estimator and sampler | nothing |
 | `capi` | the C ABI of `include/rgflux.h` in `librgflux` (doc:`howto/c-abi <howto/c-abi>`) | nothing |
 | `rgpot` | `engine::rgpot::RgpotSurface` over `rgpot-core` potential callbacks | nothing |
-| `rgpot-session` | `engine::rgpot_session::RgpotSessionEngine` over the `rgpot` MD session ABI | nothing |
+| `rgpot-session` | `engine::md_session::MdSessionEngine` over an MD session of `rgpot-core` (ref:`the guide <howto-md-session>`) | the `capnp` command-line tool, and the engine library that a program opens at run time |
 | `lammpc` | `engine::lammpc::LammpcEngine` over `liblammpc` | `liblammpc`, its LAMMPS runtime, and the `capnp` command-line tool |
 
 ```console
@@ -148,7 +148,7 @@ $ cargo add rgflux --features rgpot
 $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot
 ```
 
-The `lammpc` feature links `liblammpc` from `LAMMPC_LIB_DIR`, from `pkg-config` when available, or from `LAMMPC_DIR` (install prefix with `lib/` or `lib64/` and `include/`) when `pkg-config` is not configured. Include both `liblammpc` and its LAMMPS runtime on the loader path. Its build also needs the `capnp` command-line tool on `PATH`. `--all-features` therefore requires those libraries; builds with no features, or with `rgpot` or `rgpot-session`, do not.
+The `lammpc` feature links `liblammpc` from `LAMMPC_LIB_DIR`, from `pkg-config` when available, or from `LAMMPC_DIR` (install prefix with `lib/` or `lib64/` and `include/`) when `pkg-config` is not configured. Include both `liblammpc` and its LAMMPS runtime on the loader path. `--all-features` therefore requires those libraries; builds with no features, or with `rgpot` or `rgpot-session`, do not. The builds of `lammpc` and `rgpot-session` need the `capnp` command-line tool on `PATH`.
 
 ## 1. Engine-free Bennett-Chandler recrossing
 
@@ -1321,6 +1321,22 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 ```
 
+## Run the dynamics in an external MD code
+
+With the feature `rgpot-session`, `engine::md_session::MdSessionEngine` leaves the forces, the integrator and the rigid constraints to an MD code and offers it to every sampler of this crate as a `DynamicsEngine`. Your crate opens the engine library with `rgpot-core` and its feature `profile`:
+
+```console
+$ cargo add rgflux --features rgpot-session
+$ cargo add rgpot-core@3.8 --features profile
+```
+
+`rgpot` builds the libraries. For `libnblib_engine.so`, run `engines/nblib/build_gromacs.sh PREFIX` in its checkout, which installs GROMACS with the `nblib` API, and configure `rgpot` with ~-Dwith_nblib=enabled -Dnblib_prefix=PREFIX~. That library takes a topology text. To read a GROMACS run input file, configure it with ~-Dnblib_source~ and ~-Dnblib_build~ as well, the source and build trees of that GROMACS. The [nblib page of rgpot](https://rgpot.rgoswami.me/howto/engine-nblib.html) has both recipes and the topology format.
+
+`examples/howto_md_session.rs` scans the distance along \(x\) between two rigid water molecules, the first six atoms of a run input file. The constraint of a window translates each molecule as a whole, so the mean multiplier is the free-energy derivative without a metric term cite:`sprikFreeEnergyConstrained1998`; `group_displacement_scan` refuses groups for which that does not hold.
+
+
+A session can also be a Rust type that implements `rgpot_core::md_session::MdSession`. `examples/session_pafi.rs` samples one plane of a straight path on a run input file, so that the planes of a profile run side by side.
+
 ## Free-energy profile along a path (PAFI)
 
 ## What is computed
@@ -1563,7 +1579,7 @@ Optimal hyperplanar transition state theory (OH-TST), in `rgflux::ohtst`, also w
 ## What is computed
 OH-TST takes the dividing surface to be a hyperplane and moves it to the maximum of its free energy. By the variational principle of transition state theory that plane gives the smallest hyperplanar TST rate. Jóhannesson and Jónsson, J. Chem. Phys. 115, 9644 (2001), doi:10.1063/1.1415499, introduced the method; Bligaard and Jónsson, Comput. Phys. Commun. 169, 284 (2005), doi:10.1016/j.cpc.2005.03.064, follow the same optimum on two-dimensional surfaces where the free energy of a line is a single integral.
 
-:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940,voterDynamicalCorrections1985,kirkwoodStatisticalMechanics1935`
+:cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005,leimkuhlerRationalConstruction2013,assarafZeroVariance1999,miraZeroVariance2013,absilTrustRegion2007,byrdSampleSize2012,bennettEfficientEstimation1976,swinburneUnsupervisedCalculation2018,jarzynskiTargetedFree2002,hahnUsingBijective2009,olkinDistanceTwo1982,rizziTargetedFree2021,jamesEstimationQuadratic1961,shirtsStatisticallyOptimal2008,klimovichGuidelinesAnalysis2015,bennettMolecularDynamics1977,chandlerStatisticalMechanics1978,vanErpNovelPath2003,andersonStatisticalTheories1973,goswamiAdaptivePruning2026,kramersBrownianMotion1940,voterDynamicalCorrections1985,kirkwoodStatisticalMechanics1935`
 
 The module `rgflux::ohtst` takes any `PointSurface`. It does not know what a vacancy or a molecule is. Coordinates are mass-weighted, `q = M^{1/2} x`; `MassWeighted` wraps a Cartesian surface with a checked `MassMetric`. A plane is a point `p` and a unit normal `ν` pointing from the reactant to the product, and its free energy is
 
@@ -1609,12 +1625,12 @@ let config = PlaneOptimizerConfig::default().with_sampler(sampler.clone())
 - *Plane sampler.* `sample_plane` runs Langevin dynamics restricted to the plane and to fixed values of the excluded modes. The default integrator is projected BAOAB (Leimkuhler and Matthews, Appl. Math. Res. Express (2012), doi:10.1093/amrx/abs010): it samples a harmonic plane exactly for any stable step, `ω h < 2`, and its error is `O(h²)` otherwise. `PlaneIntegrator::Ghmc` is generalized hybrid Monte Carlo, exact for any step, and the check on the BAOAB bias. A seed fixes the stream.
 - *Mass matrix.* A plane average decorrelates at the pace of the softest mode in the plane. `LangevinConfig::with_metric` gives the sampler a `SamplingMetric`, a mass matrix that leaves the sampled density alone and changes only how far each direction moves in a step. `SamplingMetric::harmonic(hessian, stretch)` takes the Hessian at the reactant minimum in the sampler's coordinates and scales each mode to the period of the stiffest, with no mode lengthened by more than `stretch`. The gain is bounded by the spread of the mode periods, and the acceptance of `PlaneIntegrator::Ghmc` falls as the soft modes, which are the anharmonic ones, take longer steps. On a copper cluster of 549 coordinates at 600 K, whose harmonic periods span a factor of 8, `stretch = 6` gave 2.4 times the effective samples of the mean force per force call on the plane through the minimum and 1.8 times on the plane through the saddle, with the acceptance down from 0.97 to about 0.8; `stretch = 3` gave less and `stretch = 12` no more. Measure the effective samples of one plane with and without the metric before relying on it.
 - *Hard region and chained starts.* With `LangevinConfig::with_region` a chain of planes starts each sample from the last configuration of the plane before, projected onto the new plane. When that projection lands outside the region, the start is drawn back along the plane toward the plane's own point to the first admitted configuration, and the burn-in equilibrates it. A region that has no usable boundary normal, such as a site-occupancy predicate, needs `PlaneIntegrator::Ghmc`, which refuses a step that leaves the region and reverses the momentum.
-- *Force and torque.* Each sample returns the Euclidean gradient blocks `∂A/∂p = ⟨ν · ∇V⟩ ν` and `∂A/∂ν = -⟨(ν · ∇V)(q - p)⟩`, the torque about the sample centroid `-Cov(ν · ∇V, q)`, and the in-plane virial `⟨P∇V · (q - p)⟩`, which is `(n - 1 - held) kT` on any plane without walls. Errors are block standard errors, with the block width at least twice the integrated autocorrelation time.
+- *Force and torque.* Each sample returns the Euclidean gradient blocks `∂A/∂p = ⟨ν · ∇V⟩ ν` and `∂A/∂ν = -⟨(ν · ∇V)(q - p)⟩`, the torque about the sample centroid `-Cov(ν · ∇V, q)`, and the in-plane virial `⟨P∇V · (q - p)⟩`, which is `(n - 1 - held) kT` on a plane that the surface confines and that has no walls. Errors are block standard errors, with the block width at least twice the integrated autocorrelation time. A run whose halves differ in the mean force is refused. `sample_plane` also tests the centroid, the torque and the virial. The sample of another engine tests the centroid and the torque with `PlaneSample::check_torque`, which the optimizer calls when it turns the plane, and the work along a path wherever the path turns (`howto/pafi-ohtst-checking-convergence`).
 - *Control variates from the run itself.* `LangevinConfig::with_regression(GradientRegression::default())` subtracts from the force and the torque in-plane fields whose average is zero and whose fluctuations follow theirs. A ridge regression on the sampled gradients gives the coefficients (South, Oates, Mira and Drovandi, Bayesian Anal. 18, 865 (2023), doi:10.1214/22-BA1328). Each block is corrected with coefficients from records independent of it, which keeps the averages unbiased. No Hessian is needed, so `sample_plane_with_sampler` takes the regression for any engine. On two planes of the LEPS surface it cuts the error of the force to a quarter and that of the torque to 0.40 and 0.13 of the plain one. The Hessian of the saddle, which the next item uses, gains 15% at best there and makes the torque worse. A hard wall adds a surface term to the identity behind both kinds, so neither is accepted together with `LangevinConfig::with_region`. cite:`southRegularizedZeroVariance2023`
 - *Control variates.* `LangevinConfig::with_control(HarmonicReference::new(saddle))` adds the zero-variance control variates of Assaraf and Caffarel, Phys. Rev. Lett. 83, 4682 (1999), doi:10.1103/PhysRevLett.83.4682, as carried over to Markov chains by Mira, Solgi and Imparato, Stat. Comput. 23, 653 (2013), doi:10.1007/s11222-012-9344-6, built from the Hessian at the saddle by conjugate gradients on Hessian actions. They are unbiased for any reference. They remove the part of the fluctuations linear in the in-plane coordinates, so they pay on planes turned away from the saddle mode and not on the saddle plane itself, where `P H₀ ν` vanishes. The raw estimates stay in `PlaneSample::uncontrolled`.
-- *Optimizer.* `PlaneOptimizer` climbs `A` by the Riemannian trust region of Absil, Baker and Gallivan, Found. Comput. Math. 7, 303 (2007), doi:10.1007/s10208-005-0179-9, as rgmin runs it on `S(U) × R`. Every plane is sampled from the start plane's point with one seed and burn-in, so nearby planes share their noise, and the change of `A` from the current plane to a trial is the trapezoid of their sampled gradients along the chord between them, exact when `A` is quadratic. The trust region compares that change with its model to accept the trial and to size the radius, which is at most `max_translation`, a length along the normal. The model Hessian is one curvature per factor measured along the trial steps, or the harmonic one of `PlaneMetric::Harmonic`. The sample grows by the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127 (2012), doi:10.1007/s10107-012-0572-5, and the run stops when, for `patience` accepted planes in a row, both gradient blocks are within `confidence` standard errors of zero and the steps that reached those planes are within the same errors divided by the model curvature. The gradient is tested as well as the step because a step cut at the trust radius is short whatever the gradient. A trial plane whose sample would pass `max_evaluations` is not sampled, and the run ends with `MaxEvaluations`. `PlaneOptimum` reports the outer iterations that sampled a trial plane, the inner (truncated conjugate gradient) iterations, the accepted planes, the planes sampled and the force calls, Hessian actions included.
+- *Optimizer.* `PlaneOptimizer` climbs `A` by the Riemannian trust region of Absil, Baker and Gallivan, Found. Comput. Math. 7, 303 (2007), doi:10.1007/s10208-005-0179-9, as rgmin runs it on `S(U) × R`. Every plane is sampled with one seed and burn-in, the first from its own point and each later one from the last configuration of the sample before, so nearby planes share their noise, and the change of `A` from the current plane to a trial is the trapezoid of their sampled gradients along the chord between them, exact when `A` is quadratic. The trust region compares that change with its model to accept the trial and to size the radius, which is at most `max_translation`, a length along the normal. The model Hessian is one curvature per factor measured along the trial steps, or the harmonic one of `PlaneMetric::Harmonic`. The sample grows by the norm test of Byrd, Chin, Nocedal and Wu, Math. Program. 134, 127 (2012), doi:10.1007/s10107-012-0572-5, and the run stops when, for `patience` accepted planes in a row, both gradient blocks are within `confidence` standard errors of zero and the steps that reached those planes are within the same errors divided by the model curvature. The gradient is tested as well as the step because a step cut at the trust radius is short whatever the gradient. `tolerance` is an absolute step that counts as converged whatever the noise, a mass-weighted length for the move of the plane and an angle in radians for the turn of its normal. The test of the two halves of a sample refuses up to two in a thousand samples at equilibrium by chance, so a refused plane is sampled again, with the next seed, up to `retries` times. The sampler goes on from its last configuration, which makes the refused run a longer burn-in. A trial plane whose sample would pass `max_evaluations` is not sampled, and the run ends with `MaxEvaluations`. `PlaneOptimum` reports the outer iterations that sampled a trial plane, the inner (truncated conjugate gradient) iterations, the accepted planes, the samples taken, those refused among them, and the force calls, Hessian actions included.
 - *Reactant normalization.* `basin_density` samples planes parallel to a given normal around the minimum, spaced by the harmonic standard deviation `σ_ξ² = kT nᵀ H_R⁻¹ n` from conjugate gradients on Hessian actions, and returns `Z_H(0)/Z_R = [∫ exp(-ΔA(ξ)/kT) dξ]⁻¹`. The planes are sampled from the minimum outward, each from the last configuration of the plane inside it, and each side keeps its own window: it ends where the rise of `A` passes `BasinConfig::cap` (10 kT by default), where `A` turns over at the edge of the basin, or at `BasinConfig::width` standard deviations, so a wall behind the minimum and a shoulder before the barrier take as many planes as they need. A not-a-knot cubic spline through the mean forces integrates to `A`. Leaving out each interior plane in turn estimates the interpolation error, and planes are added where it is largest until it falls below `BasinConfig::refine` statistical errors. The spline is linear in the mean forces, so the delta method gives the error of `ln ρ` exactly to first order, and Stein control variates from the Hessian at the minimum (`BasinConfig::control`) remove the harmonic part of each mean force's fluctuations. The crossing estimator of the 2001 paper, Eq. 22, kept as `ReactantDensity::crossing_density`, has infinite variance.
-- *Work.* `reversible_work_along` integrates `dA` along a `PlanePath` by Simpson's rule (or the trapezoid rule); `reversible_work` is the same along straight legs. `PlanePath::curve` gives the planes of projected average force integration (PAFI; Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503): through each point of a curve, such as a minimum energy path from the reactant minimum to the saddle, normal to its tangent, with a chord-length cubic spline whose end tangents can be clamped to the soft mode at the minimum and the unstable mode at the saddle. `PlanePath::trace` gives the optimizer's own iterates, `PlanePath::legs` straight legs, and `PlanePath::then` joins paths that share a plane. `A` is a function of the plane, so every path between two planes gives the same work. The same nodes give the work without quadrature error by Bennett's acceptance ratio, J. Comput. Phys. 22, 245 (1976), doi:10.1016/0021-9991(76)90078-4, between neighbours, and with `with_mbar(true)` by MBAR across all nodes (Shirts and Chodera, J. Chem. Phys. 129, 124105 (2008), doi:10.1063/1.2978177). `Transport::Rigid` carries one plane onto the next by the minimal rotation; `Transport::Gaussian` first applies, within the plane, the optimal transport map between Gaussians with the two planes' fitted moments (Olkin and Pukelsheim, Linear Algebra Appl. 48, 257 (1982), doi:10.1016/0024-3795(82)90112-4), as targeted free-energy perturbation (Jarzynski, Phys. Rev. E 65, 046122 (2002), doi:10.1103/PhysRevE.65.046122). The map is fitted to configurations interleaved with, and never the same as, the ones it is applied to, since a map fitted to its own evaluation samples biases the estimate (Rizzi, Carloni and Parrinello, J. Phys. Chem. Lett. 12, 9449 (2021), doi:10.1021/acs.jpclett.1c02135). The fitted change is shrunk toward the rigid map by the positive-part James–Stein factor (James and Stein, Proc. Fourth Berkeley Symp. 1, 361 (1961)) of its size against the change between two halves of one plane's samples, so in many dimensions with few samples the map does not add noise. Each neighbouring pair reports its two-state overlap (Klimovich, Shirts and Mobley, J. Comput.-Aided Mol. Des. 29, 397 (2015), doi:10.1007/s10822-015-9840-9), and pairs below `ReversibleWorkConfig::min_overlap` (0.03) are named in `ReversibleWork::warnings`. `WorkEstimate` picks the integrated, BAR or MBAR value that the rate uses.
+- *Work.* `reversible_work_along` integrates `dA` along a `PlanePath` by Simpson's rule (or the trapezoid rule); `reversible_work` is the same along straight legs. `PlanePath::curve` gives the planes of projected average force integration (PAFI; Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503): through each point of a curve, such as a minimum energy path from the reactant minimum to the saddle, normal to its tangent, with a chord-length cubic spline whose end tangents can be clamped to the soft mode at the minimum and the unstable mode at the saddle. `PlanePath::trace` gives the optimizer's own iterates, `PlanePath::legs` straight legs, and `PlanePath::then` joins paths that share a plane. `A` is a function of the plane, so every path between two planes gives the same work. The same nodes give the work without quadrature error by Bennett's acceptance ratio, J. Comput. Phys. 22, 245 (1976), doi:10.1016/0021-9991(76)90078-4, between neighbours, and with `with_mbar(true)` by MBAR across all nodes (Shirts and Chodera, J. Chem. Phys. 129, 124105 (2008), doi:10.1063/1.2978177). `Transport::Rigid` carries one plane onto the next by the minimal rotation; `Transport::Gaussian` first applies, within the plane, the optimal transport map between Gaussians with the two planes' fitted moments (Olkin and Pukelsheim, Linear Algebra Appl. 48, 257 (1982), doi:10.1016/0024-3795(82)90112-4), as targeted free-energy perturbation (Jarzynski, Phys. Rev. E 65, 046122 (2002), doi:10.1103/PhysRevE.65.046122), whose two directions the acceptance ratio joins (Hahn and Then, Phys. Rev. E 79, 011113 (2009), doi:10.1103/PhysRevE.79.011113). The map is fitted to configurations interleaved with, and never the same as, the ones it is applied to, since a map fitted to its own evaluation samples biases the estimate (Rizzi, Carloni and Parrinello, J. Phys. Chem. Lett. 12, 9449 (2021), doi:10.1021/acs.jpclett.1c02135). The fitted change is shrunk toward the rigid map by the positive-part James–Stein factor (James and Stein, Proc. Fourth Berkeley Symp. 1, 361 (1961)) of its size against the change between two halves of one plane's samples, so in many dimensions with few samples the map does not add noise. Each neighbouring pair reports its two-state overlap (Klimovich, Shirts and Mobley, J. Comput.-Aided Mol. Des. 29, 397 (2015), doi:10.1007/s10822-015-9840-9), and pairs below `ReversibleWorkConfig::min_overlap` (0.03) are named in `ReversibleWork::warnings`. `WorkEstimate` picks the integrated, BAR or MBAR value that the rate uses.
 - *Recrossing.* `transmission_coefficient` and `plane_transmission` shoot trajectories from the configurations a sample retained, forward and backward from flux-weighted velocities, with a mass for every coordinate and Langevin friction or none; the friction must be that of the dynamics `κ` corrects, since `κ` depends on it (Kramers, Physica 7, 284 (1940), doi:10.1016/S0031-8914(40)90098-2). `Counting::Final` is the reactive flux of Bennett (1977) and Chandler, J. Chem. Phys. 68, 2959 (1978), doi:10.1063/1.436049, and `Counting::FirstCrossing` the effective positive flux of van Erp, Moroni and Bolhuis, J. Chem. Phys. 118, 7762 (2003), doi:10.1063/1.1562614, after Anderson, J. Chem. Phys. 58, 4684 (1973), doi:10.1063/1.1679032, which counts a reactive trajectory once and keeps the variance down when trajectories recross. It misses a return that begins and ends within one step, so with friction `γ` its `κ` lies above the limit of short steps by less than `0.19 γ Δt` (ref:`First crossings <explain-first-crossings>`); the reactive flux has no such error. The end state is the side of the plane (`EndState::Side`) or the basin a steepest-descent quench reaches (`EndState::Quench`), assigned to the nearest reference minimum by the Euclidean distance or the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), doi:10.1002/cphc.202500730 (`PermutationDistance`), so that relabelled like atoms are one state. `TransmissionConfig::commit` ends a half once that many checkpoints in a row agree on a state.
 - *Harmonic limit.* `anharmonic_correction` gives the first-order correction to harmonic TST, `ln(k / k_HTST) = c₁ kT + O(kT²)`, and the first-order offset of the optimal plane, from Hessian actions and third and fourth directional derivatives at Gaussian probes. No full Hessian is formed.
 - *Restricted thermodynamic integration.* On a fixed plane, lambda thermodynamic integration (Kirkwood, J. Chem. Phys. 3, 300 (1935), doi:10.1063/1.1749657) estimates the anharmonic factor `F_full - F_harm` from the ensemble average `⟨V_full - V_harm⟩_λ`. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: `V_λ = (1-λ) V_harm + λ V_full`. The stable scalar observable is `THERMODYNAMIC_DERIVATIVE` (`potential.full_minus_harmonic`). `ThermodynamicDerivative` evaluates it on any sampled configuration; `ThermodynamicSurfaceSampler` runs projected BAOAB on `V_λ` for analytic surfaces; `ThermodynamicSampler` attaches the observable to any `HyperplaneSampler` that returns positions; `thermodynamic_integration` and `restricted_thermodynamic_integration` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, `LammpsSamplerConfig::with_thermodynamic_reference` stores the Taylor model in the sampler coordinates. `lammpc_session_md_set_thermodynamic_coupling` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. `lammpc_session_md_potential_energy` supplies the unmixed `V_full`.
@@ -1886,7 +1902,7 @@ Spontaneous recombination was scanned for every placement out to 10.6 Å on 8×8
 ## What the run does
 The caller passes the Cartesian `positions`, the row-major `Cell`, a temperature, a mass and an evaluator. The evaluator returns `(energy, gradient, stress)` for a position and a cell, with the stress a tension-positive Cauchy stress. Energy is accepted for compatibility and unused. Units follow `BOLTZMANN_EV_PER_K` and `angular_scale_rad_s`: eV, Å and amu, with times in seconds in the configuration.
 
-Each step evaluates the surface twice, once at the start for the first half step and once after the thermostat for the second, so a run of `S` steps makes `2 S` evaluations. The rescaling at the end of a step changes the positions and the cell, which is why the first evaluation of the next step cannot reuse the previous one. Each step is a velocity-Verlet half step, an Ornstein-Uhlenbeck thermostat step with the centre-of-mass momentum removed, the second half step, and a barostat rescaling of the cell and the positions. Stochastic cell rescaling (Bernetti and Bussi, J. Chem. Phys. 153, 114107 (2020), doi:10.1063/5.0020514) takes their equation 5: the Berendsen drift of the log volume, plus a noise whose variance is fixed by the compressibility and the coupling time. The positions and the cell are multiplied by the exponential of one third of that increment, and the velocities are divided by the same factor, because the pressure uses the instantaneous kinetic energy. The sampled volume variance does not depend on the coupling time. `NptBarostat::Berendsen` instead multiplies the volume by a factor limited to 0.5 per cent and does not scale the velocities. The pressure that drives the barostat and that the report carries is the kinetic pressure `2 K / (3 V)` minus a third of the trace of the stress. Leaving the kinetic term out would sample the cell where the configurational stress vanishes instead of the zero-pressure cell. `tests/npt_lattice.rs` checks the kinetic term against an ideal gas, which reads `(N - 1) k T / V` once the centre-of-mass momentum is removed, against atoms tethered to cell-scaled sites, whose total pressure is zero at every volume, and against a Lennard-Jones fluid, whose volume variance is the same at two coupling times and whose compressibility matches the volume-fluctuation formula.
+Each step evaluates the surface twice, once at the start for the first half step and once after the thermostat for the second, so a run of `S` steps makes `2 S` evaluations. The rescaling at the end of a step changes the positions and the cell, which is why the first evaluation of the next step cannot reuse the previous one. Each step is a velocity-Verlet half step, an Ornstein-Uhlenbeck thermostat step with the centre-of-mass momentum removed, the second half step, and a barostat rescaling of the cell and the positions. Stochastic cell rescaling (Bernetti and Bussi, J. Chem. Phys. 153, 114107 (2020), doi:10.1063/5.0020514) takes their equation 5: the Berendsen drift of the log volume, plus a noise whose variance is fixed by the compressibility and the coupling time. The positions and the cell are multiplied by the exponential of one third of that increment, and the velocities are divided by the same factor, because the pressure uses the instantaneous kinetic energy. The sampled volume variance does not depend on the coupling time. `NptBarostat::Berendsen` (Berendsen, Postma, van Gunsteren, DiNola and Haak, J. Chem. Phys. 81, 3684 (1984), doi:10.1063/1.448118) instead multiplies the volume by a factor limited to 0.5 per cent and does not scale the velocities. The pressure that drives the barostat and that the report carries is the kinetic pressure `2 K / (3 V)` minus a third of the trace of the stress. Leaving the kinetic term out would sample the cell where the configurational stress vanishes instead of the zero-pressure cell. `tests/npt_lattice.rs` checks the kinetic term against an ideal gas, which reads `(N - 1) k T / V` once the centre-of-mass momentum is removed, against atoms tethered to cell-scaled sites, whose total pressure is zero at every volume, and against a Lennard-Jones fluid, whose volume variance is the same at two coupling times and whose compressibility matches the volume-fluctuation formula.
 
 ## Configuration
 `NptConfig` is non-exhaustive. Start from `NptConfig::default()` and chain the `with_*` setters.
@@ -1921,7 +1937,7 @@ Every refusal happens before the first evaluation, and leaves `positions` and `c
 A value that turns non-finite during the run is an error too: the evaluator's gradient or stress, the volume, the pressure, the barostat factor and the lattice sample are each checked at every step, and the standard errors are computed only from finite series. A gradient whose length differs from `positions` returns `SaddleError::Shape`. No partial report is returned.
 
 ## The random stream
-The thermostat noise is xoshiro256** (Blackman and Vigna) with its state expanded from the seed by SplitMix64, as the authors prescribe. Every seed, including consecutive ones, therefore starts an unrelated stream, and seed 0 is valid. A stream is a function of the seed alone, so a run is reproducible.
+The thermostat noise is xoshiro256** (Blackman and Vigna, ACM Trans. Math. Softw. 47(4) (2021), doi:10.1145/3460772) with its state expanded from the seed by SplitMix64 (Steele, Lea and Flood, OOPSLA 2014, 453, doi:10.1145/2660193.2660195), as the authors of xoshiro256** prescribe. Every seed, including consecutive ones, therefore starts an unrelated stream, and seed 0 is valid. A stream is a function of the seed alone, so a run is reproducible.
 
 ## Standard errors
 Successive steps of a barostatted run are correlated over many hundreds of steps, so the plain standard error of the steps, or of block means shorter than the correlation time, is too small. `npt_lattice` blocks the per-step series instead (Flyvbjerg and Petersen, J. Chem. Phys. 91, 461 (1989), doi:10.1063/1.457480). Neighbouring pairs are averaged to double the block length, the standard error of the block means is computed at every level, and the reported value is the largest over the levels that keep at least sixteen blocks. That choice errs high: on 24 uncorrelated series of 16384 values it averaged 1.14 times the plain standard error. The estimator is tested in `src/npt.rs` on autoregressive series whose standard error is known in closed form. At a correlation parameter of 0.995 over 131072 steps the estimate averaged 1.01 times the exact value over 24 seeds, where 250-step block means averaged 0.65 times it.
@@ -1942,7 +1958,7 @@ It prints the pressure of 125 non-interacting atoms against `(N - 1) k T / V`. R
 ## Copper on a surface that returns no stress
 `npt_lattice` needs a stress from its evaluator. A `ForceSurface` returns the energy and the forces only, and `cu_reference::run_npt_lattice` runs the same dynamics on one for a crystal of fcc copper. It reads the pressure from the energies of the cell scaled by `1 ± 1e-5`, so a step costs four evaluations. The run starts from the lattice constant at which the energy of the perfect crystal is stationary, and is refused when an atom ends nearer to another site than to its own. ref:`Copper vacancy mobility <explain-copper>` derives the pressure and compares long runs with LAMMPS, and doc:`the rgpot how-to <rgpot>` runs it on an embedded-atom table.
 
-:cite:`flyvbjergErrorEstimates1989,bernettiPressureControl2020`
+:cite:`flyvbjergErrorEstimates1989,bernettiPressureControl2020,berendsenMolecularDynamics1984,blackmanScrambledLinear2021,steeleFastSplittable2014`
 
 ## Use an rgpot potential
 
@@ -2106,7 +2122,7 @@ int main(int argc, char **argv) {
 ```console
 $ cc -std=c11 -I include barrier.c -ldl -o barrier
 $ ./barrier target/release/librgflux.so
-library 2.0.0: barrier 0.9900
+library 3.0.0: barrier 0.9900
 ```
 
 `tests/c/abi_host.c` is a host of the same kind that runs all four methods and compares each with an exact value.
@@ -2125,7 +2141,7 @@ Both methods take the surface as a `rgflux_point_surface_fn`: positions in, ener
 
 `rgflux_pafi_create` takes the path as `n_frames` rows of `n_dof` doubles and, optionally, the arc lengths of the planes. `rgflux_pafi_result` returns the barrier with its standard error, and `rgflux_pafi_profile` the mean force and the free energy on every plane.
 
-`rgflux_ohtst_create` takes a point and a normal in mass-weighted coordinates. `rgflux_ohtst_run` samples that plane and shoots from the retained configurations. The coefficient is counted at the end of the halves (`RGFLUX_OHTST_COUNT_FINAL`) or at the first crossing (`RGFLUX_OHTST_COUNT_FIRST_CROSSING`). `rgflux_ohtst_result` returns \(\kappa\), its block standard error and the shot counts, and `rgflux_ohtst_curve` returns \(\kappa(t)\) at the checkpoints.
+`rgflux_ohtst_create` takes a point and a normal in mass-weighted coordinates. `rgflux_ohtst_run` samples that plane and shoots from the retained configurations. A mean force that drifts over the sample returns `RGFLUX_NOT_EQUILIBRATED`. A direction without a force, such as a rigid translation, may stay in the plane: the configuration diffuses along it, and neither the mean force nor \(\kappa\) depends on it. The coefficient is counted at the end of the halves (`RGFLUX_OHTST_COUNT_FINAL`) or at the first crossing (`RGFLUX_OHTST_COUNT_FIRST_CROSSING`). `rgflux_ohtst_result` returns \(\kappa\), its block standard error and the shot counts, and `rgflux_ohtst_curve` returns \(\kappa(t)\) at the checkpoints.
 
 ## Lambda integration on a fixed plane
 
@@ -2390,19 +2406,30 @@ Neither method runs to completion: a sampler reports whether its own records beh
 $ cargo run --release --example howto_convergence
 ```
 
-PAFI under-sampled: refused, constrained ensemble has only 9.023 effective samples after 225 steps; at least 10.000 are required
+PAFI under-sampled: refused, constrained ensemble has only 5.280 effective samples after 222 steps; at least 10.000 are required
 PAFI settled: barrier 0.97572 +/- 0.00268, worst tau 61.87, worst n_eff 48.5
 
-The under-sampled run, 60 samples a step apart, is refused: its tail carries 9.02 effective samples behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run's worst `n_eff`, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low `n_eff` means the run needs to be longer; the sampler enforces that for a plane below `blocks`, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least `ceil(2 tau)` records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from `tutorials/pafi`, 1.04418 at the same `kT`: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial's own number.)
+The under-sampled run, 60 samples a step apart, is refused: the first plane that fails has 5.28 effective samples in its tail behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run's worst `n_eff`, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low `n_eff` means the run needs to be longer; the sampler enforces that for a plane below `blocks`, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least `ceil(2 tau)` records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from `tutorials/pafi`, 1.04418 at the same `kT`: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial's own number.)
 
 ## OH-TST: the virial check and quadrature overlap
-`PlaneSample::virial` is the in-plane virial \(\langle (P \nabla V) \cdot (q - p) \rangle\), where \(P\) projects onto the plane's free directions; at equilibrium on an unconstrained plane it should sit within error of `free_dimensions * kT` (equipartition), and a run that misses it by several standard errors has a time step too large or a chain that has not equilibrated:
+`PlaneSample::virial` is the in-plane virial \(\langle (P \nabla V) \cdot (q - p) \rangle\), where \(P\) projects onto the plane's free directions; at equilibrium on a plane that the surface confines it is `free_dimensions * kT` (equipartition), and a run that misses it is too short or moves along a direction that nothing confines. `sample_plane` makes this comparison itself. It also compares the two halves of the run, in the mean force, the centroid and the torque, and returns `SaddleError::NotEquilibrated` when any of these differences is larger than a run at equilibrium shows. The torque needs its own test, because the mean force need not depend on the direction that is slow. The example prints the numbers behind the virial:
 
 
-OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 6.08, effective samples 222.4)
+OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 7.31, effective samples 222.4)
 deviation from equipartition: 0.56 standard errors
 
-0.56 standard errors from the expected virial is an unremarkable sampling fluctuation; a run reporting several standard errors off this check, instead, points at the time step or burn-in before the sampled free energy itself is trusted.
+0.56 standard errors from the expected virial is an unremarkable sampling fluctuation. The refusal starts where Student's \(t\) leaves a probability of 0.0003, because an error computed from few blocks is itself uncertain: at 4.4 standard errors with 20 blocks and at 19.8 with four. A run without a large excursion finds a low virial and a small error at once, so the test takes at least the error of a harmonic plane, `kT * sqrt(2 * free_dimensions / N)` for `N` independent records.
+
+A refused plane needs more `records` and a longer `burn_in`. When a long run is refused too, the surface leaves a direction of the plane free. A direction without any force, such as a rigid translation, belongs to `PointSurface::excluded_modes`, which the dynamics holds. `sample_plane` does not test the virial with a `region`, whose hard wall adds a surface term.
+
+Along a periodic coordinate, or in a liquid, the configuration diffuses. Such a plane has a mean force but no centroid, and the virial has no known value, so a share of its runs fails these tests however long they are. `sample_plane_with_sampler` tests the mean force alone. With an `AnalyticSurfaceSampler` it runs the same dynamics. What the result is used for decides which test it still needs:
+
+| Used for | Test |
+|---+---|
+| `normal_force`, the work between parallel planes | made before the sample is returned |
+| `centroid`, `grad_normal`, `centroid_torque` | `PlaneSample::check_torque` |
+| `directional`, the work along a path that turns, a `PlaneOptimizer` that turns the plane, `adaptive_ohtst_string_rate` | they call `check_torque` themselves |
+| `virial` | compare it with `free_dimensions * thermal` where the surface confines every direction |
 
 `ReversibleWorkConfig::min_overlap` and `ReversibleWork::warnings` are the other convergence signal: when neighbouring nodes along a `PlanePath` share too little configuration-space overlap, BAR and MBAR run out of the shared support their estimators need, and a node pair below the threshold is named in `warnings`. A separate, equally common failure needs no overlap warning at all: too few nodes to resolve the curve between them. `V = (x^2 - 1)^2` has zero slope at both the reactant, \(x=-1\), and the saddle, \(x=0\), so a two-node trapezoid, which only sees the slope at the two endpoints, badly underestimates everything the curve does between them:
 
@@ -2433,8 +2460,13 @@ Saddle-point searches in `rgsaddle` and local or Riemannian minimizers in `rgmin
    - Any `rgpot_core::potential::PotentialImpl` callback wrapped in `engine::rgpot::RgpotSurface` (feature `rgpot`), exchanging zero-copy CPU DLPack tensors (`rgpot_force_input_t` / `rgpot_force_out_t`).
 2. *Direct LAMMPS backend (`engine::lammpc::LammpcEngine`, feature `lammpc`)*:
    Links `liblammpc` and drives its persistent `lammpc_session_*` C ABI with `PotentialConfig` and `ForceInput` Cap'n Proto messages from `rgpot-core`. It supports constrained white-noise Langevin (\(\gamma > 0\)) or zero-friction projected velocity-Verlet (\(\gamma = 0\)) dynamics on a `HyperplaneConstraint` via `lammpc_session_md_initialize`, `lammpc_session_md_step`, and `lammpc_session_md_state` (evaluating endpoint potential energy and physical forces via `lammpc_session_calculate_result` to form the mass-weighted multiplier \(\lambda\)), as well as unconstrained velocity-Verlet NVE (\(\gamma = 0\), no constraint) via `lammpc_session_nve_*` with periodic image-flag coordinate unwrapping. Colored-noise selections return `FluxError::InvalidConfig` instead of being silently treated as white noise. Unconstrained Langevin (\(\gamma > 0\), no constraint) returns `FluxError::BackendUnavailable`, and C ABI failures return `FluxError::Lammpc`.
-3. *External MD session adapter (`engine::rgpot_session::RgpotSessionEngine`, feature `rgpot-session`)*:
-   Targets `rgpot`'s engine-neutral session C ABI (`rgpot_md_session_*` and `rgpot_core::md_session`) across OpenMM (`SessionEngineKind::OpenMm`, `"openmm"`), GROMACS `nblib` (`SessionEngineKind::NbLib`, `"nblib"`), and LAMMPS (`SessionEngineKind::Lammps`, `"lammps"`). State accessors, Maxwell-Boltzmann velocity draws, and mass-weighted Householder dividing-surface reflections operate in-process; on `develop`, `step`, `energy_and_forces`, and `reseed` return `FluxError::BackendUnavailable` until `rgpot_core::md_session` merges onto `rgpot` `develop`.
+3. *Session of an external MD code (`engine::md_session::MdSessionEngine`, feature `rgpot-session`)*:
+   Drives a session of `rgpot_core::md_session`. The MD code holds the state, evaluates the forces and integrates, with rigid constraints of its own. A session is a Rust type that implements `MdSession`, or an engine library that `CAbiMdSession::open_engine` loads at run time through the C ABI `rgpot_md_session_*`; `rgpot` builds one for GROMACS `nblib` and one for OpenMM. The engine supports white-noise Langevin dynamics with \(k_{\mathrm{B}} T > 0\), with or without a `HyperplaneConstraint`:
+   - New positions, velocities and planes are projected onto the hyperplane at once. The rigid groups return to their constraints when the next run starts, where the session solves the plane and its own constraints together cite:`ryckaertShake1977,andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
+   - The multiplier of a step is the mean of its two force kicks, \(\tfrac12\bigl(\lambda(\mathbf{x}_k) + \lambda(\mathbf{x}_{k+1})\bigr)\), where `NativeEngine` reports \(\lambda(\mathbf{x}_{k+1})\). Both have the same mean over a run cite:`sprikFreeEnergyConstrained1998`.
+   - A normal that turns or bends a rigid group makes the metric of the plane vary along the run, so that the mean of the multiplier is not the free-energy derivative. `check_rigid_translation` refuses such a normal, and `metrics` gives the metric of each step.
+   - A session starts its random sequence, SplitMix64 cite:`steeleFastSplittable2014`, at the seed it gets. Two seeds a few increments of that generator apart give shifted copies of one sequence, so the engine hashes the seed and the number of the state before it hands them over: every state has noise of its own, and a run that goes on from the last one continues its noise.
+   - Colored-noise thermostats return `FluxError::InvalidConfig`. A failing call returns `FluxError::Surface` with the message of the MD code.
 
 ### Units across engines and estimators
 
@@ -2445,7 +2477,7 @@ Saddle-point searches in `rgsaddle` and local or Riemannian minimizers in `rgmin
 - Potential energies \(V(\mathbf{x})\), kinetic energies \(K(\mathbf{v}) = \tfrac{1}{2}\sum_i m_i v_i^2\), and thermal energy \(k_{\mathrm{B}} T\) (`ThermostatConfig::thermal_energy`) have unit \([E]\).
 - Physical forces \(\mathbf{F}(\mathbf{x}) = -\nabla V(\mathbf{x})\) and the holonomic constraint Lagrange multiplier \(\lambda = dA/dc\) have unit \([E][L]^{-1}\).
 - First-order transition rates (\(k_{\mathrm{OHTST}}\) in `ohtst`, \(k_{AB}\) in `ffs`, and `normalized_rate` in `pafi`) have inverse time units \([T]^{-1}\).
-- Across the `lammpc`, `rgpot`, and `rgpot-session` boundaries, quantities follow LAMMPS `metal` / `rgpot` units: coordinates and box vectors in Å, velocities in Å/ps, forces in eV/Å, energies and \(k_{\mathrm{B}}T\) in eV, masses in amu (with dynamical conversion factor `MASS_VELOCITY_TO_EV` \(= 1.0364269656262175 \times 10^{-4}\;\mathrm{eV / (amu \cdot \AA^2 / ps^2)}\) in `LammpcEngine`), time steps in ps, and Langevin friction \(\gamma\) in \(\mathrm{ps}^{-1}\).
+- Across the `lammpc`, `rgpot`, and `rgpot-session` boundaries, quantities follow LAMMPS `metal` / `rgpot` units: coordinates and box vectors in Å, velocities in Å/ps, forces in eV/Å, energies and \(k_{\mathrm{B}}T\) in eV, time steps in ps, and Langevin friction \(\gamma\) in \(\mathrm{ps}^{-1}\). The masses of `LammpcEngine` are in amu, with the dynamical conversion factor `MASS_VELOCITY_TO_EV` \(= 1.0364269656262175 \times 10^{-4}\;\mathrm{eV / (amu \cdot \AA^2 / ps^2)}\). The session of `MdSessionEngine` counts in amu as well, and the engine multiplies its masses by that factor, so its `masses` are in \(\mathrm{eV\,ps^2/\AA^2}\) and \(m v^2\) is in eV.
 
 ## Holonomic hyperplane sampling
 
@@ -2510,7 +2542,7 @@ A model fitted to the records it corrects would bias the average, and a fit to f
 
 ### Engine wiring
 
-`sample_hyperplane` captures an internal `EngineSnapshot` (`positions`, `velocities`, `cell`, `thermostat`, and `constraint`) before modifying the engine and restores those five fields on exit (returning any restoration error if sampling succeeded, or preserving the primary sampling error if both failed). In `NativeEngine` and `LammpcEngine`, two-pass linear SHAKE projects positions to relative residual \(\lvert \mathbf{n} \cdot \mathbf{x} - c \rvert / (1 + \lvert c \rvert + \|\mathbf{x}\|_2) \le 16\,\varepsilon_{\mathrm{mach}}\) (`HYPERPLANE_PROJECTION_TOL`) cite:`ryckaertShake1977`, and RATTLE projects velocities to the mass-metric tangent space \(\mathbf{n} \cdot \mathbf{v} = 0\) cite:`andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
+`sample_hyperplane` captures an internal `EngineSnapshot` (`positions`, `velocities`, `cell`, `thermostat`, and `constraint`) before modifying the engine and restores those five fields on exit (returning any restoration error if sampling succeeded, or preserving the primary sampling error if both failed). In `NativeEngine`, `LammpcEngine` and `MdSessionEngine`, two-pass linear SHAKE projects positions to relative residual \(\lvert \mathbf{n} \cdot \mathbf{x} - c \rvert / (1 + \lvert c \rvert + \|\mathbf{x}\|_2) \le 16\,\varepsilon_{\mathrm{mach}}\) (`HYPERPLANE_PROJECTION_TOL`) cite:`ryckaertShake1977`, and RATTLE projects velocities to the mass-metric tangent space \(\mathbf{n} \cdot \mathbf{v} = 0\) cite:`andersenRattle1983,leimkuhlerGeodesicIntegration2016`.
 
 ## Optimal hyperplanar transition state theory (`ohtst`)
 
@@ -2815,7 +2847,7 @@ Both fits return a `BalanceTest`. Its statistic follows a chi-square law with on
 
 ### Passage times, committors, and stationary weights
 
-The mean first-passage times \(t_i\) solve \(\sum_j k_{ij}(t_i - t_j) = 1\) with \(t = 0\) on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of \(1\) and \(10^{-3}\) can return a negative time. `RateTable` eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs cite:`grassmannRegenerativeAnalysis1985`. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`.
+The mean first-passage times \(t_i\) solve \(\sum_j k_{ij}(t_i - t_j) = 1\) with \(t = 0\) on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of \(1\) and \(10^{-3}\) can return a negative time. `RateTable` eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs cite:`grassmannRegenerativeAnalysis1985`. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`. The bound does not depend on the order of elimination, so the state that can create the fewest new rates goes first cite:`markowitzEliminationForm1957`, which keeps a sparse network sparse. The classes of states that reach each other are the strongly connected components of the network, found by one depth-first search cite:`tarjanDepthFirst1972`.
 
 ### Assumptions and scope
 
@@ -3008,7 +3040,7 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 
 | Module | Scope | Status |
 |---+---+---|
-| `engine` | `DynamicsEngine` trait, `ForceSurface`, `EindirSurface`, `HyperplaneConstraint`, `ThermostatConfig`, `SurfaceVelocityPolicy`, `StepReport`, `native` BAOAB/RATTLE backend, optional direct `lammpc` backend, `rgpot` static PES wrapper, and `rgpot-session` MD session skeleton (`openmm`, `nblib`, `lammps`) | Implemented (`native`, `lammpc`, `rgpot`) and `rgpot-session` skeleton |
+| `engine` | `DynamicsEngine` trait, `ForceSurface`, `EindirSurface`, `HyperplaneConstraint`, `ThermostatConfig`, `SurfaceVelocityPolicy`, `StepReport`, `native` BAOAB/RATTLE backend, optional direct `lammpc` backend, optional `md_session` backend over an external MD code, and `rgpot` static PES wrapper | Implemented |
 | `stats` | Batch means, effective sample size `n_eff`, and the tests of the correlation time and of stationarity | Implemented for one series. `pafi` propagates the errors of its planes to the profile, the barrier and the rate |
 | `kappa::bennett_chandler` | Engine-free reactive-flux estimator and `DynamicsEngine` trajectory shooter | Implemented (including opt-in `KappaConfig::commit_checkpoints` early-commitment stopping) |
 | `kappa::first_crossing` | Effective positive flux, the transmission coefficient from the first crossing of every trajectory (`estimate_first_crossing`, `shoot_first_crossing`) | Implemented |
@@ -3040,7 +3072,7 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `stats` | This page, constants, configuration, outputs, functions, and generated inventory | `howto.org`, /Diagnose correlated samples with batch means, effective sample size, and Geweke windows/; `explanation.org`, /Correlated time-series diagnostics (stats)/ |
 | `npt` | The generated inventory; fields and defaults in doc:`howto/npt-lattice <howto/npt-lattice>` | doc:`howto/npt-lattice <howto/npt-lattice>`; `examples/npt_lattice.rs` |
 | `cu_reference` | This page, copper vacancy mobility types and functions, and generated inventory | `explanation.org`, /Copper vacancy mobility (cu_reference)/; doc:`howto/rgpot <howto/rgpot>` for a run on an embedded-atom table; `examples/cu_vacancy_adaptive.rs` |
-| `engine` | This page, features, configuration, traits, types, methods, constants, and generated inventory | `howto.org` examples for hyperplanes, trajectory methods, and `EindirSurface`; `getting-started.org`, /Choose an engine/ |
+| `engine` | This page, features, configuration, traits, types, methods, constants, and generated inventory | `howto.org` examples for hyperplanes, trajectory methods, `EindirSurface`, and /Run the dynamics in an external MD code/; `explanation.org`, /How each engine backend is wired/ |
 | internal `config` | This page, /Configuration structs and field defaults/, plus every `with_*` path in the generated inventory | No separate guide; the convention is the section named here |
 | C ABI and Python | This page, /Binding surface/, doc:`howto/c-abi <howto/c-abi>` | `capi`: PAFI, OH-TST transmission, lambda integration and Bennett-Chandler shooting; no Python |
 
@@ -3051,8 +3083,8 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `default` | none | Pure-Rust `engine::native`, `stats`, `kappa`, `hyperplane`, `ohtst`, `ffs`, `pafi`, and `network` over `rgsaddle` and `rgmin` |
 | `capi` | none | C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting (`include/rgflux.h`), exported by the shared library `librgflux` |
 | `rgpot` | `dep:rgpot-core` | Enables `engine::rgpot::RgpotSurface` and `RgpotConfig` over `rgpot_core::potential::PotentialImpl` DLPack callbacks |
-| `rgpot-session` | `dep:rgpot-core` | Enables `engine::rgpot_session::RgpotSessionEngine`, `RgpotSessionConfig`, and `SessionEngineKind` (`OpenMm`, `NbLib`, `Lammps`) |
-| `rgpot-md-session` | `rgpot-session`, `rgpot-core/profile` | Enables `engine::md_session::MdSessionEngine` over a live `rgpot_core::md_session::MdSession` |
+| `rgpot-session` | `dep:rgpot-core`, `rgpot-core/profile` | Enables `engine::md_session::MdSessionEngine` over a session of `rgpot_core::md_session`. The build script of `rgpot-core` calls `capnp` |
+| `rgpot-md-session` | `rgpot-session` | The former name of `rgpot-session` |
 | `lammpc` | `dep:rgpot-core`, `dep:capnp` | Enables `engine::lammpc::LammpcEngine`, `LammpcConfig`, and `MASS_VELOCITY_TO_EV` over `liblammpc` (`lammpc_session_*`) |
 
 ## Configuration structs and field defaults
@@ -3114,25 +3146,26 @@ Constructors and methods: `HyperplaneConstraint::new(normal, offset)`, `from_dir
 | `atomic_numbers` | `Vec<i32>` | `vec![1]` | Non-empty atomic numbers \(Z_i\) (\(N_{\mathrm{atoms}}\) entries; `dof = 3 * N_atoms`) |
 | `default_cell` | `[f64; 9]` | `diag(100.0, 100.0, 100.0)` | Fallback row-major \(3 \times 3\) periodic box (Å) when `cell` is `None` (`DEFAULT_RGPOT_BOX_EDGE = 100.0`) |
 
-### `engine::rgpot_session::RgpotSessionConfig` (feature `rgpot-session`)
+### `engine::md_session::MdSessionEngine` (feature `rgpot-session`)
 
-| Field | Type | Default | Constraint / Meaning |
-|---+---+---+---|
-| `engine` | `SessionEngineKind` | `SessionEngineKind::OpenMm` | Target MD session backend: `OpenMm` (`"openmm"`), `NbLib` (`"nblib"`), or `Lammps` (`"lammps"`) |
-| `engine_path` | `Option<PathBuf>` | `None` | Optional explicit shared-library plugin path |
-| `spec` | `Vec<u8>` | `vec![]` | Serialized system specification bytes forwarded to `rgpot_md_session_create` |
-| `options` | `Option<String>` | `None` | Optional backend-specific option string |
-| `masses` | `Array1<f64>` | `Array1::from_elem(3, 1.0)` | Per-coordinate masses in amu (length must be a positive multiple of 3) |
-| `thermostat` | `ThermostatConfig` | `ThermostatConfig::default()` | White-noise Langevin thermostat (\(\gamma\) in \(\mathrm{ps}^{-1}\), \(k_{\mathrm{B}}T\) in eV); colored-noise models are unsupported and return `FluxError::InvalidConfig` |
-| `constraint` | `Option<HyperplaneConstraint>` | `None` | Optional hyperplane constraint forwarded to `rgpot_md_session_step_langevin` |
-| `cell` | `Option<[f64; 9]>` | `None` | Optional row-major \(3 \times 3\) periodic box in Å |
-| `seed` | `u64` | `1` | Deterministic 64-bit PRNG seed |
+`MdSessionEngine::new(session, thermostat)` takes over a session of `rgpot_core::md_session` at its state. It has no configuration struct: the system, its box, its masses and its rigid constraints belong to the session, and the thermostat is a `ThermostatConfig` with white noise and \(k_{\mathrm{B}} T > 0\). Positions are in Å, velocities in Å/ps, energies in eV and `masses` in eV ps²/Å², the amu of the session divided by `AMU_A2_PS2_PER_EV`. The guide is ref:`Run the dynamics in an external MD code <howto-md-session>`.
 
-### `engine::md_session::MdSessionEngine` (feature `rgpot-md-session`)
+`CAbiMdSession::open_engine(path, spec, options)` opens one of the engine libraries that `rgpot` builds:
 
-`MdSessionEngine::new(session, thermostat)` takes over an `MdSession` at its state. Units are Å, ps and eV, with masses scaled by `AMU_A2_PS2_PER_EV`.
-`run(dt, steps)` advances in one call and returns the plane multiplier of each step. `session()` borrows the session.
-`check_rigid_translation(normal, groups)` refuses a hyperplane normal that does not translate each rigid group as a whole, because the mean multiplier then needs a metric weight.
+| Library | `spec` | `options` |
+|---+---+---|
+| `libnblib_engine.so`, GROMACS `nblib` | `tpr PATH` with a run input file, or a topology text that begins with `nblib 1` | ~threads=N~ with a run input file |
+| `libopenmm_engine.so`, OpenMM | the XML of a serialized `System` | the platform, `Reference` when absent |
+
+| Method | Meaning |
+|---+---|
+| `new` | Evaluate the forces at the state of the session and start the noise of seed 1. A topology text and a `System` bring no positions, so set them on the session first, and with a topology text the box too |
+| `run(dt, steps)` | Advance in one session call and return the multiplier \(\lambda\) of each step, empty without a hyperplane |
+| `metrics` | Plane metric \(Z\) of each step of the last `run` in 1/amu, empty when the session does not report it. The free energy along the offset is the integral of \(\langle\lambda\rangle\) minus \(k_{\mathrm{B}} T \ln\langle Z^{-1/2}\rangle\) |
+| `check_rigid_translation(normal, groups)` | Refuse a normal that does not translate every rigid group as a whole. With one that does, \(Z\) is constant and \(\langle\lambda\rangle\) is the free-energy derivative |
+| `session` | Borrow the session |
+
+A new position, velocity or plane is projected onto the active hyperplane at once and starts a noise stream of its own. `reseed` starts the stream of its seed from the beginning.
 
 ### `stats::StatsConfig`
 
@@ -3176,7 +3209,7 @@ Constructors and methods: `HyperplaneConstraint::new(normal, offset)`, `from_dir
 | Field | Type | Default | Constraint / Meaning |
 |---+---+---+---|
 | `burn_in_steps` | `usize` | `500` | Equilibration steps discarded before recording |
-| `sample_steps` | `usize` | `4_000` | Production steps integrated on the hyperplane (\(\ge 2\)) |
+| `sample_steps` | `usize` | `40_000` | Production steps integrated on the hyperplane (\(\ge 2\)). At the default step a coupled harmonic force is still correlated after 4_000 steps |
 | `retention_stride` | `usize` | `10` | Steps between retained configurations (\(\ge 1\)) |
 | `time_step` | `f64` | `0.005` | Integration timestep \(\Delta t > 0\) |
 | `seed` | `u64` | `1` | Deterministic PRNG seed |
@@ -3361,7 +3394,7 @@ Construct with `OpesMultithermalConfig::range(temp_min, temp_max)`, `OpesMultith
 | `stats::check_stationarity` | Sample slice and `StatsConfig` | `StationarityReport`; Geweke equation and runnable example in `howto.org` |
 | `stats::check_correlation_time` | Sample slice and `StatsConfig` | `CorrelationReport`: the test that `batch_means` applies before it reports an error, without the refusal; explained in `explanation.org` |
 | `hyperplane::sample_hyperplane` | Mutable engine, plane, and `HyperplaneConfig` | `HyperplaneSample`; constrained mean-force guide in `howto.org` |
-| `hyperplane::plane_gradient` | Plane, configurations and gradients (one row each), \(k_{\mathrm{B}}T\), and `PlaneGradientConfig` | `ohtst::PlaneSample`: `normal_force` is \(-\partial A/\partial c\), `grad_normal` is \(\partial A/\partial \mathbf{n}\) about the pivot, `virial` equals `free_dimensions` times \(k_{\mathrm{B}}T\) at equilibrium, and `uncontrolled` holds the plain averages. A configuration off the plane returns `ConstraintViolation`, too few or too correlated records `UnresolvedCorrelation`, and a drifting run `NonStationaryPlateau` |
+| `hyperplane::plane_gradient` | Plane, configurations and gradients (one row each), \(k_{\mathrm{B}}T\), and `PlaneGradientConfig` | `ohtst::PlaneSample`: `normal_force` is \(-\partial A/\partial c\), `grad_normal` is \(\partial A/\partial \mathbf{n}\) about the pivot, `virial` equals `free_dimensions` times \(k_{\mathrm{B}}T\) at equilibrium, and `uncontrolled` holds the plain averages. A configuration off the plane returns `ConstraintViolation`, too few or too correlated records `UnresolvedCorrelation`, and records whose two halves differ in the mean force `NonStationaryPlateau`. `PlaneSample::check_torque` tests the mean configuration and the torque, and the virial is for the caller to compare |
 | `ffs::forward_flux_rate` | Mutable engine, order parameter, and `FfsConfig` | `FfsEstimate`; direct FFS guide in `howto.org` |
 | `ffs::forward_flux_rate_from_counts` | Flux \(\Phi_{A,0}\), its standard error (`0.0` when exact), and one `InterfaceCounts` per stage | `FfsCountsEstimate`. No dynamics: \(k_{AB} = \Phi_{A,0} \prod_i S_i/N_i\) through the product of `forward_flux_rate`, with the binomial stage error; equations in `explanation.org`, example in `howto.org` |
 | `pafi::group_displacement_scan` | Mutable engine, two 0-based atom-index slices, a 3-vector direction, strictly increasing windows of \(s\), rigid-group slices, and `HyperplaneConfig` | `GroupDisplacementProfile`. \(s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)\) for the mass-weighted centres of mass. The reported mean force is the plane multiplier divided by \(\lVert\nabla s\rVert_2\). Empty groups, overlapping groups, and a direction that splits a rigid group are rejected. The cell is held fixed and supplies the periodic reference |
@@ -3419,8 +3452,9 @@ blanket `PointSurface` implementation negates the supplied gradient.
 | `NativeEngine::projection` | Read the active `Rattle` or `Shake` algorithm |
 | `NativeEngine::reseed_rng`, `NativeEngine::reseed` | Reset its Langevin stream |
 | `RgpotSurface::new`, `RgpotSurface::n_atoms` | Build the optional static callback surface and read its atom count |
-| `SessionEngineKind::engine_name` | Return `openmm`, `nblib`, or `lammps` |
-| `RgpotSessionEngine::new`, `engine_kind`, `rgpot_version_major` | Build and inspect the optional session adapter |
+| `MdSessionEngine::new`, `MdSessionEngine::session` | Build the optional engine over an external MD code from its session, and borrow the session |
+| `MdSessionEngine::run`, `MdSessionEngine::metrics` | Advance many steps in one call with the multiplier of each, and read their plane metric |
+| `MdSessionEngine::check_rigid_translation` | Refuse a hyperplane normal that bends or turns a rigid group |
 | `LammpcEngine::new` | Build the direct optional `liblammpc` session engine |
 
 ### Bennett-Chandler support types
@@ -3440,7 +3474,7 @@ field set is listed above.
 |---+---+---|
 | `EmptyInput` | `&'static str` | Empty sample slice, trajectory list, mass vector, or direction vector |
 | `NoPositiveFlux` | unit | No reactive-flux trajectory has `initial_normal_velocity > 0` |
-| `NonStationaryPlateau` | `z_score`, `max_z_score`, `drift_slope` | Candidate Bennett-Chandler plateau window exceeds `max_z_score` |
+| `NonStationaryPlateau` | `z_score`, `max_z_score`, `drift_slope` | The candidate Bennett-Chandler plateau window, or the two halves of the records of `hyperplane::plane_gradient`, differ by more than `max_z_score` |
 | `UnresolvedCorrelation` | `tau_int`, `n_eff`, `n_samples`, `min_effective_samples`, `reason` | A series is too short to resolve its correlation time, so its standard error would be too small. `StatsConfig::require_resolved_correlation` turns the test of `batch_means` off |
 | `Shape` | `expected`, `got`, `context` | Coordinate, velocity, normal, mass, or trajectory length mismatch |
 | `NonFinite` | `&'static str` | `NaN` or infinite input, energy, force, log partition exponent, or intermediate value (whereas finite PAFI log-space partitions and rates whose linear `exp` overflows or underflows `f64` succeed with `None` in `reactant_partition` and `normalized_rate`) |
@@ -3448,8 +3482,8 @@ field set is listed above.
 | `ConstraintViolation` | `residual`, `tolerance` | Relative hyperplane residual after SHAKE projection exceeds `HYPERPLANE_PROJECTION_TOL` |
 | `ReactantNotRelaxed` | `fmax`, `tolerance` | A relaxed reactant minimum has \(\max_i \lvert F_i \rvert\) above its force tolerance |
 | `SurfaceRejection` | `max_attempts` | `SurfaceVelocityPolicy::RejectRedraw` exhausted `max_attempts` |
-| `Surface` | `String` | Potential energy surface callback failure, converted `rgsaddle::SaddleError`, or an I/O failure reading or writing an OPES state |
-| `BackendUnavailable` | `&'static str` | Unlinked external MD session call on `RgpotSessionEngine` or unsupported unconstrained Langevin / constrained NVE mode in `LammpcEngine` |
+| `Surface` | `String` | Potential energy surface callback failure, converted `rgsaddle::SaddleError`, a failing call of an MD session with the message of its engine, or an I/O failure reading or writing an OPES state |
+| `BackendUnavailable` | `&'static str` | Unsupported unconstrained Langevin / constrained NVE mode in `LammpcEngine` |
 | `Lammpc` | `String` | Error returned by the `lammpc_session_*` C ABI or Cap'n Proto message decoding. After a null session recreate, later fallible methods and force evaluation return a synthetic `Lammpc` error saying the engine is poisoned. Infallible getters `positions`, `velocities`, `masses`, `dof`, `cell`, `thermostat`, `constraint` and `kinetic_energy` return the last accepted state |
 | `InvalidLammpcCommand` | `field` | Command text contains a NUL, newline, carriage return, semicolon, or non-ASCII text. On `extra_setup`, `LammpcEngine::new` returns this error for a NUL, a newline, a carriage return, a semicolon, or non-ASCII text before the forbidden-word scan. `shell;touch` and a line that splits `shell` across a newline return `InvalidLammpcCommand`. After that scan finds no forbidden word, the same error is returned for a quote, `$`, `&`, `#`, an ASCII control other than tab, or a first word other than `neighbor`, `neigh_modify`, `comm_modify` or `pair_modify` |
 | `ForbiddenLammpcDirective` | `field`, `directive` | An `extra_setup` line that passed the command-text check and then contains `if`, `partition`, `shell`, `jump`, `python`, `label` or `next` as a word returns this error. `include` does too, except as the `neigh_modify` keyword followed by a group id. This scan runs after the command-text check and before the quote, `$`, `&`, `#`, ASCII-control, and first-word checks. Lines that reach it include `shell touch`, `SHELL touch`, `include setup.in`, `if 1 then shell`, `label a`, `shell#touch` and `if 1 then "shell touch X"`. A semicolon or a newline is rejected before this scan, so those lines do not return `ForbiddenLammpcDirective` |
@@ -3499,14 +3533,15 @@ treated as canonical sampling.
 
 The `rgpot` feature consumes `rgpot_core::potential::PotentialImpl` through
 the external `rgpot_force_input_t` and `rgpot_force_out_t` callback contract.
-The `rgpot-session` feature targets the external `rgpot_md_session_*` session
-contract for creation, state transfer, force evaluation, reseeding, and
-Langevin stepping. It accepts only white-noise thermostat configurations;
-colored-noise selections return `FluxError::InvalidConfig` before a session
-can silently substitute a different noise model. These symbols are not
-declared or exported by `rgflux`. Unavailable session calls return
-`FluxError::BackendUnavailable`, while direct `liblammpc` failures return
-`FluxError::Lammpc`.
+The `rgpot-session` feature uses `rgpot_core::md_session`, which defines the
+C ABI `rgpot_md_session_*` for creation, state transfer, forces and Langevin
+steps, and loads an engine library through
+`rgpot_md_session_engine_create` at run time. These symbols are not declared
+or exported by `rgflux`. The engine accepts only white-noise thermostat
+configurations; colored-noise selections return `FluxError::InvalidConfig`
+before a session can silently substitute a different noise model. A failing
+session call returns `FluxError::Surface` with the message of the engine, and
+direct `liblammpc` failures return `FluxError::Lammpc`.
 
 ### Python
 
@@ -3539,7 +3574,7 @@ stale, and refuses a hand-written count outside the block.
 ### Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2419 qualified public item paths.
+This inventory lists 2375 qualified public item paths.
 
 #### `DynamicsEngine`
 
@@ -4379,55 +4414,6 @@ This inventory lists 2419 qualified public item paths.
 - `rgflux::engine::rgpot::RgpotSurface::energy_and_forces`
 - `rgflux::engine::rgpot::RgpotSurface::n_atoms`
 - `rgflux::engine::rgpot::RgpotSurface::new`
-- `rgflux::engine::rgpot_session`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::cell`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::constraint`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::default`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::engine`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::engine_path`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::masses`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::options`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::seed`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::spec`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::thermostat`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_cell`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_constraint`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_engine`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_engine_path`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_masses`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_options`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_seed`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_spec`
-- `rgflux::engine::rgpot_session::RgpotSessionConfig::with_thermostat`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::apply_dividing_surface`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::cell`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::constraint`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::dof`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::energy_and_forces`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::engine_kind`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::kinetic_energy`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::masses`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::new`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::positions`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::reflect_velocity`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::reseed`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::rgpot_version_major`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::set_cell`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::set_constraint`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::set_positions`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::set_thermostat`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::set_velocities`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::shoot_velocities`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::step`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::thermostat`
-- `rgflux::engine::rgpot_session::RgpotSessionEngine::velocities`
-- `rgflux::engine::rgpot_session::SessionEngineKind`
-- `rgflux::engine::rgpot_session::SessionEngineKind::Lammps`
-- `rgflux::engine::rgpot_session::SessionEngineKind::NbLib`
-- `rgflux::engine::rgpot_session::SessionEngineKind::OpenMm`
-- `rgflux::engine::rgpot_session::SessionEngineKind::engine_name`
 
 #### `error`
 
@@ -5229,6 +5215,7 @@ This inventory lists 2419 qualified public item paths.
 - `rgflux::ohtst::PlaneOptimizerConfig::norm_test`
 - `rgflux::ohtst::PlaneOptimizerConfig::patience`
 - `rgflux::ohtst::PlaneOptimizerConfig::recenter`
+- `rgflux::ohtst::PlaneOptimizerConfig::retries`
 - `rgflux::ohtst::PlaneOptimizerConfig::rotate`
 - `rgflux::ohtst::PlaneOptimizerConfig::rotation_basis`
 - `rgflux::ohtst::PlaneOptimizerConfig::sampler`
@@ -5245,6 +5232,7 @@ This inventory lists 2419 qualified public item paths.
 - `rgflux::ohtst::PlaneOptimizerConfig::with_norm_test`
 - `rgflux::ohtst::PlaneOptimizerConfig::with_patience`
 - `rgflux::ohtst::PlaneOptimizerConfig::with_recenter`
+- `rgflux::ohtst::PlaneOptimizerConfig::with_retries`
 - `rgflux::ohtst::PlaneOptimizerConfig::with_rotate`
 - `rgflux::ohtst::PlaneOptimizerConfig::with_rotation_basis`
 - `rgflux::ohtst::PlaneOptimizerConfig::with_sampler`
@@ -5260,6 +5248,7 @@ This inventory lists 2419 qualified public item paths.
 - `rgflux::ohtst::PlaneOptimum::inner_iterations`
 - `rgflux::ohtst::PlaneOptimum::iterations`
 - `rgflux::ohtst::PlaneOptimum::plane`
+- `rgflux::ohtst::PlaneOptimum::refused`
 - `rgflux::ohtst::PlaneOptimum::sample`
 - `rgflux::ohtst::PlaneOptimum::samples`
 - `rgflux::ohtst::PlaneOptimum::status`
@@ -5281,9 +5270,11 @@ This inventory lists 2419 qualified public item paths.
 - `rgflux::ohtst::PlaneSample::block_gradients`
 - `rgflux::ohtst::PlaneSample::centroid`
 - `rgflux::ohtst::PlaneSample::centroid_block_gradients`
+- `rgflux::ohtst::PlaneSample::centroid_error`
 - `rgflux::ohtst::PlaneSample::centroid_packed_gradient`
 - `rgflux::ohtst::PlaneSample::centroid_torque`
 - `rgflux::ohtst::PlaneSample::centroid_torque_error`
+- `rgflux::ohtst::PlaneSample::check_torque`
 - `rgflux::ohtst::PlaneSample::directional`
 - `rgflux::ohtst::PlaneSample::effective_samples`
 - `rgflux::ohtst::PlaneSample::equilibration`
@@ -6102,25 +6093,25 @@ Full API documentation for every item below is in the rustdoc, under `rgflux::oh
 | `SamplingMetric` | A mass matrix for the plane sampler, held as the symmetric root `L` of its inverse: the position moves by `L u` for a unit-mass velocity `u`, so the sampled density is unchanged and only the time each direction takes to decorrelate depends on it. `from_modes(modes, scales)` scales orthonormal rows by positive factors and leaves every other direction at the unit mass; `harmonic(hessian, stretch)` scales a mode of curvature `λ` by `sqrt(λ_max / max(λ, λ_max / stretch²))`, so the modes above the floor share the period of the stiffest and none is lengthened by more than `stretch` (at least 1); `dim` is the length it acts on. Both integrators use it, with the plane, the held modes, walls and the hard region kept (`howto/oh-tst`) |
 | `HarmonicReference` | A reference point (usually the saddle) whose Hessian, reached only through Hessian actions, builds the zero-variance control variates `LangevinConfig::with_control` adds. `new(point)` defaults to `hvp_step = 1e-4` and `tolerance = 1e-8` |
 | `GradientRegression` | Non-exhaustive. Zero-variance control variates fitted to the sampled gradients by cross-fitted ridge regression, for `LangevinConfig::with_regression` and `hyperplane::PlaneGradientConfig`. Defaults: `folds = 10` (at least three), `ridges = [1e-6, 1e-4, 1e-2, 1.0]` in units of the mean variance of the regressors, `tolerance = 1e-8` for the conjugate-gradient solves. Each fold takes the ridge with the smallest error on held-out records, and no correction when that predicts better than every fit. A plane with fewer than three blocks stays uncontrolled |
-| `sample_plane` | `sample_plane(surface, plane, start, config)` runs plane-restricted Langevin dynamics once and returns a `PlaneSample`; `start` is `None` to begin from the plane's own point, or `Some(configuration)` to continue a chain |
-| `PlaneSample` | One plane's sampled result: `normal_force` and `normal_force_error` (the negative normal component of the mean gradient), `grad_point`, `grad_normal` and `grad_normal_error` (`Uncontrolled` holds the raw values when control variates are applied), `centroid_torque` and `centroid_torque_error` (the torque about `centroid`), the in-plane `virial` and `virial_error` (compare against `free_dimensions * thermal` at equilibrium, `howto/pafi-ohtst-checking-convergence`), `tau` and `effective_samples` (the same autocorrelation pair as PAFI's `HyperplaneAverage`), `records`, `evaluations`, `acceptance`, `retained` configurations, and `last` (the final configuration, for restarting) |
+| `sample_plane` | `sample_plane(surface, plane, start, config)` runs plane-restricted Langevin dynamics once and returns a `PlaneSample`; `start` is `None` to begin from the plane's own point, or `Some(configuration)` to continue a chain. It returns `SaddleError::NotEquilibrated` when the two halves of the run differ in the mean force, the centroid or the torque, or when `virial` is not `free_dimensions * thermal`. The virial is not tested with a `region`, with excluded modes that are not held, or without any force in the plane (`howto/pafi-ohtst-checking-convergence`). `sample_plane_with_sampler(sampler, plane, config)` makes the same estimates from the records of a `HyperplaneSampler`. It tests the mean force alone, which has a value on every plane, and leaves `PlaneSample::check_torque` and the virial to the caller. A plane with a periodic or diffusing direction needs it, with an `AnalyticSurfaceSampler` for a `PointSurface` |
+| `PlaneSample` | One plane's sampled result: `normal_force` and `normal_force_error` (the negative normal component of the mean gradient), `grad_point`, `grad_normal` and `grad_normal_error` (`Uncontrolled` holds the raw values when control variates are applied), `centroid` and `centroid_error` (the mean configuration and its block standard error), `centroid_torque` and `centroid_torque_error` (the torque about `centroid`), the in-plane `virial` and `virial_error` (compare against `free_dimensions * thermal` at equilibrium, `howto/pafi-ohtst-checking-convergence`), `tau` (the longest autocorrelation time of the force, the position and the torque) and `effective_samples` (the independent records behind the force), `records`, `evaluations`, `acceptance`, `retained` configurations, and `last` (the final configuration, for restarting). `check_torque` returns `SaddleError::NotEquilibrated` when the two halves of the run differ in the centroid or the torque; `directional` calls it for a direction that turns the plane. Each error is a standard error over `block_gradients.nrows()` blocks, so an interval takes its multiple from Student's \(t\) with one degree of freedom less than that |
 | `Uncontrolled` | The raw (uncontrolled) `normal_force`, its error, `grad_normal` and its error, and `centroid_torque` and its error, kept on `PlaneSample` whenever control variates were applied |
 
 ## Engines
 | Type | Role |
 |------+------|
 | `HyperplaneSampler` | The trait every constrained-ensemble engine implements: it samples one `Hyperplane` under a `HyperplaneSampleBudget` and returns a `HyperplaneEnsemble` of `HyperplaneObservation`. `reversible_work`, `reversible_work_along` and PAFI's `average_hyperplane_with_sampler` take one. A record with a value that is not finite is `SaddleError::NonFinite` |
-| `AnalyticSurfaceSampler` | The reference `HyperplaneSampler` for a `PointSurface`: projected BAOAB or GHMC dynamics. `new(&surface, config)` then `with_start(position)` seeds the first plane, as the `start` argument of `sample_plane` does |
+| `AnalyticSurfaceSampler` | The dynamics of `sample_plane`, projected BAOAB or GHMC, as a `HyperplaneSampler` for any `PointSurface`. `new(&surface, config)` then `with_start(position)` seeds the first plane, as the `start` argument of `sample_plane` does. Every later plane starts from the last configuration of the one before |
 | `HyperplaneDynamics` | The trait that shoots trajectories from a plane for `transmission_coefficient` |
 | `AnalyticSurfaceDynamics` | The reference `HyperplaneDynamics` for a `PointSurface`: `new(&surface)` |
 
 ## Plane optimization
 | Type | Role |
 |------+------|
-| `PlaneOptimizerConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `max_records = 16_000`, `norm_test = 0.5`, `max_translation = 0.1`, `max_rotation = 0.05`, `metric = PlaneMetric::Blocks`, `metric_rank = 32`, `rotation_basis = None`, `translate = true`, `rotate = true`, `recenter = true`, `confidence = 2.0`, `tolerance = 0.0`, `patience = 3`, `max_iterations = 100`, `max_evaluations = 10_000_000`. `with_sampler` sets the `LangevinConfig` each trial plane is sampled with; `with_rotation_basis` restricts the sphere of normals to a subspace. `max_evaluations` has to admit the first sample and, with `PlaneMetric::Harmonic`, the Hessian actions of the metric before it |
+| `PlaneOptimizerConfig` | Non-exhaustive. Defaults: `sampler = LangevinConfig::default()`, `retries = 3`, `max_records = 16_000`, `norm_test = 0.5`, `max_translation = 0.1`, `max_rotation = 0.05`, `metric = PlaneMetric::Blocks`, `metric_rank = 32`, `rotation_basis = None`, `translate = true`, `rotate = true`, `recenter = true`, `confidence = 2.0`, `tolerance = 0.0`, `patience = 3`, `max_iterations = 100`, `max_evaluations = 10_000_000`. `with_sampler` sets the `LangevinConfig` each trial plane is sampled with; `with_retries` sets how often a plane is sampled again when its sample is refused as not equilibrated; `with_rotation_basis` restricts the sphere of normals to a subspace. `tolerance` is a mass-weighted length for the move of the plane and an angle in radians for the turn of its normal. `max_evaluations` has to admit the first sample and, with `PlaneMetric::Harmonic`, the Hessian actions of the metric before it |
 | `PlaneMetric` | `Blocks` (the default, weights the sphere by `l^2` with `l = max_translation / max_rotation`) or `Harmonic(HarmonicReference)` (the Hessian at a reference point as the sphere's tangent metric, so a step on a quadratic saddle is a Newton step) |
 | `PlaneOptimizer` | `new(seed, config)` then `run(surface)`: a Riemannian trust region on the product manifold of the sphere of normals and the offset along it, reporting the optimized plane in `PlaneOptimum::plane` |
-| `PlaneOptimum` | The optimized `plane`, the outer iterations that sampled a trial plane, the inner (truncated conjugate-gradient) iterations, accepted planes, planes sampled, and force (and Hessian-action) evaluations |
+| `PlaneOptimum` | The optimized `plane`, the outer iterations that sampled a trial plane, the inner (truncated conjugate-gradient) iterations, accepted planes, samples taken, those of them `refused` as not equilibrated, and force (and Hessian-action) evaluations |
 | `PlaneTrace` | One of the optimizer's accepted planes along its own iterates: `plane`, `normal_force` and its error, and the length `rotation` of the torque about the pivot, with its `rotation_error` and the `records` sampled. `PlanePath::trace` threads these into a path for `reversible_work_along` |
 | `PlaneOptimizerStatus` | Why `PlaneOptimizer::run` stopped: `Converged` when the gradient blocks and the step to the plane passed the convergence test for the configured patience, or the gradient vanished exactly, `MaxIterations` when the outer iteration cap was reached with a finite last estimate, or `MaxEvaluations` when another sample would exceed the evaluation cap |
 
@@ -6228,8 +6219,8 @@ The site carries the `rustdoc` output of the crate, built from the same commit a
      - Colored-noise generalized Langevin thermostat
    * - `rgflux::engine::rgpot <../rustdoc/rgflux/engine/rgpot/index.html>`_
      - ``RgpotSurface`` over ``rgpot-core`` callbacks (feature ``rgpot``)
-   * - `rgflux::engine::rgpot_session <../rustdoc/rgflux/engine/rgpot_session/index.html>`_
-     - ``RgpotSessionEngine`` over the ``rgpot`` MD session ABI (feature ``rgpot-session``)
+   * - `rgflux::engine::md_session <../rustdoc/rgflux/engine/md_session/index.html>`_
+     - ``MdSessionEngine`` over an MD session of ``rgpot-core`` (feature ``rgpot-session``)
    * - `rgflux::engine::lammpc <../rustdoc/rgflux/engine/lammpc/index.html>`_
      - ``LammpcEngine`` over ``liblammpc`` (feature ``lammpc``)
    * - `rgflux::pafi <../rustdoc/rgflux/pafi/index.html>`_
@@ -6326,6 +6317,8 @@ The full list of references is on the doc:`Bibliography <reference/bibliography>
 - Current stable Rust with `clippy` and `rustfmt`.
 - `jq` and `rustup` for minimum supported Rust version (`rust-version = "1.89"`) checks.
 - Python 3.12+ and Emacs 29+ (`emacs-nox`) when building the Sphinx documentation from `docs/orgmode`.
+- The `capnp` command-line tool when checking the `rgpot-session` or `lammpc`
+  feature.
 - An installed `liblammpc` and its LAMMPS runtime when checking the `lammpc`
   feature or `--all-features`.
 
@@ -6372,7 +6365,7 @@ The `docs` workflow runs the same commands on every pull request, with the rustd
 
 ## Dependency pins
 
-`rgsaddle` 2.1, `rgmin` 1.6, `rgpot-core` 3.8.0, and the `rgpot-pair` 3.8.0 dev-dependency are required from crates.io with caret requirements (`version = "2.1"` and the matching requirements for the others), so downstream builds can unify patch releases. `Cargo.lock` resolves every package from crates.io, and the manifest has no git dependency and no `[patch.crates-io]` table. A git source that does appear must pin a full 40-hex commit `rev`, never a branch or tag name. `ci/check_dependency_pins.py` enforces those rules, checks that each locked version satisfies its requirement, and verifies that `Cargo.lock` and `cargo tree -d --features rgpot,rgpot-session` resolve a single copy of `rgflux`, `rgsaddle`, `rgmin`, `rgpot-core`, `eindir-core`, `dlpk`, `linkcell` and `minimage`. The `lammpc` feature is left out because it links `liblammpc`.
+`rgsaddle` 3, `rgmin` 2, `rgpot-core` 3.8.0, and the `rgpot-pair` 3.8.0 dev-dependency are required from crates.io with caret requirements (`version = "3"` and the matching requirements for the others), so downstream builds can unify patch releases. `rgconf` has two bounds, because the messages that the `conf` feature reads are the same from 0.6 to 0.8. `Cargo.lock` resolves every package from crates.io, and the manifest has no git dependency and no `[patch.crates-io]` table. A git source that does appear must pin a full 40-hex commit `rev`, never a branch or tag name. `ci/check_dependency_pins.py` enforces those rules, checks that each locked version satisfies its requirement, and verifies that `Cargo.lock` and `cargo tree -d --features rgpot,rgpot-session` resolve a single copy of `rgflux`, `rgsaddle`, `rgmin`, `rgsafemath-core`, `rgpot-core`, `rgpot-pair`, `rgconf`, `eindir-core`, `dlpk`, `linkcell`, `minimage`, `readcon-core` and `readcon-db`. The `lammpc` feature is left out because it links `liblammpc`.
 
 ## Changelog fragments
 
@@ -6407,6 +6400,32 @@ Report issues at https://github.com/OmniPotentRPC/rgflux/issues. Maintainer: Roh
 ## Changelog
 
 # towncrier release notes start
+
+## 3.0.0 (2026-12-24)
+
+### Breaking
+
+- `HyperplaneConfig::sample_steps` defaults to 40_000. At the default step, 30 seeds of the documented coupled harmonic are refused at 4_000 steps and one is still refused at 20_000; 40_000 accepts all 30. `FluxError::UnresolvedCorrelation` names `HyperplaneConfig::sample_steps`, `PafiConfig::sample_steps` and `StatsConfig::batch_size` as what to change.
+- `sample_plane` refuses runs that have not equilibrated where it returned an estimate before. It compares the two halves of a run in the centroid and in the torque as well as in the mean force, which need not depend on the direction that is slow, and it compares the virial with `free_dimensions * kT`. Both return `SaddleError::NotEquilibrated`. Of 20_000 runs at equilibrium the new tests refused at most 21. The samples of `sample_plane_with_sampler` and `hyperplane::plane_gradient` are tested in the mean force alone, as before, and in the centroid and the torque where those are used: `PlaneSample::directional` for a direction that turns the plane, the work along a path that turns, a `PlaneOptimizer` that turns the plane, and `adaptive_ohtst_string_rate` return the same error. `basin_density` and `rgflux_ohtst_run` use the mean force and test nothing else. A refused plane needs more records or a longer `burn_in`. A surface that has no force along a direction has to name it in `PointSurface::excluded_modes`, and a plane along which something diffuses, such as a periodic coordinate, goes through `sample_plane_with_sampler` with an `AnalyticSurfaceSampler`. The virial is not compared with a `region`, with excluded modes that are not held, or without any force in the plane.
+- The feature `rgpot-session` gives `engine::md_session::MdSessionEngine`, which runs the dynamics of an external MD code. The module `engine::rgpot_session` with `RgpotSessionEngine`, `RgpotSessionConfig` and `SessionEngineKind` is removed: it had no session behind it and answered every force and every step with `FluxError::BackendUnavailable`. Pass an opened session of `rgpot_core::md_session` to `MdSessionEngine::new` in its place. `rgpot-md-session` stays as the former name of the feature. `rgpot-session` now needs the `capnp` command at build time, as `lammpc` does.
+- rgflux requires `rgsaddle` 3, `rgmin` 2, `readcon-core` 0.27 and `readcon-db` 0.4, and takes `rgconf` 0.6 to 0.8. Its functions take and return types of these crates, among them `PointSurface`, `Hyperplane` and `SaddleError` of `rgsaddle`, `Method` of `rgmin`, `ConFrame` of `readcon-core` and `ConCorpus` of `readcon-db`. A crate that names one of them itself moves to the same version together with rgflux. `rgsaddle` 3 has no feature `ohtst`; a manifest that asks for it drops it. The recorded trajectories and averages of the test suite stay the same.
+
+### Removed
+
+- `librgflux` no longer exports the 34 `minimage_*` functions of the `minimage` crate, which `include/rgflux.h` does not declare. A program that calls them links `libminimage`. The 31 functions of the header and ABI 1.2 stay.
+
+### Added
+
+- `PlaneSample::centroid_error` is the block standard error of each component of the centroid, and `PlaneSample::check_torque` tests whether the centroid and the torque of a run have equilibrated. The blocks are now also at least twice as long as the autocorrelation time of the position, so `PlaneSample::tau` can be larger and the blocks fewer on a plane with a small mean force.
+
+### Fixed
+
+- `MdSessionEngine::check_rigid_translation` gives an error for a group with an atom that the session does not have. It stopped the program with an index out of bounds.
+- `MdSessionEngine` gives every state noise of its own. A session starts its SplitMix64 sequence at the seed it gets, and the engine moved that seed by the increment of the generator at each new state, so the noise after a new state was the last stream, shifted by one number. The shots of `kappa` are numbered by the same increment and were shifted copies of the first one. Seeds are now hashed before they reach the session, and `reseed` with the seed in use starts its stream again instead of going on with it. Runs with the same seed draw other noise than before.
+- `MdSessionEngine` projects new positions, new velocities and the state under a new plane onto the active hyperplane at once, as `DynamicsEngine` asks of every engine. They stayed off the plane until the next step, where the session projects them, so a caller that read positions, energy or forces before that step got a point off the plane. The samplers of this crate step first and give the same results as before. Positions, velocities and normals of another length give `FluxError::Shape`, and a session whose state is not finite or has another length than its masses is refused.
+- `PlaneOptimizer` samples a plane again, with the next seed, when its sample is refused as not equilibrated, up to `PlaneOptimizerConfig::retries` times, three by default. The test of the two halves refuses up to two in a thousand samples at equilibrium by chance, and one such refusal ended the whole search. `PlaneOptimum::refused` counts the refused samples, and `PlaneOptimum::samples` includes them. The documentation of `PlaneOptimizerConfig::tolerance` says what it is measured in: a mass-weighted length for the move of the plane and radians for the turn of its normal.
+- `pafi_profile`, `transmission_coefficient`, `displacement_transmission` and `GradientRegression` return the error of the first plane, shot or fold that fails. They run in parallel and returned the error that came first in time, so a call with several failures could give another error from run to run.
+- The note on the generalized Langevin noise states the Hermitian square root of `C - T C T^T` with `C = kT I`. The discrete update already uses that root, and one step of it leaves the canonical covariance `kT I`.
 
 ## 2.0.0 (2026-12-23)
 

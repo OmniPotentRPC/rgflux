@@ -313,7 +313,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cc<span class="w"> </span>-std<span class="o">=</span>c11<span class="w"> </span>-I<span class="w"> </span>include<span class="w"> </span>barrier.c<span class="w"> </span>-ldl<span class="w"> </span>-o<span class="w"> </span>barrier
 </span><span data-line="2"><span class="gp">$ </span>./barrier<span class="w"> </span>target/release/librgflux.so
-</span><span data-line="3"><span class="go">library 2.0.0: barrier 0.9900</span>
+</span><span data-line="3"><span class="go">library 3.0.0: barrier 0.9900</span>
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">tests/c/abi_host.c</span></code> is a host of the same kind that runs all four methods and compares each with an exact value.</p>
@@ -328,7 +328,7 @@ data-aria-dark="Switch to auto color mode">
 <h2>PAFI and OH-TST<a class="headerlink" href="#pafi-and-oh-tst" title="Link to this heading">#</a></h2>
 <p>Both methods take the surface as a <code class="docutils literal notranslate"><span class="pre">rgflux_point_surface_fn</span></code>: positions in, energy and gradient out. A run may enter it from more than one thread at once, so it must be thread safe. The positions are finite, and an energy or a gradient that is not finite ends the run with <code class="docutils literal notranslate"><span class="pre">RGFLUX_NON_FINITE</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">rgflux_pafi_create</span></code> takes the path as <code class="docutils literal notranslate"><span class="pre">n_frames</span></code> rows of <code class="docutils literal notranslate"><span class="pre">n_dof</span></code> doubles and, optionally, the arc lengths of the planes. <code class="docutils literal notranslate"><span class="pre">rgflux_pafi_result</span></code> returns the barrier with its standard error, and <code class="docutils literal notranslate"><span class="pre">rgflux_pafi_profile</span></code> the mean force and the free energy on every plane.</p>
-<p><code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_create</span></code> takes a point and a normal in mass-weighted coordinates. <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_run</span></code> samples that plane and shoots from the retained configurations. The coefficient is counted at the end of the halves (<code class="docutils literal notranslate"><span class="pre">RGFLUX_OHTST_COUNT_FINAL</span></code>) or at the first crossing (<code class="docutils literal notranslate"><span class="pre">RGFLUX_OHTST_COUNT_FIRST_CROSSING</span></code>). <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_result</span></code> returns <span class="math notranslate nohighlight">\(\kappa\)</span>, its block standard error and the shot counts, and <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_curve</span></code> returns <span class="math notranslate nohighlight">\(\kappa(t)\)</span> at the checkpoints.</p>
+<p><code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_create</span></code> takes a point and a normal in mass-weighted coordinates. <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_run</span></code> samples that plane and shoots from the retained configurations. A mean force that drifts over the sample returns <code class="docutils literal notranslate"><span class="pre">RGFLUX_NOT_EQUILIBRATED</span></code>. A direction without a force, such as a rigid translation, may stay in the plane: the configuration diffuses along it, and neither the mean force nor <span class="math notranslate nohighlight">\(\kappa\)</span> depends on it. The coefficient is counted at the end of the halves (<code class="docutils literal notranslate"><span class="pre">RGFLUX_OHTST_COUNT_FINAL</span></code>) or at the first crossing (<code class="docutils literal notranslate"><span class="pre">RGFLUX_OHTST_COUNT_FIRST_CROSSING</span></code>). <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_result</span></code> returns <span class="math notranslate nohighlight">\(\kappa\)</span>, its block standard error and the shot counts, and <code class="docutils literal notranslate"><span class="pre">rgflux_ohtst_curve</span></code> returns <span class="math notranslate nohighlight">\(\kappa(t)\)</span> at the checkpoints.</p>
 </section>
 <section id="lambda-integration-on-a-fixed-plane">
 <h2>Lambda integration on a fixed plane<a class="headerlink" href="#lambda-integration-on-a-fixed-plane" title="Link to this heading">#</a></h2>
@@ -397,7 +397,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=51b770b3"></script>
+      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

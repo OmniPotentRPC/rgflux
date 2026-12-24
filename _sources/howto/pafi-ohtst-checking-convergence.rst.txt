@@ -50,15 +50,15 @@ PAFI: ``tau`` and ``n_eff``
 
 ::
 
-    PAFI under-sampled: refused, constrained ensemble has only 9.023 effective samples after 225 steps; at least 10.000 are required
+    PAFI under-sampled: refused, constrained ensemble has only 5.280 effective samples after 222 steps; at least 10.000 are required
     PAFI settled: barrier 0.97572 +/- 0.00268, worst tau 61.87, worst n_eff 48.5
 
-The under-sampled run, 60 samples a step apart, is refused: its tail carries 9.02 effective samples behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run's worst ``n_eff``, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low ``n_eff`` means the run needs to be longer; the sampler enforces that for a plane below ``blocks``, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least ``ceil(2 tau)`` records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from ``tutorials/pafi``, 1.04418 at the same ``kT``: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial's own number.)
+The under-sampled run, 60 samples a step apart, is refused: the first plane that fails has 5.28 effective samples in its tail behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run's worst ``n_eff``, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low ``n_eff`` means the run needs to be longer; the sampler enforces that for a plane below ``blocks``, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least ``ceil(2 tau)`` records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from ``tutorials/pafi``, 1.04418 at the same ``kT``: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial's own number.)
 
 OH-TST: the virial check and quadrature overlap
 -----------------------------------------------
 
-``PlaneSample::virial`` is the in-plane virial :math:`\langle (P \nabla V) \cdot (q - p) \rangle`, where :math:`P` projects onto the plane's free directions; at equilibrium on an unconstrained plane it should sit within error of ``free_dimensions * kT`` (equipartition), and a run that misses it by several standard errors has a time step too large or a chain that has not equilibrated:
+``PlaneSample::virial`` is the in-plane virial :math:`\langle (P \nabla V) \cdot (q - p) \rangle`, where :math:`P` projects onto the plane's free directions; at equilibrium on a plane that the surface confines it is ``free_dimensions * kT`` (equipartition), and a run that misses it is too short or moves along a direction that nothing confines. ``sample_plane`` makes this comparison itself. It also compares the two halves of the run, in the mean force, the centroid and the torque, and returns ``SaddleError::NotEquilibrated`` when any of these differences is larger than a run at equilibrium shows. The torque needs its own test, because the mean force need not depend on the direction that is slow. The example prints the numbers behind the virial:
 
 .. code:: rust
 
@@ -81,10 +81,28 @@ OH-TST: the virial check and quadrature overlap
 
 ::
 
-    OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 6.08, effective samples 222.4)
+    OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 7.31, effective samples 222.4)
     deviation from equipartition: 0.56 standard errors
 
-0.56 standard errors from the expected virial is an unremarkable sampling fluctuation; a run reporting several standard errors off this check, instead, points at the time step or burn-in before the sampled free energy itself is trusted.
+0.56 standard errors from the expected virial is an unremarkable sampling fluctuation. The refusal starts where Student's :math:`t` leaves a probability of 0.0003, because an error computed from few blocks is itself uncertain: at 4.4 standard errors with 20 blocks and at 19.8 with four. A run without a large excursion finds a low virial and a small error at once, so the test takes at least the error of a harmonic plane, ``kT * sqrt(2 * free_dimensions / N)`` for ``N`` independent records.
+
+A refused plane needs more ``records`` and a longer ``burn_in``. When a long run is refused too, the surface leaves a direction of the plane free. A direction without any force, such as a rigid translation, belongs to ``PointSurface::excluded_modes``, which the dynamics holds. ``sample_plane`` does not test the virial with a ``region``, whose hard wall adds a surface term.
+
+Along a periodic coordinate, or in a liquid, the configuration diffuses. Such a plane has a mean force but no centroid, and the virial has no known value, so a share of its runs fails these tests however long they are. ``sample_plane_with_sampler`` tests the mean force alone. With an ``AnalyticSurfaceSampler`` it runs the same dynamics. What the result is used for decides which test it still needs:
+
+.. table::
+
+    +------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
+    | Used for                                                                                                                     | Test                                                                                     |
+    +==============================================================================================================================+==========================================================================================+
+    | ``normal_force``, the work between parallel planes                                                                           | made before the sample is returned                                                       |
+    +------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
+    | ``centroid``, ``grad_normal``, ``centroid_torque``                                                                           | ``PlaneSample::check_torque``                                                            |
+    +------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
+    | ``directional``, the work along a path that turns, a ``PlaneOptimizer`` that turns the plane, ``adaptive_ohtst_string_rate`` | they call ``check_torque`` themselves                                                    |
+    +------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
+    | ``virial``                                                                                                                   | compare it with ``free_dimensions * thermal`` where the surface confines every direction |
+    +------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
 
 ``ReversibleWorkConfig::min_overlap`` and ``ReversibleWork::warnings`` are the other convergence signal: when neighbouring nodes along a ``PlanePath`` share too little configuration-space overlap, BAR and MBAR run out of the shared support their estimators need, and a node pair below the threshold is named in ``warnings``. A separate, equally common failure needs no overlap warning at all: too few nodes to resolve the curve between them. ``V = (x^2 - 1)^2`` has zero slope at both the reactant, :math:`x=-1`, and the saddle, :math:`x=0`, so a two-node trapezoid, which only sees the slope at the two endpoints, badly underestimates everything the curve does between them:
 

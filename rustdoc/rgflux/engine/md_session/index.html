@@ -1,17 +1,88 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Live `DynamicsEngine` over an `rgpot` MD session."><title>rgflux::engine::md_session - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module md_session</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">2.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module md_<wbr>session</a></h2><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In rgflux::<wbr>engine</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">engine</a></div><h1>Module <span>md_<wbr>session</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/engine/md_session.rs.html#1-505">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Live <a href="../trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a> over an <code>rgpot</code> MD session.</p>
-<p><a href="struct.MdSessionEngine.html" title="struct rgflux::engine::md_session::MdSessionEngine"><code>MdSessionEngine</code></a> runs any backend of <code>rgpot_core::md_session</code>: the
-nblib engine on a topology text or on a GROMACS run input file, OpenMM, or
-a custom [<code>MdSession</code>]. The session owns the integrator, its rigid
-constraints and the random stream, and reports the hyperplane multiplier
-of every step.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Dynamics of an external MD code over a session of `rgpot_core::md_session`."><title>rgflux::engine::md_session - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module md_session</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../rgflux/index.html">rgflux</a><span class="version">3.0.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module md_<wbr>session</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#units" title="Units">Units</a></li><li><a href="#hyperplane" title="Hyperplane">Hyperplane</a></li><li><a href="#noise" title="Noise">Noise</a></li><li><a href="#example" title="Example">Example</a></li><li><a href="#references" title="References">References</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In rgflux::<wbr>engine</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">rgflux</a>::<wbr><a href="../index.html">engine</a></div><h1>Module <span>md_<wbr>session</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/rgflux/engine/md_session.rs.html#1-906">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Dynamics of an external MD code over a session of <code>rgpot_core::md_session</code>.</p>
+<p>The session holds the state, evaluates the forces and integrates with its
+own rigid constraints; <a href="struct.MdSessionEngine.html" title="struct rgflux::engine::md_session::MdSessionEngine"><code>MdSessionEngine</code></a> gives it the interface of
+<a href="../trait.DynamicsEngine.html" title="trait rgflux::engine::DynamicsEngine"><code>DynamicsEngine</code></a>, so every sampler of this crate runs on it. A session is
+a Rust type that implements [<code>MdSession</code>], or an engine library that exports
+<code>rgpot_md_session_engine_create</code>, opened with
+<a href="rgpot_core::md_session::CAbiMdSession::open_engine"><code>CAbiMdSession::open_engine</code></a>.
+<code>rgpot</code> builds two such libraries:</p>
+<div class="table"><table><thead><tr><th>Library</th><th><code>spec</code></th><th><code>options</code></th></tr></thead><tbody>
+<tr><td><code>libnblib_engine.so</code>, GROMACS <code>nblib</code></td><td><code>tpr PATH</code> with a run input file, or a topology text that begins with <code>nblib 1</code></td><td><code>threads=N</code> with a run input file</td></tr>
+<tr><td><code>libopenmm_engine.so</code>, OpenMM</td><td>the XML of a serialized <code>System</code></td><td>the platform, <code>Reference</code> when absent</td></tr>
+</tbody></table>
+</div>
+<p><a href="struct.MdSessionEngine.html#method.new" title="associated function rgflux::engine::md_session::MdSessionEngine::new"><code>MdSessionEngine::new</code></a> reads the forces at the current state. A run input
+file brings the box and the positions along. A topology text and a <code>System</code>
+bring no positions, so set them on the session first, and with a topology
+text the box too.</p>
+<h3 id="units"><a class="doc-anchor" href="#units">§</a>Units</h3>
 <p>Units are Angstrom, ps and eV. The session counts mass in amu, and
 <code>1 eV = 9648.5 amu A^2 / ps^2</code>, so <a href="struct.MdSessionEngine.html#method.masses" title="method rgflux::engine::md_session::MdSessionEngine::masses"><code>MdSessionEngine::masses</code></a> are in
 <code>eV ps^2 / A^2</code>. With them <code>m v^2</code> and <code>k_B T</code> are both in eV.</p>
-<p>The noise of a run follows from the seed given to
-<a href="../trait.DynamicsEngine.html#tymethod.reseed" title="method rgflux::engine::DynamicsEngine::reseed"><code>DynamicsEngine::reseed</code></a> and from the number of states set since. A new
-state therefore starts a new stream instead of replaying the last one.</p>
-<p>A hyperplane normal that does not move rigid groups as a whole couples to
-their constraints. The mean of the multiplier is then not the free-energy
+<h3 id="hyperplane"><a class="doc-anchor" href="#hyperplane">§</a>Hyperplane</h3>
+<p>A new plane, new positions and new velocities are projected onto the active
+hyperplane at once. Rigid groups follow when the next run starts: the
+session then solves the plane and its own constraints together (Ryckaert,
+Ciccotti, and Berendsen 1977; Andersen 1983; Leimkuhler and Matthews 2016).</p>
+<p><a href="../struct.StepReport.html#structfield.constraint_force" title="field rgflux::engine::StepReport::constraint_force"><code>StepReport::constraint_force</code></a> and <a href="struct.MdSessionEngine.html#method.run" title="method rgflux::engine::md_session::MdSessionEngine::run"><code>MdSessionEngine::run</code></a> report the
+multiplier <code>lambda = -(n^T M^-1 F) / (n^T M^-1 n)</code> as the mean of the two
+force kicks of a step, <code>(lambda(x_k) + lambda(x_{k+1})) / 2</code>, where
+<a href="../native/struct.NativeEngine.html" title="struct rgflux::engine::native::NativeEngine"><code>NativeEngine</code></a> reports
+<code>lambda(x_{k+1})</code>. Both have the same mean over a run, which is <code>dF/dc</code>
+(Sprik and Ciccotti 1998).</p>
+<p>A normal that does not move the rigid groups as a whole couples to their
+constraints. The mean of the multiplier is then not the free-energy
 derivative, because the metric determinant varies over the plane.
-<a href="struct.MdSessionEngine.html#method.check_rigid_translation" title="method rgflux::engine::md_session::MdSessionEngine::check_rigid_translation"><code>MdSessionEngine::check_rigid_translation</code></a> refuses such a normal.</p>
+<a href="struct.MdSessionEngine.html#method.check_rigid_translation" title="method rgflux::engine::md_session::MdSessionEngine::check_rigid_translation"><code>MdSessionEngine::check_rigid_translation</code></a> refuses such a normal, and
+<a href="struct.MdSessionEngine.html#method.metrics" title="method rgflux::engine::md_session::MdSessionEngine::metrics"><code>MdSessionEngine::metrics</code></a> gives the plane metric for the correction.</p>
+<h3 id="noise"><a class="doc-anchor" href="#noise">§</a>Noise</h3>
+<p>The noise of a run follows from the seed given to
+<a href="../trait.DynamicsEngine.html#tymethod.reseed" title="method rgflux::engine::DynamicsEngine::reseed"><code>DynamicsEngine::reseed</code></a> or <a href="../trait.DynamicsEngine.html#tymethod.shoot_velocities" title="method rgflux::engine::DynamicsEngine::shoot_velocities"><code>DynamicsEngine::shoot_velocities</code></a> and from
+the number of states set since. A run that goes on from the last one
+continues its stream; a new state starts a stream of its own.</p>
+<h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::path::Path;
+
+<span class="kw">use </span>rgflux::cu_reference::BOLTZMANN_EV_PER_K;
+<span class="kw">use </span>rgflux::engine::md_session::MdSessionEngine;
+<span class="kw">use </span>rgflux::engine::{DynamicsEngine, ThermostatConfig};
+<span class="kw">use </span>rgpot_core::md_session::CAbiMdSession;
+
+<span class="comment">// SAFETY: the library is an MD engine of the rgpot release this crate uses.
+</span><span class="kw">let </span>session = <span class="kw">unsafe </span>{
+    CAbiMdSession::open_engine(
+        Path::new(<span class="string">"libnblib_engine.so"</span>),
+        <span class="string">b"tpr topol.tpr"</span>,
+        <span class="prelude-val">Some</span>(<span class="string">"threads=4"</span>),
+    )
+}<span class="question-mark">?</span>;
+<span class="kw">let </span>thermostat = ThermostatConfig::default()
+    .with_gamma(<span class="number">1.0</span>)
+    .with_temperature(<span class="number">300.0</span>)
+    .with_boltzmann(BOLTZMANN_EV_PER_K);
+<span class="kw">let </span><span class="kw-2">mut </span>engine = MdSessionEngine::new(session, thermostat)<span class="question-mark">?</span>;
+engine.shoot_velocities(<span class="number">7</span>)<span class="question-mark">?</span>;
+<span class="kw">for _ in </span><span class="number">0</span>..<span class="number">1000 </span>{
+    <span class="kw">let </span>report = engine.step(<span class="number">0.001</span>)<span class="question-mark">?</span>;
+    <span class="macro">println!</span>(<span class="string">"{} eV"</span>, report.potential_energy + report.kinetic_energy);
+}</code></pre></div><h3 id="references"><a class="doc-anchor" href="#references">§</a>References</h3>
+<ul>
+<li>Andersen, H. C. (1983). <em>Rattle: A “velocity” version of the shake
+algorithm for molecular dynamics calculations</em>. Journal of Computational
+Physics, 52, 24-34. <a href="https://doi.org/10.1016/0021-9991(83)90014-1">https://doi.org/10.1016/0021-9991(83)90014-1</a></li>
+<li>Leimkuhler, B., and Matthews, C. (2016). <em>Efficient molecular dynamics
+using geodesic integration and solvent-solute splitting</em>. Proceedings of
+the Royal Society A, 472, 20160138. <a href="https://doi.org/10.1098/rspa.2016.0138">https://doi.org/10.1098/rspa.2016.0138</a></li>
+<li>Ryckaert, J.-P., Ciccotti, G., and Berendsen, H. J. C. (1977). <em>Numerical
+integration of the cartesian equations of motion of a system with
+constraints: molecular dynamics of n-alkanes</em>. Journal of Computational
+Physics, 23, 327-341. <a href="https://doi.org/10.1016/0021-9991(77)90098-5">https://doi.org/10.1016/0021-9991(77)90098-5</a></li>
+<li>Sprik, M., and Ciccotti, G. (1998). <em>Free energy from constrained
+molecular dynamics</em>. The Journal of Chemical Physics, 109, 7737-7744.
+<a href="https://doi.org/10.1063/1.477419">https://doi.org/10.1063/1.477419</a></li>
+<li>Steele, G. L., Lea, D., and Flood, C. H. (2014). <em>Fast splittable
+pseudorandom number generators</em>. Proceedings of the 2014 ACM
+International Conference on Object Oriented Programming Systems Languages
+&amp; Applications, 453-472. <a href="https://doi.org/10.1145/2660193.2660195">https://doi.org/10.1145/2660193.2660195</a></li>
+</ul>
 </div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.MdSessionEngine.html" title="struct rgflux::engine::md_session::MdSessionEngine">MdSession<wbr>Engine</a></dt><dd>An engine that integrates through an <code>rgpot</code> MD session.</dd></dl></section></div></main></body></html>

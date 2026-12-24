@@ -106,7 +106,7 @@
 <a href=#106 id=106 data-nosnippet>106</a>//! [`forward_flux_rate`] accepts `&amp;mut E` for any `E: DynamicsEngine + ?Sized`
 <a href=#107 id=107 data-nosnippet>107</a>//! (`NativeEngine` over `PointSurface`, `EindirSurface`, or `RgpotSurface`,
 <a href=#108 id=108 data-nosnippet>108</a>//! `LammpcEngine` under the `lammpc` feature when a constraint is active, or
-<a href=#109 id=109 data-nosnippet>109</a>//! `RgpotSessionEngine` once `rgpot_core::md_session` is linked). On entry it
+<a href=#109 id=109 data-nosnippet>109</a>//! `MdSessionEngine` under the `rgpot-session` feature). On entry it
 <a href=#110 id=110 data-nosnippet>110</a>//! captures an `EngineSnapshot` and restores `positions`, `velocities`,
 <a href=#111 id=111 data-nosnippet>111</a>//! `cell`, `thermostat`, and `constraint` before returning; the stochastic
 <a href=#112 id=112 data-nosnippet>112</a>//! stream is left where the flux and trial [`DynamicsEngine::reseed`] calls
