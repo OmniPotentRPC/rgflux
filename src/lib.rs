@@ -110,6 +110,7 @@
 
 #[macro_use]
 mod config;
+mod parallel;
 
 pub mod adaptive_ohtst;
 pub mod cu_reference;

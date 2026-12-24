@@ -128,10 +128,10 @@
 use std::sync::Arc;
 
 use ndarray::Array1;
-use rayon::prelude::*;
 use rgmin::{Method, StopNorm};
 
 use crate::kappa::quench::{QuenchConfig, Quenched, descend};
+use crate::parallel::try_map;
 use rgsaddle::Region;
 use rgsaddle::arc_path::{ArcPath, PathGeometry};
 use rgsaddle::error::SaddleError;
@@ -1172,7 +1172,7 @@ pub fn integrate_profile(
 /// An error from any plane ends the call: a failed [`PointSurface`]
 /// evaluation, a vanishing tangent, a gradient of the wrong length or not
 /// finite, or [`PafiConfig::max_jump`] rejecting more stretches than there
-/// are blocks.
+/// are blocks. Of several errors it returns the one of the first arc.
 ///
 /// When [`PafiConfig::target_error`] is set, planes are resampled until the
 /// barrier error is at or below that target or [`PafiConfig::max_rounds`]
@@ -1241,20 +1241,17 @@ fn sample_planes<S: PointSurface + Sync>(
     config: &PafiConfig,
     salt: u64,
 ) -> Result<Vec<HyperplaneAverage>, SaddleError> {
-    arcs.par_iter()
-        .enumerate()
-        .map(|(index, arc)| {
-            let geometry = path.geometry(*arc)?;
-            let local = config.clone().with_seed(
-                config
-                    .seed
-                    .wrapping_add(salt)
-                    .wrapping_add(index as u64)
-                    .wrapping_add(1),
-            );
-            average_hyperplane(surface, &geometry, &local)
-        })
-        .collect()
+    try_map(arcs.len(), |index| {
+        let geometry = path.geometry(arcs[index])?;
+        let local = config.clone().with_seed(
+            config
+                .seed
+                .wrapping_add(salt)
+                .wrapping_add(index as u64)
+                .wrapping_add(1),
+        );
+        average_hyperplane(surface, &geometry, &local)
+    })
 }
 
 fn profile_of(
