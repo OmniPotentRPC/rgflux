@@ -1,0 +1,1 @@
+The note on the generalized Langevin noise states the Hermitian square root of =C - T C T^T= with =C = kT I=. The discrete update already uses that root, and one step of it leaves the canonical covariance =kT I=.

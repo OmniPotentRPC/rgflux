@@ -4,7 +4,8 @@
 //! Theory Comput. 6, 1170 (2010), as implemented by i-PI's `ThermoGLE`: the
 //! physical momentum is stacked with auxiliary momenta, `T = exp(-Δt A)`
 //! advances the stack, and the noise amplitude is the Hermitian square root
-//! of `kT (C - T C Tᵀ)` with the canonical covariance `C = kT I`.
+//! of `C - T C Tᵀ` with the canonical covariance `C = kT I`, equal to
+//! `sqrt(kT)` times the Hermitian square root of `I - T Tᵀ`.
 //!
 //! [`ColoredNoise::SmartSampling`] is the 7×7 drift published for the most
 //! efficient sampling over a 2 ps window. It is copied from the GLE4MD
@@ -672,6 +673,31 @@ impl Householder {
 mod tests {
     use super::*;
     use rand::SeedableRng;
+
+    #[test]
+    fn the_discrete_update_holds_the_canonical_covariance() {
+        // One step maps a canonical stack to itself:
+        // `T (kT I) Tᵀ + S Sᵀ = kT I`.
+        for &kbt in &[0.2_f64, 1.7] {
+            let mut gle = GleThermostat::inactive();
+            gle.sync(ColoredNoise::SmartSampling, 1);
+            gle.ensure_propagator(0.05, kbt).expect("propagator");
+            let mut held = scale(&mat_mul(&gle.transition, &transpose(&gle.transition)), kbt);
+            let noise = mat_mul(&gle.diffusion, &transpose(&gle.diffusion));
+            for i in 0..GLE_DIM {
+                for j in 0..GLE_DIM {
+                    held[i][j] += noise[i][j];
+                    let target = if i == j { kbt } else { 0.0 };
+                    let tol = 64.0 * f64::EPSILON * kbt.max(1.0);
+                    assert!(
+                        (held[i][j] - target).abs() <= tol,
+                        "kT {kbt} entry {i},{j}: {} against {target}",
+                        held[i][j]
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn the_published_matrix_is_the_cookbook_smart_set() {
