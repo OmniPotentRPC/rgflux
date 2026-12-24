@@ -17,8 +17,8 @@ project = "rgflux"
 copyright = "2026, Rohit Goswami"
 author = "Rohit Goswami"
 # [[[cog import rgflux_version as v; cog.outl(f'release = "{v.VERSION}"'); cog.outl(f'version = "{v.VERSION}"')]]]
-release = "2.0.0"
-version = "2.0.0"
+release = "3.0.0"
+version = "3.0.0"
 # [[[end]]]
 
 extensions = [

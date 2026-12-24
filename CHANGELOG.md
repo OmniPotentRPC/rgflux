@@ -5,6 +5,32 @@ All notable changes to `rgflux` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-24
+
+### Breaking
+
+- `HyperplaneConfig::sample_steps` defaults to 40_000. At the default step, 30 seeds of the documented coupled harmonic are refused at 4_000 steps and one is still refused at 20_000; 40_000 accepts all 30. `FluxError::UnresolvedCorrelation` names `HyperplaneConfig::sample_steps`, `PafiConfig::sample_steps` and `StatsConfig::batch_size` as what to change.
+- `sample_plane` refuses runs that have not equilibrated where it returned an estimate before. It compares the two halves of a run in the centroid and in the torque as well as in the mean force, which need not depend on the direction that is slow, and it compares the virial with `free_dimensions * kT`. Both return `SaddleError::NotEquilibrated`. Of 20_000 runs at equilibrium the new tests refused at most 21. The samples of `sample_plane_with_sampler` and `hyperplane::plane_gradient` are tested in the mean force alone, as before, and in the centroid and the torque where those are used: `PlaneSample::directional` for a direction that turns the plane, the work along a path that turns, a `PlaneOptimizer` that turns the plane, and `adaptive_ohtst_string_rate` return the same error. `basin_density` and `rgflux_ohtst_run` use the mean force and test nothing else. A refused plane needs more records or a longer `burn_in`. A surface that has no force along a direction has to name it in `PointSurface::excluded_modes`, and a plane along which something diffuses, such as a periodic coordinate, goes through `sample_plane_with_sampler` with an `AnalyticSurfaceSampler`. The virial is not compared with a `region`, with excluded modes that are not held, or without any force in the plane.
+- The feature `rgpot-session` gives `engine::md_session::MdSessionEngine`, which runs the dynamics of an external MD code. The module `engine::rgpot_session` with `RgpotSessionEngine`, `RgpotSessionConfig` and `SessionEngineKind` is removed: it had no session behind it and answered every force and every step with `FluxError::BackendUnavailable`. Pass an opened session of `rgpot_core::md_session` to `MdSessionEngine::new` in its place. `rgpot-md-session` stays as the former name of the feature. `rgpot-session` now needs the `capnp` command at build time, as `lammpc` does.
+- rgflux requires `rgsaddle` 3, `rgmin` 2, `readcon-core` 0.27 and `readcon-db` 0.4, and takes `rgconf` 0.6 to 0.8. Its functions take and return types of these crates, among them `PointSurface`, `Hyperplane` and `SaddleError` of `rgsaddle`, `Method` of `rgmin`, `ConFrame` of `readcon-core` and `ConCorpus` of `readcon-db`. A crate that names one of them itself moves to the same version together with rgflux. `rgsaddle` 3 has no feature `ohtst`; a manifest that asks for it drops it. The recorded trajectories and averages of the test suite stay the same.
+
+### Removed
+
+- `librgflux` no longer exports the 34 `minimage_*` functions of the `minimage` crate, which `include/rgflux.h` does not declare. A program that calls them links `libminimage`. The 31 functions of the header and ABI 1.2 stay.
+
+### Added
+
+- `PlaneSample::centroid_error` is the block standard error of each component of the centroid, and `PlaneSample::check_torque` tests whether the centroid and the torque of a run have equilibrated. The blocks are now also at least twice as long as the autocorrelation time of the position, so `PlaneSample::tau` can be larger and the blocks fewer on a plane with a small mean force.
+
+### Fixed
+
+- `MdSessionEngine::check_rigid_translation` gives an error for a group with an atom that the session does not have. It stopped the program with an index out of bounds.
+- `MdSessionEngine` gives every state noise of its own. A session starts its SplitMix64 sequence at the seed it gets, and the engine moved that seed by the increment of the generator at each new state, so the noise after a new state was the last stream, shifted by one number. The shots of `kappa` are numbered by the same increment and were shifted copies of the first one. Seeds are now hashed before they reach the session, and `reseed` with the seed in use starts its stream again instead of going on with it. Runs with the same seed draw other noise than before.
+- `MdSessionEngine` projects new positions, new velocities and the state under a new plane onto the active hyperplane at once, as `DynamicsEngine` asks of every engine. They stayed off the plane until the next step, where the session projects them, so a caller that read positions, energy or forces before that step got a point off the plane. The samplers of this crate step first and give the same results as before. Positions, velocities and normals of another length give `FluxError::Shape`, and a session whose state is not finite or has another length than its masses is refused.
+- `PlaneOptimizer` samples a plane again, with the next seed, when its sample is refused as not equilibrated, up to `PlaneOptimizerConfig::retries` times, three by default. The test of the two halves refuses up to two in a thousand samples at equilibrium by chance, and one such refusal ended the whole search. `PlaneOptimum::refused` counts the refused samples, and `PlaneOptimum::samples` includes them. The documentation of `PlaneOptimizerConfig::tolerance` says what it is measured in: a mass-weighted length for the move of the plane and radians for the turn of its normal.
+- `pafi_profile`, `transmission_coefficient`, `displacement_transmission` and `GradientRegression` return the error of the first plane, shot or fold that fails. They run in parallel and returned the error that came first in time, so a call with several failures could give another error from run to run.
+- The note on the generalized Langevin noise states the Hermitian square root of `C - T C T^T` with `C = kT I`. The discrete update already uses that root, and one step of it leaves the canonical covariance `kT I`.
+
 ## [2.0.0] - 2026-12-23
 
 ### Breaking

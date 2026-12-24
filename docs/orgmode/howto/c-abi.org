@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
 #+begin_src console
 $ cc -std=c11 -I include barrier.c -ldl -o barrier
 $ ./barrier target/release/librgflux.so
-library 2.0.0: barrier 0.9900
+library 3.0.0: barrier 0.9900
 #+end_src
 
 =tests/c/abi_host.c= is a host of the same kind that runs all four methods and compares each with an exact value.

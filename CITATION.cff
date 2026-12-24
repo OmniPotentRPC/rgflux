@@ -10,10 +10,10 @@ authors:
     affiliation: TurtleTech ehf
 repository-code: "https://github.com/OmniPotentRPC/rgflux"
 # [[[cog import rgflux_version as v; cog.outl(f'version: "{v.VERSION}"')]]]
-version: "2.0.0"
+version: "3.0.0"
 # [[[end]]]
 # [[[cog import rgflux_version as v; cog.outl(f'date-released: {v.RELEASE_DATE}')]]]
-date-released: 2026-12-23
+date-released: 2026-12-24
 # [[[end]]]
 license: MIT
 keywords:
