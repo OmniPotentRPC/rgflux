@@ -37,9 +37,9 @@
 use std::ops::Range;
 
 use ndarray::{Array1, Array2, ArrayView1, Axis, s};
-use rayon::prelude::*;
 
 use super::anharmonic::hessian_action;
+use crate::parallel::try_map;
 use rgsaddle::stats::Rng;
 use rgsaddle::{PointSurface, SaddleError};
 
@@ -369,10 +369,10 @@ impl GradientRegression {
         let pairs: Vec<(usize, usize)> = (0..folds)
             .flat_map(|j| (j + 1..folds).map(move |k| (j, k)))
             .collect();
-        let fits: Vec<Vec<Fit>> = pairs
-            .par_iter()
-            .map(|&(j, k)| fitter.fits([fold(j), fold(k)]))
-            .collect::<Result<_, _>>()?;
+        let fits: Vec<Vec<Fit>> = try_map(pairs.len(), |pair| {
+            let (j, k) = pairs[pair];
+            fitter.fits([fold(j), fold(k)])
+        })?;
 
         // The errors on one fold of a pair score the ridges of the other.
         let mut totals = vec![vec![Score::default(); ridges.len()]; folds];

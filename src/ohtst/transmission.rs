@@ -48,11 +48,11 @@
 //! mass-weighted surface with unit masses, step for step.
 
 use ndarray::{Array1, Array2, ArrayView1, Zip};
-use rayon::prelude::*;
 
 use crate::kappa::first_crossing::Counting;
 use crate::kappa::quench::{Basins, Endpoint};
 use crate::kappa::surface::Transmission;
+use crate::parallel::try_map;
 use rgsaddle::error::SaddleError;
 use rgsaddle::mass_metric::MassMetric;
 use rgsaddle::minmode::PointSurface;
@@ -399,13 +399,10 @@ fn analytic_transmission_coefficient<S: PointSurface>(
     }
     let checkpoints = checkpoint_steps(config);
     let shooter = Shooter::new(surface, plane, config, &checkpoints)?;
-    let shots: Vec<Shot> = (0..config.shots)
-        .into_par_iter()
-        .map(|shot| {
-            let start = plane.project(starts[shot * starts.len() / config.shots].view());
-            shooter.shot(&start, config.seed.wrapping_add(shot as u64))
-        })
-        .collect::<Result<_, _>>()?;
+    let shots: Vec<Shot> = try_map(config.shots, |shot| {
+        let start = plane.project(starts[shot * starts.len() / config.shots].view());
+        shooter.shot(&start, config.seed.wrapping_add(shot as u64))
+    })?;
 
     let last = checkpoints.len() - 1;
     let mut kappa_of_t = Vec::with_capacity(checkpoints.len());

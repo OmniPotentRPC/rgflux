@@ -1,0 +1,1 @@
+=pafi_profile=, =transmission_coefficient=, =displacement_transmission= and =GradientRegression= return the error of the first plane, shot or fold that fails. They run in parallel and returned the error that came first in time, so a call with several failures could give another error from run to run.

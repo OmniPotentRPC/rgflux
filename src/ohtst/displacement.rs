@@ -97,7 +97,6 @@
 //! ```
 
 use ndarray::{Array1, ArrayView1};
-use rayon::prelude::*;
 use rgsaddle::error::SaddleError;
 use rgsaddle::mic::{Cell, wrap_difference};
 use rgsaddle::minmode::PointSurface;
@@ -105,6 +104,7 @@ use rgsaddle::projector::Hyperplane;
 use rgsaddle::stats::{Rng, block_mean};
 
 use super::transmission::{Shooter, TransmissionConfig, checkpoint_steps};
+use crate::parallel::try_map;
 
 /// The coarse position of a configuration: the quantity whose diffusion
 /// is asked for, such as the lattice site of a defect.
@@ -709,22 +709,19 @@ pub fn displacement_transmission<S: PointSurface + Sync, M: SiteMap>(
     let dynamics = &config.dynamics;
     let checkpoints = checkpoint_steps(dynamics);
     let shooter = Shooter::new(surface, plane, dynamics, &checkpoints)?;
-    let shots: Vec<(Vec<[f64; 3]>, usize)> = (0..dynamics.shots)
-        .into_par_iter()
-        .map(|shot| {
-            let start = plane.project(starts[shot * starts.len() / dynamics.shots].view());
-            let mut rng = Rng::new(dynamics.seed.wrapping_add(shot as u64));
-            let (velocity, held) = shooter.launch(&start, &mut rng)?;
-            let (past, cost_past) = track(&shooter, sites, &start, -&velocity, &held, &mut rng)?;
-            let (future, cost_future) = track(&shooter, sites, &start, velocity, &held, &mut rng)?;
-            let moved = past
-                .iter()
-                .zip(&future)
-                .map(|(&from, &to)| sites.separation(from, to))
-                .collect();
-            Ok::<_, SaddleError>((moved, cost_past + cost_future))
-        })
-        .collect::<Result<_, _>>()?;
+    let shots: Vec<(Vec<[f64; 3]>, usize)> = try_map(dynamics.shots, |shot| {
+        let start = plane.project(starts[shot * starts.len() / dynamics.shots].view());
+        let mut rng = Rng::new(dynamics.seed.wrapping_add(shot as u64));
+        let (velocity, held) = shooter.launch(&start, &mut rng)?;
+        let (past, cost_past) = track(&shooter, sites, &start, -&velocity, &held, &mut rng)?;
+        let (future, cost_future) = track(&shooter, sites, &start, velocity, &held, &mut rng)?;
+        let moved = past
+            .iter()
+            .zip(&future)
+            .map(|(&from, &to)| sites.separation(from, to))
+            .collect();
+        Ok::<_, SaddleError>((moved, cost_past + cost_future))
+    })?;
 
     let count = checkpoints.len();
     let score = |k: usize| -> Vec<f64> {
