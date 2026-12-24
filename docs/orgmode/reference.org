@@ -539,7 +539,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2375 qualified public item paths.
+This inventory lists 2377 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -2098,6 +2098,7 @@ This inventory lists 2375 qualified public item paths.
 - =rgflux::ohtst::LangevinConfig::regression=
 - =rgflux::ohtst::LangevinConfig::retain=
 - =rgflux::ohtst::LangevinConfig::seed=
+- =rgflux::ohtst::LangevinConfig::starts=
 - =rgflux::ohtst::LangevinConfig::stride=
 - =rgflux::ohtst::LangevinConfig::thermal=
 - =rgflux::ohtst::LangevinConfig::time_step=
@@ -2113,6 +2114,7 @@ This inventory lists 2375 qualified public item paths.
 - =rgflux::ohtst::LangevinConfig::with_regression=
 - =rgflux::ohtst::LangevinConfig::with_retain=
 - =rgflux::ohtst::LangevinConfig::with_seed=
+- =rgflux::ohtst::LangevinConfig::with_starts=
 - =rgflux::ohtst::LangevinConfig::with_stride=
 - =rgflux::ohtst::LangevinConfig::with_thermal=
 - =rgflux::ohtst::LangevinConfig::with_time_step=
