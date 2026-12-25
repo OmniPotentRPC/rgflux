@@ -174,17 +174,8 @@ mod tests {
         }
     }
 
-    /// The standard normal distribution function, by Simpson's rule.
     fn normal_cdf(z: f64) -> f64 {
-        let steps = 20_000;
-        let lo = -12.0;
-        let h = (z - lo) / steps as f64;
-        let f = |t: f64| (-0.5 * t * t).exp() / std::f64::consts::TAU.sqrt();
-        let mut sum = f(lo) + f(z);
-        for i in 1..steps {
-            sum += f(lo + i as f64 * h) * if i % 2 == 1 { 4.0 } else { 2.0 };
-        }
-        sum * h / 3.0
+        rgsafemath_core::normal_cdf_certified(z)
     }
 
     #[test]

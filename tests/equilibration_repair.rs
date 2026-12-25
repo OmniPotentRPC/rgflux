@@ -110,21 +110,16 @@ where
 {
     let panels = panels + panels % 2;
     let h = 2.0 * span / panels as f64;
-    let mut mass = 0.0;
-    let mut moment = 0.0;
+    let mut weights = Vec::with_capacity(panels + 1);
+    let mut weighted = Vec::with_capacity(panels + 1);
     for i in 0..=panels {
         let z = -span + i as f64 * h;
-        let coeff = if i == 0 || i == panels {
-            1.0
-        } else if i % 2 == 0 {
-            2.0
-        } else {
-            4.0
-        };
         let w = weight(z);
-        mass += coeff * w;
-        moment += coeff * w * observable(z);
+        weights.push(w);
+        weighted.push(w * observable(z));
     }
+    let mass = rgsafemath_core::simpson_sum_certified(&weights, h).expect("weight integral");
+    let moment = rgsafemath_core::simpson_sum_certified(&weighted, h).expect("moment integral");
     moment / mass
 }
 
@@ -176,25 +171,9 @@ fn slow_torque(sample: &PlaneSample) -> (f64, f64) {
     (sample.centroid_torque[2], sample.centroid_torque_error[2])
 }
 
-/// Two-sided tail `P(|T| > x)` for an integer number of degrees of freedom,
-/// Abramowitz and Stegun 26.7.3 and 26.7.4.
+/// Two-sided tail `P(|T| > x)` for an integer number of degrees of freedom.
 fn student_tail(x: f64, freedom: usize) -> f64 {
-    let odd = freedom % 2;
-    let angle = (x / (freedom as f64).sqrt()).atan();
-    let (sine, cosine) = angle.sin_cos();
-    let mut term = if odd == 1 { cosine } else { 1.0 };
-    let mut sum = 0.0;
-    for j in 1..=freedom / 2 {
-        sum += term;
-        let k = (2 * j + odd) as f64;
-        term *= (k - 1.0) / k * cosine * cosine;
-    }
-    let inside = if odd == 1 {
-        std::f64::consts::FRAC_2_PI * (angle + sine * sum)
-    } else {
-        sine * sum
-    };
-    1.0 - inside
+    2.0 * rgsafemath_core::student_t_sf_certified(x, freedom as f64)
 }
 
 fn student_coverage(multiple: f64, freedom: usize) -> f64 {

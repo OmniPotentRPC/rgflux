@@ -7,166 +7,45 @@
 //! r = 2, c = 1/2 case of Vats and Flegal, Biometrika 109, 1 (2022),
 //! doi:10.1093/biomet/asab049: `2 Σ_b − Σ_{b/2}`.
 
-/// `Φ^{-1}(p)` for the rank scores. Acklam's rational approximation.
-#[allow(clippy::excessive_precision)]
-pub(crate) fn inverse_normal(probability: f64) -> f64 {
-    const A: [f64; 6] = [
-        -3.969_683_028_665_376e1,
-        2.209_460_984_300_536e2,
-        -2.759_285_104_469_687e2,
-        1.383_577_518_672_690e2,
-        -3.066_479_806_614_716e1,
-        2.506_628_277_459_239,
-    ];
-    const B: [f64; 5] = [
-        -5.447_609_879_822_406e1,
-        1.615_858_368_580_409e2,
-        -1.556_989_798_598_866e2,
-        6.680_131_188_771_972e1,
-        -1.328_068_155_288_572e1,
-    ];
-    const C: [f64; 6] = [
-        -7.784_894_002_430_293e-3,
-        -3.223_964_580_411_365e-1,
-        -2.400_758_277_161_838,
-        -2.549_732_539_343_734,
-        4.374_664_141_464_968,
-        2.938_163_982_698_783,
-    ];
-    const D: [f64; 4] = [
-        7.784_695_709_041_462e-3,
-        3.224_671_290_700_398e-1,
-        2.445_134_137_142_996,
-        3.754_408_661_907_416,
-    ];
-    let p = probability.clamp(f64::MIN_POSITIVE, 1.0 - f64::EPSILON);
-    let plow = 0.02425;
-    if p < plow {
-        let q = (-2.0 * p.ln()).sqrt();
-        return (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5])
-            / ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1.0);
+/// Upper `probability` quantile of the Fisher F law with the given degrees.
+///
+/// `P(F <= x) = I_z(d1 / 2, d2 / 2)` with `z = d1 x / (d1 x + d2)`. The root
+/// is taken in `z`, or in `1 - z` when that is the smaller one, so the search
+/// stays inside `[0, 1]` and a probability near 0 or 1 keeps the digits of
+/// the tail that [`rgsafemath_core::beta_inc_certified`] returns.
+pub(crate) fn f_quantile(probability: f64, d1: f64, d2: f64) -> f64 {
+    if !(probability > 0.0 && probability < 1.0 && d1 > 0.0 && d2 > 0.0) {
+        return f64::NAN;
     }
-    if p > 1.0 - plow {
-        let q = (-2.0 * (1.0 - p).ln()).sqrt();
-        return -(((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5])
-            / ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1.0);
-    }
-    let q = p - 0.5;
-    let r = q * q;
-    (((((A[0] * r + A[1]) * r + A[2]) * r + A[3]) * r + A[4]) * r + A[5]) * q
-        / (((((B[0] * r + B[1]) * r + B[2]) * r + B[3]) * r + B[4]) * r + 1.0)
-}
-
-/// `ln Γ(z)` by the Lanczos approximation with the reflection formula.
-fn ln_gamma(z: f64) -> f64 {
-    const COEFFICIENTS: [f64; 9] = [
-        0.999_999_999_999_809_9,
-        676.520_368_121_885_1,
-        -1_259.139_216_722_402_8,
-        771.323_428_777_653_1,
-        -176.615_029_162_140_6,
-        12.507_343_278_686_905,
-        -0.138_571_095_265_720_12,
-        9.984_369_578_019_572e-6,
-        1.505_632_735_149_311_6e-7,
-    ];
-    if z < 0.5 {
-        return (std::f64::consts::PI / (std::f64::consts::PI * z).sin()).ln() - ln_gamma(1.0 - z);
-    }
-    let z = z - 1.0;
-    let mut sum = COEFFICIENTS[0];
-    for (index, coefficient) in COEFFICIENTS.iter().enumerate().skip(1) {
-        sum += coefficient / (z + index as f64);
-    }
-    let t = z + 7.5;
-    (2.0 * std::f64::consts::PI).sqrt().ln() + (z + 0.5) * t.ln() - t + sum.ln()
-}
-
-/// Continued fraction for the incomplete beta (Lentz).
-fn beta_fraction(a: f64, b: f64, x: f64) -> f64 {
-    const MAX_ITER: usize = 200;
-    const EPS: f64 = 3.0e-14;
-    const FLOOR: f64 = 1.0e-30;
-    let qab = a + b;
-    let qap = a + 1.0;
-    let qam = a - 1.0;
-    let mut c = 1.0;
-    let mut d = 1.0 - qab * x / qap;
-    if d.abs() < FLOOR {
-        d = FLOOR;
-    }
-    d = 1.0 / d;
-    let mut h = d;
-    for step in 1..=MAX_ITER {
-        let m = step as f64;
-        let m2 = 2.0 * m;
-        let mut aa = m * (b - m) * x / ((qam + m2) * (a + m2));
-        d = 1.0 + aa * d;
-        if d.abs() < FLOOR {
-            d = FLOOR;
-        }
-        c = 1.0 + aa / c;
-        if c.abs() < FLOOR {
-            c = FLOOR;
-        }
-        d = 1.0 / d;
-        h *= d * c;
-        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
-        d = 1.0 + aa * d;
-        if d.abs() < FLOOR {
-            d = FLOOR;
-        }
-        c = 1.0 + aa / c;
-        if c.abs() < FLOOR {
-            c = FLOOR;
-        }
-        d = 1.0 / d;
-        let delta = d * c;
-        h *= delta;
-        if (delta - 1.0).abs() < EPS {
+    let a = 0.5 * d1;
+    let b = 0.5 * d2;
+    let upper = probability > 0.5;
+    let target = if upper {
+        1.0 - probability
+    } else {
+        probability
+    };
+    let (left, right) = if upper { (b, a) } else { (a, b) };
+    let mut low = 0.0;
+    let mut high = 1.0;
+    for _ in 0..80 {
+        let mid = 0.5 * (low + high);
+        if mid == low || mid == high {
             break;
         }
-    }
-    h
-}
-
-/// Regularized incomplete beta `I_x(a, b)`.
-fn regularized_beta(a: f64, b: f64, x: f64) -> f64 {
-    if x <= 0.0 {
-        return 0.0;
-    }
-    if x >= 1.0 {
-        return 1.0;
-    }
-    let log_front = a * x.ln() + b * (1.0 - x).ln() - ln_gamma(a) - ln_gamma(b) + ln_gamma(a + b);
-    let front = log_front.exp();
-    if x < (a + 1.0) / (a + b + 2.0) {
-        front * beta_fraction(a, b, x) / a
-    } else {
-        1.0 - front * beta_fraction(b, a, 1.0 - x) / b
-    }
-}
-
-/// Upper `probability` quantile of the Fisher F law with the given degrees.
-pub(crate) fn f_quantile(probability: f64, d1: f64, d2: f64) -> f64 {
-    let probability = probability.clamp(1.0e-12, 1.0 - 1.0e-12);
-    let cdf = |x: f64| {
-        let z = d1 * x / (d1 * x + d2);
-        regularized_beta(0.5 * d1, 0.5 * d2, z)
-    };
-    let (mut low, mut high) = (0.0, 1.0);
-    while cdf(high) < probability {
-        high *= 2.0;
-    }
-    for _ in 0..80 {
-        let middle = 0.5 * (low + high);
-        if cdf(middle) < probability {
-            low = middle;
+        let (lower, _) = rgsafemath_core::beta_inc_certified(left, right, mid, 1.0 - mid);
+        if lower < target {
+            low = mid;
         } else {
-            high = middle;
+            high = mid;
         }
     }
-    high
+    let z = high;
+    if upper {
+        (1.0 - z) * d2 / (d1 * z)
+    } else {
+        z * d2 / (d1 * (1.0 - z))
+    }
 }
 
 /// Sokal's integrated autocorrelation time, and whether the sum still saw a
@@ -225,7 +104,8 @@ fn rank_normalize(chains: &[Vec<f64>]) -> Vec<Vec<f64>> {
         }
         // Average of the 1-based ranks, so ties share one score.
         let rank = 0.5 * ((start + 1) + (end + 1)) as f64;
-        let score = inverse_normal((rank - 0.375) / (total as f64 + 0.25));
+        let score =
+            rgsafemath_core::normal_quantile_certified((rank - 0.375) / (total as f64 + 0.25));
         for item in &order[start..=end] {
             normalized[item.1][item.2] = score;
         }
@@ -389,31 +269,69 @@ pub(crate) fn scale_deviations(values: &mut [f64], factor: f64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        chains_disagree, f_quantile, folded_split_rhat, inverse_normal, ln_gamma, lugsail_factor,
-        regularized_beta, split_rhat,
-    };
+    use super::{chains_disagree, f_quantile, folded_split_rhat, lugsail_factor, split_rhat};
 
     #[test]
     fn the_inverse_normal_matches_the_95_percent_point() {
-        let value = inverse_normal(0.975);
-        // The rational value at 0.975 is 1.9599639886035463. Its residual
-        // from 1.959963984540054 is 4.06e-9, printed by this test.
+        let value = rgsafemath_core::normal_quantile_certified(0.975);
+        // 1.959963984540054 is the reference value already used for this
+        // probability. The certified quantile has to stay inside the same
+        // residual.
         assert!((value - 1.959_963_984_540_054).abs() < 5.0e-9, "{value}");
     }
 
+    /// `I_z(1, b) = 1 - (1 - z)^b` and `I_z(a, 1) = z^a`, so `d1 = 2` and
+    /// `d2 = 2` each have a closed quantile. The tails run down to `1e-8`.
     #[test]
-    fn the_fisher_quantile_matches_f95_of_2_and_10() {
-        let value = f_quantile(0.95, 2.0, 10.0);
-        assert!((value - 4.102_821_015).abs() < 1.0e-6, "{value}");
-        let ln_factorial = ln_gamma(6.0);
+    fn the_fisher_quantile_matches_the_closed_forms() {
+        let (lower, _) = rgsafemath_core::beta_inc_certified(2.0, 3.0, 0.4, 0.6);
+        let x = 0.4_f64;
+        let incomplete = x * x / 2.0 - 2.0 * x * x * x / 3.0 + x * x * x * x / 4.0;
+        let exact_beta = incomplete * 12.0;
         assert!(
-            (ln_factorial - 120.0_f64.ln()).abs() < 1.0e-10,
-            "{ln_factorial}"
+            (lower - exact_beta).abs() < 1.0e-12,
+            "{lower} against {exact_beta}"
         );
-        // I_0.4(2, 3) = 0.5248, from the incomplete-beta recurrence.
-        let beta = regularized_beta(2.0, 3.0, 0.4);
-        assert!((beta - 0.5248).abs() < 1.0e-4, "{beta}");
+
+        let cases: [(f64, f64); 5] = [
+            (2.0, 10.0),
+            (2.0, 2.0),
+            (10.0, 2.0),
+            (5.0, 2.0),
+            (2.0, 40.0),
+        ];
+        let tails: [f64; 4] = [0.5, 0.05, 1.0e-4, 1.0e-8];
+        for (d1, d2) in cases {
+            for tail in tails {
+                for probability in [tail, 1.0 - tail] {
+                    // `1 - (1 - z)^b` and `z^a` use `ln(1 + ·)` and `expm1`,
+                    // so a tail of `1e-8` does not cancel.
+                    let closed = if d1 == 2.0 {
+                        let b = 0.5 * d2;
+                        let log_complement = rgsafemath_core::ln1p_certified(-probability) / b;
+                        let one_minus_z = log_complement.exp();
+                        let z = -rgsafemath_core::expm1_certified(log_complement);
+                        z * d2 / (2.0 * one_minus_z)
+                    } else {
+                        let a = 0.5 * d1;
+                        let ln_z = rgsafemath_core::ln1p_certified(probability - 1.0) / a;
+                        let one_minus_z = -rgsafemath_core::expm1_certified(ln_z);
+                        let z = if probability > 0.5 {
+                            1.0 - one_minus_z
+                        } else {
+                            ln_z.exp()
+                        };
+                        z * 2.0 / (d1 * one_minus_z)
+                    };
+                    let value = f_quantile(probability, d1, d2);
+                    let gap = (value - closed).abs() / closed.abs().max(1.0);
+                    assert!(
+                        gap < 1.0e-10,
+                        "F({probability}, {d1}, {d2}) = {value} against {closed}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

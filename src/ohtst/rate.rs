@@ -305,11 +305,8 @@ mod tests {
 
     fn simpson(f: impl Fn(f64) -> f64, a: f64, b: f64, steps: usize) -> f64 {
         let h = (b - a) / steps as f64;
-        let mut sum = f(a) + f(b);
-        for i in 1..steps {
-            sum += f(a + i as f64 * h) * if i % 2 == 1 { 4.0 } else { 2.0 };
-        }
-        sum * h / 3.0
+        let samples: Vec<f64> = (0..=steps).map(|i| f(a + i as f64 * h)).collect();
+        rgsafemath_core::simpson_sum_certified(&samples, h).expect("equal Simpson spacing")
     }
 
     /// `⟨(n̂ · v)₊⟩` for `vᵢ ~ N(0, kT/mᵢ)` in two dimensions, with

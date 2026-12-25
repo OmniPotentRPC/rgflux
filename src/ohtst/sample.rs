@@ -1572,44 +1572,21 @@ fn column_statistics(rows: &Array2<f64>, columns: Range<usize>) -> (Array1<f64>,
     (Array1::from(means), Array1::from(errors))
 }
 
-/// Two-sided tail `P(|t| > x)` of Student's *t* with `freedom` degrees of
-/// freedom, by the finite sums 26.7.3 and 26.7.4 of Abramowitz and Stegun,
-/// *Handbook of Mathematical Functions* (1964).
+/// Two-sided tail `P(|T| > x)` of Student's *t* with `freedom` degrees of
+/// freedom. The factor two is the sum of the equal tails.
+#[cfg(test)]
 fn student_tail(x: f64, freedom: usize) -> f64 {
-    let odd = freedom % 2;
-    let angle = (x / (freedom as f64).sqrt()).atan();
-    let (sine, cosine) = angle.sin_cos();
-    let mut term = if odd == 1 { cosine } else { 1.0 };
-    let mut sum = 0.0;
-    for j in 1..=freedom / 2 {
-        sum += term;
-        let k = (2 * j + odd) as f64;
-        term *= (k - 1.0) / k * cosine * cosine;
-    }
-    let inside = if odd == 1 {
-        std::f64::consts::FRAC_2_PI * (angle + sine * sum)
-    } else {
-        sine * sum
-    };
-    1.0 - inside
+    2.0 * rgsafemath_core::student_t_sf_certified(x, freedom as f64)
 }
 
 /// Multiple of its standard error that a stationary difference exceeds with
 /// probability `refusal`, for `freedom` degrees of freedom.
+///
+/// Half of `refusal` is the upper tail. The quantile of that small
+/// probability is negative, and the leading minus sign returns the positive
+/// critical value without rounding the tail away.
 fn student_multiple(refusal: f64, freedom: usize) -> f64 {
-    let (mut low, mut high) = (0.0, 4.0);
-    while student_tail(high, freedom) > refusal {
-        (low, high) = (high, 2.0 * high);
-    }
-    for _ in 0..f64::MANTISSA_DIGITS {
-        let middle = 0.5 * (low + high);
-        if student_tail(middle, freedom) > refusal {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    high
+    -rgsafemath_core::student_t_quantile_certified(0.5 * refusal, freedom as f64)
 }
 
 /// Mean of a series over blocks of at least twice its correlation time.

@@ -132,17 +132,10 @@ fn eckart_turn(kt: f64, start: f64, time_step: f64, curvature: f64) -> (f64, f64
     (degrees_of(&optimum.plane), error)
 }
 
-/// Simpson's rule on an odd number of equally spaced values spanning
-/// `width`.
+/// Simpson's rule on equally spaced values spanning `width`.
 fn simpson_nodes(values: &[f64], width: f64) -> f64 {
-    let m = values.len() - 1;
-    let h = width / m as f64;
-    let inner: f64 = values[1..m]
-        .iter()
-        .enumerate()
-        .map(|(i, v)| if i % 2 == 0 { 4.0 * v } else { 2.0 * v })
-        .sum();
-    (values[0] + inner + values[m]) * h / 3.0
+    let spacing = width / (values.len() - 1) as f64;
+    rgsafemath_core::simpson_sum_certified(values, spacing).expect("equal Simpson spacing")
 }
 
 /// Slope of [`eckart_free_energy`] in `kT` per degree.

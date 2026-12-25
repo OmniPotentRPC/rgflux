@@ -1037,13 +1037,7 @@ fn spontaneous_share(rows: &[(f64, bool)]) -> f64 {
 }
 
 fn erfc(x: f64) -> f64 {
-    // Abramowitz and Stegun 7.1.26, |error| < 1.5e-7.
-    let t = 1.0 / (1.0 + 0.3275911 * x.abs());
-    let poly = t
-        * (0.254829592
-            + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
-    let value = poly * (-x * x).exp();
-    if x >= 0.0 { value } else { 2.0 - value }
+    rgsafemath_core::erfc_certified(x)
 }
 
 #[test]
