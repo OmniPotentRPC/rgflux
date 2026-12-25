@@ -2786,6 +2786,12 @@ fn drive_chains<S: PointSurface>(
             // has already arrived has not decorrelated, so this does not wait
             // for four correlation times.
             if !positions.is_empty() {
+                // The two displacements sit on opposite sides of the plane's
+                // point, so that point is the barrier between them. A start
+                // that is only below the caller's start is the valley floor
+                // when the caller began off it.
+                let (point_energy, _) = surface.eval(point.view())?;
+                evaluations += 1;
                 let mut mean = Array1::zeros(given.len());
                 for position in &positions {
                     mean += position;
@@ -2830,7 +2836,7 @@ fn drive_chains<S: PointSurface>(
                                 evaluations += 1;
                                 starts.push(displaced);
                                 settled.push(true);
-                                below.push(energy + config.thermal < reference_energy);
+                                below.push(energy + config.thermal < point_energy);
                             }
                         }
                     }
