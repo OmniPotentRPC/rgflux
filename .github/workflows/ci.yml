@@ -220,7 +220,7 @@ jobs:
       # Cargo steps use the default shell. Micromamba's capnproto package is
       # on PATH only in the login shell that builds lammpc. Install the
       # compiler the same way the docs jobs do.
-      - run: sudo apt-get update && sudo apt-get install -y capnproto
+      - run: sudo apt-get update && sudo apt-get install -y capnproto python3-dev
       - uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2
         with:
           environment-name: lammpc
