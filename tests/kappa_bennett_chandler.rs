@@ -382,6 +382,8 @@ fn opt_in_commitment_can_hide_a_1d_late_return() {
                     .with_gamma(0.0)
                     .with_temperature(0.08),
             )
+            // Seeds 1..=400 record the late return for 155/400 = 0.3875.
+            // Command: cargo test --locked --release --test kappa_bennett_chandler -- --ignored --nocapture --test-threads=8 late_return_share
             .with_seed(3),
     )
     .expect("1d engine");
@@ -414,6 +416,17 @@ fn opt_in_commitment_can_hide_a_1d_late_return() {
         .expect("1d uncommitted estimate");
     assert_abs_diff_eq!(uncommitted.kappa_t[0], 1.0, epsilon = ALGEBRAIC_TOL);
     assert_abs_diff_eq!(uncommitted.plateau, 0.0, epsilon = ALGEBRAIC_TOL);
+}
+
+/// Share of seeds whose uncommitted 1D shot records the late return.
+///
+/// ```text
+/// cargo test --release --test kappa_bennett_chandler -- --ignored --nocapture late_return_share_1d
+/// ```
+#[test]
+#[ignore]
+fn late_return_share_1d() {
+    late_return_share(1);
 }
 
 #[test]
@@ -451,6 +464,8 @@ fn opt_in_commitment_can_hide_a_2d_late_return() {
                     .with_gamma(0.0)
                     .with_temperature(0.08),
             )
+            // Seeds 1..=400 record the late return for 155/400 = 0.3875.
+            // Command: cargo test --locked --release --test kappa_bennett_chandler -- --ignored --nocapture --test-threads=8 late_return_share
             .with_seed(3),
     )
     .expect("2d engine");
@@ -482,6 +497,113 @@ fn opt_in_commitment_can_hide_a_2d_late_return() {
         .expect("2d uncommitted estimate");
     assert_abs_diff_eq!(uncommitted.kappa_t[0], 1.0, epsilon = ALGEBRAIC_TOL);
     assert_abs_diff_eq!(uncommitted.plateau, 0.0, epsilon = ALGEBRAIC_TOL);
+}
+
+/// Share of seeds whose uncommitted 2D shot records the late return.
+///
+/// ```text
+/// cargo test --release --test kappa_bennett_chandler -- --ignored --nocapture late_return_share_2d
+/// ```
+#[test]
+#[ignore]
+fn late_return_share_2d() {
+    late_return_share(2);
+}
+
+fn late_return_share(dim: usize) {
+    let mut showed = 0usize;
+    let seeds = 400u64;
+    for run_seed in 1..=seeds {
+        let (kappa0, plateau) = if dim == 1 {
+            uncommitted_late_return_1d(run_seed)
+        } else {
+            uncommitted_late_return_2d(run_seed)
+        };
+        if (kappa0 - 1.0).abs() <= ALGEBRAIC_TOL && plateau.abs() <= ALGEBRAIC_TOL {
+            showed += 1;
+        }
+    }
+    println!(
+        "late return dim {dim}: {showed} of {seeds} ({:.4})",
+        showed as f64 / seeds as f64
+    );
+}
+
+fn uncommitted_late_return_1d(run_seed: u64) -> (f64, f64) {
+    struct Well;
+    impl rgsaddle::PointSurface for Well {
+        fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let x = r[0];
+            let (c4, c2) = if x >= 0.0 {
+                (16.0, 8.0)
+            } else {
+                (0.0001, 0.01)
+            };
+            let energy = c4 * x.powi(4) - c2 * x * x;
+            let gx = 4.0 * c4 * x.powi(3) - 2.0 * c2 * x;
+            Ok((energy, Array1::from_vec(vec![gx])))
+        }
+    }
+    let plane = HyperplaneConstraint::new(Array1::from_vec(vec![1.0]), 0.0).expect("x = 0");
+    let mut engine = NativeEngine::new(
+        Well,
+        NativeConfig::default()
+            .with_masses(Array1::from_vec(vec![1.0]))
+            .with_thermostat(
+                ThermostatConfig::default()
+                    .with_gamma(0.0)
+                    .with_temperature(0.08),
+            )
+            .with_seed(run_seed),
+    )
+    .expect("1d engine");
+    let starts = Array2::zeros((8, 1));
+    let cfg = ShootingConfig::default()
+        .with_steps(280)
+        .with_time_step(0.02)
+        .with_antithetic(true)
+        .with_seed(run_seed);
+    let est = shoot_bennett_chandler(&mut engine, &plane, starts.view(), &cfg).expect("1d shot");
+    (est.kappa_t[0], est.plateau)
+}
+
+fn uncommitted_late_return_2d(run_seed: u64) -> (f64, f64) {
+    struct Well;
+    impl rgsaddle::PointSurface for Well {
+        fn eval(&self, r: ArrayView1<f64>) -> Result<(f64, Array1<f64>), rgsaddle::SaddleError> {
+            let (x, y) = (r[0], r[1]);
+            let (c4, c2) = if x >= 0.0 {
+                (16.0, 8.0)
+            } else {
+                (0.0001, 0.01)
+            };
+            let energy = c4 * x.powi(4) - c2 * x * x + y * y;
+            let gx = 4.0 * c4 * x.powi(3) - 2.0 * c2 * x;
+            Ok((energy, Array1::from_vec(vec![gx, 2.0 * y])))
+        }
+    }
+    let plane =
+        HyperplaneConstraint::new(Array1::from_vec(vec![1.0, 0.0]), 0.0).expect("x = 0 plane");
+    let mut engine = NativeEngine::new(
+        Well,
+        NativeConfig::default()
+            .with_masses(Array1::from_vec(vec![1.0, 1.0]))
+            .with_thermostat(
+                ThermostatConfig::default()
+                    .with_gamma(0.0)
+                    .with_temperature(0.08),
+            )
+            .with_seed(run_seed),
+    )
+    .expect("2d engine");
+    let starts = Array2::zeros((8, 2));
+    let cfg = ShootingConfig::default()
+        .with_steps(280)
+        .with_time_step(0.02)
+        .with_antithetic(true)
+        .with_seed(run_seed);
+    let est = shoot_bennett_chandler(&mut engine, &plane, starts.view(), &cfg).expect("2d shot");
+    (est.kappa_t[0], est.plateau)
 }
 
 struct ScriptedCommitEngine {
