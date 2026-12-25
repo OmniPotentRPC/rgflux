@@ -1,1 +1,0 @@
-Automatic batch standard errors follow the largest coarser blocking level that still has at least 16 blocks, when that level's error exceeds the automatic error by one standard error of the level. An oscillatory spectrum no longer leaves the reported error short of the slow mode.

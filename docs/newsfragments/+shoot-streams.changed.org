@@ -1,1 +1,0 @@
-Seeded trajectories change. The thermal noise of a shot and the velocities of the next shot no longer share a random stream: each pair of shot, purpose and sign has its own seed.

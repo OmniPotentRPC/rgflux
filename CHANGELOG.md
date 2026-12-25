@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
+## [3.1.0] - 2026-12-25
+
+### Changed
+
+- Seeded trajectories change. The thermal noise of a shot and the velocities of the next shot no longer share a random stream: each pair of shot, purpose and sign has its own seed.
+- The normal quantile, the incomplete beta, Student's t, the equal-spacing Simpson sum, the complementary error function, the normal distribution and the positive-definite factor come from rgsafemath-core 0.12. The Fisher quantile stays a root of the incomplete beta on [0, 1].
+- rgflux requires =rgsaddle= 3.2, =rgmin= 2.2.1 and =rgsafemath-core= 0.12, so a program that uses these crates together builds one copy of =rgsafemath-core=. The functions of rgflux keep their signatures. The result of =thermodynamic_integration= can change in its last digit, because =rgmin= rounds the Gauss-Legendre nodes and weights to the nearest double. With 4 to 16 nodes on a quartic line the free energy moved by at most 1.4e-17. A Lanczos search of =rgsaddle= can change in its last digits too: 4 of 48 recorded values moved, by at most 6.9e-18. The recorded PAFI trajectories keep their bits.
+
+### Fixed
+
+- =sample_plane= divides its records across chains from separate starts. When the block means of a column do not agree, the error of that column is the standard deviation of the chain means, and =PlaneSample::chain_samples= is the number of means behind it. The effective-sample floor is the sum over the chains; a chain whose halves moved is still refused. The torque halves are one comparison of the joined records. A run that has not resolved its correlation time is still refused. The warm-up is the extra surface cost, and the window that maximized the effective sample size of the force is not dropped from the torque. The force and the torque take the zero lugsail, which does not shrink the plain block error. The centroid position takes half of that excess. =LangevinConfig::starts= supplies the starts; without it they are derived from the plane, and a second well is a start whose energy plus kT lies below the energy at the plane's point. A run that entered two wells and returned from one of them is refused. A single trajectory passed to =sample_plane_with_sampler= is still one chain.
+- Automatic batch standard errors follow the largest coarser blocking level that still has at least 16 blocks, when that level's error exceeds the automatic error by one standard error of the level. An oscillatory spectrum no longer leaves the reported error short of the slow mode.
+- The module lists name =defect_pair=, =pair_network= and =solid_prefactor=.
+
+
 ## [3.0.0] - 2026-12-24
 
 ### Breaking

@@ -1,1 +1,0 @@
-The normal quantile, the incomplete beta, Student's t, the equal-spacing Simpson sum, the complementary error function, the normal distribution and the positive-definite factor come from rgsafemath-core 0.12. The Fisher quantile stays a root of the incomplete beta on [0, 1].

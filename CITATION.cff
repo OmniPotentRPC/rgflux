@@ -10,8 +10,8 @@ authors:
     affiliation: TurtleTech ehf
 repository-code: "https://github.com/OmniPotentRPC/rgflux"
 url: "https://rgflux.rgoswami.me"
-version: "3.0.0"
-date-released: 2026-12-24
+version: "3.1.0"
+date-released: 2026-12-25
 license: MIT
 keywords:
   - kinetics
