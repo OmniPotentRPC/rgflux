@@ -806,6 +806,12 @@ fn both_thermostats_keep_canonical_constrained_kinetic_energy() {
                     .with_noise(noise),
             )
             .with_constraint(flat)
+            // Seeds 1..=400, same flat surface. The share inside two reported
+            // standard errors is 386/400 = 0.9650 for white noise against the
+            // Student value 0.9512 (binomial se 0.0108) and 375/400 = 0.9375
+            // for smart sampling against 0.9432 (binomial se 0.0116). Both
+            // sit inside three binomial standard errors. Command:
+            // cargo test --locked --release --test thermostat_independence -- --ignored --nocapture --test-threads=1 flat_kinetic_share
             .with_seed(11);
         let surface = EindirSurface::new(rgmin::Oracle::unbounded(2, |x| {
             (0.0, Array1::zeros(x.len()))
@@ -828,4 +834,152 @@ fn both_thermostats_keep_canonical_constrained_kinetic_energy() {
         );
         assert!((flat_est.mean - 1.0).abs() <= 2.0 * flat_est.standard_error);
     }
+}
+
+/// Share of seeds whose flat constrained kinetic energy lies inside two
+/// reported standard errors, for each thermostat.
+///
+/// ```text
+/// cargo test --release --test thermostat_independence -- --ignored --nocapture flat_kinetic_share
+/// ```
+#[test]
+#[ignore]
+fn flat_kinetic_share() {
+    let seeds = 400u64;
+    for noise in noises() {
+        let mut inside = 0usize;
+        let mut failed = 0usize;
+        let mut expect = 0.0;
+        let mut counted = 0usize;
+        let mut batch_sum = 0usize;
+        let mut z_sum = 0.0;
+        let mut z_square = 0.0;
+        std::thread::scope(|scope| {
+            let mut handles = Vec::new();
+            for worker in 0..8 {
+                let noise = noise;
+                handles.push(scope.spawn(move || {
+                    let mut local_inside = 0usize;
+                    let mut local_failed = 0usize;
+                    let mut local_expect = 0.0;
+                    let mut local_counted = 0usize;
+                    let mut local_batches = 0usize;
+                    let mut local_z = 0.0;
+                    let mut local_z2 = 0.0;
+                    for run_seed in 1..=seeds {
+                        if (run_seed - 1) % 8 != worker {
+                            continue;
+                        }
+                        match flat_kinetic(noise, run_seed) {
+                            Ok((z, batches)) => {
+                                let freedom = batches.saturating_sub(1).max(1);
+                                let coverage = 1.0
+                                    - 2.0
+                                        * rgsafemath_core::student_t_sf_certified(
+                                            2.0,
+                                            freedom as f64,
+                                        );
+                                local_expect += coverage;
+                                local_counted += 1;
+                                local_batches += batches;
+                                if z.abs() <= 2.0 {
+                                    local_inside += 1;
+                                }
+                                local_z += z;
+                                local_z2 += z * z;
+                            }
+                            Err(_) => local_failed += 1,
+                        }
+                    }
+                    (
+                        local_inside,
+                        local_failed,
+                        local_expect,
+                        local_counted,
+                        local_batches,
+                        local_z,
+                        local_z2,
+                    )
+                }));
+            }
+            for handle in handles {
+                let (add_inside, add_failed, add_expect, add_counted, add_batches, add_z, add_z2) =
+                    handle.join().expect("worker");
+                inside += add_inside;
+                failed += add_failed;
+                expect += add_expect;
+                counted += add_counted;
+                batch_sum += add_batches;
+                z_sum += add_z;
+                z_square += add_z2;
+            }
+        });
+        let share = inside as f64 / seeds as f64;
+        let mean_expect = if counted == 0 {
+            0.0
+        } else {
+            expect / counted as f64
+        };
+        let binomial = (mean_expect * (1.0 - mean_expect) / seeds as f64).sqrt();
+        let mean_batches = if counted == 0 {
+            0.0
+        } else {
+            batch_sum as f64 / counted as f64
+        };
+        let mean_z = if counted == 0 {
+            0.0
+        } else {
+            z_sum / counted as f64
+        };
+        let rms_z = if counted == 0 {
+            0.0
+        } else {
+            (z_square / counted as f64).sqrt()
+        };
+        println!(
+            "flat kinetic {noise:?}: {inside} of {seeds} inside ({share:.4}), failed {failed}, Student {mean_expect:.4}, binomial se {binomial:.4}, mean batches {mean_batches:.2}, mean z {mean_z:.4}, rms z {rms_z:.4}"
+        );
+        assert_eq!(failed, 0, "{noise:?} runs failed");
+        let deficit = mean_expect - share;
+        assert!(
+            deficit <= 3.0 * binomial,
+            "{noise:?}: share {share:.4} is more than three binomial standard errors below the Student value {mean_expect:.4} (se {binomial:.4})"
+        );
+    }
+}
+
+fn flat_kinetic(noise: ColoredNoise, run_seed: u64) -> Result<(f64, usize), FluxError> {
+    let kbt = 0.3_f64;
+    let theta = 0.7_f64;
+    let (nx, ny) = (theta.cos(), theta.sin());
+    let flat = HyperplaneConstraint::new(Array1::from_vec(vec![nx, ny]), 0.0)?;
+    let flat_cfg = NativeConfig::default()
+        .with_masses(Array1::from_vec(vec![1.0, 2.5]))
+        .with_thermostat(
+            ThermostatConfig::default()
+                .with_gamma(2.0)
+                .with_temperature(kbt)
+                .with_noise(noise),
+        )
+        .with_constraint(flat)
+        .with_seed(run_seed);
+    let surface = EindirSurface::new(rgmin::Oracle::unbounded(2, |x| {
+        (0.0, Array1::zeros(x.len()))
+    }));
+    let mut engine = NativeEngine::new(surface, flat_cfg)?;
+    engine.shoot_velocities(run_seed)?;
+    let mut kinetic = Vec::with_capacity(70_000);
+    for step in 0..80_000 {
+        let report = engine.step(0.05)?;
+        if step >= 10_000 {
+            kinetic.push((2.0 * report.kinetic_energy) / kbt);
+        }
+    }
+    let estimate = batch_means(&kinetic, &StatsConfig::default())?;
+    let z = if estimate.standard_error == 0.0 {
+        f64::INFINITY
+    } else {
+        (estimate.mean - 1.0) / estimate.standard_error
+    };
+    Ok((z, estimate.batch_count))
 }
