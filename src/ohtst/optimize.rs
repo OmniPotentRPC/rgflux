@@ -1063,6 +1063,12 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         Ok(())
     }
 
+    fn current_plane(&self) -> Result<&Iterate, SaddleError> {
+        self.current.as_ref().ok_or_else(|| {
+            SaddleError::Solver("no current plane is set in the plane optimizer".into())
+        })
+    }
+
     fn value(&mut self, x: &Array1<f64>) -> f64 {
         if self.error.is_some() {
             return f64::NAN;
@@ -1098,7 +1104,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             Err(error) => return Err(error),
         };
         self.trials += 1;
-        let current = self.current.as_ref().expect("a current plane");
+        let current = self.current_plane()?;
         let step = x - &current.x;
         let rise = 0.5 * (&current.gradient + &trial.gradient).dot(&step);
         trial.value = current.value - rise;
@@ -1123,7 +1129,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     fn try_gauge(&mut self, x: &mut Array1<f64>) -> Result<(), SaddleError> {
-        let current = self.current.as_ref().expect("a current plane");
+        let current = self.current_plane()?;
         if current.x == *x {
             // The step was below the rounding of the plane, which has been
             // sampled. It counts as a step of length zero.
@@ -1188,7 +1194,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         if self.status.is_some() {
             return Ok(Array1::zeros(x.len()));
         }
-        let current = self.current.as_ref().expect("checked above");
+        let current = self.current_plane()?;
         Ok(-&current.gradient)
     }
 
@@ -1196,12 +1202,12 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     /// plane. A sample that the norm test wants larger than the evaluation
     /// cap admits does not converge. The plane then keeps the sample it has.
     fn test(&mut self) -> Result<(), SaddleError> {
-        let mut blocks = self.blocks();
+        let mut blocks = self.blocks()?;
         if let Some(records) = self.grown(&blocks)
             && self.reserve_sample(records)
         {
             self.records = records;
-            let current = self.current.as_ref().expect("an accepted plane");
+            let current = self.current_plane()?;
             let (x, value) = (current.x.clone(), current.value);
             match self.sample(&x) {
                 Ok(mut again) => {
@@ -1210,7 +1216,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                         self.recenter(&mut again)?;
                     }
                     self.current = Some(again);
-                    blocks = self.blocks();
+                    blocks = self.blocks()?;
                 }
                 Err(_) if self.status.is_some() => {}
                 Err(error) => return Err(error),
@@ -1248,7 +1254,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             self.status = Some(PlaneOptimizerStatus::Converged);
         }
         self.blocks = blocks;
-        let current = self.current.as_ref().expect("an accepted plane");
+        let current = self.current_plane()?;
         self.trace.push(PlaneTrace {
             plane: current.plane.clone(),
             normal_force: current.sample.normal_force,
@@ -1280,8 +1286,8 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         (records > self.records).then_some(records)
     }
 
-    fn blocks(&self) -> Blocks {
-        let current = self.current.as_ref().expect("an accepted plane");
+    fn blocks(&self) -> Result<Blocks, SaddleError> {
+        let current = self.current_plane()?;
         let sample = &current.sample;
         let mut blocks = Blocks::default();
         if self.layout.translate {
@@ -1311,7 +1317,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 .sum();
             blocks.rotation_error = variance.sqrt();
         }
-        blocks
+        Ok(blocks)
     }
 
     fn hessian(&self, v: &Array1<f64>) -> Array1<f64> {
@@ -1391,7 +1397,9 @@ impl HarmonicRotation {
             q /= norm;
             basis.push(q);
             loop {
-                let last = basis.last().expect("pushed above");
+                let Some(last) = basis.last() else {
+                    break;
+                };
                 let mut w = free(&hessian_action(surface, at, last, step, evaluations)?);
                 diagonal.push(last.dot(&w));
                 for _ in 0..2 {

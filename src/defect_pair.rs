@@ -2326,7 +2326,12 @@ pub fn embed_sphere_return(
         let source = out
             .iter_mut()
             .find(|site| site.id == landing.source)
-            .expect("source was checked");
+            .ok_or_else(|| {
+                SaddleError::Invalid(format!(
+                    "landing source {} is not in the shell list",
+                    landing.source
+                ))
+            })?;
         if source.outcome != SiteOutcome::Kinetic {
             return Err(SaddleError::Invalid(format!(
                 "landing source {} is not a kinetic shell",
