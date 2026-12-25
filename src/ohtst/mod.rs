@@ -98,6 +98,7 @@
 mod anharmonic;
 mod basin;
 mod control;
+mod convergence;
 mod displacement;
 mod gaussian;
 mod mbar;

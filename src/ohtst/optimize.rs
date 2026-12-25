@@ -69,9 +69,11 @@ use rgmin::rtr::{RtrOptions, minimize_rtr_gauged};
 
 use crate::ohtst::anharmonic::hessian_action;
 use crate::ohtst::control::HarmonicReference;
+#[cfg(test)]
+use crate::ohtst::sample::sample_plane_with_sampler;
 use crate::ohtst::sample::{
-    AnalyticSurfaceSampler, LangevinConfig, PlaneSample, held_directions, mean_and_error,
-    sample_plane_with_sampler,
+    AnalyticSurfaceSampler, LangevinConfig, PlaneSample, SampleOrigin, held_directions,
+    mean_and_error, sample_plane_with_origin,
 };
 use rgsaddle::error::SaddleError;
 use rgsaddle::minmode::PointSurface;
@@ -989,24 +991,46 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         }
     }
 
-    /// Sample the plane at `x`, again with the next seed while it is refused
-    /// as not equilibrated. An error with [`Self::status`] set means that the
-    /// evaluation cap ended the repetitions.
+    /// Sample the plane at `x`.
+    ///
+    /// A refusal that the sampler itself raised is drawn again at the next
+    /// seed and the same length. A refusal that the estimator raised, because
+    /// the records have not equilibrated or cannot resolve a correlation
+    /// time, lengthens the same trajectory instead of replacing it.
     fn sample(&mut self, x: &Array1<f64>) -> Result<Iterate, SaddleError> {
         let plane = self.layout.plane(&self.pivot, x)?;
         let mut retries = self.config.retries;
         let sample = loop {
-            let refusal = match self.sample_once(&plane) {
+            let (origin, refusal) = match self.sample_once(&plane) {
                 Ok(sample) => break sample,
-                Err(refusal @ SaddleError::NotEquilibrated { .. }) => refusal,
-                Err(error) => return Err(error),
+                Err(staged) => staged,
             };
+            let not_equilibrated = matches!(refusal, SaddleError::NotEquilibrated { .. });
+            let too_few = matches!(refusal, SaddleError::InsufficientEffectiveSamples { .. });
+            let from_estimator = origin == SampleOrigin::Estimator && (not_equilibrated || too_few);
+            let from_sampler = origin == SampleOrigin::Sampler && not_equilibrated;
+            if !from_estimator && !from_sampler {
+                return Err(refusal);
+            }
             self.refused += 1;
-            if retries == 0 || !self.reserve_sample(self.records) {
+            let longer = self.records.saturating_mul(2).min(self.config.max_records);
+            // A short correlated record is continued at twice the length.
+            // Lengthening a run that is already at the cap, or an
+            // equilibrated false alarm, does not help: draw the next seed.
+            let lengthen = from_estimator && longer > self.records;
+            let reseed = !lengthen && not_equilibrated;
+            if !lengthen && !reseed || retries == 0 {
+                return Err(refusal);
+            }
+            let next = if lengthen { longer } else { self.records };
+            if !self.reserve_sample(next) {
                 return Err(refusal);
             }
             retries -= 1;
-            self.seed = self.seed.wrapping_add(1);
+            self.records = next;
+            if reseed {
+                self.seed = self.seed.wrapping_add(1);
+            }
         };
         let gradient = self.layout.gradient(
             plane.normal(),
@@ -1023,14 +1047,17 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     /// One run on `plane`, tested for what the search uses.
-    fn sample_once(&mut self, plane: &Hyperplane) -> Result<PlaneSample, SaddleError> {
+    fn sample_once(
+        &mut self,
+        plane: &Hyperplane,
+    ) -> Result<PlaneSample, (SampleOrigin, SaddleError)> {
         let settings = self
             .config
             .sampler
             .clone()
             .with_records(self.records)
             .with_seed(self.seed);
-        let sample = sample_plane_with_sampler(self.sampler, plane, &settings);
+        let sample = sample_plane_with_origin(self.sampler, plane, &settings);
         self.samples += 1;
         // A refusal does not say what the run cost.
         self.evaluations += match &sample {
@@ -1039,7 +1066,9 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         };
         let sample = sample?;
         if self.layout.rotate {
-            sample.check_torque()?;
+            sample
+                .check_torque()
+                .map_err(|error| (SampleOrigin::Estimator, error))?;
         }
         Ok(sample)
     }
@@ -1061,6 +1090,12 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 .gradient(normal.view(), torque.view(), iterate.sample.normal_force);
         self.pivot = centroid;
         Ok(())
+    }
+
+    fn current_plane(&self) -> Result<&Iterate, SaddleError> {
+        self.current.as_ref().ok_or_else(|| {
+            SaddleError::Solver("no current plane is set in the plane optimizer".into())
+        })
     }
 
     fn value(&mut self, x: &Array1<f64>) -> f64 {
@@ -1098,7 +1133,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             Err(error) => return Err(error),
         };
         self.trials += 1;
-        let current = self.current.as_ref().expect("a current plane");
+        let current = self.current_plane()?;
         let step = x - &current.x;
         let rise = 0.5 * (&current.gradient + &trial.gradient).dot(&step);
         trial.value = current.value - rise;
@@ -1123,7 +1158,9 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     fn try_gauge(&mut self, x: &mut Array1<f64>) -> Result<(), SaddleError> {
-        let current = self.current.as_ref().expect("a current plane");
+        let current = self.current.as_ref().ok_or_else(|| {
+            SaddleError::Solver("no current plane is set in the plane optimizer".into())
+        })?;
         if current.x == *x {
             // The step was below the rounding of the plane, which has been
             // sampled. It counts as a step of length zero.
@@ -1188,7 +1225,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         if self.status.is_some() {
             return Ok(Array1::zeros(x.len()));
         }
-        let current = self.current.as_ref().expect("checked above");
+        let current = self.current_plane()?;
         Ok(-&current.gradient)
     }
 
@@ -1196,12 +1233,12 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     /// plane. A sample that the norm test wants larger than the evaluation
     /// cap admits does not converge. The plane then keeps the sample it has.
     fn test(&mut self) -> Result<(), SaddleError> {
-        let mut blocks = self.blocks();
+        let mut blocks = self.blocks()?;
         if let Some(records) = self.grown(&blocks)
             && self.reserve_sample(records)
         {
             self.records = records;
-            let current = self.current.as_ref().expect("an accepted plane");
+            let current = self.current_plane()?;
             let (x, value) = (current.x.clone(), current.value);
             match self.sample(&x) {
                 Ok(mut again) => {
@@ -1210,7 +1247,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                         self.recenter(&mut again)?;
                     }
                     self.current = Some(again);
-                    blocks = self.blocks();
+                    blocks = self.blocks()?;
                 }
                 Err(_) if self.status.is_some() => {}
                 Err(error) => return Err(error),
@@ -1248,7 +1285,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
             self.status = Some(PlaneOptimizerStatus::Converged);
         }
         self.blocks = blocks;
-        let current = self.current.as_ref().expect("an accepted plane");
+        let current = self.current_plane()?;
         self.trace.push(PlaneTrace {
             plane: current.plane.clone(),
             normal_force: current.sample.normal_force,
@@ -1280,8 +1317,8 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
         (records > self.records).then_some(records)
     }
 
-    fn blocks(&self) -> Blocks {
-        let current = self.current.as_ref().expect("an accepted plane");
+    fn blocks(&self) -> Result<Blocks, SaddleError> {
+        let current = self.current_plane()?;
         let sample = &current.sample;
         let mut blocks = Blocks::default();
         if self.layout.translate {
@@ -1311,7 +1348,7 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
                 .sum();
             blocks.rotation_error = variance.sqrt();
         }
-        blocks
+        Ok(blocks)
     }
 
     fn hessian(&self, v: &Array1<f64>) -> Array1<f64> {
@@ -1389,11 +1426,10 @@ impl HarmonicRotation {
         let norm = q.dot(&q).sqrt();
         if steps > 0 && norm > 0.0 {
             q /= norm;
-            basis.push(q);
             loop {
-                let last = basis.last().expect("pushed above");
-                let mut w = free(&hessian_action(surface, at, last, step, evaluations)?);
-                diagonal.push(last.dot(&w));
+                let mut w = free(&hessian_action(surface, at, &q, step, evaluations)?);
+                diagonal.push(q.dot(&w));
+                basis.push(q);
                 for _ in 0..2 {
                     for b in &basis {
                         let c = b.dot(&w);
@@ -1406,7 +1442,7 @@ impl HarmonicRotation {
                     break;
                 }
                 off.push(beta);
-                basis.push(w / beta);
+                q = w / beta;
             }
         }
         let mut modes = Vec::new();
@@ -1558,63 +1594,49 @@ fn probe(dim: usize) -> Array1<f64> {
         .collect()
 }
 
-/// Lower Cholesky factor of a symmetric positive definite matrix.
-fn cholesky(a: &Array2<f64>) -> Option<Array2<f64>> {
-    let n = a.nrows();
-    let mut l = Array2::<f64>::zeros((n, n));
-    for i in 0..n {
-        for j in 0..=i {
-            let mut sum = a[(i, j)];
-            for k in 0..j {
-                sum -= l[(i, k)] * l[(j, k)];
-            }
-            if i == j {
-                if sum.is_nan() || sum <= 0.0 {
-                    return None;
-                }
-                l[(i, i)] = sum.sqrt();
-            } else {
-                l[(i, j)] = sum / l[(j, j)];
-            }
+/// Row-major entries of a square matrix. A view that is not contiguous is
+/// copied in that order, which is the order [`rgsafemath_core::SpdFactor`] reads.
+fn row_major(a: &Array2<f64>) -> Option<Vec<f64>> {
+    if a.nrows() != a.ncols() {
+        return None;
+    }
+    let mut entries = Vec::with_capacity(a.len());
+    for row in a.rows() {
+        for value in row {
+            entries.push(*value);
         }
     }
-    Some(l)
+    Some(entries)
 }
 
-fn cholesky_solve(l: &Array2<f64>, b: &Array1<f64>) -> Array1<f64> {
-    let n = b.len();
-    let mut y = b.clone();
-    for i in 0..n {
-        for k in 0..i {
-            y[i] -= l[(i, k)] * y[k];
-        }
-        y[i] /= l[(i, i)];
-    }
-    for i in (0..n).rev() {
-        for k in i + 1..n {
-            y[i] -= l[(k, i)] * y[k];
-        }
-        y[i] /= l[(i, i)];
-    }
-    y
+fn spd_factor(a: &Array2<f64>) -> Option<rgsafemath_core::SpdFactor> {
+    let entries = row_major(a)?;
+    rgsafemath_core::SpdFactor::factor(entries, a.nrows(), rgsafemath_core::StorageOrder::RowMajor)
+        .ok()
 }
 
 fn spd_solve(a: &Array2<f64>, b: &Array1<f64>) -> Option<Array1<f64>> {
-    cholesky(a).map(|l| cholesky_solve(&l, b))
+    if b.len() != a.nrows() {
+        return None;
+    }
+    let factor = spd_factor(a)?;
+    let mut x = b.to_vec();
+    factor
+        .solve(&mut x, 1, rgsafemath_core::StorageOrder::ColMajor)
+        .ok()?;
+    Some(Array1::from_vec(x))
 }
 
 fn spd_inverse(a: &Array2<f64>) -> Result<Array2<f64>, SaddleError> {
     let n = a.nrows();
-    let l = cholesky(a).ok_or_else(|| {
+    let factor = spd_factor(a).ok_or_else(|| {
         SaddleError::Solver("the harmonic metric is not positive definite".into())
     })?;
-    let mut inverse = Array2::zeros((n, n));
-    for i in 0..n {
-        let mut e = Array1::zeros(n);
-        e[i] = 1.0;
-        inverse.column_mut(i).assign(&cholesky_solve(&l, &e));
-    }
-    Ok(inverse)
+    let inverse = factor
+        .inverse()
+        .map_err(|_| SaddleError::Solver("the harmonic metric is not positive definite".into()))?;
+    Array2::from_shape_vec((n, n), inverse)
+        .map_err(|_| SaddleError::Solver("the harmonic metric is not positive definite".into()))
 }
 
 #[cfg(test)]

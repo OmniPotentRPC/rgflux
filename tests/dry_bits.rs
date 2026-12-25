@@ -219,8 +219,14 @@ fn trajectory() -> (String, String) {
 /// rgmin 1.7 adds up with compensation. Against rgsaddle 1.0 with rgmin 1.0,
 /// 4 of 361 climbing-band values, 19 of 57 dimer values and 7 of 57 Lanczos
 /// values differ, by at most 5.6e-17. The plain band and the PAFI section
-/// have the same bits with both. rgsaddle 1.1 and 2.1 give one digest.
-const EXPECTED: &str = "b2748b867e2c5d606b8e2521235d022f348e9e1db286fc0da7e6708ce0af128f";
+/// have the same bits with both. rgsaddle 1.1, 2.1, 3.0 and 3.1
+/// give one digest.
+///
+/// rgsaddle 3.2 solves the tridiagonal matrix of a Lanczos estimate with
+/// rgmin. Against rgsaddle 3.0 with rgmin 2.1, 4 of 48 Lanczos values
+/// differ, by at most 6.9e-18. The bands, the dimer and the PAFI section
+/// have the same bits with both.
+const EXPECTED: &str = "b280510d84c778ce46e9c757dcf7a0df5610473135f840832fbf4b87eb1d2b4a";
 
 #[test]
 fn trajectories_match_the_baseline_bits() {

@@ -41,6 +41,9 @@ the Org files under `docs/orgmode/`.
 - `network`: rejection-free kinetic Monte Carlo on a rate network. `build_rate_table` checks the edges, adds up parallel channels, imposes detailed balance when the free energies of the states are given, and returns a `RateTable`: escape rates, event selection from one uniform number, seeded trajectories (`Walk`), mean first-passage times, committors and stationary weights by an elimination without subtractions, and the generator in CSR form or as triplets. `fit_reversible_rates` and `fit_reversible_counts` estimate reversible rates from rates with errors or from transition counts, and test detailed balance.
 - `npt`: the lattice constant of a cubic crystal at constant temperature and pressure (`npt_lattice`), from Langevin dynamics with stochastic cell rescaling and standard errors that account for the correlation of the steps.
 - `cu_reference`: the vacancy mobility of copper beside Table II of Daw and Chandross, <https://doi.org/10.1103/PhysRevMaterials.5.043603>. `run_npt_lattice` measures the lattice constant at a temperature on any `ForceSurface`, for example a table of the embedded-atom method read by `rgpot-core`, and `cu_vacancy_comparison` converts the total rate of a vacancy to a mobility with it.
+- `defect_pair`: saddles and finite-temperature rates of a defect pair.
+- `pair_network`: symmetry-resolved kinetic network of a mobile defect next to a fixed one.
+- `solid_prefactor`: Vineyard analysis on the atom-strain coordinate.
 
 ## Quick example
 
@@ -75,9 +78,7 @@ cargo test --locked --features capi,rgpot,rgpot-session
 ci/check_rustdoc.sh
 python3 docs/check_paths.py
 python3 ci/check_dependency_pins.py
-emacs --batch -l docs/export.el
-cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
-sphinx-build -b html -n -W --keep-going docs/source docs/build
+pixi run --locked -e docs docbld
 ```
 
 The `lammpc` feature links `liblammpc`, so install it first and expose its

@@ -655,19 +655,27 @@ pub fn batch_means(samples: &[f64], config: &StatsConfig) -> Result<BatchEstimat
     let (mut batch_count, mut variance, mut standard_error) =
         batch_stats_for_width(samples, batch_size);
 
-    // If fast/oscillatory modes caused Geyer IPS to truncate before a resolved
-    // slow mode, widen automatic batches to the Flyvbjerg-Petersen plateau level
-    // so the reported standard error does not understate the slow mode.
+    // Geyer's initial positive sequence stops at the first non-positive pair,
+    // so an oscillatory spectrum hides a slower mode and the automatic width
+    // understates its error. The coarsest Flyvbjerg-Petersen level is a noisy
+    // single point; the largest coarser level with at least 16 blocks is the
+    // slow mode. Its excess has to clear one standard error of that level.
+    // On the grid 0, 0.5, 1, 1.25, 1.5 and 1.75 that multiple is the one that
+    // keeps both thermostats inside three binomial standard errors of the
+    // Student share and puts the root-mean-square of z nearest to 1, from
+    // `cargo test --locked --release --test thermostat_independence --
+    // --ignored --nocapture --test-threads=1 flat_kinetic_share`.
+    const BLOCKING_EXCESS_SIGMAS: f64 = 1.0;
     if config.batch_size.is_none()
         && let Some(summary) = blocking
         && let Some(&(se_blk, m_blk, b_blk)) = summary
             .levels
             .iter()
             .filter(|&&(_, m, b)| b > batch_size && m >= 16)
-            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .max_by(|left, right| left.0.total_cmp(&right.0))
     {
         let sigma_blk = se_blk / (2.0 * (m_blk as f64 - 1.0)).sqrt();
-        if se_blk - standard_error > 1.75 * sigma_blk {
+        if se_blk - standard_error > BLOCKING_EXCESS_SIGMAS * sigma_blk {
             batch_size = b_blk;
             (batch_count, variance, standard_error) = batch_stats_for_width(samples, batch_size);
             tau_int = tau_int.max(0.5 * (batch_size as f64));
