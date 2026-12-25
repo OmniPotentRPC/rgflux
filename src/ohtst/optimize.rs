@@ -1129,7 +1129,9 @@ impl<E: HyperplaneSampler> Climb<'_, E> {
     }
 
     fn try_gauge(&mut self, x: &mut Array1<f64>) -> Result<(), SaddleError> {
-        let current = self.current_plane()?;
+        let current = self.current.as_ref().ok_or_else(|| {
+            SaddleError::Solver("no current plane is set in the plane optimizer".into())
+        })?;
         if current.x == *x {
             // The step was below the rounding of the plane, which has been
             // sampled. It counts as a step of length zero.
