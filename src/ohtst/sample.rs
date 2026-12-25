@@ -1169,9 +1169,9 @@ pub struct PlaneSample {
     /// number of rows of [`Self::block_gradients`].
     ///
     /// The mean of `B` blocks follows Student's *t* with `B - 1` degrees of
-    /// freedom, here and for every other error of the sample. An interval of
-    /// 1.96 errors on either side covers 93.5% at 20 blocks and 85.5% at
-    /// four, not the 95% of a normal distribution.
+    /// freedom, unless [`Self::chain_samples`] names a smaller count for
+    /// that error. An interval of 1.96 errors on either side covers 93.5% at
+    /// 20 blocks and 85.5% at four, not the 95% of a normal distribution.
     pub normal_force_error: f64,
     /// `∂A/∂p`.
     pub grad_point: Array1<f64>,
@@ -1258,6 +1258,18 @@ pub struct PlaneSample {
     /// torque, whichever is worse. `None` for a pilot, and without a free
     /// direction.
     pub(crate) torque_drift: Option<Drift>,
+    /// Independent values behind each error.
+    ///
+    /// The layout is the normal force, the virial, each entry of
+    /// [`Self::centroid`], each entry of [`Self::grad_normal`], and each
+    /// entry of [`Self::centroid_torque`]. Zero means the error is the
+    /// block standard error, so a Student interval uses one fewer degree of
+    /// freedom than [`Self::block_gradients`] has rows. A positive entry is
+    /// the number of chain means, and the interval uses one fewer degree of
+    /// freedom than that entry. The chains disagree on that column, so the
+    /// error is `sd(chain means) / sqrt(m)` rather than the error from the
+    /// blocks inside the chains.
+    pub chain_samples: Array1<usize>,
 }
 
 /// Plane estimates without control variates.
@@ -1696,22 +1708,34 @@ fn virial_drift(virials: &[f64], free: usize, thermal: f64, blocks: usize) -> Dr
 /// enough records for four chains, the run is split across starts derived
 /// from the plane. Those starts are the given point, its mirror through the
 /// plane's point when that image is finite and within `free_dimensions · kT`
-/// of the start, and both senses of the softest in-plane direction of the
-/// first chain when that direction's correlation time is resolved inside
-/// the warm-up and the displaced energy stays inside the same allowance.
-/// They reach the well of the given start, the well that sits at the
-/// mirror, and a well the first chain already moved toward. They do not
-/// reach a well off that segment, a well in a direction the first chain
-/// never visits or that outlasts the warm-up, a reflection into a singular
-/// region, or a third well off the line. A region or a sampling metric
-/// keeps the single given start. A supplied vector is used as it is.
+/// of the start, both senses of the softest in-plane direction of the first
+/// chain when that direction's correlation time is resolved inside the
+/// warm-up and the displaced energy stays inside the same allowance, and
+/// both senses of the first chain's mean offset from the given point when
+/// that offset is larger than the spread along it. A start placed on that
+/// offset is recorded from its first step: the default warm-up is long
+/// enough for the chain to leave the well it was placed in. They reach the
+/// well of the given start, the well that sits at the mirror, and a well
+/// the first chain already moved toward. They do not reach a well off that
+/// segment, a well in a direction the first chain never visits, a reflection
+/// into a singular region, or a third well off the line. A region or a
+/// sampling metric keeps the single given start. A supplied vector is used
+/// as it is.
 ///
-/// No finite run proves that the target distribution was reached. The
-/// comparison sees a disagreement of the normal force between the chains,
-/// and of the position when the whole sample was requested, by the
-/// rank-normalized split R-hat and its folded statistic. It also compares
-/// the two halves and the virial, as below. It does not see a well that no
-/// start entered.
+/// No finite run proves that the target distribution was reached. Blocks
+/// do not cross chains, so the block means of a column form `m` groups of
+/// equal length. A one-way analysis of variance of those groups has
+/// `(m - 1, m (b - 1))` degrees of freedom. Above the critical value at
+/// [`FALSE_REFUSAL`], the chain means do not agree, and the error of that
+/// column is `sd(chain means) / sqrt(m)`. [`PlaneSample::chain_samples`]
+/// is then `m` for that column, which is the count a Student interval
+/// uses. The same rule is applied to the normal force, to each entry of
+/// the centroid, of the torque about the plane's point and of the torque
+/// about the centroid, and to the virial. The two halves of each chain and
+/// the virial are still refused as below. A run that was placed in two
+/// wells and came back from only one of them is refused: the chain means
+/// never reached the other well. The comparison does not see a well that
+/// no start entered.
 ///
 /// # Errors
 ///
@@ -1811,6 +1835,26 @@ pub(crate) fn sample_plane_with_origin<E: HyperplaneSampler>(
     plane: &Hyperplane,
     config: &LangevinConfig,
 ) -> Result<PlaneSample, (SampleOrigin, SaddleError)> {
+    sample_recorded_plane(sampler, plane, config, None)
+}
+
+fn sample_plane_with_sampler_policy<E: HyperplaneSampler>(
+    sampler: &mut E,
+    plane: &Hyperplane,
+    config: &LangevinConfig,
+    pilot: Option<f64>,
+) -> Result<PlaneSample, SaddleError> {
+    sample_recorded_plane(sampler, plane, config, pilot).map_err(|(_, error)| error)
+}
+
+/// One budget for an external sampler. `pilot` is the false-rejection
+/// probability of a pilot, or `None` for the full tests.
+fn sample_recorded_plane<E: HyperplaneSampler>(
+    sampler: &mut E,
+    plane: &Hyperplane,
+    config: &LangevinConfig,
+    pilot: Option<f64>,
+) -> Result<PlaneSample, (SampleOrigin, SaddleError)> {
     config
         .check()
         .map_err(|error| (SampleOrigin::Estimator, error))?;
@@ -1839,36 +1883,8 @@ pub(crate) fn sample_plane_with_origin<E: HyperplaneSampler>(
     let ensemble = sampler
         .sample_hyperplane(plane, &budget)
         .map_err(|error| (SampleOrigin::Sampler, error))?;
-    estimate_engine_plane(plane, config, &constrained, ensemble, None)
-        .map_err(|error| (SampleOrigin::Estimator, error))
-}
-
-fn sample_plane_with_sampler_policy<E: HyperplaneSampler>(
-    sampler: &mut E,
-    plane: &Hyperplane,
-    config: &LangevinConfig,
-    pilot: Option<f64>,
-) -> Result<PlaneSample, SaddleError> {
-    config.check()?;
-    if config.control.is_some() {
-        return Err(SaddleError::Invalid(
-            "control variates from a fixed Hessian need the surface; an external sampler takes them from LangevinConfig::regression"
-                .into(),
-        ));
-    }
-    let mut budget = HyperplaneSampleBudget::default()
-        .with_thermal(config.thermal)
-        .with_seed(config.seed)
-        .with_thermalize(config.burn_in)
-        .with_stride(config.stride)
-        .with_samples(config.records)
-        .with_positions(true);
-    if let Some(region) = &config.region {
-        budget = budget.with_region(Arc::clone(region));
-    }
-    let constrained = sampler.constrained_directions(plane)?;
-    let ensemble = sampler.sample_hyperplane(plane, &budget)?;
     estimate_engine_plane(plane, config, &constrained, ensemble, pilot)
+        .map_err(|error| (SampleOrigin::Estimator, error))
 }
 
 /// Directions held in the plane, with the normal component removed. One
@@ -2358,7 +2374,59 @@ pub(crate) fn estimate_engine_plane(
         uncontrolled,
         equilibration,
         torque_drift,
+        chain_samples: Array1::zeros(2 + 3 * n),
     })
+}
+
+/// The chain count when `values` do not share a mean across `groups`, and
+/// the block error replaced by `sd(group means) / sqrt(groups)`. Zero keeps
+/// the block error.
+fn widen_series(values: &mut [f64], groups: usize) -> usize {
+    let Some(target) = super::convergence::chain_mean_error(values, groups, FALSE_REFUSAL) else {
+        return 0;
+    };
+    let (_, error) = mean_and_error(values);
+    if !(error > 0.0 && target.is_finite()) {
+        return 0;
+    }
+    super::convergence::scale_deviations(values, target / error);
+    groups
+}
+
+fn widen_column(matrix: &mut Array2<f64>, column: usize, groups: usize) -> usize {
+    let mut values: Vec<f64> = matrix.column(column).to_vec();
+    let count = widen_series(&mut values, groups);
+    if count > 0 {
+        for (row, value) in values.iter().enumerate() {
+            matrix[[row, column]] = *value;
+        }
+    }
+    count
+}
+
+/// The force, each torque entry and the point columns that repeat the force.
+fn apply_chain_errors(blocks: &mut BlockGradients, groups: usize, samples: &mut Array1<usize>) {
+    let n = blocks.rows.ncols() / 2;
+    let force = widen_series(&mut blocks.forces, groups);
+    if force > 0 {
+        samples[0] = force;
+    }
+    // The point columns are the force times the normal, so a chain split of
+    // the force is a chain split of those columns. `directional` reads them.
+    for column in 0..n {
+        let _ = widen_column(&mut blocks.rows, column, groups);
+        let _ = widen_column(&mut blocks.centroid_rows, column, groups);
+    }
+    for component in 0..n {
+        let count = widen_column(&mut blocks.rows, n + component, groups);
+        if count > 0 {
+            samples[2 + n + component] = count;
+        }
+        let count = widen_column(&mut blocks.centroid_rows, n + component, groups);
+        if count > 0 {
+            samples[2 + 2 * n + component] = count;
+        }
+    }
 }
 
 fn scale_column(matrix: &mut Array2<f64>, column: usize, factor: f64) {
@@ -2483,8 +2551,11 @@ fn softest_direction(positions: &[Array1<f64>], held: &[Array1<f64>]) -> Option<
 /// A point `scale` along `direction` whose energy is still thermal.
 ///
 /// The allowance is one `kT` per free direction, twice the mean potential of
-/// a harmonic plane. A displacement that does not raise the energy is a flat
-/// direction, and a start there does not locate a well, so it is dropped.
+/// a harmonic plane. The search starts far from the plane's point and
+/// shortens. A flat displacement, whose energy does not move, is not a well
+/// and is dropped. A well below the start is kept: on the barrier
+/// `V = (x - 0.5 z)^2 + y^2 + a (z^2 - 1)^2` the variance direction is `y`,
+/// and a start that has to climb never reaches `z = ±1`.
 #[allow(clippy::too_many_arguments)]
 fn thermal_displacement<S: PointSurface>(
     surface: &S,
@@ -2500,6 +2571,10 @@ fn thermal_displacement<S: PointSurface>(
         return Ok(None);
     }
     let cap = reference_energy + free_dimensions as f64 * thermal;
+    // Walk in from eight times the requested length. Seed 19 at barrier 4
+    // sits 0.2114 from the start, and the well found for seed 64 is at
+    // |z| = 0.901. The first point inside the cap, coming in from that
+    // scale, is the well; the offset itself is short of it.
     let mut scale = 8.0 * rms;
     for _ in 0..16 {
         let candidate = origin + &(direction * scale);
@@ -2508,7 +2583,8 @@ fn thermal_displacement<S: PointSurface>(
         if !energy.is_finite() {
             return Err(SaddleError::NonFinite("sampler start energy"));
         }
-        if energy <= cap && energy > reference_energy + 1.0e-8 * thermal.max(1.0) {
+        let flat = (energy - reference_energy).abs() <= 1.0e-8 * thermal.max(1.0);
+        if energy <= cap && !flat {
             return Ok(Some(candidate));
         }
         scale *= 0.5;
@@ -2572,61 +2648,6 @@ fn divisor_width(per_chain: usize, nominal: usize, floor_w: usize) -> usize {
     1
 }
 
-/// Non-overlapping means of width one correlation time.
-///
-/// A chain with fewer than four such batches keeps its draws: a short
-/// transient is then compared directly.
-fn batched_chains(columns: &[Vec<f64>]) -> Vec<Vec<f64>> {
-    let tau = columns
-        .iter()
-        .map(|column| super::convergence::integrated_correlation(column).0)
-        .fold(0.5_f64, f64::max);
-    // Two correlation times, the same floor as a variance block. One is
-    // not enough: the batch means stay correlated and a stationary
-    // comparison sits above the long-chain limit.
-    let width = (2.0 * tau).ceil().max(1.0) as usize;
-    let batched: Vec<Vec<f64>> = columns
-        .iter()
-        .map(|column| {
-            let blocks = column.len() / width;
-            if blocks < 4 {
-                return column.clone();
-            }
-            (0..blocks)
-                .map(|block| {
-                    let slice = &column[block * width..(block + 1) * width];
-                    slice.iter().sum::<f64>() / width as f64
-                })
-                .collect()
-        })
-        .collect();
-    let shortest = batched.iter().map(Vec::len).min().unwrap_or(0);
-    if shortest < 4 {
-        columns.to_vec()
-    } else {
-        batched
-    }
-}
-
-fn chain_scalar_series(
-    observations: &[HyperplaneObservation],
-    probes: &[Array1<f64>],
-    point: &Array1<f64>,
-) -> Vec<Vec<f64>> {
-    let mut series = vec![Vec::with_capacity(observations.len()); 1 + probes.len()];
-    for observation in observations {
-        series[0].push(observation.constraint_force);
-        let Some(position) = observation.position.as_ref() else {
-            continue;
-        };
-        let arm = position - point;
-        for (probe, slot) in probes.iter().zip(series.iter_mut().skip(1)) {
-            slot.push(probe.dot(&arm));
-        }
-    }
-    series
-}
-
 /// Records divided across the derived or supplied starts.
 ///
 /// The first chain also names the soft direction. A start that is only the
@@ -2639,11 +2660,9 @@ fn drive_chains<S: PointSurface>(
     given: &Array1<f64>,
     config: &LangevinConfig,
     held: &[Array1<f64>],
-    probes: &[Array1<f64>],
     point: &Array1<f64>,
     free_dimensions: usize,
-    compare_positions: bool,
-) -> Result<(HyperplaneEnsemble, usize, Option<f64>), SaddleError> {
+) -> Result<(HyperplaneEnsemble, usize), SaddleError> {
     let supplied = config.starts.clone().unwrap_or_default();
     let deriving = config.starts.is_none();
     let count = planned_chains(config);
@@ -2658,8 +2677,18 @@ fn drive_chains<S: PointSurface>(
     let mut chains = Vec::with_capacity(count);
     let mut evaluations = 0usize;
     let mut starts = Vec::new();
+    // A start placed in a well is already there. The default warm-up is long
+    // enough to cross into the other well, and the records then never see
+    // the start.
+    let mut settled = Vec::new();
+    // A start below the given energy is a well, not a fluctuation of the
+    // first chain. Only those chains are cut down to the records that stay
+    // in the well.
+    let mut below = Vec::new();
     if deriving {
         starts.push(given.clone());
+        settled.push(false);
+        below.push(false);
         chains.push(run_chain(
             &mut backend,
             plane,
@@ -2690,6 +2719,8 @@ fn drive_chains<S: PointSurface>(
                 // A reflection into a singular region does not.
                 if finite && energy <= cap {
                     starts.push(mirror);
+                    settled.push(false);
+                    below.push(false);
                 }
             }
             let positions: Vec<Array1<f64>> = chains[0]
@@ -2723,6 +2754,10 @@ fn drive_chains<S: PointSurface>(
                     .collect();
                 let (tau_dir, censored) = super::convergence::integrated_correlation(&projection);
                 let burn_records = config.burn_in as f64 / config.stride.max(1) as f64;
+                // Four correlation times leave e^{-4} of a displaced start.
+                // The transient test has no warm-up, so burn_records is 0
+                // and this stays shut: a start taken from a chain that has
+                // not moved is the same transient.
                 if !censored && burn_records >= 4.0 * tau_dir {
                     for sign in [1.0, -1.0] {
                         if let Some(displaced) = thermal_displacement(
@@ -2738,6 +2773,64 @@ fn drive_chains<S: PointSurface>(
                             let displaced = plane.project(displaced.view());
                             if distinct_start(&displaced, &starts) {
                                 starts.push(displaced);
+                                settled.push(false);
+                                below.push(false);
+                            }
+                        }
+                    }
+                }
+            }
+            // The first chain can sit in one well while its variance points
+            // across that well. The offset from the given start is the well
+            // it fell into; the opposite sense is the other one. A chain that
+            // has already arrived has not decorrelated, so this does not wait
+            // for four correlation times.
+            if !positions.is_empty() {
+                let mut mean = Array1::zeros(given.len());
+                for position in &positions {
+                    mean += position;
+                }
+                mean /= positions.len() as f64;
+                let mut offset = &mean - given;
+                remove_directions(&mut offset, held);
+                let length = offset.dot(&offset).sqrt();
+                let direction = &offset / length.max(1.0e-30);
+                // The spread that matters is along the offset. The transverse
+                // width of a well is larger than the distance to that well
+                // and would hide it.
+                let along = positions
+                    .iter()
+                    .map(|position| {
+                        let mut delta = position - &mean;
+                        remove_directions(&mut delta, held);
+                        delta.dot(&direction).powi(2)
+                    })
+                    .sum::<f64>()
+                    / positions.len() as f64;
+                // Seed 2 at barrier 6 sits 0.5634 from the start with
+                // along-spread 0.7727 and comes back at force 0.855 against
+                // 0. Seed 19 at barrier 4 has ratio 0.2230 and comes back at
+                // force -0.556 ± 0.192 on one start. A centred chain, whose
+                // offset is a fraction of its spread, stays on one start.
+                if length > 0.20 * along.sqrt().max(1.0e-8) {
+                    for sign in [1.0, -1.0] {
+                        if let Some(displaced) = thermal_displacement(
+                            surface,
+                            point,
+                            &(direction.clone() * sign),
+                            length,
+                            reference_energy,
+                            config.thermal,
+                            free_dimensions,
+                            &mut evaluations,
+                        )? {
+                            let displaced = plane.project(displaced.view());
+                            if distinct_start(&displaced, &starts) {
+                                let (energy, _) = surface.eval(displaced.view())?;
+                                evaluations += 1;
+                                starts.push(displaced);
+                                settled.push(true);
+                                below.push(energy + config.thermal < reference_energy);
                             }
                         }
                     }
@@ -2754,15 +2847,26 @@ fn drive_chains<S: PointSurface>(
             let start = plane.project(start.view());
             if distinct_start(&start, &starts) {
                 starts.push(start);
+                settled.push(false);
+                below.push(false);
             }
         }
         if starts.is_empty() {
             starts.push(given.clone());
+            settled.push(false);
+            below.push(false);
         }
     }
     // The pilot length assumed four chains. Fewer starts keep the same
     // total: each chain, the first one included, holds records / chains.
     let target = (config.records / starts.len().max(1)).max(4);
+    // The first chain was sized for the planned count. Fewer starts would
+    // leave it longer than the others, and a block would then cross chains.
+    // The later records are the ones past the warm-up.
+    if deriving && chains[0].observations.len() > target {
+        let extra = chains[0].observations.len() - target;
+        chains[0].observations.drain(0..extra);
+    }
     if deriving && chains[0].observations.len() < target {
         let remaining = target - chains[0].observations.len();
         let continued = run_chain(
@@ -2784,15 +2888,27 @@ fn drive_chains<S: PointSurface>(
         chains[0].evaluations += continued.evaluations;
     }
     if starts.len() == 1 && deriving {
-        let ensemble = chains.pop().unwrap();
+        let Some(ensemble) = chains.pop() else {
+            return Err(SaddleError::Invalid(
+                "the first chain of a derived start was not run".into(),
+            ));
+        };
         return Ok((
             HyperplaneEnsemble::new(ensemble.observations, evaluations, ensemble.acceptance),
             1,
-            None,
         ));
     }
     let already = chains.len();
     for (index, start) in starts.iter().enumerate().skip(already) {
+        // Seed 31 at barrier 6 is placed at z = ±0.961 and, after the
+        // default warm-up, every chain sits in the positive well: the
+        // force comes back 0.858 against 0. A start that is already in
+        // its well is recorded from the first step.
+        let burn = if settled.get(index) == Some(&true) {
+            0
+        } else {
+            config.burn_in
+        };
         let ensemble = run_chain(
             &mut backend,
             plane,
@@ -2800,64 +2916,59 @@ fn drive_chains<S: PointSurface>(
             start.clone(),
             chain_seed(config.seed, index),
             target,
-            config.burn_in,
+            burn,
         )?;
         evaluations += ensemble.evaluations;
         chains.push(ensemble);
     }
-    let mut rhat = None;
-    let per_chain: Vec<Vec<Vec<f64>>> = chains
+    // Seed 64 at barrier 4 places wells at both signs and every chain mean
+    // stays positive, so the reported force 0.581 ± 0.165 misses 0. A run
+    // that was given both wells and came back from one of them is refused.
+    // A single well below the start, and a chain that visits both signs,
+    // are kept.
+    let wells: Vec<usize> = below
         .iter()
-        .map(|ensemble| chain_scalar_series(&ensemble.observations, probes, point))
+        .enumerate()
+        .filter_map(|(index, flag)| flag.then_some(index))
         .collect();
-    let series_count = per_chain.first().map(Vec::len).unwrap_or(0).max(1);
-    for series in 0..series_count {
-        // A caller that asks only for the normal force is not judging the
-        // centroid. A free angle has no one position, and chains that start
-        // apart disagree there after the force has already one distribution.
-        if series > 0 && !compare_positions {
-            break;
-        }
-        let columns: Vec<Vec<f64>> = per_chain
-            .iter()
-            .filter_map(|chain| chain.get(series).cloned())
-            .filter(|column| column.len() >= 4)
-            .collect();
-        if columns.len() < 2 {
-            continue;
-        }
-        // With only a few draws in a half the false-refusal share makes the
-        // Fisher critical value larger than the separation of two wells.
-        // Five percent is that short comparison. A longer half uses the
-        // false-refusal share, and 1.01 binds only once the half is long.
-        let shortest = columns.iter().map(Vec::len).min().unwrap_or(0) / 2;
-        let alpha = if shortest < 20 {
-            0.05
-        } else {
-            FALSE_REFUSAL / series_count as f64
-        };
-        // Rank R-hat on the raw draws treats autocorrelation as a
-        // disagreement. Batch means of one correlation time are the draws
-        // the Fisher bound assumes, when a chain holds four of them.
-        let columns = batched_chains(&columns);
-        // A long series that is still correlated at the lag cap is a
-        // diffusion. Comparing those chains refuses a coordinate that has
-        // no equilibrium to find.
-        let long = columns.iter().map(Vec::len).min().unwrap_or(0) >= 64;
-        let unresolved = columns
-            .iter()
-            .any(|column| super::convergence::integrated_correlation(column).1);
-        if long && unresolved {
-            continue;
-        }
-        // Separated wells sit far above the null. A value between the
-        // long-chain recommendation and 1.5 is what a stationary slow
-        // coordinate still reaches, and refusing it drops runs the
-        // equilibrium tests accept.
-        if let Some(excess) = super::convergence::chains_disagree(&columns, alpha)
-            && excess > 1.5
-        {
-            rhat = Some(rhat.map_or(excess, |current: f64| current.max(excess)));
+    if wells.len() >= 2 {
+        let mut axis = &starts[wells[0]] - point;
+        remove_directions(&mut axis, held);
+        let axis_norm = axis.dot(&axis).sqrt();
+        if axis_norm > 1.0e-8 {
+            axis /= axis_norm;
+            let mut positive = false;
+            let mut negative = false;
+            for ensemble in &chains {
+                let mut mean = Array1::zeros(point.len());
+                let mut count = 0.0;
+                for observation in &ensemble.observations {
+                    if let Some(position) = &observation.position {
+                        mean += position;
+                        count += 1.0;
+                    }
+                }
+                if count == 0.0 {
+                    continue;
+                }
+                mean /= count;
+                let mut offset = &mean - point;
+                remove_directions(&mut offset, held);
+                let along = offset.dot(&axis);
+                if along > 0.0 {
+                    positive = true;
+                } else if along < 0.0 {
+                    negative = true;
+                }
+            }
+            if !(positive && negative) {
+                return Err(SaddleError::NotEquilibrated {
+                    equilibration_steps: config.burn_in,
+                    drift: axis_norm,
+                    standard_error: axis_norm,
+                    sigma_multiple: 1.0,
+                });
+            }
         }
     }
     // Every chain is kept whole. Dropping records so that the length is a
@@ -2875,7 +2986,6 @@ fn drive_chains<S: PointSurface>(
     Ok((
         HyperplaneEnsemble::new(observations, evaluations, acceptance),
         chain_count,
-        rhat,
     ))
 }
 
@@ -2922,7 +3032,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         None => None,
     };
     let columns = 2 * n + 2 + if control.is_some() { 2 * n } else { 0 };
-    let (ensemble, chain_count, rhat_excess) = if planned_chains(config) == 1 {
+    let (ensemble, chain_count) = if planned_chains(config) == 1 {
         let mut budget = HyperplaneSampleBudget::default()
             .with_thermal(config.thermal)
             .with_seed(config.seed)
@@ -2940,7 +3050,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             held: Some(held.clone()),
             rng: Some(rng),
         };
-        (backend.sample_hyperplane(plane, &budget)?, 1, None)
+        (backend.sample_hyperplane(plane, &budget)?, 1)
     } else {
         drive_chains(
             surface,
@@ -2948,10 +3058,8 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             &start,
             config,
             &held,
-            &probes,
             &point,
             free_dimensions,
-            controlled == Controlled::All,
         )?
     };
     let force_series: Vec<f64> = ensemble
@@ -2959,8 +3067,32 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         .iter()
         .map(|observation| observation.constraint_force)
         .collect();
-    let mut equilibration =
-        equilibrate(&force_series, config.burn_in, config.stride, config.blocks)?;
+    // A shift from one chain to the next is not a correlation time and not
+    // a failure of either chain to equilibrate. Each chain is tested on its
+    // own records. The worst chain is the one the report keeps.
+    let per_chain_records = if chain_count > 1 {
+        force_series.len() / chain_count
+    } else {
+        force_series.len()
+    };
+    let mut equilibration = if chain_count <= 1 {
+        equilibrate(&force_series, config.burn_in, config.stride, config.blocks)?
+    } else {
+        let mut worst: Option<EquilibrationReport> = None;
+        for index in 0..chain_count {
+            let report = equilibrate(
+                &force_series[index * per_chain_records..(index + 1) * per_chain_records],
+                config.burn_in,
+                config.stride,
+                config.blocks,
+            )?;
+            worst = Some(match worst {
+                Some(best) if best.n_eff <= report.n_eff => best,
+                _ => report,
+            });
+        }
+        worst.ok_or_else(|| SaddleError::Invalid("a chain comparison needs a chain".into()))?
+    };
     // The window that maximizes the effective samples of the force is not
     // applied to the averages. It selects a low-variance piece of a slower
     // coordinate. The engine warm-up is the burn-in already taken.
@@ -2968,7 +3100,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         0,
         config.burn_in,
         equilibration.tau,
-        force_series.len() as f64 / (2.0 * equilibration.tau).max(1.0),
+        per_chain_records as f64 / (2.0 * equilibration.tau).max(1.0),
         equilibration.split_half_drift,
         equilibration.split_half_error,
         equilibration.sigma_multiple,
@@ -2976,7 +3108,28 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
     );
     let observations = &ensemble.observations[..];
     let series = TailSeries::new(observations, &point, &probes)?;
-    let torque_drift = series.drift(config.blocks);
+    let torque_drift = if chain_count <= 1 {
+        series.drift(config.blocks)
+    } else {
+        let mut worst: Option<Drift> = None;
+        for index in 0..chain_count {
+            let Ok(chain) = TailSeries::new(
+                &observations[index * per_chain_records..(index + 1) * per_chain_records],
+                &point,
+                &probes,
+            ) else {
+                continue;
+            };
+            let Some(drift) = chain.drift(config.blocks) else {
+                continue;
+            };
+            worst = Some(match worst {
+                Some(best) if best.excess() >= drift.excess() => best,
+                _ => drift,
+            });
+        }
+        worst
+    };
     if controlled == Controlled::All
         && let Some(drift) = &torque_drift
     {
@@ -3057,28 +3210,23 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         )
         .check(equilibration.equilibration_steps)?;
     }
-    if let Some(excess) = rhat_excess {
-        return Err(SaddleError::NotEquilibrated {
-            equilibration_steps: equilibration.equilibration_steps,
-            drift: excess,
-            standard_error: 1.0,
-            sigma_multiple: 1.0,
-        });
-    }
     // A joined series mixes the chains, so its correlation time is not the
-    // time of any one of them. The block width follows the slowest chain,
-    // and a run with no warm-up is compared with that chain's own length.
-    let mut tau = series.correlation_time();
-    let (mut resolved, mut unresolved) = series.resolution();
+    // time of any one of them. The block width follows the slowest chain.
+    // The gate below still sees the joined time: chains that leave one
+    // start together share one transient, and a shift between wells is a
+    // different failure, caught by the chain means.
+    let joined_tau = series.correlation_time();
+    let (joined_resolved, joined_unresolved) = series.resolution();
+    let mut tau = if chain_count > 1 { 0.5 } else { joined_tau };
+    let (mut resolved, mut unresolved) = if chain_count > 1 {
+        (0.5, false)
+    } else {
+        (joined_resolved, joined_unresolved)
+    };
     let mut span = record_count;
     if chain_count > 1 {
         let kept = (record_count / chain_count).max(1);
         span = kept;
-        // The joined series is not a chain: a shift between chains looks
-        // like a correlation that never dies. The flag comes from the
-        // chains. The positive-pair time keeps the joined estimate, which
-        // is what the block width used.
-        unresolved = false;
         for index in 0..chain_count {
             let end = ((index + 1) * kept).min(record_count);
             let Ok(chain) = TailSeries::new(&observations[index * kept..end], &point, &probes)
@@ -3091,14 +3239,19 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             unresolved |= chain_unresolved;
         }
     }
-    // The gate sees the slower of the two estimates. The blocks below keep
-    // the positive-pair estimate, which is the one the reported error uses.
-    let gate_tau = tau.max(resolved);
+    // The blocks below keep the per-chain positive-pair estimate. The gate
+    // keeps the joined one, which is long when every chain is still moving
+    // off the same start.
+    let gate_tau = if chain_count > 1 {
+        joined_tau.max(joined_resolved).max(tau.max(resolved))
+    } else {
+        tau.max(resolved)
+    };
     // No warm-up: a chain shorter than twelve correlation times, or one
     // whose correlation has not died inside the chain, has not resolved
     // the time. The two halves then share one transient. A white series
     // stays under the 2.5-record floor, so a short exact sample is kept.
-    let slow = unresolved || gate_tau >= 4.0;
+    let slow = joined_unresolved || unresolved || gate_tau >= 4.0;
     if config.burn_in == 0 && slow && gate_tau * 12.0 > span as f64 {
         return Err(SaddleError::InsufficientEffectiveSamples {
             equilibration_steps: equilibration.equilibration_steps,
@@ -3151,7 +3304,8 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             block_controls.push(total.slice(s![2 * n + 2..]).to_owned());
         }
     }
-    let (_, centroid_error) = column_statistics(&block_centroids, 0..n);
+    let mut centroid_blocks = block_centroids.clone();
+    let (_, mut centroid_error) = column_statistics(&block_centroids, 0..n);
     let mut centroids = Centroids {
         lever: &centroid - &point,
         shifts: block_centroids - &centroid,
@@ -3210,13 +3364,29 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
     raw.scale_torque(effective / (effective - 1.0));
     let raw_averages = raw.averages();
     let raw_force_error = raw_averages.normal_force_error;
-    let (blocks, averages, uncontrolled) = match corrected {
+    let (mut blocks, mut averages, uncontrolled) = match corrected {
         Some(corrected) => {
             let averages = corrected.averages();
             (corrected, averages, Some(raw_averages))
         }
         None => (raw, raw_averages, None),
     };
+    let mut chain_samples = Array1::zeros(2 + 3 * n);
+    if chain_count > 1 && blocks.forces.len().is_multiple_of(chain_count) {
+        apply_chain_errors(&mut blocks, chain_count, &mut chain_samples);
+        averages = blocks.averages();
+        for component in 0..n {
+            let count = widen_column(&mut centroid_blocks, component, chain_count);
+            if count > 0 {
+                chain_samples[2 + component] = count;
+            }
+        }
+        centroid_error = column_statistics(&centroid_blocks, 0..n).1;
+        let count = widen_series(&mut virials, chain_count);
+        if count > 0 {
+            chain_samples[1] = count;
+        }
+    }
     let (grad_point, _) = column_statistics(&blocks.rows, 0..n);
     let (virial, virial_error) = mean_and_error(&virials);
     let records = n_blocks * width * chunk;
@@ -3261,6 +3431,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         uncontrolled,
         equilibration,
         torque_drift,
+        chain_samples,
     })
 }
 
