@@ -857,7 +857,6 @@ fn flat_kinetic_share() {
         std::thread::scope(|scope| {
             let mut handles = Vec::new();
             for worker in 0..8 {
-                let noise = noise;
                 handles.push(scope.spawn(move || {
                     let mut local_inside = 0usize;
                     let mut local_failed = 0usize;
