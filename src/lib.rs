@@ -62,6 +62,10 @@
 //!   and Chandross. [`cu_reference::run_npt_lattice`] measures the lattice
 //!   constant on a surface of the caller, and
 //!   [`cu_reference::cu_vacancy_comparison`] converts a hop rate with it.
+//! - [`defect_pair`]: saddles and finite-temperature rates of a defect pair.
+//! - [`pair_network`]: symmetry-resolved kinetic network of a mobile defect
+//!   next to a fixed one.
+//! - [`solid_prefactor`]: Vineyard analysis on the atom-strain coordinate.
 //!
 //! ## Quick example
 //!

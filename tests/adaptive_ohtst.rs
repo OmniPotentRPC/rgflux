@@ -1409,11 +1409,20 @@ fn shared_sampler_block_width_drops_the_tail() {
     let sample = sample_plane_with_sampler(&mut sampler, &plane, &sampling).unwrap();
     let (mean, error, kept) = block_force_error(&values, 4);
     let (_narrow_mean, narrow_error, _) = block_force_error(&values, 3);
+    // Zero lugsail at the same width: 2 se(w)^2 - se(w/2)^2, and never a
+    // smaller error than the plain blocks.
+    let (_, half_error, _) = block_force_error(&values[..kept], 2);
+    let lugsail_var = 2.0 * error * error - half_error * half_error;
+    let lugsail = if lugsail_var <= error * error {
+        error
+    } else {
+        lugsail_var.sqrt()
+    };
     assert_eq!(sample.records, kept);
     assert!((sample.normal_force - mean).abs() <= 1e-12);
     assert!(
-        (sample.normal_force_error - error).abs() <= 1e-12,
-        "reported {} expected {error} (width 3 would be {narrow_error})",
+        (sample.normal_force_error - lugsail).abs() <= 1e-12,
+        "reported {} expected {lugsail} (plain width 4 is {error}, width 3 is {narrow_error})",
         sample.normal_force_error
     );
     assert!((sample.normal_force_error - narrow_error).abs() > 1e-8);

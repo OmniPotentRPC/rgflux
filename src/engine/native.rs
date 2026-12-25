@@ -72,9 +72,20 @@ use crate::engine::{
 };
 use crate::error::FluxError;
 
-/// Odd 64-bit SplitMix64 Weyl constant used to derive an independent thermal-noise
-/// stream from the velocity-shooting seed during [`DynamicsEngine::shoot_velocities`].
-const SHOOT_NOISE_STREAM_MIX: u64 = 0x9E37_79B9_7F4A_7C15;
+/// Odd multiplier of a packed `(shot, purpose, sign)` index. Multiplication by
+/// an odd integer is a bijection on `u64`, so distinct indices stay distinct.
+pub(crate) const STREAM_STRIDE: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// Seed of one stream.
+///
+/// `shot` is below 2^60 and `purpose` and `sign` are 0 or 1. The purpose and
+/// the sign occupy the low bits of the packed index, so no two triples share
+/// a seed. The thermal noise of a shot is purpose 1 of the same shot and sign,
+/// which is two strides above the velocity seed.
+pub(crate) fn stream_seed(base: u64, shot: u64, purpose: u64, sign: u64) -> u64 {
+    let packed = (shot << 4) | ((purpose & 1) << 1) | (sign & 1);
+    base.wrapping_add(packed.wrapping_mul(STREAM_STRIDE))
+}
 
 /// Holonomic hyperplane constraint enforcement scheme in [`NativeEngine`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -503,7 +514,8 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
         if let Some(plane) = &self.constraint {
             rattle_velocities_in_place(&mut self.velocities, self.masses.view(), plane);
         }
-        self.rng = StdRng::seed_from_u64(seed ^ SHOOT_NOISE_STREAM_MIX);
+        // Purpose 1 of this shot. Two strides is that bit of `stream_seed`.
+        self.rng = StdRng::seed_from_u64(seed.wrapping_add(STREAM_STRIDE.wrapping_mul(2)));
         self.gle.invalidate();
         Ok(())
     }
@@ -542,6 +554,55 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
                     }
                 }
                 Err(FluxError::SurfaceRejection { max_attempts })
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{STREAM_STRIDE, stream_seed};
+
+    /// No two of `(shot, purpose, sign)` share a seed, and the noise of a
+    /// shot is the purpose-1 seed of that shot.
+    #[test]
+    fn shot_streams_do_not_coincide() {
+        let shots = [
+            0u64,
+            1,
+            2,
+            3,
+            15,
+            16,
+            1_000,
+            (1 << 20) - 1,
+            1 << 40,
+            (1 << 59) + 7,
+        ];
+        let bases = [0u64, 1, 7, u64::MAX / 3, STREAM_STRIDE];
+        for base in bases {
+            let mut seen = std::collections::BTreeSet::new();
+            for shot in shots {
+                for purpose in [0u64, 1] {
+                    for sign in [0u64, 1] {
+                        let seed = stream_seed(base, shot, purpose, sign);
+                        assert!(
+                            seen.insert(seed),
+                            "base {base} shot {shot} purpose {purpose} sign {sign}"
+                        );
+                    }
+                }
+                let forward = stream_seed(base, shot, 0, 0);
+                let reverse = stream_seed(base, shot, 0, 1);
+                assert_eq!(reverse, forward.wrapping_add(STREAM_STRIDE));
+                assert_eq!(
+                    stream_seed(base, shot, 1, 0),
+                    forward.wrapping_add(STREAM_STRIDE.wrapping_mul(2))
+                );
+                assert_eq!(
+                    stream_seed(base, shot, 1, 1),
+                    reverse.wrapping_add(STREAM_STRIDE.wrapping_mul(2))
+                );
             }
         }
     }
