@@ -1369,6 +1369,10 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::engine::reflect_velocity_in_place=
 - =rgflux::engine::rgpot=
 - =rgflux::engine::rgpot::DEFAULT_RGPOT_BOX_EDGE=
+- =rgflux::engine::rgpot::EamTableFormat=
+- =rgflux::engine::rgpot::EamTableFormat::FinnisSinclair=
+- =rgflux::engine::rgpot::EamTableFormat::Funcfl=
+- =rgflux::engine::rgpot::EamTableFormat::Setfl=
 - =rgflux::engine::rgpot::RgpotConfig=
 - =rgflux::engine::rgpot::RgpotConfig::atomic_numbers=
 - =rgflux::engine::rgpot::RgpotConfig::default=
@@ -1377,6 +1381,8 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::engine::rgpot::RgpotConfig::with_default_cell=
 - =rgflux::engine::rgpot::RgpotSurface=
 - =rgflux::engine::rgpot::RgpotSurface::energy_and_forces=
+- =rgflux::engine::rgpot::RgpotSurface::from_eam_table_file=
+- =rgflux::engine::rgpot::RgpotSurface::from_eam_table_memory=
 - =rgflux::engine::rgpot::RgpotSurface::n_atoms=
 - =rgflux::engine::rgpot::RgpotSurface::new=
 

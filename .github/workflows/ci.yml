@@ -43,6 +43,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - name: Clippy (default)
         run: cargo clippy --locked --all-targets -- -D warnings
       # `lammpc` links liblammpc, so it stays out of this job. The lammpc job
@@ -60,6 +62,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - name: Test (default)
         run: cargo test --locked --verbose
       # `lammpc` links liblammpc, so it stays out of this job. The lammpc job
@@ -155,6 +159,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - name: Clippy (library features)
         run: cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
       - name: Test (library features)
@@ -180,6 +186,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
