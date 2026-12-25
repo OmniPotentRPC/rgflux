@@ -78,6 +78,8 @@ jobs:
         run: python3 ci/check_links.py
       - name: Dependencies resolve from crates.io with caret requirements and one copy
         run: python3 ci/check_dependency_pins.py
+      - name: Dependency pin unit tests
+        run: python3 -m unittest discover -s ci -p 'test_*.py'
 
   # PLUMED is a development oracle, not a dependency. The conda-forge
   # package leaves out the default-off opes module, so this job builds the
