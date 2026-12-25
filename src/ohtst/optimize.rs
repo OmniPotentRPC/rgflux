@@ -1587,63 +1587,49 @@ fn probe(dim: usize) -> Array1<f64> {
         .collect()
 }
 
-/// Lower Cholesky factor of a symmetric positive definite matrix.
-fn cholesky(a: &Array2<f64>) -> Option<Array2<f64>> {
-    let n = a.nrows();
-    let mut l = Array2::<f64>::zeros((n, n));
-    for i in 0..n {
-        for j in 0..=i {
-            let mut sum = a[(i, j)];
-            for k in 0..j {
-                sum -= l[(i, k)] * l[(j, k)];
-            }
-            if i == j {
-                if sum.is_nan() || sum <= 0.0 {
-                    return None;
-                }
-                l[(i, i)] = sum.sqrt();
-            } else {
-                l[(i, j)] = sum / l[(j, j)];
-            }
+/// Row-major entries of a square matrix. A view that is not contiguous is
+/// copied in that order, which is the order [`rgsafemath_core::SpdFactor`] reads.
+fn row_major(a: &Array2<f64>) -> Option<Vec<f64>> {
+    if a.nrows() != a.ncols() {
+        return None;
+    }
+    let mut entries = Vec::with_capacity(a.len());
+    for row in a.rows() {
+        for value in row {
+            entries.push(*value);
         }
     }
-    Some(l)
+    Some(entries)
 }
 
-fn cholesky_solve(l: &Array2<f64>, b: &Array1<f64>) -> Array1<f64> {
-    let n = b.len();
-    let mut y = b.clone();
-    for i in 0..n {
-        for k in 0..i {
-            y[i] -= l[(i, k)] * y[k];
-        }
-        y[i] /= l[(i, i)];
-    }
-    for i in (0..n).rev() {
-        for k in i + 1..n {
-            y[i] -= l[(k, i)] * y[k];
-        }
-        y[i] /= l[(i, i)];
-    }
-    y
+fn spd_factor(a: &Array2<f64>) -> Option<rgsafemath_core::SpdFactor> {
+    let entries = row_major(a)?;
+    rgsafemath_core::SpdFactor::factor(entries, a.nrows(), rgsafemath_core::StorageOrder::RowMajor)
+        .ok()
 }
 
 fn spd_solve(a: &Array2<f64>, b: &Array1<f64>) -> Option<Array1<f64>> {
-    cholesky(a).map(|l| cholesky_solve(&l, b))
+    if b.len() != a.nrows() {
+        return None;
+    }
+    let factor = spd_factor(a)?;
+    let mut x = b.to_vec();
+    factor
+        .solve(&mut x, 1, rgsafemath_core::StorageOrder::ColMajor)
+        .ok()?;
+    Some(Array1::from_vec(x))
 }
 
 fn spd_inverse(a: &Array2<f64>) -> Result<Array2<f64>, SaddleError> {
     let n = a.nrows();
-    let l = cholesky(a).ok_or_else(|| {
+    let factor = spd_factor(a).ok_or_else(|| {
         SaddleError::Solver("the harmonic metric is not positive definite".into())
     })?;
-    let mut inverse = Array2::zeros((n, n));
-    for i in 0..n {
-        let mut e = Array1::zeros(n);
-        e[i] = 1.0;
-        inverse.column_mut(i).assign(&cholesky_solve(&l, &e));
-    }
-    Ok(inverse)
+    let inverse = factor
+        .inverse()
+        .map_err(|_| SaddleError::Solver("the harmonic metric is not positive definite".into()))?;
+    Array2::from_shape_vec((n, n), inverse)
+        .map_err(|_| SaddleError::Solver("the harmonic metric is not positive definite".into()))
 }
 
 #[cfg(test)]
