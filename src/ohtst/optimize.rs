@@ -1397,13 +1397,10 @@ impl HarmonicRotation {
         let norm = q.dot(&q).sqrt();
         if steps > 0 && norm > 0.0 {
             q /= norm;
-            basis.push(q);
             loop {
-                let Some(last) = basis.last() else {
-                    break;
-                };
-                let mut w = free(&hessian_action(surface, at, last, step, evaluations)?);
-                diagonal.push(last.dot(&w));
+                let mut w = free(&hessian_action(surface, at, &q, step, evaluations)?);
+                diagonal.push(q.dot(&w));
+                basis.push(q);
                 for _ in 0..2 {
                     for b in &basis {
                         let c = b.dot(&w);
@@ -1416,7 +1413,7 @@ impl HarmonicRotation {
                     break;
                 }
                 off.push(beta);
-                basis.push(w / beta);
+                q = w / beta;
             }
         }
         let mut modes = Vec::new();
