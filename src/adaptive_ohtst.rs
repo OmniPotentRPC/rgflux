@@ -1570,6 +1570,7 @@ mod tests {
             uncontrolled: None,
             equilibration: EquilibrationReport::new(0, 0, 0.5, 2.0, 0.0, 0.0, 1.0, true),
             torque_drift: None,
+            chain_samples: Array1::zeros(2 + 3 * 2),
         }
     }
 

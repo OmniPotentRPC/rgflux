@@ -4,18 +4,13 @@
 use ndarray::{ArrayView1, ArrayView2};
 use rgmin::vecops::dot;
 
+use crate::engine::native::{STREAM_STRIDE, stream_seed};
 use crate::engine::{DynamicsEngine, HyperplaneConstraint, validate_finite_slice};
 use crate::error::FluxError;
 use crate::kappa::bennett_chandler::{ReactiveTrajectory, ShootingConfig, Side};
 use crate::kappa::first_crossing::{Counting, Crossing, returned_at};
 use crate::kappa::quench::Endpoint;
 use crate::stats::MIN_STATIONARITY_SAMPLES;
-
-/// SplitMix64 golden-ratio increment separating per-configuration PRNG seeds.
-const SHOT_SEED_INCREMENT: u64 = 0x9E37_79B9_7F4A_7C15;
-
-/// SplitMix64 mixing constant separating antithetic `(-v)` Langevin noise streams.
-const ANTITHETIC_SEED_MIX: u64 = 0xBF58_476D_1CE4_E5B9;
 
 /// Refuse shooting input before the engine is touched.
 fn check<E: DynamicsEngine + ?Sized>(
@@ -98,9 +93,7 @@ fn unconstrained<E: DynamicsEngine + ?Sized, T>(
 
 /// The seed of the shot from initial configuration `index`.
 fn shot_seed(config: &ShootingConfig, index: usize) -> u64 {
-    config
-        .seed
-        .wrapping_add((index as u64).wrapping_mul(SHOT_SEED_INCREMENT))
+    stream_seed(config.seed, index as u64, 0, 0)
 }
 
 /// Put `engine` at `start` with the thermal velocity and the noise of `seed`.
@@ -121,7 +114,8 @@ fn launch_reversed<E: DynamicsEngine + ?Sized>(
     seed: u64,
     velocity: ArrayView1<'_, f64>,
 ) -> Result<(), FluxError> {
-    launch(engine, start, seed ^ ANTITHETIC_SEED_MIX)?;
+    // Sign 1 is one stride above the forward velocity seed.
+    launch(engine, start, seed.wrapping_add(STREAM_STRIDE))?;
     engine.set_velocities(velocity.mapv(|c| -c).view())
 }
 

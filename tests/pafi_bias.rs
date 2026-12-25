@@ -138,11 +138,8 @@ fn rgpot_engine(well: Well, kt: f64, seed: u64) -> NativeEngine<RgpotSurface> {
 
 fn simpson(f: impl Fn(f64) -> f64, a: f64, b: f64, intervals: usize) -> f64 {
     let h = (b - a) / intervals as f64;
-    let mut sum = f(a) + f(b);
-    for i in 1..intervals {
-        sum += f(a + i as f64 * h) * if i % 2 == 1 { 4.0 } else { 2.0 };
-    }
-    sum * h / 3.0
+    let samples: Vec<f64> = (0..=intervals).map(|i| f(a + i as f64 * h)).collect();
+    rgsafemath_core::simpson_sum_certified(&samples, h).expect("equal Simpson spacing")
 }
 
 /// `F(x) - V_x(x)`: free energy of the `y` spectator (the `z` mode is
@@ -256,52 +253,10 @@ impl Equivalence {
 
 /// Upper `alpha` quantile of the Student t with `df` degrees of freedom.
 ///
-/// The density is integrated by Simpson's rule and the quantile is bisected,
-/// so the threshold is not a transcribed table entry.
+/// `alpha` is the upper tail. The quantile of that probability is negative,
+/// and the minus sign keeps every digit of a small `alpha`.
 fn student_t_upper_quantile(df: usize, alpha: f64) -> f64 {
-    let constant = t_density_constant(df);
-    let density = |t: f64| {
-        let df = df as f64;
-        constant * (1.0 + t * t / df).powf(-0.5 * (df + 1.0))
-    };
-    let target = 0.5 - alpha;
-    let panels = 2_048usize;
-    let mut hi = 1.0_f64;
-    while simpson(density, 0.0, hi, panels) < target {
-        hi *= 2.0;
-    }
-    let mut lo = 0.0_f64;
-    for _ in 0..60 {
-        let mid = 0.5 * (lo + hi);
-        if simpson(density, 0.0, mid, panels) < target {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
-}
-
-fn t_density_constant(df: usize) -> f64 {
-    let half = ln_gamma_half_integer(df);
-    let other = ln_gamma_half_integer(df + 1);
-    // c = Γ((df+1)/2) / (sqrt(df π) Γ(df/2)).
-    (other - half - 0.5 * ((df as f64) * PI).ln()).exp()
-}
-
-/// `ln Γ(n/2)` for a positive integer `n`.
-fn ln_gamma_half_integer(n: usize) -> f64 {
-    if n.is_multiple_of(2) {
-        let factorial_of = n / 2 - 1;
-        (1..=factorial_of).map(|k| (k as f64).ln()).sum()
-    } else {
-        let steps = n / 2;
-        let mut value = 0.5 * PI.ln();
-        for k in 1..=steps {
-            value += ((2 * k - 1) as f64).ln() - (2.0_f64).ln();
-        }
-        value
-    }
+    -rgsafemath_core::student_t_quantile_certified(alpha, df as f64)
 }
 
 /// Leading trapezoid error of `∫ V'(x) dx` from the minimum `x = -1` to the

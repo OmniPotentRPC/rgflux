@@ -234,13 +234,8 @@ fn simpson_on_leg(
             (at(s + h) - at(s - h)) / (2.0 * h)
         })
         .collect();
-    let width = 1.0 / (nodes - 1) as f64;
-    let inner: f64 = slopes[1..nodes - 1]
-        .iter()
-        .enumerate()
-        .map(|(i, v)| if i % 2 == 0 { 4.0 * v } else { 2.0 * v })
-        .sum();
-    (slopes[0] + inner + slopes[nodes - 1]) * width / 3.0
+    let spacing = 1.0 / (nodes - 1) as f64;
+    rgsafemath_core::simpson_sum_certified(&slopes, spacing).expect("equal Simpson spacing")
 }
 
 /// A dimer from near the saddle converges to the paper's saddle point,
