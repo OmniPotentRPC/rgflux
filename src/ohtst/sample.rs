@@ -1731,11 +1731,15 @@ fn virial_drift(virials: &[f64], free: usize, thermal: f64, blocks: usize) -> Dr
 /// is then `m` for that column, which is the count a Student interval
 /// uses. The same rule is applied to the normal force, to each entry of
 /// the centroid, of the torque about the plane's point and of the torque
-/// about the centroid, and to the virial. The two halves of each chain and
-/// the virial are still refused as below. A run that was placed in two
-/// wells and came back from only one of them is refused: the chain means
-/// never reached the other well. The comparison does not see a well that
-/// no start entered.
+/// about the centroid, and to the virial. The two halves of the force are
+/// still compared on each chain, and a chain whose halves moved is refused.
+/// The effective-sample floor is the sum over the chains. The torque halves
+/// are one comparison of the joined records, and the virial is still refused
+/// as below. A start lies in a second well when its energy plus `kT` is
+/// below the energy at the plane's point. A run that was placed in two wells
+/// and came back from only one of them is refused: the chain means never
+/// reached the other well. The comparison does not see a well that no start
+/// entered.
 ///
 /// # Errors
 ///
@@ -3379,9 +3383,14 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
                 })
                 .collect();
             let full = super::convergence::lugsail_factor(&series, block_width);
-            // The whole excess pushes the 48-seed isotropic ratio outside
-            // its band. Half of the excess keeps that ratio, and the
-            // 1000-seed coverage, inside their bands.
+            // The whole excess pushes the 48-seed isotropic ratio to
+            // 0.9491595219524969, outside the band of that test. Half of the
+            // excess leaves the ratio at 0.9642 and the 1000-seed coverages
+            // inside their bands.
+            // Command: cargo test --locked --test equilibration_repair --
+            // --ignored --nocapture --exact
+            // an_isotropic_plane_keeps_an_honest_force_full
+            // and the small test in the same file.
             let factor = 1.0 + 0.5 * (full - 1.0);
             scale_column(&mut centroid_blocks, component, factor);
         }
