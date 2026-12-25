@@ -9,6 +9,7 @@ on:
       - "release/**"
       - "fix/**"
       - "ci/**"
+      - "chore/**"
       - "verify/**"
   pull_request:
   workflow_dispatch:
@@ -76,8 +77,26 @@ jobs:
         run: python3 docs/check_paths.py
       - name: Verify documentation structure, stubs, and DOIs
         run: python3 ci/check_links.py
+      - name: Verify codemeta.json, .zenodo.json, and helper scripts
+        run: |
+          python3 -m pip install -q "pyld>=2,<3"
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 ci/check_metadata.py
       - name: Dependencies resolve from crates.io with caret requirements and one copy
         run: python3 ci/check_dependency_pins.py
+
+  public-api-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@6a52aad76a94a5fbc50d567bb5be24419801c1fb # nightly
+      - run: sudo apt-get update && sudo apt-get install -y capnproto
+      - run: cargo install cargo-public-api --version 0.52.0
+      - name: Verify public API documentation inventory
+        run: python3 ci/check_public_api_docs.py
 
   # PLUMED is a development oracle, not a dependency. The conda-forge
   # package leaves out the default-off opes module, so this job builds the

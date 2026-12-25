@@ -1,34 +1,26 @@
 # Copyright (c) rgflux developers
 # Release bumps: cocogitto picks the version from the commits since the
-# last v* tag, these hooks write every copy and the changelogs, and
+# last v* tag, these hooks write every copy and the changelog, and
 # cocogitto then commits and tags. Nothing here is edited by hand.
 from_latest_tag = true
 ignore_merge_commits = true
+ignore_fixup_commits = true
 disable_changelog = true
 disable_bump_commit = false
 tag_prefix = "v"
 branch_whitelist = ["main"]
 
 pre_bump_hooks = [
-  "python3 ci/version/set_cargo_version.py {{version}}",
-  "cargo update --workspace --offline",
-  "RGFLUX_RELEASE_DATE=$(date +%F) uvx --from cogapp==3.6.0 cog -I ci/version -r @ci/version/files.txt",
-  "RGFLUX_RELEASE_DATE=$(date +%F) python3 ci/version/sync_json_versions.py",
-  "uvx --from towncrier==24.8.0 towncrier build --version {{version}} --date $(date +%F) --yes",
-  "python3 scripts/render_changelog_md.py",
-  "python3 scripts/generate_llms.py",
+  "uv run -q https://raw.githubusercontent.com/stackhands/.github/d926215bb3f54cb2bbeff4be1f9719d326a2812d/tools/release/prepare.py {{version}}",
   "python3 ci/check_dependency_pins.py",
 ]
-post_bump_hooks = [
-  "uvx --from cogapp==3.6.0 cog -I ci/version --check @ci/version/files.txt",
-  "python3 ci/version/sync_json_versions.py --check",
-  "python3 scripts/render_changelog_md.py --check",
-  "python3 scripts/generate_llms.py --check",
-]
+
+[git_hooks]
 
 [commit_types]
 feat = { changelog_title = "Added" }
 fix = { changelog_title = "Fixed" }
+security = { changelog_title = "Security" }
 perf = { changelog_title = "Changed" }
 refactor = { changelog_title = "Changed" }
 docs = { changelog_title = "Changed" }

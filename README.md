@@ -75,9 +75,7 @@ cargo test --locked --features capi,rgpot,rgpot-session
 ci/check_rustdoc.sh
 python3 docs/check_paths.py
 python3 ci/check_dependency_pins.py
-emacs --batch -l docs/export.el
-cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
-sphinx-build -b html -n -W --keep-going docs/source docs/build
+pixi run --locked -e docs docbld
 ```
 
 The `lammpc` feature links `liblammpc`, so install it first and expose its

@@ -1,29 +1,18 @@
 #+TITLE: rgflux
-#+OPTIONS: toc:nil num:nil
+#+OPTIONS: toc:nil num:nil title:nil
 
-#+begin_export rst
-.. raw:: html
+* rgflux
 
-     <div class="vi-hero">
-       <div class="vi-hero-brand">
-         <img class="vi-hero-mark" src="_static/mark.svg" width="64" height="64" alt="" />
-         <div>
-           <p class="vi-hero-name">rgflux</p>
-           <p class="vi-hero-tag">Rare-event kinetics over rgsaddle and rgmin</p>
-         </div>
-       </div>
-       <p class="vi-hero-tagline">Engine-agnostic reactive flux, hyperplane free energies, PAFI, OH-TST, FFS and rate networks.</p>
-       <div class="vi-hero-pills">
-         <span>DynamicsEngine trait</span>
-         <span>Bennett-Chandler recrossing</span>
-         <span>BAOAB + RATTLE reference</span>
-       </div>
-       <div class="vi-hero-actions">
-         <a class="vi-btn vi-btn-gold" href="getting-started.html">Get started</a>
-         <a class="vi-btn vi-btn-ghost" href="reference.html">Reference</a>
-       </div>
-     </div>
-#+end_export
+#+attr_rst: :title Rare-event kinetics over rgsaddle and rgmin
+#+begin_hero
+Engine-agnostic reactive flux, hyperplane free energies, PAFI, OH-TST, FFS and rate networks.
+
+- DynamicsEngine trait
+- Bennett-Chandler recrossing
+- BAOAB + RATTLE reference
+- [[file:getting-started.org][Get started]]
+- [[file:reference.org][Reference]]
+#+end_hero
 
 =rgflux= is a Rust library that computes rates of thermally activated events: a free-energy barrier along a path, the rate through an optimized dividing plane, the recrossing correction to that rate, and direct estimates from forward flux sampling. Every sampler drives the =DynamicsEngine= trait, so the same estimator runs on the built-in BAOAB integrator, on a potential from =rgpot=, or on a LAMMPS session, while recorded-trajectory estimators such as =kappa::bennett_chandler= need no engine at all.
 

@@ -3,12 +3,10 @@
 [tool.towncrier]
 name = "rgflux"
 directory = "docs/newsfragments"
-filename = "docs/orgmode/changelog.org"
-template = "docs/changelog.org.jinja"
-start_string = "# towncrier release notes start\n"
-title_format = "* {version} ({project_date})"
-issue_format = "[[https://github.com/OmniPotentRPC/rgflux/issues/{issue}][#{issue}]]"
-underlines = ["", "", ""]
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## [{version}] - {project_date}"
+issue_format = "[#{issue}](https://github.com/OmniPotentRPC/rgflux/issues/{issue})"
 
 [[tool.towncrier.type]]
 directory = "breaking"
