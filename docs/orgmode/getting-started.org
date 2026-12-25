@@ -10,12 +10,12 @@ $ cargo add rgflux
 $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 #+end_src
 
-=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 3 and =rgmin= 2, both with default features off). The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
+=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 3.2 and =rgmin= 2.2.1, both with default features off). The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
 
 #+begin_src console
 $ cargo add ndarray@0.17
-$ cargo add rgsaddle@3 --no-default-features
-$ cargo add rgmin@2 --no-default-features
+$ cargo add rgsaddle@3.2 --no-default-features
+$ cargo add rgmin@2.2.1 --no-default-features
 #+end_src
 
 The optional engines are Cargo features:
