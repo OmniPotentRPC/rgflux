@@ -3088,6 +3088,7 @@ No fixed absolute `1e-N` threshold is used as the main pass criterion.
 | `rgpot-session` | `dep:rgpot-core`, `rgpot-core/profile` | Enables `engine::md_session::MdSessionEngine` over a session of `rgpot_core::md_session`. The build script of `rgpot-core` calls `capnp` |
 | `rgpot-md-session` | `rgpot-session` | The former name of `rgpot-session` |
 | `lammpc` | `dep:rgpot-core`, `dep:capnp` | Enables `engine::lammpc::LammpcEngine`, `LammpcConfig`, and `MASS_VELOCITY_TO_EV` over `liblammpc` (`lammpc_session_*`) |
+| `pafi-python` | `dep:pyo3` | Builds the `pafi-vacancy-coverage` `pyo3` example and enables the NumPy/SciPy PAFI result-regeneration gate in `tests/pafi_coverage_gates.rs` |
 
 ## Configuration structs and field defaults
 
@@ -6332,6 +6333,7 @@ The full list of references is on the doc:`Bibliography <reference/bibliography>
   feature.
 - An installed `liblammpc` and its LAMMPS runtime when checking the `lammpc`
   feature or `--all-features`.
+- `python3-dev` and `bench/pafi/requirements.txt` (`numpy``2.5.5`, `scipy``1.18.1`) when building the `pafi-vacancy-coverage` `pyo3` example and running the PAFI result-regeneration gate under `--features pafi-python`.
 
 ## Build and test
 
@@ -6358,6 +6360,14 @@ sphinx-build -b html -n -W --keep-going docs/source docs/build
 The `rgpot` feature compiles rgpot's `EAMTablePot` for `RgpotSurface::from_eam_table_file` and `from_eam_table_memory`. Set `RGPOT_DIR` to the rgpot repository root or its `CppCore` directory, or run `ci/fetch_rgpot_cpp.sh`, which fetches the pin.
 
 When `RGPOT_DIR` is unset, the build uses that fetched tree when it is already at the pin, and otherwise reuses an existing cargo git checkout of the pin.
+
+When `python3-dev` and `bench/pafi/requirements.txt` are installed, also run the `pafi-python` feature checks:
+
+```sh
+python3 -m pip install -r bench/pafi/requirements.txt
+LIBRARY_PATH="$(python3 -c 'import sysconfig; print(":".join(dict.fromkeys(filter(None, (sysconfig.get_config_var("LIBPL"), sysconfig.get_config_var("LIBDIR"))))))')" \
+  cargo test --locked --features pafi-python
+```
 
 Install `liblammpc` before enabling `lammpc`. Expose it through pkg-config,
 `LAMMPC_DIR`, or `LAMMPC_LIB_DIR`, and include both `liblammpc` and LAMMPS on

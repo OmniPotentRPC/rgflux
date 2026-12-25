@@ -37,6 +37,15 @@ include = [
 # `include/rgflux.h` when it is built with the `capi` feature.
 crate-type = ["lib", "cdylib"]
 
+[[bin]]
+name = "pafi-dimer-coverage"
+path = "bench/pafi/src/main.rs"
+
+[[example]]
+name = "pafi-vacancy-coverage"
+path = "bench/pafi/src/vacancy.rs"
+required-features = ["pafi-python"]
+
 [features]
 default = []
 # C ABI of the rate and free-energy methods (`include/rgflux.h`): Cartesian
@@ -67,6 +76,8 @@ readcon = ["dep:readcon-core"]
 readcon-db = ["readcon", "dep:readcon-db"]
 # rgconf Cap'n Proto overlays. Empty messages keep this crate's defaults.
 conf = ["dep:rgconf", "dep:capnp"]
+# Embedded Python vacancy harness (pyo3) and NumPy/SciPy PAFI result regeneration.
+pafi-python = ["dep:pyo3"]
 
 [dependencies]
 # Caret requirements on crates.io releases, so downstream builds can unify
@@ -88,6 +99,7 @@ rgsafemath-core = "0.12"
 readcon-core = { version = "0.27.3", optional = true }
 readcon-db = { version = "0.4.0", optional = true }
 rayon = "1.12"
+pyo3 = { version = "0.27", features = ["auto-initialize"], optional = true }
 rand = "0.9"
 thiserror = "2"
 capnp = { version = "0.20.6", optional = true }
@@ -102,6 +114,8 @@ sha2 = "0.10"
 # that potential in the test itself.
 rgpot-pair = "3.8.0"
 proptest = "1.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
