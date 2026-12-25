@@ -1726,7 +1726,7 @@ fn virial_drift(virials: &[f64], free: usize, thermal: f64, blocks: usize) -> Dr
 /// do not cross chains, so the block means of a column form `m` groups of
 /// equal length. A one-way analysis of variance of those groups has
 /// `(m - 1, m (b - 1))` degrees of freedom. Above the critical value at
-/// [`FALSE_REFUSAL`], the chain means do not agree, and the error of that
+/// the false-refusal share, the chain means do not agree, and the error of that
 /// column is `sd(chain means) / sqrt(m)`. [`PlaneSample::chain_samples`]
 /// is then `m` for that column, which is the count a Student interval
 /// uses. The same rule is applied to the normal force, to each entry of
@@ -1992,7 +1992,7 @@ impl TailSeries {
     /// This is the comparison of [`equilibrate`] for the force, after Geweke
     /// in *Bayesian Statistics 4*, 169 (1992),
     /// <https://doi.org/10.1093/oso/9780198522669.003.0010>. The probes share
-    /// [`FALSE_REFUSAL`]. A slow series has few blocks, and the multiple
+    /// the false-refusal share between them. A slow series has few blocks, and the multiple
     /// grows accordingly.
     fn drift(&self, blocks: usize) -> Option<Drift> {
         let refusal = FALSE_REFUSAL / (self.arms.len() + self.torques.len()) as f64;
