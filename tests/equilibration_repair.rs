@@ -515,3 +515,222 @@ fn discard_bias(seeds: u64) {
         "mean {mean} ± {error} against quadrature {exact}"
     );
 }
+
+/// Ninety-five percent point of Student's *t* with `freedom` degrees.
+fn error_freedom(sample: &PlaneSample, index: usize) -> usize {
+    let chains = sample.chain_samples.get(index).copied().unwrap_or(0);
+    if chains >= 2 {
+        chains - 1
+    } else {
+        sample.block_gradients.nrows().saturating_sub(1).max(1)
+    }
+}
+
+fn student_95(freedom: usize) -> f64 {
+    -rgsafemath_core::student_t_quantile_certified(0.025, freedom.max(1) as f64)
+}
+
+struct ColumnDraw {
+    value: f64,
+    error: f64,
+    freedom: usize,
+}
+
+/// Root-mean-square miss, mean reported error, and coverage of the 95%
+/// Student interval.
+fn column_summary(draws: &[ColumnDraw], exact: f64) -> (f64, f64, f64) {
+    let n = draws.len() as f64;
+    let mut square = 0.0;
+    let mut mean_error = 0.0;
+    let mut covered = 0.0;
+    for draw in draws {
+        let miss = draw.value - exact;
+        square += miss * miss;
+        mean_error += draw.error;
+        if miss.abs() <= student_95(draw.freedom) * draw.error {
+            covered += 1.0;
+        }
+    }
+    ((square / n).sqrt(), mean_error / n, covered / n)
+}
+
+fn barrier_config(seed: u64) -> LangevinConfig {
+    LangevinConfig::default().with_thermal(KT).with_seed(seed)
+}
+
+/// Intermediate barrier, small. The ignored test carries the full count.
+#[test]
+fn an_intermediate_barrier_keeps_an_honest_error_small() {
+    intermediate_barrier(4);
+}
+
+/// Intermediate barrier over at least 2000 seeds at each height.
+///
+/// ```text
+/// cargo test --release --test equilibration_repair -- --ignored --nocapture an_intermediate_barrier_keeps_an_honest_error_full
+/// ```
+#[test]
+#[ignore]
+fn an_intermediate_barrier_keeps_an_honest_error_full() {
+    intermediate_barrier(2_000);
+}
+
+fn intermediate_barrier(seeds: u64) {
+    let plane = plane_x();
+    for barrier in [2.0, 4.0, 6.0, 8.0, 12.0] {
+        let torque = double_well_z2(barrier);
+        let mut forces = Vec::new();
+        let mut torques = Vec::new();
+        let mut refused_runs = 0usize;
+        for seed in 1..=seeds {
+            let surface = DoubleWell::new(barrier);
+            match sample_plane(&surface, &plane, None, &barrier_config(seed)) {
+                Ok(sample) => {
+                    let force_freedom = error_freedom(&sample, 0);
+                    let torque_freedom = error_freedom(&sample, 2 + 2 * 3 + 2);
+                    forces.push(ColumnDraw {
+                        value: sample.normal_force,
+                        error: sample.normal_force_error,
+                        freedom: force_freedom,
+                    });
+                    let (value, error) = slow_torque(&sample);
+                    torques.push(ColumnDraw {
+                        value,
+                        error,
+                        freedom: torque_freedom,
+                    });
+                }
+                Err(error) if refused(&error) => {
+                    refused_runs += 1;
+                }
+                Err(error) => panic!("a {barrier} seed {seed}: {error}"),
+            }
+        }
+        let accepted = forces.len();
+        let share = refused_runs as f64 / seeds as f64;
+        if accepted == 0 {
+            println!("barrier {barrier}: refused {refused_runs} of {seeds}");
+            assert!(
+                seeds < 100 || share == 1.0,
+                "a {barrier}: {refused_runs} of {seeds} refused and none accepted"
+            );
+            continue;
+        }
+        let (force_rms, force_error, force_cover) = column_summary(&forces, 0.0);
+        let (torque_rms, torque_error, torque_cover) = column_summary(&torques, torque);
+        let force_ratio = force_rms / force_error;
+        let torque_ratio = torque_rms / torque_error;
+        println!(
+            "barrier {barrier}: refused {refused_runs} of {seeds} ({share:.4}), torque quadrature {torque:.6}, force rms/error {force_ratio:.4} coverage {force_cover:.4}, torque rms/error {torque_ratio:.4} coverage {torque_cover:.4}"
+        );
+        if seeds < 1_000 {
+            continue;
+        }
+        assert!(
+            force_cover >= 0.90 && torque_cover >= 0.90,
+            "a {barrier}: coverage force {force_cover} torque {torque_cover}"
+        );
+        assert!(
+            force_ratio <= 1.2 && torque_ratio <= 1.2,
+            "a {barrier}: ratio force {force_ratio} torque {torque_ratio}"
+        );
+    }
+}
+
+/// `V = |q|^2 / 2`. On the plane normal to the first axis the mean force is 0.
+struct Isotropic;
+
+impl PointSurface for Isotropic {
+    fn eval(&self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
+        Ok((0.5 * q.dot(&q), q.to_owned()))
+    }
+}
+
+fn isotropic_plane(dim: usize) -> Hyperplane {
+    let mut normal = Array1::zeros(dim);
+    normal[0] = 1.0;
+    Hyperplane::new(Array1::zeros(dim), normal).expect("isotropic plane")
+}
+
+/// Isotropic plane in 3 dimensions, small.
+#[test]
+fn an_isotropic_plane_keeps_an_honest_force_small() {
+    isotropic(3, 48);
+}
+
+/// Isotropic planes in 3, 12 and 60 dimensions, 1000 seeds each.
+///
+/// ```text
+/// cargo test --release --test equilibration_repair -- --ignored --nocapture an_isotropic_plane_keeps_an_honest_force_full
+/// ```
+#[test]
+#[ignore]
+fn an_isotropic_plane_keeps_an_honest_force_full() {
+    for dim in [3, 12, 60] {
+        isotropic(dim, 1_000);
+    }
+}
+
+fn isotropic(dim: usize, seeds: u64) {
+    let plane = isotropic_plane(dim);
+    const MULTIPLE: f64 = 1.959_963_984_54;
+    let mut accepted = 0.0;
+    let mut square = 0.0;
+    let mut mean_error = 0.0;
+    let mut covered = 0.0;
+    let mut expect = 0.0;
+    let mut refusals = 0usize;
+    for seed in 1..=seeds {
+        match sample_plane(&Isotropic, &plane, None, &production_chain(seed)) {
+            Ok(sample) => {
+                // The normal force is identically zero on this plane. The
+                // first free coordinate has mean 0 and a real error.
+                let freedom = error_freedom(&sample, 3);
+                let miss = sample.centroid[1];
+                square += miss * miss;
+                mean_error += sample.centroid_error[1];
+                if miss.abs() <= MULTIPLE * sample.centroid_error[1] {
+                    covered += 1.0;
+                }
+                expect += student_coverage(MULTIPLE, freedom);
+                accepted += 1.0;
+            }
+            Err(error) if seeds >= 1_000 && refused(&error) => refusals += 1,
+            Err(error) => panic!("dim {dim} seed {seed}: {error}"),
+        }
+    }
+    let rms = (square / accepted).sqrt();
+    let mean_error = mean_error / accepted;
+    let covered = covered / accepted;
+    let expect = expect / accepted;
+    println!(
+        "isotropic {dim}: refused {refusals} of {seeds}, centroid rms/error {:.4}, coverage {covered:.4} against {expect:.4}",
+        rms / mean_error
+    );
+    if seeds >= 1_000 {
+        assert!(
+            refusals * 1_000 <= seeds as usize,
+            "dim {dim}: {refusals} of {seeds} runs were refused"
+        );
+        assert!(
+            (covered - expect).abs() <= 0.01,
+            "dim {dim}: coverage {covered} against the Student value {expect}"
+        );
+    } else {
+        let ratio = rms / mean_error;
+        assert!(
+            (ratio - 1.0).abs() <= 0.05,
+            "dim {dim}: rms {rms} over mean reported error {mean_error} is {ratio}"
+        );
+    }
+}
+
+/// Surface calls of one default `sample_plane` on the isotropic plane.
+#[test]
+fn a_default_isotropic_plane_counts_its_surface_calls() {
+    let plane = isotropic_plane(3);
+    let sample = sample_plane(&Isotropic, &plane, None, &LangevinConfig::default())
+        .expect("default isotropic sample");
+    println!("isotropic default evaluations {}", sample.evaluations);
+    assert!(sample.evaluations > 0);
+}

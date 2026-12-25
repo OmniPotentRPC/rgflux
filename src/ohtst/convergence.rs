@@ -1,9 +1,11 @@
 //! Between-chain stationarity and the block-error correction.
 //!
-//! Rank-normalized split R-hat, and its folded form, follow Vehtari, Gelman,
-//! Simpson, Carpenter and Bürkner, Bayesian Analysis 16, 667 (2021),
-//! doi:10.1214/20-BA1221, after Gelman and Rubin, Statistical Science 7, 457
-//! (1992), doi:10.1214/ss/1177011136. The zero-lugsail batch variance is the
+//! The block means of one column are a group per chain. Comparing those
+//! groups is Fisher's analysis of variance, the same statistic Gelman and
+//! Rubin, Statistical Science 7, 457 (1992), doi:10.1214/ss/1177011136, put
+//! under R-hat. Rank-normalized split R-hat, and its folded form, follow
+//! Vehtari, Gelman, Simpson, Carpenter and Bürkner, Bayesian Analysis 16,
+//! 667 (2021), doi:10.1214/20-BA1221. The zero-lugsail batch variance is the
 //! r = 2, c = 1/2 case of Vats and Flegal, Biometrika 109, 1 (2022),
 //! doi:10.1093/biomet/asab049: `2 Σ_b − Σ_{b/2}`.
 
@@ -83,6 +85,7 @@ pub(crate) fn integrated_correlation(values: &[f64]) -> (f64, bool) {
     (tau.max(0.5), true)
 }
 
+#[cfg(test)]
 fn rank_normalize(chains: &[Vec<f64>]) -> Vec<Vec<f64>> {
     let mut order = Vec::new();
     for (chain_index, chain) in chains.iter().enumerate() {
@@ -114,6 +117,7 @@ fn rank_normalize(chains: &[Vec<f64>]) -> Vec<Vec<f64>> {
     normalized
 }
 
+#[cfg(test)]
 fn classical_rhat(chains: &[Vec<f64>]) -> f64 {
     let count = chains.len();
     let length = chains[0].len();
@@ -148,6 +152,7 @@ fn classical_rhat(chains: &[Vec<f64>]) -> f64 {
 
 /// Rank-normalized split R-hat. `None` when a chain is too short to split
 /// into halves of two draws.
+#[cfg(test)]
 pub(crate) fn split_rhat(chains: &[Vec<f64>]) -> Option<f64> {
     if chains.len() < 2 {
         return None;
@@ -170,6 +175,7 @@ pub(crate) fn split_rhat(chains: &[Vec<f64>]) -> Option<f64> {
 }
 
 /// Split R-hat of the absolute deviation from the pooled median.
+#[cfg(test)]
 pub(crate) fn folded_split_rhat(chains: &[Vec<f64>]) -> Option<f64> {
     let mut pooled: Vec<f64> = chains.iter().flatten().copied().collect();
     if pooled.is_empty() {
@@ -190,6 +196,7 @@ pub(crate) fn folded_split_rhat(chains: &[Vec<f64>]) -> Option<f64> {
 /// of `B / W` at `alpha` is wider when the halves are short, and the limit
 /// is the larger of the two so a short stationary run is not refused for
 /// the width of the null.
+#[cfg(test)]
 pub(crate) fn rhat_limit(split_chains: usize, split_length: usize, alpha: f64) -> f64 {
     if split_chains < 2 || split_length < 2 {
         return f64::INFINITY;
@@ -209,6 +216,7 @@ pub(crate) fn rhat_limit(split_chains: usize, split_length: usize, alpha: f64) -
 }
 
 /// Whether the chains disagree in location or in scale.
+#[cfg(test)]
 pub(crate) fn chains_disagree(chains: &[Vec<f64>], alpha: f64) -> Option<f64> {
     let rank = split_rhat(chains)?;
     let folded = folded_split_rhat(chains)?;
@@ -217,6 +225,62 @@ pub(crate) fn chains_disagree(chains: &[Vec<f64>], alpha: f64) -> Option<f64> {
     let limit = rhat_limit(split_chains, split_length, alpha);
     let worst = rank.max(folded);
     (worst > limit).then_some(worst)
+}
+
+/// Standard error of the mean of `groups` contiguous, equally long groups,
+/// when those groups do not share a mean.
+///
+/// A one-way analysis of variance gives `F` on
+/// `(groups - 1, groups * (length - 1))` degrees of freedom. Above the
+/// upper `alpha` quantile the group means differ, and the standard error of
+/// their average is `sd(group means) / sqrt(groups)`. Equal copies, a group
+/// shorter than two, and a comparison that does not exceed the quantile
+/// return `None`: the block standard error is then the one to report.
+pub(crate) fn chain_mean_error(values: &[f64], groups: usize, alpha: f64) -> Option<f64> {
+    if groups < 2 || !(alpha > 0.0 && alpha < 1.0) || !values.len().is_multiple_of(groups) {
+        return None;
+    }
+    let per_group = values.len() / groups;
+    if per_group < 2 || values.iter().any(|value| !value.is_finite()) {
+        return None;
+    }
+    let mut means = vec![0.0; groups];
+    for (index, value) in values.iter().enumerate() {
+        means[index / per_group] += *value;
+    }
+    let per_group_f = per_group as f64;
+    for mean in &mut means {
+        *mean /= per_group_f;
+    }
+    let grand = means.iter().sum::<f64>() / groups as f64;
+    let mut between = 0.0;
+    for mean in &means {
+        let delta = *mean - grand;
+        between += delta * delta;
+    }
+    between *= per_group_f;
+    let mut within = 0.0;
+    for (index, value) in values.iter().enumerate() {
+        let delta = *value - means[index / per_group];
+        within += delta * delta;
+    }
+    let df1 = (groups - 1) as f64;
+    let df2 = (groups * (per_group - 1)) as f64;
+    let within_mean = within / df2;
+    let fisher = if within_mean == 0.0 {
+        if between == 0.0 {
+            return None;
+        }
+        f64::INFINITY
+    } else {
+        between / df1 / within_mean
+    };
+    let critical = f_quantile(1.0 - alpha, df1, df2);
+    if fisher.partial_cmp(&critical) != Some(std::cmp::Ordering::Greater) {
+        return None;
+    }
+    let variance = between / per_group_f / df1;
+    Some((variance / groups as f64).sqrt())
 }
 
 /// Standard error of the mean from non-overlapping blocks of `width`.
@@ -269,7 +333,10 @@ pub(crate) fn scale_deviations(values: &mut [f64], factor: f64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{chains_disagree, f_quantile, folded_split_rhat, lugsail_factor, split_rhat};
+    use super::{
+        chain_mean_error, chains_disagree, f_quantile, folded_split_rhat, lugsail_factor,
+        split_rhat,
+    };
 
     #[test]
     fn the_inverse_normal_matches_the_95_percent_point() {
@@ -354,6 +421,23 @@ mod tests {
         assert!(folded_split_rhat(&shared).is_some());
         assert!(chains_disagree(&split, 1.0e-3).is_some());
         assert!(chains_disagree(&shared, 1.0e-3).is_none());
+    }
+
+    /// Two wells of block means do not share a mean. The error is then the
+    /// standard error of the two well means, here exactly 5.
+    #[test]
+    fn separated_block_groups_use_the_group_means() {
+        let mut split = vec![0.0; 20];
+        split.extend(std::iter::repeat_n(10.0, 20));
+        let error = chain_mean_error(&split, 2, 2.824e-4).expect("the wells differ");
+        assert!((error - 5.0).abs() < 1.0e-12, "{error}");
+        let copies = vec![0.0; 40];
+        assert!(chain_mean_error(&copies, 2, 2.824e-4).is_none());
+        let mut jitter = Vec::with_capacity(40);
+        for index in 0..40 {
+            jitter.push(if index % 2 == 0 { 0.0 } else { 1.0 });
+        }
+        assert!(chain_mean_error(&jitter, 2, 2.824e-4).is_none());
     }
 
     #[test]
