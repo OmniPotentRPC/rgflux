@@ -41,31 +41,23 @@ Every public Rust item, field, variant, and method needs a reference entry.
 Method documentation also needs a runnable example, the estimator equations,
 and verified literature citations where applicable.
 
-Generate and validate the language model indexes with:
-
-```sh
-python3 scripts/generate_llms.py
-python3 scripts/generate_llms.py --check
-```
-
-Run the documentation checks exactly as CI does:
+Run the documentation checks:
 
 ```sh
 python3 docs/check_paths.py
 python3 ci/check_public_api_docs.py
 python3 ci/check_links.py
-emacs --batch -l docs/export.el
-python3 -m pip install -r docs/requirements.txt
-sphinx-build -b linkcheck -n -W --keep-going docs/source target/docs-linkcheck
-cargo doc --locked --no-deps --features capi,rgpot,rgpot-session
-sphinx-build -b html -n -W --keep-going docs/source docs/build
+python3 ci/check_metadata.py
+pixi run --locked -e docs docbld
 ci/check_rustdoc.sh
 ```
 
-`sphinx-build` copies `target/doc` into the site as `rustdoc/`, so build the
-rustdoc first. CI builds it with every feature. A push to `main` publishes
-`docs/build` to the `gh-pages` branch, which GitHub Pages serves at
-<https://rgflux.rgoswami.me/>.
+`pixi run --locked -e docs docbld` exports `docs/orgmode/` through
+`meerkat.sphinx_site`, builds the rustdoc tree with every feature, builds
+the Sphinx site with warnings as errors, copies `target/doc` into `rustdoc/`,
+and writes `llms.txt` and `llms-full.txt` beside the HTML output. A push to
+`main` publishes `docs/build` to the `gh-pages` branch, which GitHub Pages
+serves at <https://rgflux.rgoswami.me/>.
 
 ## Public configuration convention
 
