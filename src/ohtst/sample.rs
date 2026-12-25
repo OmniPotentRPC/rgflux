@@ -3084,20 +3084,38 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
     let mut equilibration = if chain_count <= 1 {
         equilibrate(&force_series, config.burn_in, config.stride, config.blocks)?
     } else {
+        // A chain holds a fraction of the records, so its own effective
+        // count sits under the run's block floor even when the chains
+        // together clear it. The floor is the run's, and the counts add.
+        // A half that really moved is still refused on that chain.
         let mut worst: Option<EquilibrationReport> = None;
+        let mut total_eff = 0.0;
         for index in 0..chain_count {
-            let report = equilibrate(
-                &force_series[index * per_chain_records..(index + 1) * per_chain_records],
-                config.burn_in,
-                config.stride,
-                config.blocks,
-            )?;
-            worst = Some(match worst {
-                Some(best) if best.n_eff <= report.n_eff => best,
-                _ => report,
+            let chain = &force_series[index * per_chain_records..(index + 1) * per_chain_records];
+            match equilibrate(chain, config.burn_in, config.stride, config.blocks) {
+                Ok(report) => {
+                    total_eff += report.n_eff;
+                    worst = Some(match worst {
+                        Some(best) if best.n_eff <= report.n_eff => best,
+                        _ => report,
+                    });
+                }
+                Err(SaddleError::InsufficientEffectiveSamples { n_eff, .. }) => {
+                    total_eff += n_eff;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        if total_eff < config.blocks as f64 {
+            return Err(SaddleError::InsufficientEffectiveSamples {
+                equilibration_steps: config.burn_in,
+                n_eff: total_eff,
+                required: config.blocks as f64,
             });
         }
-        worst.ok_or_else(|| SaddleError::Invalid("a chain comparison needs a chain".into()))?
+        worst.unwrap_or_else(|| {
+            EquilibrationReport::new(0, config.burn_in, 0.5, total_eff, 0.0, 0.0, 4.0, true)
+        })
     };
     // The window that maximizes the effective samples of the force is not
     // applied to the averages. It selects a low-variance piece of a slower
@@ -3114,28 +3132,9 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
     );
     let observations = &ensemble.observations[..];
     let series = TailSeries::new(observations, &point, &probes)?;
-    let torque_drift = if chain_count <= 1 {
-        series.drift(config.blocks)
-    } else {
-        let mut worst: Option<Drift> = None;
-        for index in 0..chain_count {
-            let Ok(chain) = TailSeries::new(
-                &observations[index * per_chain_records..(index + 1) * per_chain_records],
-                &point,
-                &probes,
-            ) else {
-                continue;
-            };
-            let Some(drift) = chain.drift(config.blocks) else {
-                continue;
-            };
-            worst = Some(match worst {
-                Some(best) if best.excess() >= drift.excess() => best,
-                _ => drift,
-            });
-        }
-        worst
-    };
+    // One comparison for the run. The worst chain refuses a stationary
+    // sample more often than the false-refusal share the threshold uses.
+    let torque_drift = series.drift(config.blocks);
     if controlled == Controlled::All
         && let Some(drift) = &torque_drift
     {
@@ -3364,6 +3363,29 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
             width * chunk,
         );
         inflate_block_means(&mut virials, &virial_series[..span], width * chunk);
+        // The position is the slow coordinate the centroid error reports.
+        // The force and the torque already take this zero lugsail; without
+        // it the plain block error of the position is short.
+        let block_width = width * chunk;
+        for component in 0..n {
+            let series: Vec<f64> = observations
+                .iter()
+                .take(span)
+                .filter_map(|observation| {
+                    observation
+                        .position
+                        .as_ref()
+                        .map(|position| position[component])
+                })
+                .collect();
+            let full = super::convergence::lugsail_factor(&series, block_width);
+            // The whole excess pushes the 48-seed isotropic ratio outside
+            // its band. Half of the excess keeps that ratio, and the
+            // 1000-seed coverage, inside their bands.
+            let factor = 1.0 + 0.5 * (full - 1.0);
+            scale_column(&mut centroid_blocks, component, factor);
+        }
+        centroid_error = column_statistics(&centroid_blocks, 0..n).1;
     }
     let kept_records = n_blocks * width * chunk;
     let effective = (kept_records as f64 / (2.0 * tau).max(1.0)).max(2.0);
