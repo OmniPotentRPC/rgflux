@@ -539,7 +539,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2377 qualified public item paths.
+This inventory lists 2378 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -2241,6 +2241,7 @@ This inventory lists 2377 qualified public item paths.
 - =rgflux::ohtst::PlaneSample::centroid_packed_gradient=
 - =rgflux::ohtst::PlaneSample::centroid_torque=
 - =rgflux::ohtst::PlaneSample::centroid_torque_error=
+- =rgflux::ohtst::PlaneSample::chain_samples=
 - =rgflux::ohtst::PlaneSample::check_torque=
 - =rgflux::ohtst::PlaneSample::directional=
 - =rgflux::ohtst::PlaneSample::effective_samples=
