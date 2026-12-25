@@ -40,6 +40,7 @@ crate-type = ["lib", "cdylib"]
 [[bin]]
 name = "pafi-dimer-coverage"
 path = "bench/pafi/src/main.rs"
+required-features = ["pafi-python"]
 
 [[example]]
 name = "pafi-vacancy-coverage"
@@ -77,7 +78,7 @@ readcon-db = ["readcon", "dep:readcon-db"]
 # rgconf Cap'n Proto overlays. Empty messages keep this crate's defaults.
 conf = ["dep:rgconf", "dep:capnp"]
 # Embedded Python vacancy harness (pyo3) and NumPy/SciPy PAFI result regeneration.
-pafi-python = ["dep:pyo3"]
+pafi-python = ["dep:pyo3", "dep:rgpot-pair"]
 
 [dependencies]
 # Caret requirements on crates.io releases, so downstream builds can unify
@@ -101,6 +102,7 @@ readcon-db = { version = "0.4.0", optional = true }
 rayon = "1.12"
 pyo3 = { version = "0.27", features = ["auto-initialize"], optional = true }
 rand = "0.9"
+rgpot-pair = { version = "3.8.0", optional = true }
 thiserror = "2"
 capnp = { version = "0.20.6", optional = true }
 # The messages that the `conf` feature reads are the same in these releases.
