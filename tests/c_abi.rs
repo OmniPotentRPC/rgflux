@@ -171,6 +171,13 @@ fn pafi_c_smoke() {
     run_linked("pafi_smoke", &["RGFLUX_PAFI_SMOKE_OK"]);
 }
 #[test]
+fn pafi_transmission_c_abi() {
+    run_linked(
+        "pafi_transmission_abi",
+        &["RGFLUX_PAFI_TRANSMISSION_ABI_OK"],
+    );
+}
+#[test]
 fn ohtst_c_smoke_and_layout() {
     run_linked(
         "ohtst_smoke",
@@ -336,4 +343,145 @@ fn ohtst_is_identical_to_rgsaddle() {
 #[test]
 fn lambda_integration_agrees_with_rgsaddle() {
     same_as_rgsaddle("hyperplane_parity", 2.0e-14);
+}
+
+mod pafi_transmission {
+    use std::ffi::c_void;
+    use std::mem::MaybeUninit;
+    use std::ptr;
+
+    use rgflux::capi::pafi_transmission::{
+        RgfluxPafiTransmissionConfig, RgfluxPafiTransmissionReport, rgflux_pafi_transmission,
+        rgflux_pafi_transmission_config_default,
+    };
+    use rgflux::capi::{
+        RGFLUX_ABI_MAJOR, RGFLUX_ABI_MINOR, RGFLUX_ABI_MISMATCH, RGFLUX_INVALID_PARAMETER,
+        RGFLUX_OK,
+    };
+
+    extern "C" fn quartic(
+        _: *mut c_void,
+        n: i64,
+        x: *const f64,
+        energy: *mut f64,
+        gradient: *mut f64,
+    ) -> i32 {
+        assert_eq!(n, 1);
+        unsafe {
+            let q = *x;
+            *energy = (q * q - 1.0).powi(2);
+            *gradient = 4.0 * q * (q * q - 1.0);
+        }
+        0
+    }
+
+    struct Band {
+        free: Vec<f64>,
+        points: Vec<f64>,
+        normals: Vec<f64>,
+        offsets: Vec<i64>,
+        starts: Vec<f64>,
+    }
+
+    fn band() -> Band {
+        Band {
+            free: vec![0.0, 1.0, 0.0],
+            points: vec![-1.0, 0.0, 1.0],
+            normals: vec![1.0; 3],
+            offsets: vec![0, 1, 3, 4],
+            starts: vec![-1.0, 0.0, 0.0, 1.0],
+        }
+    }
+
+    fn config() -> RgfluxPafiTransmissionConfig {
+        let mut cfg = MaybeUninit::uninit();
+        unsafe {
+            assert_eq!(
+                rgflux_pafi_transmission_config_default(cfg.as_mut_ptr()),
+                RGFLUX_OK
+            );
+            let mut cfg = cfg.assume_init();
+            cfg.thermal = 0.05;
+            cfg.friction = 0.0;
+            cfg.time_step = 0.002;
+            cfg.steps = 100;
+            cfg.check_every = 25;
+            cfg.shots = 32;
+            cfg.blocks = 4;
+            cfg.seed = 7;
+            cfg
+        }
+    }
+
+    fn shoot(
+        cfg: &RgfluxPafiTransmissionConfig,
+        band: &Band,
+    ) -> (i32, RgfluxPafiTransmissionReport) {
+        let mut report = MaybeUninit::<RgfluxPafiTransmissionReport>::zeroed();
+        let status = unsafe {
+            rgflux_pafi_transmission(
+                cfg,
+                1,
+                band.free.len() as i64,
+                band.free.as_ptr(),
+                band.points.as_ptr(),
+                band.normals.as_ptr(),
+                band.offsets.as_ptr(),
+                band.starts.as_ptr(),
+                ptr::null(),
+                Some(quartic),
+                ptr::null_mut(),
+                report.as_mut_ptr(),
+            )
+        };
+        (status, unsafe { report.assume_init() })
+    }
+
+    #[test]
+    fn c_pafi_transmission_selects_the_free_energy_maximum() {
+        let (status, report) = shoot(&config(), &band());
+        assert_eq!(status, RGFLUX_OK);
+        assert_eq!(report.dividing, 1);
+        assert_eq!(report.shots, 32);
+        assert_eq!(report.version.major, RGFLUX_ABI_MAJOR);
+        assert_eq!(report.version.minor, RGFLUX_ABI_MINOR);
+        assert!((report.kappa - 1.0).abs() < 1.0e-12, "{:?}", report.kappa);
+    }
+
+    #[test]
+    fn c_pafi_transmission_refuses_a_minor_newer_than_the_library() {
+        let mut cfg = config();
+        cfg.version.minor = RGFLUX_ABI_MINOR + 1;
+        assert_eq!(shoot(&cfg, &band()).0, RGFLUX_ABI_MISMATCH);
+    }
+
+    #[test]
+    fn c_pafi_transmission_refuses_a_minor_older_than_its_structs() {
+        let mut cfg = config();
+        cfg.version.minor = 2;
+        assert_eq!(shoot(&cfg, &band()).0, RGFLUX_ABI_MISMATCH);
+    }
+
+    #[test]
+    fn c_pafi_transmission_reports_a_major_mismatch_before_other_checks() {
+        let mut cfg = config();
+        cfg.version.major = RGFLUX_ABI_MAJOR + 1;
+        assert_eq!(shoot(&cfg, &band()).0, RGFLUX_ABI_MISMATCH);
+        cfg.steps = 0;
+        assert_eq!(shoot(&cfg, &band()).0, RGFLUX_ABI_MISMATCH);
+        cfg.version.major = RGFLUX_ABI_MAJOR;
+        assert_eq!(shoot(&cfg, &band()).0, RGFLUX_INVALID_PARAMETER);
+    }
+
+    #[test]
+    fn c_pafi_transmission_refuses_a_maximum_at_either_end() {
+        let cfg = config();
+        for free in [[0.0, 0.5, 1.0], [1.0, 0.5, 0.0]] {
+            let mut band = band();
+            band.free = free.to_vec();
+            let (status, report) = shoot(&cfg, &band);
+            assert_eq!(status, RGFLUX_INVALID_PARAMETER, "{free:?}");
+            assert_eq!(report.shots, 0, "{free:?}");
+        }
+    }
 }

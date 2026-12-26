@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
+## [Unreleased]
+
+### Added
+
+- =rgflux::ring= samples a ring polymer with PAFI. =RingPolymer= wraps any =PointSurface=, =centroid_path= and =centroid_hyperplane= constrain the centroid, and =bead_study= repeats the profile at each bead count. With the =readcon= feature, =orbit_from_con= and =ring_path_from_con= read instanton orbits. =PafiConfig::com_atoms= names the atom count for centre-of-geometry removal.
+- =pafi_frames= and =pafi_truncated= sample one PAFI plane on every frame of a path, from =FramePath::frame_planes= and =FramePath::truncated_planes=.
+  Each frame is relaxed in its plane and the profile is integrated against the energy of those minima.
+  =FrameAverage= holds each result.
+  =PafiConfig::relax_tol=, =jump_tol= and =window= control the relaxation and the windowed jump test.
+  =flat_hyperplane_gradient= and =harmonic_mask_shift= give the flat-plane derivative and the shift between a masked and a full-tangent barrier.
+- =pafi_transmission= and =pafi_frame_transmission= shoot the dividing plane of a PAFI profile in both time directions.
+  =pafi_plane= rebuilds the spline plane.
+  =TransmissionCoefficient::scores= keeps the score of each shot, =transmitted_pafi_rate= applies =κ= to a rate, and =DefectPairConfig::transmission= opts the defect-pair rates into this shooting.
+- =HyperplaneConstraint= gains =orthogonal_to=, =orthogonal_rate=, =orthonormal_basis= and =project_out=.
+  =RigidPlane= and =uniform_translations= hold rigid directions beside a plane.
+- The C ABI exports =rgflux_pafi_transmission= and =rgflux_pafi_transmission_config_default= (ABI minor 3).
+  =rgflux_caps_t= and =rgflux_ops_t= grow at their end, and the Fortran module binds both.
+- =SurrogateCalibration::try_shift=, =try_shift_error= and =try_spread= check the feature row and the result.
+
+### Fixed
+
+- =balanced_barriers= scales its inverse-variance weights by the smaller error, and =balanced_barriers= and =anchored_barriers= refuse a result that is not finite.
+- The near-shell rates of the copper V_iv that carry its weight are PAFI free-energy rates on own-frame planes, recorded in =benchmarks/defect_pair_network_pafi.csv=, =benchmarks/defect_pair_network_sensitivity.csv= and =benchmarks/defect_pair_network_volume.csv=.
+
 ## [3.1.0] - 2026-12-25
 
 ### Changed

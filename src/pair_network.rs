@@ -26,6 +26,35 @@ use std::collections::BTreeMap;
 use crate::defect_pair::{SiteOutcome, VolumeSite};
 use rgsaddle::error::SaddleError;
 
+/// Apply a transmission coefficient to a PAFI rate and its logarithmic standard error.
+///
+/// Returns `(kappa * rate, sigma_ln)` where `sigma_ln` is the combined logarithmic standard error `hypot(log_error, kappa_error / kappa)` (so its square is `log_error² + (kappa_error / kappa)²`).
+/// The exact identity correction `(1, 0)` returns both inputs without floating-point work, so adding an explicit unit coefficient cannot perturb an existing network.
+pub fn transmitted_pafi_rate(
+    rate: f64,
+    log_error: f64,
+    kappa: f64,
+    kappa_error: f64,
+) -> Result<(f64, f64), SaddleError> {
+    if ![rate, log_error, kappa, kappa_error]
+        .iter()
+        .all(|value| value.is_finite())
+        || rate < 0.0
+        || log_error < 0.0
+        || kappa <= 0.0
+        || kappa_error < 0.0
+    {
+        return Err(SaddleError::Invalid(
+            "a transmitted PAFI rate needs a non-negative rate and errors and positive kappa"
+                .into(),
+        ));
+    }
+    if kappa == 1.0 && kappa_error == 0.0 {
+        return Ok((rate, log_error));
+    }
+    Ok((kappa * rate, log_error.hypot(kappa_error / kappa)))
+}
+
 /// Integer lattice vector.
 pub type Vec3i = [i32; 3];
 
@@ -483,9 +512,7 @@ pub struct SensitivityCover {
     pub order: Vec<usize>,
     /// How many leading entries of [`Self::order`] are to be computed.
     pub covered: usize,
-    /// `spread` times the summed `|sensitivity|` of the classes after
-    /// each rank: the worst coherent shift the remaining model rates can
-    /// make when all of them move by `spread` in `ln k`.
+    /// First-order shift estimate over the remaining classes after each rank: `spread` times their summed `|sensitivity|`.
     pub remaining: Vec<f64>,
 }
 
@@ -571,6 +598,55 @@ impl SurrogateCalibration {
     /// [`Self::shift_error`] and [`Self::scatter`] in quadrature.
     pub fn spread(&self, features: &[f64]) -> f64 {
         self.shift_error(features).hypot(self.scatter)
+    }
+
+    fn check_features(&self, features: &[f64]) -> Result<(), SaddleError> {
+        let p = self.coefficients.len();
+        if features.len() != p {
+            return Err(SaddleError::Shape(format!(
+                "calibration expected {p} features, got {}",
+                features.len()
+            )));
+        }
+        if !features.iter().all(|x| x.is_finite()) {
+            return Err(SaddleError::NonFinite("calibration feature"));
+        }
+        Ok(())
+    }
+
+    /// [`Self::shift`] after checking that `features` has one finite entry per coefficient and that the result is finite.
+    pub fn try_shift(&self, features: &[f64]) -> Result<f64, SaddleError> {
+        self.check_features(features)?;
+        let value = self.shift(features);
+        if !value.is_finite() {
+            return Err(SaddleError::NonFinite("calibration shift"));
+        }
+        Ok(value)
+    }
+
+    /// [`Self::shift_error`] after checking `features` and the shape of [`Self::covariance`].
+    pub fn try_shift_error(&self, features: &[f64]) -> Result<f64, SaddleError> {
+        self.check_features(features)?;
+        let p = self.coefficients.len();
+        if self.covariance.len() != p || self.covariance.iter().any(|row| row.len() != p) {
+            return Err(SaddleError::Shape(format!(
+                "calibration covariance must be {p} by {p}"
+            )));
+        }
+        let error = self.shift_error(features);
+        if !error.is_finite() {
+            return Err(SaddleError::NonFinite("calibration shift error"));
+        }
+        Ok(error)
+    }
+
+    /// [`Self::spread`] after the checks of [`Self::try_shift_error`].
+    pub fn try_spread(&self, features: &[f64]) -> Result<f64, SaddleError> {
+        let error = self.try_shift_error(features)?.hypot(self.scatter);
+        if !error.is_finite() {
+            return Err(SaddleError::NonFinite("calibration spread"));
+        }
+        Ok(error)
     }
 
     /// Coefficients moved by the standard normals `z`, one per coefficient,
@@ -1025,6 +1101,29 @@ mod tests {
         let sxx: f64 = x.iter().map(|x| (x - 2.0).powi(2)).sum();
         assert!((fit.covariance[1][1] - 0.04 / sxx).abs() < 1e-12);
         assert!((fit.shift(&[1.0, 5.0]) + 13.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn calibration_rejects_wrong_length_feature_rows() {
+        let fit = SurrogateCalibration {
+            coefficients: vec![0.5, -1.0],
+            covariance: vec![vec![4.0, 2.0], vec![2.0, 5.0]],
+            scatter: 0.1,
+            count: 9,
+        };
+        for bad in [&[][..], &[1.0][..], &[1.0, 2.0, 3.0][..]] {
+            assert!(matches!(fit.try_shift(bad), Err(SaddleError::Shape(_))));
+            assert!(matches!(
+                fit.try_shift_error(bad),
+                Err(SaddleError::Shape(_))
+            ));
+            assert!(matches!(fit.try_spread(bad), Err(SaddleError::Shape(_))));
+        }
+        assert!(matches!(
+            fit.try_shift(&[f64::NAN, 1.0]),
+            Err(SaddleError::NonFinite(_))
+        ));
+        assert_eq!(fit.try_shift(&[1.0, 2.0]).unwrap(), fit.shift(&[1.0, 2.0]));
     }
 
     #[test]

@@ -39,9 +39,13 @@
 //! first-order exit rate of one channel. The channel key is
 //! `(shell, direction, hop, temperature, cell_repeats)`.
 
+use std::num::NonZeroUsize;
+
 use ndarray::{Array1, Array2, ArrayView1, s};
 use rayon::prelude::*;
 use rgmin::{FireKind, Method};
+
+use crate::ohtst::TransmissionConfig;
 
 use crate::error::FluxError;
 use crate::kappa::surface::{self as bennett, ShootingConfig, Transmission};
@@ -828,6 +832,11 @@ pub struct DefectPairConfig {
     pub pafi: PafiConfig,
     /// `thermal` is replaced the same way.
     pub shooting: ShootingConfig,
+    /// Unconstrained forward/backward shooting of the dividing plane.
+    ///
+    /// `None`, the default, keeps the Bennett-Chandler shooting of [`Self::shooting`].
+    /// When set, [`crate::pafi::cartesian::pafi_transmission`] shoots the dividing plane instead; `thermal` is replaced by `boltzmann * T` and [`Self::mass`] is installed on every coordinate.
+    pub transmission: Option<TransmissionConfig>,
     /// Temperatures, in the unit of `boltzmann`.
     pub temperatures: Vec<f64>,
     /// Boltzmann constant in energy per temperature.
@@ -866,6 +875,7 @@ with_setters!(DefectPairConfig {
     with_direction_tol => direction_tol: val f64,
     with_pafi => pafi: val PafiConfig,
     with_shooting => shooting: val ShootingConfig,
+    with_transmission => transmission: opt TransmissionConfig,
     with_temperatures => temperatures: val Vec<f64>,
     with_boltzmann => boltzmann: val f64,
     with_mass => mass: val f64,
@@ -902,6 +912,7 @@ impl Default for DefectPairConfig {
             direction_tol: 0.05,
             pafi: PafiConfig::default(),
             shooting: ShootingConfig::default(),
+            transmission: None,
             temperatures: vec![300.0],
             boltzmann: strain_rate::BOLTZMANN_EV_PER_K,
             mass: 1.0,
@@ -1537,7 +1548,22 @@ fn fill_entry<S: PointSurface + Sync>(
     if !config.finite_temperature {
         return Ok(());
     }
-    let pafi_config = config.pafi.clone().with_thermal(thermal);
+    let mut pafi_config = config.pafi.clone().with_thermal(thermal);
+    if pafi_config.fix_com && pafi_config.com_atoms.is_none() {
+        if !searched.reactant.len().is_multiple_of(3) {
+            return Err(SaddleError::Shape(
+                "defect-pair PAFI needs whole Cartesian atoms".into(),
+            ));
+        }
+        let atoms = NonZeroUsize::new(searched.reactant.len() / 3).ok_or_else(|| {
+            SaddleError::Shape("defect-pair PAFI needs at least one Cartesian atom".into())
+        })?;
+        if atoms.get() >= 2 {
+            pafi_config = pafi_config.with_com_atoms(atoms);
+        } else {
+            pafi_config = pafi_config.with_fix_com(false);
+        }
+    }
     let (profile, planes) = pafi::pafi_profile(surface, path, &arcs, &pafi_config)?;
     entry.d_f = Some(profile.barrier);
     entry.d_f_error = Some(profile.barrier_error);
@@ -1634,6 +1660,30 @@ fn shoot<S: PointSurface>(
 ) -> Result<Transmission, SaddleError> {
     let dividing = profile.dividing;
     let geometry = path.geometry(profile.arc[dividing])?;
+    if let Some(transmission) = &config.transmission {
+        let normal = product_tangent(path, geometry.arc)?;
+        let plane = rgsaddle::projector::Hyperplane::new(geometry.positions.clone(), normal)?;
+        let shooting = transmission
+            .clone()
+            .with_thermal(thermal)
+            .with_masses(vec![config.mass; plane.dim()]);
+        let mut seeded;
+        let planes = if planes[dividing].retained.is_empty() {
+            seeded = planes.to_vec();
+            seeded[dividing].retained = vec![geometry.positions.clone()];
+            &seeded[..]
+        } else {
+            planes
+        };
+        let coefficient = pafi::pafi_transmission(surface, profile, planes, &plane, &shooting)?;
+        return Ok(Transmission {
+            time: coefficient.time,
+            kappa_of_t: coefficient.kappa_of_t,
+            kappa: coefficient.kappa,
+            error: coefficient.error,
+            forward: coefficient.shots,
+        });
+    }
     let starts = if planes[dividing].retained.is_empty() {
         vec![geometry.positions.clone()]
     } else {

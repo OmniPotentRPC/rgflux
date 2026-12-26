@@ -71,7 +71,7 @@ lammpc = ["dep:rgpot-core", "rgpot-core/profile", "rgpot-core/schema", "dep:capn
 # The full-length copper PAFI test `tests/pafi_swinburne_full.rs`.
 pafi-repro = ["dep:capnp", "dep:rgpot-core", "rgpot-core/profile"]
 # Lattice sites of `ohtst::OccupancySites` from a CON frame or file.
-readcon = ["dep:readcon-core"]
+readcon = ["dep:readcon-core", "rgsaddle/readcon"]
 # Lattice sites of `ohtst::OccupancySites` from a frame of a readcon-db
 # corpus. readcon-db pins the readcon-core release it stores.
 readcon-db = ["readcon", "dep:readcon-db"]

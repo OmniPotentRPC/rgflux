@@ -17,8 +17,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
-use ndarray::{Array1, Array2, ArrayView1};
+use ndarray::{Array1, Array2, ArrayView1, ArrayView2};
 use rayon::prelude::*;
+use rgflux::pafi::cartesian::FramePath;
 use rgmin::{Control, FireKind, Method, Oracle, Solver};
 use rgsaddle::{
     BOLTZMANN_EV_PER_K, CellMask, DefectSource, ElasticDipole, ElasticMultipole, FieldSolver,
@@ -3558,7 +3559,7 @@ fn cu_config(
         .with_max_move(0.1)
         .with_dr(1.0e-3)
         .with_max_rotations(8);
-    rgflux::defect_pair::DefectPairConfig::default()
+    let config = rgflux::defect_pair::DefectPairConfig::default()
         .with_dimer(
             SolidDimerConfig::frozen(search)
                 .with_index_check(IndexCheck::first_order().with_step(1.0e-3).with_escapes(1)),
@@ -3586,6 +3587,7 @@ fn cu_config(
         .with_direction_tol(0.08)
         .with_pafi(
             rgflux::pafi::cartesian::PafiConfig::default()
+                .with_integrator(rgflux::pafi::cartesian::PafiIntegrator::EulerMaruyama)
                 .with_thermalize(40)
                 .with_stride(16)
                 .with_samples(samples)
@@ -3609,6 +3611,18 @@ fn cu_config(
                 .with_seed(seed.wrapping_add(9))
                 .with_plateau_record(2)
                 .with_mass(63.546),
+        );
+    config
+        .with_transmission(
+            rgflux::ohtst::TransmissionConfig::default()
+                .with_friction(2.0)
+                .with_time_step(0.03)
+                .with_steps(80)
+                .with_check_every(20)
+                .with_shots(32)
+                .with_blocks(4)
+                .with_seed(seed.wrapping_add(9))
+                .with_counting(rgflux::kappa::Counting::Final),
         )
         .with_temperatures(temperatures.to_vec())
         .with_boltzmann(rgsaddle::BOLTZMANN_EV_PER_K)
@@ -3619,6 +3633,20 @@ fn cu_config(
         .with_planes(11)
         .with_zero_t_tol(0.02)
         .with_bulk_stress(bulk)
+}
+
+#[test]
+fn cu_config_routes_bennett_chandler_settings_to_transmission() {
+    let config = cu_config(&[300.0], 24, 0.01, [[0.0; 3]; 3], Vec::new(), 17);
+    let transmission = config.transmission.as_ref().expect("transmission");
+    assert_eq!(transmission.friction, 2.0);
+    assert_eq!(transmission.time_step, 0.03);
+    assert_eq!(transmission.steps, 80);
+    assert_eq!(transmission.check_every, 20);
+    assert_eq!(transmission.shots, 32);
+    assert_eq!(transmission.blocks, 4);
+    assert_eq!(transmission.seed, 26);
+    assert_eq!(transmission.counting, rgflux::kappa::Counting::Final);
 }
 
 struct Campaign {
@@ -13723,7 +13751,8 @@ fn hop_guess(
 /// atom) each way along the dimer mode and followed down the flow to
 /// 1e-3 eV/Å; the two basins are labelled by [`pair_basin`]. The first
 /// saddle whose basins are `want` is kept, else the first one found, else
-/// none. The band's highest image is kept either way.
+/// none.
+/// The band's highest image and the image after it are kept either way, with the relaxed product of the move, the saddle, its mode and the two relaxed pushes.
 struct NetworkSaddle {
     energy: f64,
     force: f64,
@@ -13733,6 +13762,12 @@ struct NetworkSaddle {
     band_top: f64,
     basins: [String; 2],
     attempt: usize,
+    positions: Option<Array1<f64>>,
+    mode: Option<Array1<f64>>,
+    ends: [Option<Array1<f64>>; 2],
+    top: Array1<f64>,
+    after_top: Array1<f64>,
+    product_positions: Array1<f64>,
 }
 
 fn network_saddle(
@@ -13759,10 +13794,12 @@ fn network_saddle(
         .map(|row| held.eval(row).map(|(energy, _)| energy))
         .collect::<Result<_, _>>()
         .map_err(|error| error.to_string())?;
-    let band_top = energies[1..band.nrows() - 1]
-        .iter()
-        .copied()
-        .fold(f64::NEG_INFINITY, f64::max);
+    let top_index = (1..band.nrows() - 1)
+        .max_by(|l, r| energies[*l].total_cmp(&energies[*r]))
+        .expect("band images");
+    let band_top = energies[top_index];
+    let top = band.row(top_index).to_owned();
+    let after_top = band.row(top_index + 1).to_owned();
     let mut seeds: Vec<(Array1<f64>, Array1<f64>)> = (1..band.nrows() - 1)
         .filter(|i| energies[*i] > energies[i - 1] && energies[*i] >= energies[i + 1])
         .map(|i| {
@@ -13793,13 +13830,13 @@ fn network_saddle(
             continue;
         }
         let push = &hit.mode * (0.1 / largest);
-        let basins = [1.0, -1.0].map(|sign| {
-            descend(copper, &hit.positions + &(&push * sign), cell, 1.0e-3)
-                .map(|basin| pair_basin(&basin, cell, repeats, a, state.vacancy))
-                .unwrap_or_else(|error| format!("unconverged:{error}"))
+        let relaxed =
+            [1.0, -1.0].map(|sign| descend(copper, &hit.positions + &(&push * sign), cell, 1.0e-3));
+        let basins = std::array::from_fn(|side| match &relaxed[side] {
+            Ok(basin) => pair_basin(basin, cell, repeats, a, state.vacancy),
+            Err(error) => format!("unconverged:{error}"),
         });
-        let mut ends = basins.clone();
-        ends.sort();
+        let ends = relaxed.map(Result::ok);
         let found = NetworkSaddle {
             energy: hit.energy,
             force: hit.force,
@@ -13809,8 +13846,16 @@ fn network_saddle(
             band_top,
             basins,
             attempt,
+            positions: Some(hit.positions),
+            mode: Some(push),
+            ends,
+            top: top.clone(),
+            after_top: after_top.clone(),
+            product_positions: product.clone(),
         };
-        if ends == want {
+        let mut sorted = found.basins.clone();
+        sorted.sort();
+        if sorted == want {
             return Ok(found);
         }
         first.get_or_insert(found);
@@ -13824,6 +13869,12 @@ fn network_saddle(
         band_top,
         basins: ["none".into(), "none".into()],
         attempt: tries,
+        positions: None,
+        mode: None,
+        ends: [None, None],
+        top,
+        after_top,
+        product_positions: product,
     }))
 }
 
@@ -13874,6 +13925,68 @@ fn network_done(text: &str) -> std::collections::HashSet<(i64, String, String)> 
             Some((temperature, kind, key.to_string()))
         })
         .collect()
+}
+
+/// Completed rows in a κ-aware PAFI ledger.
+///
+/// The previous ledger schema ended at `jumps` and therefore described no transmission calculation.
+/// Rejecting that schema prevents those rows from silently standing for κ = 1 or sharing a header with new κ columns.
+fn pafi_done(text: &str) -> Result<std::collections::HashSet<(i64, String, String)>, String> {
+    let mut lines = text.lines();
+    let header = lines.next().unwrap_or_default();
+    if header != PAFI_HEADER {
+        return Err(format!(
+            "PAFI ledger schema mismatch: expected `{PAFI_HEADER}`, found `{header}`"
+        ));
+    }
+    Ok(lines
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split(',').collect();
+            if fields.len() != 25 || fields[7] != "rated" {
+                return None;
+            }
+            let kappa = fields[22].parse::<f64>().ok()?;
+            let error = fields[23].parse::<f64>().ok()?;
+            let shots = fields[24].parse::<usize>().ok()?;
+            if !(kappa.is_finite()
+                && (0.0..=1.0).contains(&kappa)
+                && error.is_finite()
+                && error >= 0.0
+                && shots > 0)
+            {
+                return None;
+            }
+            let temperature = fields[0].parse::<f64>().ok()?.round() as i64;
+            Some((temperature, fields[2].to_string(), fields[4].to_string()))
+        })
+        .collect())
+}
+
+#[test]
+fn pafi_completion_requires_the_kappa_schema_and_values() {
+    let old_header = PAFI_HEADER
+        .split(',')
+        .take(22)
+        .collect::<Vec<_>>()
+        .join(",");
+    assert!(pafi_done(&old_header).is_err());
+
+    let valid = "300,3.631,hop,translate,3_1_0,source,target,rated,dimer,0.1,0.1,0.001,0.2,0.01,1e12,0.2,0.01,1e12,product,200,1.0,0,0.2,0.01,1024";
+    let done = pafi_done(&format!("{PAFI_HEADER}\n{valid}\n")).unwrap();
+    assert!(done.contains(&(300, "hop".into(), "3_1_0".into())));
+
+    let unrated = valid.replacen(",rated,", ",unconverged,", 1);
+    assert!(
+        pafi_done(&format!("{PAFI_HEADER}\n{unrated}\n"))
+            .unwrap()
+            .is_empty()
+    );
+    let invalid = valid.replacen(",0.2,0.01,1024", ",1.2,0.01,1024", 1);
+    assert!(
+        pafi_done(&format!("{PAFI_HEADER}\n{invalid}\n"))
+            .unwrap()
+            .is_empty()
+    );
 }
 
 /// The isolated dumbbell in the same cell, for the reference barriers: the
@@ -14150,6 +14263,25 @@ struct NetworkInputs {
     rows: usize,
 }
 
+/// The configuration of a [`config_label`], `None` for any other basin.
+fn parse_config_label(label: &str) -> Option<rgflux::pair_network::PairConfig> {
+    let (offset, orientation) = label.split_once(':')?;
+    let offset: Vec<i32> = offset
+        .split('_')
+        .map(|c| c.parse().ok())
+        .collect::<Option<_>>()?;
+    let orientation: Vec<i32> = orientation
+        .chars()
+        .map(|c| c.to_digit(10).map(|d| d as i32))
+        .collect::<Option<_>>()?;
+    (offset.len() == 3 && orientation.len() == 3).then(|| {
+        rgflux::pair_network::PairConfig::new(
+            [offset[0], offset[1], offset[2]],
+            [orientation[0], orientation[1], orientation[2]],
+        )
+    })
+}
+
 fn network_inputs(
     text: &str,
     temperature: f64,
@@ -14162,23 +14294,6 @@ fn network_inputs(
         states: Default::default(),
         isolated: [f64::NAN; 2],
         rows: 0,
-    };
-    let parse_config = |label: &str| -> Option<rgflux::pair_network::PairConfig> {
-        let (offset, orientation) = label.split_once(':')?;
-        let offset: Vec<i32> = offset
-            .split('_')
-            .map(|c| c.parse().ok())
-            .collect::<Option<_>>()?;
-        let orientation: Vec<i32> = orientation
-            .chars()
-            .map(|c| c.to_digit(10).map(|d| d as i32))
-            .collect::<Option<_>>()?;
-        (offset.len() == 3 && orientation.len() == 3).then(|| {
-            rgflux::pair_network::PairConfig::new(
-                [offset[0], offset[1], offset[2]],
-                [orientation[0], orientation[1], orientation[2]],
-            )
-        })
     };
     for line in text.lines().skip(1) {
         let fields: Vec<&str> = line.split(',').collect();
@@ -14208,7 +14323,7 @@ fn network_inputs(
                 let lands = if target_spontaneous {
                     product == "recombined"
                 } else {
-                    parse_config(product)
+                    parse_config_label(product)
                         .is_some_and(|config| config_label(config.canonical(group)) == fields[6])
                 };
                 if let (true, Some(force), Some(top)) = (lands, number(15), number(16))
@@ -14290,6 +14405,19 @@ struct NetworkScale {
     capture: f64,
 }
 
+/// Per-class rates of the per-vector network inside the census radius.
+/// `computed` holds `ln(k/k_kind)` of one direction of a hop class, by hop label and source state id, and replaces the barrier-shift model there; `shift` adds to `ln k` of both directions of a hop class, whatever its rate source.
+/// `model` adds to `ln k` of every direction still on the barrier-shift model, by hop kind (translation, rotation): the surrogate calibration.
+#[derive(Clone, Default)]
+struct ClassRates {
+    computed: std::collections::HashMap<(String, String), f64>,
+    shift: std::collections::HashMap<String, f64>,
+    model: [f64; 2],
+}
+
+/// Feature row of the surrogate calibration: one common bias, the same for both directions of a hop class, so detailed balance holds.
+const CALIBRATION_FEATURES: [f64; 1] = [1.0];
+
 /// One per-vector volume and what built it.
 struct NetworkVolumes {
     total: f64,
@@ -14301,14 +14429,15 @@ struct NetworkVolumes {
     band_edges: usize,
     elastic_edges: usize,
     fallback_edges: usize,
+    computed_edges: usize,
     sphere: SphereVolumes,
 }
 
 /// The per-vector absorbing chain at one cutoff. Inside the census radius
 /// every state is spontaneous or bound from the census, and with `explicit`
 /// each hop out of a bound state there runs at
-/// `k_kind exp(-(E_saddle - E_state - E0_kind)/kT)`, `E0_kind` the isolated
-/// barrier in the same cell. Any other hop runs at `k_kind` times half the
+/// `k_kind exp(c - (E_saddle - E_state - E0_kind)/kT)`, `E0_kind` the isolated barrier in the same cell and `c` the calibration shift of `classes.model` for its kind, unless `classes` holds a computed rate for that direction, which then runs at `k_kind exp(computed)` and takes no `capture` factor.
+/// Any other hop runs at `k_kind` times half the
 /// change of the vector- and orientation-resolved dipole interaction,
 /// `exp(-(E_b(to) - E_b(from))/2kT)`. With `matched` the chain is matched
 /// to the field-free crystal outside the cutoff by
@@ -14330,6 +14459,7 @@ fn network_volumes(
     k_mig: f64,
     k_rot: f64,
     scale: NetworkScale,
+    classes: &ClassRates,
     matched: bool,
 ) -> NetworkVolumes {
     let omega = a * a * a / 4.0;
@@ -14352,7 +14482,7 @@ fn network_volumes(
         rgflux::pair_network::norm2(config.offset) <= EXPLICIT_NORM2
             && spontaneous.contains(&state_miller(config, group))
     };
-    let counts = std::cell::Cell::new([0usize; 4]);
+    let counts = std::cell::Cell::new([0usize; 5]);
     let tally = |slot: usize| {
         let mut value = counts.get();
         value[slot] += 1;
@@ -14375,8 +14505,17 @@ fn network_volumes(
                 rgflux::pair_network::PairTarget::Contact => true,
                 rgflux::pair_network::PairTarget::Outside => false,
             };
+        let label = hop_label(hop);
+        let class = if inside {
+            classes.shift.get(&label).map_or(1.0, |shift| shift.exp())
+        } else {
+            1.0
+        };
         if inside && let Some(inputs) = explicit {
-            let label = hop_label(hop);
+            if let Some(computed) = classes.computed.get(&(label.clone(), network.id(i))) {
+                tally(4);
+                return base * class * computed.exp();
+            }
             let reference = inputs.isolated[usize::from(rotation)];
             if let (Some(saddle), Some(state), true) = (
                 inputs.saddles.get(&label),
@@ -14385,7 +14524,11 @@ fn network_volumes(
             ) {
                 tally(usize::from(inputs.band.contains(&label)));
                 let barrier = (saddle - state).max(0.0);
-                return base * scale.capture * (-(barrier - reference) / thermal).exp();
+                let calibrated = classes.model[usize::from(rotation)];
+                return base
+                    * class
+                    * scale.capture
+                    * (calibrated - (barrier - reference) / thermal).exp();
             }
             tally(3);
         } else {
@@ -14395,7 +14538,7 @@ fn network_volumes(
             rgflux::pair_network::PairTarget::Contact => 0.0,
             _ => 0.5 * (binding(edge.config) - binding(source)),
         };
-        base * (-shift / thermal).exp()
+        base * class * (-shift / thermal).exp()
     };
     let (sites, exits) = network
         .sites(&is_spontaneous, &rate)
@@ -14459,7 +14602,13 @@ fn network_volumes(
             .map_or(f64::NAN, |item| item.0);
         (solved, chain_radius)
     };
-    let [explicit_edges, band_edges, elastic_edges, fallback_edges] = counts.get();
+    let [
+        explicit_edges,
+        band_edges,
+        elastic_edges,
+        fallback_edges,
+        computed_edges,
+    ] = counts.get();
     NetworkVolumes {
         total: solved.total_sites,
         spont_sites: solved.spontaneous_sites,
@@ -14470,6 +14619,7 @@ fn network_volumes(
         band_edges,
         elastic_edges,
         fallback_edges,
+        computed_edges,
         sphere: sphere_volumes(
             chain_radius,
             max_r,
@@ -14507,22 +14657,1136 @@ fn blank_or(value: f64) -> String {
     }
 }
 
+/// The rates and inputs of the per-vector network at one temperature: the flow census, the converged isolated rates and the near-shell saddles of `defect_pair_network.csv` on the Table 1 lattice.
+struct NetworkContext {
+    temperature: f64,
+    a: f64,
+    spontaneous: std::collections::HashSet<String>,
+    spontaneous_ids: std::collections::HashSet<String>,
+    inputs: NetworkInputs,
+    k_mig: f64,
+    mig_spread: f64,
+    mig_note: &'static str,
+    k_rot: f64,
+    rot_spread: f64,
+    field: PairField,
+}
+
+fn network_context(
+    temperature: f64,
+    census: &str,
+    saddles: &str,
+    rates: &str,
+    group: &[rgflux::pair_network::Mat3i],
+    explicit_network: &rgflux::pair_network::PairNetwork,
+) -> NetworkContext {
+    let a = demkowicz_lattice(temperature);
+    let spontaneous = census_spontaneous(census, temperature);
+    let spontaneous_ids: std::collections::HashSet<String> = (0..explicit_network.states.len())
+        .filter(|i| spontaneous.contains(&state_miller(explicit_network.states[*i].config, group)))
+        .map(|i| explicit_network.id(i))
+        .collect();
+    let inputs = network_inputs(saddles, temperature, group, &spontaneous_ids);
+    let (mut k_mig, mut mig_spread, mut mig_note) = (
+        migration_rate(rates, temperature).unwrap_or(f64::NAN),
+        isolated_spread(rates, "translate", temperature).unwrap_or(f64::NAN),
+        "PAFI translation",
+    );
+    if pafi_kappa_unresolved(rates, temperature)
+        && let Some(measured) = md_channel_rate(temperature)
+    {
+        k_mig = measured;
+        mig_spread = md_channel_jumps(temperature).map_or(f64::NAN, |n| 1.0 / n.sqrt());
+        mig_note = "direct-MD channel rate (PAFI kappa unresolved)";
+    }
+    let rot_spread = isolated_spread(rates, "rotate", temperature).unwrap_or(0.0);
+    let (k_rot, _) = rotation_channel(rates, temperature);
+    let copper = FastCopper::new();
+    let field = pair_field(&copper, a).expect("pair field relaxation");
+    NetworkContext {
+        temperature,
+        a,
+        spontaneous,
+        spontaneous_ids,
+        inputs,
+        k_mig,
+        mig_spread,
+        mig_note,
+        k_rot,
+        rot_spread,
+        field,
+    }
+}
+
+impl NetworkContext {
+    fn volumes(
+        &self,
+        network: &rgflux::pair_network::PairNetwork,
+        group: &[rgflux::pair_network::Mat3i],
+        explicit: bool,
+        scale: NetworkScale,
+        classes: &ClassRates,
+        matched: bool,
+    ) -> NetworkVolumes {
+        network_volumes(
+            network,
+            group,
+            &self.spontaneous,
+            explicit.then_some(&self.inputs),
+            &self.field,
+            self.temperature,
+            self.a,
+            self.k_mig,
+            self.k_rot,
+            scale,
+            classes,
+            matched,
+        )
+    }
+
+    /// The per-vector network out to `cutoff` Å.
+    fn network_to(&self, cutoff: f64) -> rgflux::pair_network::PairNetwork {
+        let max_norm2 = ((cutoff / (0.5 * self.a)).powi(2) + 1.0e-6).floor() as i64;
+        dumbbell_network(max_norm2).1
+    }
+}
+
+const UNIT_SCALE: NetworkScale = NetworkScale {
+    mig: 1.0,
+    rot: 1.0,
+    capture: 1.0,
+};
+
+/// One hop class inside the census radius with a direction out of a bound state, and where its model rate comes from: `saddle`, `band` or `fallback` to the dipole rate.
+struct ExplicitClass {
+    label: String,
+    kind: String,
+    source: &'static str,
+    /// Bound source states of its directions inside the census radius.
+    sources: Vec<String>,
+}
+
+fn explicit_classes(
+    context: &NetworkContext,
+    network: &rgflux::pair_network::PairNetwork,
+) -> Vec<ExplicitClass> {
+    let mut classes: Vec<ExplicitClass> = Vec::new();
+    for (index, state) in network.states.iter().enumerate() {
+        let id = network.id(index);
+        if context.spontaneous_ids.contains(&id) {
+            continue;
+        }
+        for edge in &state.edges {
+            if edge.target == rgflux::pair_network::PairTarget::Outside {
+                continue;
+            }
+            let hop = &network.hops[edge.hop];
+            let label = hop_label(hop);
+            if let Some(class) = classes.iter_mut().find(|class| class.label == label) {
+                if !class.sources.contains(&id) {
+                    class.sources.push(id.clone());
+                }
+                continue;
+            }
+            let source = if !context.inputs.saddles.contains_key(&label) {
+                "fallback"
+            } else if context.inputs.band.contains(&label) {
+                "band"
+            } else {
+                "saddle"
+            };
+            classes.push(ExplicitClass {
+                label,
+                kind: hop.kind.clone(),
+                source,
+                sources: vec![id.clone()],
+            });
+        }
+    }
+    classes
+}
+
+/// `d V / d ln k` of each class for the smoluchowski, cell-decay and mean-time volumes, by central differences of 0.1 in `ln k` on both directions of the class.
+fn class_sensitivities(
+    context: &NetworkContext,
+    network: &rgflux::pair_network::PairNetwork,
+    group: &[rgflux::pair_network::Mat3i],
+    classes: &[ExplicitClass],
+    base: &ClassRates,
+) -> Vec<[f64; 3]> {
+    let step = 0.1;
+    classes
+        .par_iter()
+        .map(|class| {
+            let volume = |shift: f64| {
+                let mut rates = base.clone();
+                *rates.shift.entry(class.label.clone()).or_insert(0.0) += shift;
+                let sphere = context
+                    .volumes(network, group, true, UNIT_SCALE, &rates, true)
+                    .sphere;
+                [sphere.sphere, sphere.decay_volume, sphere.mean_volume]
+            };
+            let (up, down) = (volume(step), volume(-step));
+            std::array::from_fn(|which| (up[which] - down[which]) / (2.0 * step))
+        })
+        .collect()
+}
+
+/// PAFI rates of one temperature of `defect_pair_network_pafi.csv`.
+/// Each rated direction of a hop class gets `ln(k/k_kind) = ln(nu/nu_iso) - (F - F_iso)/kT`, against the isolated hop of the same kind in the same cell.
+/// A path that ends in a bound state gives both directions, and [`rgflux::pafi::cartesian::anchored_barriers`] takes both from its forward barrier and the zero-temperature energies of its ends, with the forward error; `drifts` holds what the barrier from the last plane adds to that gap.
+/// The isolated hop ends in a state equivalent to its start, so it is anchored against no gap: `F_iso` is its forward barrier, `nu_iso` the mean of the two end frequencies, and `drift` the forward less the back barrier.
+/// The isolated error is kept apart by kind because every class of a kind shares it.
+/// `residuals` sets each rated class against the barrier-shift model of [`network_volumes`].
+struct PafiInputs {
+    computed: std::collections::BTreeMap<(String, String), Rated>,
+    isolated_sigma: [f64; 2],
+    drift: [f64; 2],
+    drifts: Vec<f64>,
+    residuals: Vec<Residual>,
+    rated: usize,
+    seconds: f64,
+}
+
+/// One rated direction: `ln(k/k_kind)`, its error in `ln k` without the isolated one, its hop kind, and the index of its hop class, whose directions share one error draw.
+struct Rated {
+    value: f64,
+    sigma: f64,
+    rotation: bool,
+    class: usize,
+}
+
+/// One rated hop class against the barrier-shift model: the mean of `computed - model` in `ln k` over its directions, and the error of its computed rates without the isolated one.
+struct Residual {
+    value: f64,
+    error: f64,
+}
+
+/// Largest band force a PAFI path may keep and still be rated, the gate of the recorded PAFI rows.
+const PAFI_BAND_FORCE: f64 = 0.01;
+
+fn pafi_inputs(
+    text: &str,
+    temperature: f64,
+    spontaneous_ids: &std::collections::HashSet<String>,
+    saddles: &NetworkInputs,
+    network: &rgflux::pair_network::PairNetwork,
+) -> PafiInputs {
+    let thermal = temperature * rgsaddle::BOLTZMANN_EV_PER_K;
+    let rows: Vec<Vec<&str>> = text
+        .lines()
+        .skip(1)
+        .map(|line| line.split(',').collect::<Vec<_>>())
+        .filter(|f| f.len() >= 21 && f[0].parse::<f64>().ok() == Some(temperature))
+        .collect();
+    let number = |f: &[&str], index: usize| f[index].parse::<f64>().unwrap_or(f64::NAN);
+    let usable = |f: &[&str]| f[7] == "rated";
+    let mut isolated = [(f64::NAN, f64::NAN, f64::NAN, 1.0, 0.0); 2];
+    let mut drift = [f64::NAN; 2];
+    for f in rows.iter().filter(|f| f[2] == "isolated" && usable(f)) {
+        let kind = usize::from(f[3] == "rotate");
+        let Ok(both) = rgflux::pafi::cartesian::anchored_barriers(
+            (number(f, 12), number(f, 13)),
+            (number(f, 15), number(f, 16)),
+            0.0,
+        ) else {
+            continue;
+        };
+        drift[kind] = both.drift;
+        isolated[kind] = (
+            both.forward,
+            both.error,
+            0.5 * (number(f, 14) + number(f, 17)),
+            if f.len() > 22 { number(f, 22) } else { 1.0 },
+            if f.len() > 23 { number(f, 23) } else { 0.0 },
+        );
+    }
+    let bound: std::collections::HashSet<String> = (0..network.states.len())
+        .map(|i| network.id(i))
+        .filter(|id| !spontaneous_ids.contains(id))
+        .collect();
+    let mut inputs = PafiInputs {
+        computed: Default::default(),
+        isolated_sigma: isolated
+            .map(|reference| (reference.1 / thermal).hypot(reference.4 / reference.3)),
+        drift,
+        drifts: Vec::new(),
+        residuals: Vec::new(),
+        rated: 0,
+        seconds: rows
+            .iter()
+            .map(|f| number(f, 20))
+            .filter(|v| v.is_finite())
+            .sum(),
+    };
+    for f in rows.iter().filter(|f| f[2] == "hop" && usable(f)) {
+        let rotation = f[3] == "rotate";
+        let class = inputs.rated;
+        inputs.rated += 1;
+        let label = f[4].to_string();
+        let (free_iso, _, nu_iso, kappa_iso, _) = isolated[usize::from(rotation)];
+        let kappa = if f.len() > 22 { number(f, 22) } else { 1.0 };
+        let kappa_error = if f.len() > 23 { number(f, 23) } else { 0.0 };
+        let forward = (number(f, 12), number(f, 13));
+        let gap = match (saddles.states.get(f[5]), saddles.states.get(f[6])) {
+            (Some(start), Some(end)) if bound.contains(f[6]) && f[6] != f[5] => Some(end - start),
+            _ => None,
+        };
+        let anchored = gap.and_then(|gap| {
+            rgflux::pafi::cartesian::anchored_barriers(forward, (number(f, 15), number(f, 16)), gap)
+                .ok()
+        });
+        let (free_sigma, directions) = match anchored {
+            Some(both) => {
+                inputs.drifts.push(both.drift);
+                (
+                    both.error,
+                    vec![
+                        (f[5], both.forward, number(f, 14)),
+                        (f[6], both.reverse, number(f, 17)),
+                    ],
+                )
+            }
+            None => (forward.1, vec![(f[5], forward.0, number(f, 14))]),
+        };
+        let reference = saddles.isolated[usize::from(rotation)];
+        let mut residuals = Vec::new();
+        for (source, free, nu) in directions {
+            if ![free, free_sigma, nu, free_iso, nu_iso]
+                .iter()
+                .all(|v| v.is_finite())
+            {
+                continue;
+            }
+            if !(kappa.is_finite()
+                && kappa > 0.0
+                && kappa_iso.is_finite()
+                && kappa_iso > 0.0
+                && kappa_error.is_finite()
+                && kappa_error >= 0.0)
+            {
+                continue;
+            }
+            let computed = (nu / nu_iso).ln() - (free.max(0.0) - free_iso) / thermal
+                + (kappa / kappa_iso).ln();
+            let sigma = (free_sigma / thermal).hypot(kappa_error / kappa);
+            if let (Some(saddle), Some(state)) =
+                (saddles.saddles.get(&label), saddles.states.get(source))
+            {
+                residuals.push(computed + ((saddle - state).max(0.0) - reference) / thermal);
+            }
+            inputs.computed.insert(
+                (label.clone(), source.to_string()),
+                Rated {
+                    value: computed,
+                    sigma,
+                    rotation,
+                    class,
+                },
+            );
+        }
+        if !residuals.is_empty() {
+            inputs.residuals.push(Residual {
+                value: residuals.iter().sum::<f64>() / residuals.len() as f64,
+                error: (free_sigma / thermal).hypot(kappa_error / kappa),
+            });
+        }
+    }
+    inputs
+}
+
+impl PafiInputs {
+    /// Root mean square of the residuals, `None` below two.
+    fn model_sigma(&self) -> Option<f64> {
+        (self.residuals.len() >= 2).then(|| {
+            (self
+                .residuals
+                .iter()
+                .map(|r| r.value * r.value)
+                .sum::<f64>()
+                / self.residuals.len() as f64)
+                .sqrt()
+        })
+    }
+
+    /// [`rgflux::pair_network::calibrate_surrogate`] over the residuals with [`CALIBRATION_FEATURES`]; `None` when it cannot fit.
+    fn calibration(&self) -> Option<rgflux::pair_network::SurrogateCalibration> {
+        let features = vec![CALIBRATION_FEATURES.to_vec(); self.residuals.len()];
+        let values: Vec<f64> = self.residuals.iter().map(|r| r.value).collect();
+        let errors: Vec<f64> = self.residuals.iter().map(|r| r.error).collect();
+        rgflux::pair_network::calibrate_surrogate(&features, &values, &errors).ok()
+    }
+
+    /// The computed rates, and with `calibration` its shift on every direction still on the model.
+    fn central(
+        &self,
+        calibration: Option<&rgflux::pair_network::SurrogateCalibration>,
+    ) -> ClassRates {
+        let shift = calibration.map_or(0.0, |fit| {
+            fit.try_shift(&CALIBRATION_FEATURES)
+                .expect("calibration shift")
+        });
+        ClassRates {
+            computed: self
+                .computed
+                .iter()
+                .map(|(key, rated)| (key.clone(), rated.value))
+                .collect(),
+            shift: Default::default(),
+            model: [shift; 2],
+        }
+    }
+
+    /// The rates of [`Self::central`] moved by `z`: one normal per rated hop class, shared by its directions, one per isolated kind, then one per calibration coefficient.
+    /// The calibrated model directions of a kind share its isolated normal, since the computed rates they are fitted to carry it.
+    fn drawn(
+        &self,
+        z: &[f64],
+        calibration: Option<&rgflux::pair_network::SurrogateCalibration>,
+    ) -> ClassRates {
+        let n = self.rated;
+        let common = |kind: usize| z[n + kind] * self.isolated_sigma[kind];
+        let model = calibration.map_or([0.0; 2], |fit| {
+            let shift: f64 = fit
+                .draw(&z[n + 2..])
+                .iter()
+                .zip(&CALIBRATION_FEATURES)
+                .map(|(b, x)| b * x)
+                .sum();
+            std::array::from_fn(|kind| shift + common(kind))
+        });
+        ClassRates {
+            computed: self
+                .computed
+                .iter()
+                .map(|(key, rated)| {
+                    (
+                        key.clone(),
+                        rated.value
+                            + z[rated.class] * rated.sigma
+                            + common(usize::from(rated.rotation)),
+                    )
+                })
+                .collect(),
+            shift: Default::default(),
+            model,
+        }
+    }
+
+    /// Whether every direction of `class` out of a bound state is computed.
+    fn covers(&self, class: &ExplicitClass) -> bool {
+        class.sources.iter().all(|source| {
+            self.computed
+                .contains_key(&(class.label.clone(), source.clone()))
+        })
+    }
+}
+
+const SENSITIVITY_HEADER: &str = "temperature_K,stage,hop,mechanism,rate_source,dV_smoluchowski_dlnk,dV_cell_decay_dlnk,dV_mean_time_dlnk,rank,remaining_Omega,selected,sigma_lnk,tolerance_Omega";
+
+/// Tolerance of the coverage: the smaller Table 1 error at 8788 atoms.
+fn table_i_tolerance(temperature: f64) -> f64 {
+    table_i_8788(temperature).map_or(f64::NAN, |[(_, alpha), (_, beta)]| alpha.min(beta))
+}
+
+/// Fraction of [`table_i_tolerance`] the classes left on the model may shift the volume by once PAFI rates are in place.
+const COVER_MARGIN: f64 = 0.5;
+
+/// `defect_pair_network_sensitivity.csv`: every near-shell hop class ranked by `|dV_cell/d ln k|` of the 30 Å cell-decay volume.
+/// Stage `model` uses the barrier-shift rates and the spread of [`barrier_shift_spread`]; classes are covered by [`rgflux::pair_network::sensitivity_cover`] until the first-order shift estimate `sigma * sum|dV/d ln k|` over the rest is less than the smaller Table 1 error.
+/// Stage `pafi` repeats it with the rated classes of `defect_pair_network_pafi.csv` in place, the model calibrated against them and the spread of that calibration, and covers only the classes still on the model, down to [`COVER_MARGIN`] of the tolerance.
+fn write_sensitivities() {
+    let started = Instant::now();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("benchmarks");
+    let census = std::fs::read_to_string(root.join("defect_pair_census.csv")).expect("census");
+    let saddles = read_network_saddles(&root);
+    let pafi_text =
+        std::fs::read_to_string(root.join("defect_pair_network_pafi.csv")).unwrap_or_default();
+    let rates = converged_rates();
+    let (model_sigma, _) = barrier_shift_spread();
+    let group = rgflux::pair_network::cubic_group();
+    let (_, explicit_network) = dumbbell_network(EXPLICIT_NORM2);
+    let mut out = format!("{SENSITIVITY_HEADER}\n");
+    for temperature in [300.0_f64, 500.0, 700.0] {
+        let context = network_context(
+            temperature,
+            &census,
+            &saddles,
+            &rates,
+            &group,
+            &explicit_network,
+        );
+        let network = context.network_to(30.0);
+        let classes = explicit_classes(&context, &explicit_network);
+        let tolerance = table_i_tolerance(temperature);
+        let pafi = pafi_inputs(
+            &pafi_text,
+            temperature,
+            &context.spontaneous_ids,
+            &context.inputs,
+            &explicit_network,
+        );
+        let mut stages = vec![("model", ClassRates::default(), model_sigma, tolerance, None)];
+        if pafi.rated > 0 {
+            let calibration = pafi.calibration();
+            stages.push((
+                "pafi",
+                pafi.central(calibration.as_ref()),
+                calibration
+                    .as_ref()
+                    .map(|fit| {
+                        fit.try_spread(&CALIBRATION_FEATURES)
+                            .expect("calibration spread")
+                    })
+                    .or(pafi.model_sigma())
+                    .unwrap_or(model_sigma),
+                COVER_MARGIN * tolerance,
+                Some(&pafi),
+            ));
+        }
+        for (stage, base, sigma, tolerance, computed) in &stages {
+            let sensitivity = class_sensitivities(&context, &network, &group, &classes, base);
+            let on_model: Vec<usize> = (0..classes.len())
+                .filter(|i| computed.is_none_or(|pafi| !pafi.covers(&classes[*i])))
+                .collect();
+            let cover = rgflux::pair_network::sensitivity_cover(
+                &on_model
+                    .iter()
+                    .map(|i| sensitivity[*i][1])
+                    .collect::<Vec<_>>(),
+                *sigma,
+                *tolerance,
+            );
+            let mut rank_of = vec![None; classes.len()];
+            for (rank, position) in cover.order.iter().enumerate() {
+                rank_of[on_model[*position]] = Some(rank);
+            }
+            let mut listed: Vec<usize> = (0..classes.len()).collect();
+            listed.sort_by(|l, r| {
+                sensitivity[*r][1]
+                    .abs()
+                    .total_cmp(&sensitivity[*l][1].abs())
+                    .then(l.cmp(r))
+            });
+            for index in listed {
+                let class = &classes[index];
+                let (rank, remaining, selected) = match rank_of[index] {
+                    Some(rank) => (
+                        (rank + 1).to_string(),
+                        format!("{:.4}", cover.remaining[rank]),
+                        if rank < cover.covered { "yes" } else { "no" },
+                    ),
+                    None => (String::new(), String::new(), "computed"),
+                };
+                let source = if rank_of[index].is_none() {
+                    "pafi"
+                } else {
+                    class.source
+                };
+                out.push_str(&format!(
+                    "{temperature},{stage},{},{},{source},{:.4},{:.4},{:.4},{rank},{remaining},{selected},{sigma:.4},{tolerance}\n",
+                    class.label,
+                    class.kind,
+                    sensitivity[index][0],
+                    sensitivity[index][1],
+                    sensitivity[index][2],
+                ));
+            }
+            eprintln!(
+                "sensitivity {temperature} K {stage}: {} classes, {} on the model, cover {} for sigma {sigma:.4} and tolerance {tolerance} at {:.1} min",
+                classes.len(),
+                on_model.len(),
+                cover.covered,
+                started.elapsed().as_secs_f64() / 60.0
+            );
+        }
+    }
+    std::fs::write(root.join("defect_pair_network_sensitivity.csv"), out).expect("sensitivity");
+}
+
+#[test]
+#[ignore = "rank the near-shell hop classes by the sensitivity of V_iv to their rates"]
+fn defect_pair_network_sensitivity() {
+    write_sensitivities();
+}
+
+/// One PAFI path of a hop class: the band from the bound state through the verified dimer saddle to the relaxed push on the target side, else through the top of the campaign band to its relaxed product.
+/// When the target recombines, the band ends just past the saddle instead and only the forward direction is kept.
+struct ClassPafi {
+    path: &'static str,
+    d_e0: f64,
+    zero: f64,
+    band_force: f64,
+    forward: (f64, f64),
+    nu_forward: f64,
+    backward: (f64, f64),
+    nu_backward: f64,
+    product: String,
+    samples: usize,
+    kappa: f64,
+    kappa_error: f64,
+    kappa_shots: usize,
+    /// Windows the jump test dropped, summed over the planes.
+    jumps: usize,
+}
+
+/// A basin label that is the configuration `expect` up to the group, or the same outcome.
+fn same_basin(basin: &str, expect: &str, group: &[rgflux::pair_network::Mat3i]) -> bool {
+    basin == expect
+        || matches!(
+            (parse_config_label(basin), parse_config_label(expect)),
+            (Some(l), Some(r)) if l.canonical(group) == r.canonical(group)
+        )
+}
+
+/// The band a hop class is integrated along, with what [`ClassPafi`] records about it.
+struct ClassBand {
+    path: &'static str,
+    band: rgsaddle::ArcPath,
+    band_force: f64,
+    d_e0: f64,
+    zero: f64,
+    product: String,
+    recombines: bool,
+}
+
+/// Searches the saddle again as [`network_saddle`] does, then joins the bound state, the saddle and the target basin by a climbing band of thirteen images with energy-weighted springs.
+/// A recombining target is several eV down, so its band ends at the saddle pushed 0.3 Å (largest atom) toward it, or at the campaign band image after the top.
+#[allow(clippy::too_many_arguments)]
+fn class_band(
+    copper: &FastCopper,
+    state: &NetworkState,
+    repeats: usize,
+    a: f64,
+    bulk: [[f64; 3]; 3],
+    hint: (Array1<f64>, Array1<f64>),
+    want: &[String; 2],
+    group: &[rgflux::pair_network::Mat3i],
+) -> Result<ClassBand, String> {
+    let cell = state.cell;
+    let expect = &want[1];
+    let saddle = network_saddle(copper, state, repeats, a, hint, want)?;
+    let mut ends = saddle.basins.clone();
+    ends.sort();
+    let mut wanted = want.clone();
+    wanted.sort();
+    let connected = ends == wanted && state.basin == want[0];
+    let recombines = expect == "recombined";
+    let (path, peak, downhill) = match (&saddle.positions, &saddle.mode, connected) {
+        (Some(positions), Some(mode), true) => {
+            let side = usize::from(saddle.basins[0] != *expect);
+            let end = if recombines {
+                let sign = if side == 0 { 1.0 } else { -1.0 };
+                Some(positions + &(mode * (3.0 * sign)))
+            } else {
+                saddle.ends[side].clone()
+            };
+            (
+                "dimer",
+                positions.clone(),
+                end.ok_or("saddle push did not relax")?,
+            )
+        }
+        _ if saddle.band_force <= 0.02 && same_basin(&saddle.product, expect, group) => (
+            "band",
+            saddle.top.clone(),
+            if recombines {
+                saddle.after_top.clone()
+            } else {
+                saddle.product_positions.clone()
+            },
+        ),
+        _ => {
+            return Err(format!(
+                "no path to {expect}: basins {} {}; band product {} at {:.3e} eV/A",
+                saddle.basins[0], saddle.basins[1], saddle.product, saddle.band_force
+            ));
+        }
+    };
+    let product = if recombines {
+        saddle.product.clone()
+    } else {
+        pair_basin(&downhill, cell, repeats, a, state.vacancy)
+    };
+    let held = FastHeld { copper, cell };
+    let config = survey_config(bulk);
+    let segment = config
+        .band
+        .clone()
+        .with_force_tol(2.0e-3)
+        .with_time_step(0.04);
+    let config = config
+        .with_band(segment)
+        .with_max_band_steps(240)
+        .with_images(13);
+    let (band, _, band_force) = rgflux::defect_pair::segment_band(
+        &held,
+        &config,
+        &state.positions,
+        &peak,
+        &downhill,
+        cell,
+        0.1,
+        5.0,
+    )
+    .map_err(|error| format!("band {error}"))?;
+    let zero = rgflux::pafi::cartesian::zero_temperature_barrier(&held, &band, &band.arcs())
+        .map_or(f64::NAN, |profile| profile.barrier);
+    let d_e0 = held
+        .eval(peak.view())
+        .map_or(f64::NAN, |(energy, _)| energy - state.energy);
+    Ok(ClassBand {
+        path,
+        band,
+        band_force,
+        d_e0,
+        zero,
+        product,
+        recombines,
+    })
+}
+
+/// Overdamped time step of the near-shell campaign, at mobility 0.2.
+const CAMPAIGN_STEP: f64 = 0.2;
+
+/// The PAFI sampling of the near-shell campaign at `temperature`, for [`rgflux::pafi::cartesian::pafi_frames`], at [`CAMPAIGN_STEP`].
+fn campaign_pafi(temperature: f64) -> rgflux::pafi::cartesian::PafiConfig {
+    if std::env::var_os("RGSADDLE_KAPPA_SMOKE").is_some() {
+        return rgflux::pafi::cartesian::PafiConfig::default()
+            .with_thermal(temperature * rgsaddle::BOLTZMANN_EV_PER_K)
+            .with_mobility(0.2)
+            .with_time_step(CAMPAIGN_STEP)
+            .with_thermalize(20)
+            .with_stride(1)
+            .with_samples(24)
+            .with_window(12)
+            .with_blocks(4)
+            .with_seed(7)
+            .with_retain(8)
+            .with_max_rounds(1)
+            .with_max_jump(0.4)
+            .with_jump_tol(0.05);
+    }
+    campaign_pafi_at(temperature, CAMPAIGN_STEP)
+}
+
+/// The full tangent, Leimkuhler-Matthews steps of `time_step` at mobility 0.2, 30 time units from each in-plane minimum before sampling, every step recorded, 40 time units a plane in the first pass, and up to four passes until the barrier error is at most 0.2 kT.
+/// A window of 20 time units whose end relaxes, to 0.05 eV/Å, more than 0.4 Å from the minimum of its plane, the threshold of Swinburne's PAFI, is dropped: near the saddle of the isolated translation the planes also cut a basin of the interstitial 0.9 Å away, which a chain on them reaches in a few tens of time units.
+fn campaign_pafi_at(temperature: f64, time_step: f64) -> rgflux::pafi::cartesian::PafiConfig {
+    let thermal = temperature * rgsaddle::BOLTZMANN_EV_PER_K;
+    rgflux::pafi::cartesian::PafiConfig::default()
+        .with_thermal(thermal)
+        .with_mobility(0.2)
+        .with_time_step(time_step)
+        .with_thermalize((30.0 / time_step).round() as usize)
+        .with_stride(1)
+        .with_samples((40.0 / time_step).round() as usize)
+        .with_window((20.0 / time_step).round() as usize)
+        .with_blocks(6)
+        .with_seed(7)
+        .with_retain(4)
+        .with_target_error(0.2 * thermal)
+        .with_max_rounds(4)
+        .with_max_jump(0.4)
+        .with_jump_tol(0.05)
+}
+
+/// [`class_band`], then the projected average force on its frames at `temperature` with [`campaign_pafi`].
+/// The forward barrier is the free-energy maximum above the reactant, the backward one the same maximum above the last plane, and each attempt frequency comes from the curvature along the path at its end.
+/// A maximum on an end plane carries the error of the next plane in, not zero.
+#[allow(clippy::too_many_arguments)]
+fn class_pafi(
+    copper: &FastCopper,
+    state: &NetworkState,
+    repeats: usize,
+    a: f64,
+    temperature: f64,
+    bulk: [[f64; 3]; 3],
+    hint: (Array1<f64>, Array1<f64>),
+    want: &[String; 2],
+    group: &[rgflux::pair_network::Mat3i],
+) -> Result<ClassPafi, String> {
+    let ClassBand {
+        path,
+        band,
+        band_force,
+        d_e0,
+        zero,
+        product,
+        recombines,
+    } = class_band(copper, state, repeats, a, bulk, hint, want, group)?;
+    let held = FastHeld {
+        copper,
+        cell: state.cell,
+    };
+    let (profile, planes) =
+        rgflux::pafi::cartesian::pafi_frames(&held, &band, &campaign_pafi(temperature))
+            .map_err(|error| format!("pafi {error}"))?;
+    let shots = std::env::var("RGSADDLE_KAPPA_SHOTS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(256usize);
+    let (kappa, kappa_error, kappa_shots) = {
+        let _ = shots;
+        let transmission = rgflux::pafi::cartesian::pafi_frame_transmission(
+            &held,
+            &profile,
+            &planes,
+            &rgflux::ohtst::TransmissionConfig::default()
+                .with_thermal(temperature * rgsaddle::BOLTZMANN_EV_PER_K)
+                .with_friction(2.0)
+                .with_time_step(0.03)
+                .with_steps(400)
+                .with_check_every(40)
+                .with_shots(shots)
+                .with_blocks(16.min(shots / 2).max(2))
+                .with_masses(vec![63.546; state.positions.len()])
+                .with_counting(rgflux::kappa::Counting::Final),
+        )
+        .map_err(|error| format!("transmission {error}"))?;
+        (transmission.kappa, transmission.error, transmission.shots)
+    };
+    let (start, end) = band.bounds();
+    let frequency = |arc: f64| -> f64 {
+        band.geometry(arc).ok().map_or(f64::NAN, |frame| {
+            rgflux::defect_pair::attempt_frequency(
+                curvature_along(&held, &frame.positions, &frame.tangent),
+                63.546,
+                rgsaddle::angular_scale_rad_s(),
+            )
+            .unwrap_or(f64::NAN)
+        })
+    };
+    let last = profile.free_energy.len() - 1;
+    let forward_error = if profile.dividing == 0 {
+        profile.free_energy_error[1]
+    } else {
+        profile.barrier_error
+    };
+    let (backward, nu_backward) = if recombines {
+        ((f64::NAN, f64::NAN), f64::NAN)
+    } else if profile.dividing == last {
+        let span = profile.arc[last] - profile.arc[last - 1];
+        let error =
+            0.5 * span * profile.gradient_error[last - 1].hypot(profile.gradient_error[last]);
+        ((0.0, error), frequency(end))
+    } else {
+        (profile.reverse_barrier(), frequency(end))
+    };
+    Ok(ClassPafi {
+        path,
+        d_e0,
+        zero,
+        band_force,
+        forward: (profile.barrier, forward_error),
+        nu_forward: frequency(start),
+        backward,
+        nu_backward,
+        product,
+        samples: profile.samples,
+        kappa,
+        kappa_error,
+        kappa_shots,
+        jumps: planes.iter().map(|plane| plane.jumps).sum(),
+    })
+}
+
+const PAFI_HEADER: &str = "temperature_K,lattice_A,kind,mechanism,hop,source,target,outcome,path,dE0_eV,zero_T_eV,band_force_eV_per_A,dF_forward_eV,dF_forward_error_eV,nu_forward_Hz,dF_backward_eV,dF_backward_error_eV,nu_backward_Hz,product_basin,samples,seconds,jumps,kappa,kappa_error,kappa_shots";
+
+/// Scientific notation with six digits, blank when not finite.
+fn sci6(value: f64) -> String {
+    if value.is_finite() {
+        format!("{value:.6e}")
+    } else {
+        String::new()
+    }
+}
+
+/// Rates the isolated hops and the classes the sensitivity cover selects that the ledger does not hold yet.
+/// `RGSADDLE_PAFI_FROM` names an earlier ledger whose classes are rated again as well, as when the estimator changes.
+#[test]
+#[ignore = "PAFI rates of the near-shell hop classes that carry the capture weight, 8788-atom cell"]
+fn defect_pair_network_pafi() {
+    let started = Instant::now();
+    let smoke = std::env::var_os("RGSADDLE_KAPPA_SMOKE").is_some();
+    let repeats = 13usize;
+    let temperatures: Vec<f64> = env_csv("RGSADDLE_TEMPS", "300,500,700")
+        .iter()
+        .map(|item| item.parse().expect("temperature"))
+        .collect();
+    let limit: usize = env_csv("RGSADDLE_HOP_LIMIT", "100000")[0]
+        .parse()
+        .expect("hop limit");
+    let copper = FastCopper::new();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("benchmarks");
+    let path = std::env::var_os("RGSADDLE_PAFI_OUTPUT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            root.join(if smoke {
+                "defect_pair_kappa_smoke.csv"
+            } else {
+                "defect_pair_network_pafi.csv"
+            })
+        });
+    if !path.exists() {
+        std::fs::write(&path, format!("{PAFI_HEADER}\n")).expect("pafi");
+    }
+    let done = pafi_done(&std::fs::read_to_string(&path).expect("pafi"))
+        .unwrap_or_else(|error| panic!("{error}; select a new RGSADDLE_PAFI_OUTPUT"));
+    let census = std::fs::read_to_string(root.join("defect_pair_census.csv")).expect("census");
+    let ranking = std::fs::read_to_string(root.join("defect_pair_network_sensitivity.csv"))
+        .expect("run defect_pair_network_sensitivity first");
+    let mut selected: std::collections::HashSet<(i64, String)> = ranking
+        .lines()
+        .skip(1)
+        .map(|line| line.split(',').collect::<Vec<_>>())
+        .filter(|f| {
+            f.len() > 10
+                && if smoke {
+                    f[0] == "300"
+                        && f[1] == "model"
+                        && f[8].parse::<usize>().is_ok_and(|rank| rank <= 3)
+                } else {
+                    f[10] == "yes"
+                }
+        })
+        .filter_map(|f| Some((f[0].parse::<f64>().ok()?.round() as i64, f[2].to_string())))
+        .collect();
+    if let Ok(previous) = std::env::var("RGSADDLE_PAFI_FROM") {
+        let text = std::fs::read_to_string(&previous).expect("previous ledger");
+        selected.extend(
+            network_done(&text)
+                .into_iter()
+                .filter(|(_, kind, _)| kind == "hop")
+                .map(|(temperature, _, hop)| (temperature, hop)),
+        );
+    }
+    let (group, network) = dumbbell_network(EXPLICIT_NORM2);
+    let checkpoint = Mutex::new(File::options().append(true).open(&path).expect("append"));
+    let write = |line: String| {
+        eprintln!(
+            "pafi {line} at {:.1} min",
+            started.elapsed().as_secs_f64() / 60.0
+        );
+        append_checkpoint(&checkpoint, &line);
+    };
+    let isolated_source = rgflux::pair_network::PairConfig::new([2, 0, 0], [1, 0, 0]);
+    struct PafiJob {
+        temperature: f64,
+        source: Option<usize>,
+        hop: Option<usize>,
+        kind: String,
+        from: rgflux::pair_network::PairConfig,
+        to: rgflux::pair_network::PairConfig,
+        via: rgflux::pair_network::Vec3i,
+        expect: String,
+        target: String,
+    }
+    let mut jobs: Vec<PafiJob> = Vec::new();
+    for &temperature in &temperatures {
+        for (kind, to, via) in isolated_network_moves() {
+            if smoke && kind != "translate" {
+                continue;
+            }
+            if !done.contains(&(temperature as i64, "isolated".into(), kind.into())) {
+                jobs.push(PafiJob {
+                    temperature,
+                    source: None,
+                    hop: None,
+                    kind: kind.into(),
+                    from: isolated_source,
+                    to,
+                    via,
+                    expect: config_label(to),
+                    target: config_label(to),
+                });
+            }
+        }
+        let spontaneous = census_spontaneous(&census, temperature);
+        let is_spontaneous =
+            |i: usize| spontaneous.contains(&state_miller(network.states[i].config, &group));
+        let mut claimed = std::collections::HashSet::new();
+        for (index, state) in network.states.iter().enumerate() {
+            if is_spontaneous(index) {
+                continue;
+            }
+            for edge in &state.edges {
+                let (expect, target) = match edge.target {
+                    rgflux::pair_network::PairTarget::Outside => continue,
+                    rgflux::pair_network::PairTarget::Contact => {
+                        ("recombined".to_string(), "contact".into())
+                    }
+                    rgflux::pair_network::PairTarget::State(j) if is_spontaneous(j) => {
+                        ("recombined".to_string(), network.id(j))
+                    }
+                    rgflux::pair_network::PairTarget::State(j) => {
+                        (config_label(edge.config), network.id(j))
+                    }
+                };
+                if !claimed.insert(edge.hop) {
+                    continue;
+                }
+                let label = hop_label(&network.hops[edge.hop]);
+                if !selected.contains(&(temperature as i64, label.clone()))
+                    || done.contains(&(temperature as i64, "hop".into(), label))
+                {
+                    continue;
+                }
+                jobs.push(PafiJob {
+                    temperature,
+                    source: Some(index),
+                    hop: Some(edge.hop),
+                    kind: network.hops[edge.hop].kind.clone(),
+                    from: state.config,
+                    to: edge.config,
+                    via: edge.via,
+                    expect,
+                    target,
+                });
+            }
+        }
+    }
+    jobs.truncate(limit);
+    let mut placements: Vec<(f64, Option<usize>)> = jobs
+        .iter()
+        .map(|job| (job.temperature, job.source))
+        .collect();
+    placements.sort_by(|l, r| l.0.total_cmp(&r.0).then(l.1.cmp(&r.1)));
+    placements.dedup();
+    eprintln!(
+        "pafi: {} jobs from {} placements on {} threads",
+        jobs.len(),
+        placements.len(),
+        rayon::current_num_threads()
+    );
+    let relaxed: Vec<((f64, Option<usize>), NetworkState)> = placements
+        .par_iter()
+        .map(|&(temperature, index)| {
+            let a = demkowicz_lattice(temperature);
+            let config = index.map_or(isolated_source, |i| network.states[i].config);
+            let (state, _, _) = network_state(&copper, repeats, a, config, index.is_some());
+            ((temperature, index), state)
+        })
+        .collect();
+    let bulk: Vec<(f64, [[f64; 3]; 3])> = temperatures
+        .iter()
+        .map(|&temperature| {
+            let (perfect, cell) = fcc(repeats, demkowicz_lattice(temperature));
+            (temperature, copper.evaluate(perfect.view(), cell).2)
+        })
+        .collect();
+    jobs.par_iter().for_each(|job| {
+        let clock = Instant::now();
+        let a = demkowicz_lattice(job.temperature);
+        let state = &relaxed
+            .iter()
+            .find(|(key, _)| key.0 == job.temperature && key.1 == job.source)
+            .expect("relaxed state")
+            .1;
+        let stress = bulk
+            .iter()
+            .find(|item| item.0 == job.temperature)
+            .expect("bulk stress")
+            .1;
+        let rotation = job.kind == "rotate";
+        let found = class_pafi(
+            &copper,
+            state,
+            repeats,
+            a,
+            job.temperature,
+            stress,
+            hop_guess(state, a, job.from, job.to, rotation, job.via),
+            &[config_label(job.from), job.expect.clone()],
+            &group,
+        );
+        let columns = match &found {
+            Err(error) => format!("no_path,,,,,,,,,,,{},", error.replace(',', ";")),
+            Ok(found) => format!(
+                "{},{},{},{},{:.3e},{},{},{},{},{},{},{},{}",
+                if found.band_force <= PAFI_BAND_FORCE {
+                    "rated"
+                } else {
+                    "unconverged"
+                },
+                found.path,
+                fixed6(found.d_e0),
+                fixed6(found.zero),
+                found.band_force,
+                fixed6(found.forward.0),
+                fixed6(found.forward.1),
+                sci6(found.nu_forward),
+                fixed6(found.backward.0),
+                fixed6(found.backward.1),
+                sci6(found.nu_backward),
+                found.product,
+                found.samples
+            ),
+        };
+        let (kind, hop, source) = match job.hop {
+            Some(h) => (
+                "hop",
+                hop_label(&network.hops[h]),
+                network.id(job.source.expect("source")),
+            ),
+            None => ("isolated", job.kind.clone(), "isolated".to_string()),
+        };
+        write(format!(
+            "{},{a:.3},{kind},{},{hop},{source},{},{columns},{:.1},{},{:.8},{:.8},{}",
+            job.temperature,
+            job.kind,
+            job.target,
+            clock.elapsed().as_secs_f64(),
+            found
+                .as_ref()
+                .map_or(String::new(), |found| found.jumps.to_string()),
+            found.as_ref().map_or(f64::NAN, |found| found.kappa),
+            found.as_ref().map_or(f64::NAN, |found| found.kappa_error),
+            found.as_ref().map_or(0, |found| found.kappa_shots)
+        ));
+    });
+    eprintln!(
+        "pafi wall {:.1} min",
+        started.elapsed().as_secs_f64() / 60.0
+    );
+}
+
+/// Which near-shell rates the error draws of [`assemble_network`] move: the bare model, the PAFI rates over the bare model, or the PAFI rates over the calibrated model.
+#[derive(Clone, Copy)]
+enum Draws {
+    Model,
+    Pafi,
+    Calibrated,
+}
+
+/// The coefficients of a surrogate calibration with their errors, and its scatter.
+fn calibration_text(fit: &rgflux::pair_network::SurrogateCalibration) -> String {
+    let coefficients: Vec<String> = fit
+        .coefficients
+        .iter()
+        .zip(&fit.covariance)
+        .enumerate()
+        .map(|(i, (beta, line))| format!("{beta:+.4}±{:.4}", line[i].max(0.0).sqrt()))
+        .collect();
+    format!(
+        "shift {} and scatter {:.4} in ln k",
+        coefficients.join(" "),
+        fit.scatter
+    )
+}
+
 /// V_iv from the per-vector network: the flow census, the converged
-/// isolated rates, and the near-shell saddles of `defect_pair_network.csv`.
-/// The errors are the spread over the 64 draws of the isolated translation
-/// and rotation rates within their own errors and a common factor
-/// `exp(z sigma)` on every near-shell rate, `sigma` from
-/// [`barrier_shift_spread`]. At the 30 Å cutoff the change from the
-/// recorded converged-campaign volume is split into four steps: the
-/// lumped model without its near-shell rows; the per-vector network with
-/// dipole-biased rates only and the lumped model's return layer and chain
-/// radius; the same network matched to the crystal outside the cutoff;
-/// and the matched network with the near-shell saddles.
+/// isolated rates, the near-shell saddles of `defect_pair_network.csv` and the PAFI rates of `defect_pair_network_pafi.csv`.
+/// A rated PAFI direction replaces the barrier-shift model there; the other near-shell rates keep the model, shifted by its calibration against the PAFI classes, [`PafiInputs::calibration`].
+/// The errors are the spread over the 64 draws of the isolated translation and rotation rates within their own errors, the calibration coefficients within their covariance, a common factor `exp(z sigma)` on every near-shell rate still on the model, `sigma` the scatter of the calibration, and an independent normal on each PAFI class within its free-energy error, shared by its directions, plus one per isolated kind within the isolated PAFI error, both with the drifts of [`PafiInputs`]; the calibrated model directions of a kind share its isolated normal.
+/// At the 30 Å cutoff the change from the recorded converged-campaign volume is split into six steps: the lumped model without its near-shell rows; the per-vector network with dipole-biased rates only and the lumped model's return layer and chain radius; the same network matched to the crystal outside the cutoff; the matched network with the near-shell saddles, its errors with the spread of [`barrier_shift_spread`]; the same with the PAFI rates over the bare model, `sigma` the root mean square of the model against the PAFI classes; and the same over the calibrated model.
 fn assemble_network() {
     let started = Instant::now();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("benchmarks");
     let census = std::fs::read_to_string(root.join("defect_pair_census.csv")).expect("census");
     let saddles = read_network_saddles(&root);
+    let pafi_text =
+        std::fs::read_to_string(root.join("defect_pair_network_pafi.csv")).expect("pafi");
     let before =
         std::fs::read_to_string(root.join("defect_pair_converged_volume.csv")).expect("before");
     let rates = converged_rates();
@@ -14532,40 +15796,44 @@ fn assemble_network() {
         .flat_map(|line| [line, "\n"])
         .collect();
     let draws: usize = env_csv("RGSADDLE_DRAWS", "64")[0].parse().expect("draws");
-    let (model_sigma, model_rows) = barrier_shift_spread();
+    let (recorded_sigma, recorded_rows) = barrier_shift_spread();
     let group = rgflux::pair_network::cubic_group();
     let (_, explicit_network) = dumbbell_network(EXPLICIT_NORM2);
-    eprintln!("barrier-shift spread {model_sigma:.4} in ln k over {model_rows} PAFI rows");
+    eprintln!("barrier-shift spread {recorded_sigma:.4} in ln k over {recorded_rows} PAFI rows");
     let mut out = String::from(
         "temperature_K,estimator,volume_over_Omega,sigma,spontaneous_sites,R_eff_A,demkowicz_8788,note\n",
     );
     for temperature in [300.0_f64, 500.0, 700.0] {
-        let a = demkowicz_lattice(temperature);
-        let half = 0.5 * a;
-        let spontaneous = census_spontaneous(&census, temperature);
-        let spontaneous_ids: std::collections::HashSet<String> = (0..explicit_network.states.len())
-            .filter(|i| {
-                spontaneous.contains(&state_miller(explicit_network.states[*i].config, &group))
-            })
-            .map(|i| explicit_network.id(i))
-            .collect();
-        let inputs = network_inputs(&saddles, temperature, &group, &spontaneous_ids);
-        let (mut k_mig, mut mig_spread, mut mig_note) = (
-            migration_rate(&rates, temperature).unwrap_or(f64::NAN),
-            isolated_spread(&rates, "translate", temperature).unwrap_or(f64::NAN),
-            "PAFI translation",
+        let context = network_context(
+            temperature,
+            &census,
+            &saddles,
+            &rates,
+            &group,
+            &explicit_network,
         );
-        if pafi_kappa_unresolved(&rates, temperature)
-            && let Some(measured) = md_channel_rate(temperature)
-        {
-            k_mig = measured;
-            mig_spread = md_channel_jumps(temperature).map_or(f64::NAN, |n| 1.0 / n.sqrt());
-            mig_note = "direct-MD channel rate (PAFI kappa unresolved)";
-        }
-        let rot_spread = isolated_spread(&rates, "rotate", temperature).unwrap_or(0.0);
-        let (k_rot, _) = rotation_channel(&rates, temperature);
-        let copper = FastCopper::new();
-        let field = pair_field(&copper, a).expect("pair field relaxation");
+        let NetworkContext {
+            a,
+            k_mig,
+            mig_spread,
+            mig_note,
+            k_rot,
+            rot_spread,
+            ..
+        } = context;
+        let inputs = &context.inputs;
+        let pafi = pafi_inputs(
+            &pafi_text,
+            temperature,
+            &context.spontaneous_ids,
+            &context.inputs,
+            &explicit_network,
+        );
+        let model_sigma = pafi.model_sigma().unwrap_or(recorded_sigma);
+        let calibration = pafi.calibration();
+        let scatter = calibration.as_ref().map_or(model_sigma, |fit| fit.scatter);
+        let rated = pafi.central(None);
+        let calibrated = pafi.central(calibration.as_ref());
         let table = match temperature as i32 {
             300 => "254-286",
             500 => "161-185",
@@ -14573,64 +15841,76 @@ fn assemble_network() {
             _ => "",
         };
         eprintln!(
-            "network {temperature} K: k_mig {k_mig:.4e} ({mig_note}, sigma {mig_spread:.3}); k_rot {k_rot:.4e} (sigma {rot_spread:.3}); {} saddles ({} from the band), {} bound states, isolated E0 {:.6}/{:.6} eV",
+            "network {temperature} K: k_mig {k_mig:.4e} ({mig_note}, sigma {mig_spread:.3}); k_rot {k_rot:.4e} (sigma {rot_spread:.3}); {} saddles ({} from the band), {} bound states, isolated E0 {:.6}/{:.6} eV; {} PAFI classes, {} directions, model sigma {model_sigma:.4} over {}",
             inputs.saddles.len(),
             inputs.band.len(),
             inputs.states.len(),
             inputs.isolated[0],
-            inputs.isolated[1]
+            inputs.isolated[1],
+            pafi.rated,
+            pafi.computed.len(),
+            pafi.residuals.len()
         );
         let mut rng = TinyRng(0x5eed_0000 + temperature as u64);
         let shifts: Vec<[f64; 3]> = (0..draws)
             .map(|_| [rng.gauss(), rng.gauss(), rng.gauss()])
             .collect();
-        let scale_of = |z: &[f64; 3]| NetworkScale {
+        let mut class_rng = TinyRng(0x5eed_9af1_0000 + temperature as u64);
+        let mut calibration_rng = TinyRng(0x5eed_ca1b_0000 + temperature as u64);
+        let coefficients = calibration.as_ref().map_or(0, |fit| fit.coefficients.len());
+        let class_shifts: Vec<Vec<f64>> = (0..draws)
+            .map(|_| {
+                let mut z: Vec<f64> = (0..pafi.rated + 2).map(|_| class_rng.gauss()).collect();
+                z.extend((0..coefficients).map(|_| calibration_rng.gauss()));
+                z
+            })
+            .collect();
+        let scale_of = |z: &[f64; 3], sigma: f64| NetworkScale {
             mig: (z[0] * mig_spread).exp(),
             rot: (z[1] * rot_spread).exp(),
-            capture: (z[2] * model_sigma).exp(),
+            capture: (z[2] * sigma).exp(),
         };
-        let unit = NetworkScale {
-            mig: 1.0,
-            rot: 1.0,
-            capture: 1.0,
-        };
-        let solve = |network: &rgflux::pair_network::PairNetwork,
-                     explicit: bool,
-                     scale: NetworkScale,
-                     matched: bool| {
-            network_volumes(
-                network,
-                &group,
-                &spontaneous,
-                explicit.then_some(&inputs),
-                &field,
-                temperature,
-                a,
-                k_mig,
-                k_rot,
-                scale,
-                matched,
-            )
-        };
-        let spread_of = |network: &rgflux::pair_network::PairNetwork, explicit: bool| {
-            let samples: Vec<[f64; 3]> = shifts
-                .par_iter()
-                .map(|z| {
-                    let varied = solve(network, explicit, scale_of(z), true).sphere;
-                    [varied.sphere, varied.decay_volume, varied.mean_volume]
-                })
-                .collect();
-            draw_spread(&samples)
-        };
+        let spread_of =
+            |network: &rgflux::pair_network::PairNetwork, explicit: bool, rates: Draws| {
+                let samples: Vec<[f64; 3]> = (0..draws)
+                    .into_par_iter()
+                    .map(|draw| {
+                        let z = &class_shifts[draw];
+                        let (classes, sigma) = match rates {
+                            Draws::Model => (ClassRates::default(), recorded_sigma),
+                            Draws::Pafi => (pafi.drawn(z, None), model_sigma),
+                            Draws::Calibrated => (pafi.drawn(z, calibration.as_ref()), scatter),
+                        };
+                        let varied = context
+                            .volumes(
+                                network,
+                                &group,
+                                explicit,
+                                scale_of(&shifts[draw], sigma),
+                                &classes,
+                                true,
+                            )
+                            .sphere;
+                        [varied.sphere, varied.decay_volume, varied.mean_volume]
+                    })
+                    .collect();
+                draw_spread(&samples)
+            };
         let common = format!(
-            "per-vector network; flow census; near-shell saddles of defect_pair_network.csv; k_mig {k_mig:.4e} Hz {mig_note}; k_rot {k_rot:.4e} Hz; sigma from {draws} draws (translation, rotation, near-shell factor sigma {model_sigma:.4})"
+            "per-vector network; flow census; near-shell saddles of defect_pair_network.csv; {} PAFI classes ({} directions, {} classes rated both ways from the forward barrier and the energies of their ends) of defect_pair_network_pafi.csv; model directions calibrated against {} PAFI classes, {}; k_mig {k_mig:.4e} Hz {mig_note}; k_rot {k_rot:.4e} Hz; sigma from {draws} draws (translation, rotation, calibration coefficients, model factor sigma {scatter:.4}, PAFI free-energy errors)",
+            pafi.rated,
+            pafi.computed.len(),
+            pafi.drifts.len(),
+            pafi.residuals.len(),
+            calibration
+                .as_ref()
+                .map_or("not fitted".to_string(), calibration_text)
         );
         let mut at_30 = None;
         for cutoff in [10.8_f64, 14.0, 18.0, 22.0, 26.0, 30.0] {
-            let max_norm2 = ((cutoff / half).powi(2) + 1.0e-6).floor() as i64;
-            let (_, network) = dumbbell_network(max_norm2);
-            let central = solve(&network, true, unit, true);
-            let spread = spread_of(&network, true).map(blank_or);
+            let network = context.network_to(cutoff);
+            let central = context.volumes(&network, &group, true, UNIT_SCALE, &calibrated, true);
+            let spread = spread_of(&network, true, Draws::Calibrated).map(blank_or);
             let SphereVolumes {
                 d_graph,
                 r_eff,
@@ -14641,9 +15921,10 @@ fn assemble_network() {
             } = central.sphere;
             let spont = central.spont_sites;
             let detail = format!(
-                "cutoff {cutoff:.1}; {common}; {} states to {:.4} A; edges {} saddle {} band {} dipole {} fallback; chain R {:.4}",
+                "cutoff {cutoff:.1}; {common}; {} states to {:.4} A; edges {} pafi {} saddle {} band {} dipole {} fallback; chain R {:.4}",
                 central.states,
                 central.max_r,
+                central.computed_edges,
                 central.explicit_edges,
                 central.band_edges,
                 central.elastic_edges,
@@ -14658,11 +15939,12 @@ fn assemble_network() {
                 central.total
             ));
             eprintln!(
-                "network {temperature} K R {cutoff:.1}: sphere {sphere:.2}±{} cell {decay_volume:.2}±{} mean {mean_volume:.2}±{} R_eff {r_eff:.3} states {} edges {}/{}/{}/{} at {:.1} min",
+                "network {temperature} K R {cutoff:.1}: sphere {sphere:.2}±{} cell {decay_volume:.2}±{} mean {mean_volume:.2}±{} R_eff {r_eff:.3} states {} edges {}/{}/{}/{}/{} at {:.1} min",
                 spread[0],
                 spread[1],
                 spread[2],
                 central.states,
+                central.computed_edges,
                 central.explicit_edges,
                 central.band_edges,
                 central.elastic_edges,
@@ -14673,7 +15955,11 @@ fn assemble_network() {
                 at_30 = Some((network, central.sphere, spread));
             }
         }
-        let (network, explicit, explicit_spread) = at_30.expect("30 A cutoff");
+        let (network, with_calibration, calibration_spread) = at_30.expect("30 A cutoff");
+        let with_pafi = context
+            .volumes(&network, &group, true, UNIT_SCALE, &rated, true)
+            .sphere;
+        let pafi_spread = spread_of(&network, true, Draws::Pafi).map(blank_or);
         let estimators = ["smoluchowski", "cell-decay", "mean-time"];
         let recorded: Vec<(f64, String)> = estimators
             .iter()
@@ -14711,13 +15997,22 @@ fn assemble_network() {
             temperature,
             k_mig,
             a,
-            Some(&field),
+            Some(&context.field),
             30.0,
         );
-        let sphere_return = solve(&network, false, unit, false).sphere;
-        let elastic = solve(&network, false, unit, true).sphere;
-        let elastic_spread = spread_of(&network, false).map(blank_or);
-        let steps: [(&str, [f64; 3], [String; 3], &str); 5] = [
+        let plain = ClassRates::default();
+        let sphere_return = context
+            .volumes(&network, &group, false, UNIT_SCALE, &plain, false)
+            .sphere;
+        let elastic = context
+            .volumes(&network, &group, false, UNIT_SCALE, &plain, true)
+            .sphere;
+        let elastic_spread = spread_of(&network, false, Draws::Model).map(blank_or);
+        let explicit = context
+            .volumes(&network, &group, true, UNIT_SCALE, &plain, true)
+            .sphere;
+        let explicit_spread = spread_of(&network, true, Draws::Model).map(blank_or);
+        let steps: [(&str, [f64; 3], [String; 3], &str); 7] = [
             (
                 "before",
                 [recorded[0].0, recorded[1].0, recorded[2].0],
@@ -14754,7 +16049,27 @@ fn assemble_network() {
                 "vector-saddles",
                 [explicit.sphere, explicit.decay_volume, explicit.mean_volume],
                 explicit_spread,
-                "the matched network with the 13^3 near-shell saddles inside the census radius",
+                "the matched network with the 13^3 near-shell saddles inside the census radius; near-shell factor sigma from the recorded PAFI rows",
+            ),
+            (
+                "vector-pafi",
+                [
+                    with_pafi.sphere,
+                    with_pafi.decay_volume,
+                    with_pafi.mean_volume,
+                ],
+                pafi_spread,
+                "the same network with the PAFI rates of the covered classes; model factor sigma from the PAFI classes",
+            ),
+            (
+                "vector-calibrated",
+                [
+                    with_calibration.sphere,
+                    with_calibration.decay_volume,
+                    with_calibration.mean_volume,
+                ],
+                calibration_spread,
+                "the same network with every direction still on the model shifted by the surrogate calibration against the PAFI classes; calibration coefficients drawn from their covariance and the model factor sigma from its scatter",
             ),
         ];
         for (step, values, spreads, note) in &steps {
@@ -14765,8 +16080,8 @@ fn assemble_network() {
                 ));
             }
             eprintln!(
-                "breakdown {temperature} K {step}: sphere {:.2} cell {:.2} mean {:.2}",
-                values[0], values[1], values[2]
+                "breakdown {temperature} K {step}: sphere {:.2}±{} cell {:.2}±{} mean {:.2}±{}",
+                values[0], spreads[0], values[1], spreads[1], values[2], spreads[2]
             );
         }
     }
@@ -14778,7 +16093,7 @@ fn assemble_network() {
 }
 
 #[test]
-#[ignore = "V_iv from the per-vector network with the near-shell saddles"]
+#[ignore = "V_iv from the per-vector network with the near-shell saddles and PAFI rates"]
 fn defect_pair_network_volume() {
     assemble_network();
 }
@@ -14798,7 +16113,7 @@ fn table_i_8788(temperature: f64) -> Option<[(f64, f64); 2]> {
 }
 
 /// `defect_pair_network_notes.txt`, written only from
-/// `defect_pair_network.csv`, `defect_pair_network_volume.csv` and the
+/// `defect_pair_network.csv`, `defect_pair_network_sensitivity.csv`, `defect_pair_network_pafi.csv`, `defect_pair_network_volume.csv` and the
 /// census that marks the spontaneous states.
 fn network_notes() -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("benchmarks");
@@ -14808,6 +16123,15 @@ fn network_notes() -> String {
     let saddles = read_network_saddles(&root);
     let volumes =
         std::fs::read_to_string(root.join("defect_pair_network_volume.csv")).expect("volumes");
+    let pafi_text =
+        std::fs::read_to_string(root.join("defect_pair_network_pafi.csv")).expect("pafi");
+    let ranking = std::fs::read_to_string(root.join("defect_pair_network_sensitivity.csv"))
+        .expect("sensitivity");
+    let ranked: Vec<Vec<&str>> = ranking
+        .lines()
+        .skip(1)
+        .map(|line| line.split(',').collect())
+        .collect();
     let rows: Vec<Vec<&str>> = saddles
         .lines()
         .skip(1)
@@ -14830,7 +16154,7 @@ fn network_notes() -> String {
             .unwrap_or((f64::NAN, String::new()))
     };
     let mut notes = vec![
-        "Near-shell saddles of every symmetry-distinct vacancy-dumbbell hop in the 13^3 (8788-site) cell on the Table 1 lattices, from defect_pair_network.csv, and the per-vector V_iv of defect_pair_network_volume.csv. Generated by network_notes in tests/mishin_cu.rs. A negative barrier is a saddle below a bound state that is flat to the 1e-3 eV/A tolerance; the assembly takes it as zero.".to_string(),
+        "Near-shell saddles of every symmetry-distinct vacancy-dumbbell hop in the 13^3 (8788-site) cell on the Table 1 lattices, from defect_pair_network.csv; the sensitivity of the cell-decay V_iv to each hop class, from defect_pair_network_sensitivity.csv; PAFI rates of the classes that carry it, from defect_pair_network_pafi.csv; and the per-vector V_iv of defect_pair_network_volume.csv. Generated by network_notes in tests/mishin_cu.rs. A negative barrier is a saddle below a bound state that is flat to the 1e-3 eV/A tolerance; the assembly takes it as zero. A PAFI direction runs at k_kind (nu/nu_iso) exp(-(F - F_iso)/kT) against the isolated hop of the same kind in the same cell, F the forward barrier of its path, less the zero-temperature gap of the ends for the reverse direction, and F_iso the forward barrier of the isolated path; a direction still on the barrier-shift model takes exp(c) on top, c its calibration against the rated classes by weighted least squares with a Paule-Mandel scatter.".to_string(),
     ];
     for temperature in ["300", "500", "700"] {
         let here: Vec<&Vec<&str>> = rows.iter().filter(|f| f[0] == temperature).collect();
@@ -14876,6 +16200,111 @@ fn network_notes() -> String {
             isolated("translate"),
             isolated("rotate"),
             seconds / 3600.0
+        ));
+        let t: f64 = temperature.parse().expect("temperature");
+        let pafi = pafi_inputs(&pafi_text, t, &spontaneous_ids, &inputs, &network);
+        let pafi_rows: Vec<Vec<&str>> = pafi_text
+            .lines()
+            .skip(1)
+            .map(|line| line.split(',').collect::<Vec<_>>())
+            .filter(|f| f.len() >= 21 && f[0] == temperature)
+            .collect();
+        let pafi_count = |kind: &str, outcome: &str, path: &str| {
+            pafi_rows
+                .iter()
+                .filter(|f| {
+                    f[2] == kind
+                        && (outcome.is_empty() || f[7] == outcome)
+                        && (path.is_empty() || f[8] == path)
+                })
+                .count()
+        };
+        let stage = |name: &str| -> Vec<&Vec<&str>> {
+            ranked
+                .iter()
+                .filter(|f| f.len() > 12 && f[0] == temperature && f[1] == name)
+                .collect()
+        };
+        let model = stage("model");
+        let after = stage("pafi");
+        let reference = |mechanism: &str| {
+            pafi_rows
+                .iter()
+                .find(|f| f[2] == "isolated" && f[3] == mechanism && f[7] == "rated")
+                .map_or("not rated".to_string(), |f| {
+                    format!(
+                        "dF {}±{} eV forward and {}±{} eV back, nu {} Hz",
+                        f[12], f[13], f[15], f[16], f[14]
+                    )
+                })
+        };
+        let mean_residual = pafi.residuals.iter().map(|r| r.value).sum::<f64>()
+            / pafi.residuals.len().max(1) as f64;
+        let thermal = t * rgsaddle::BOLTZMANN_EV_PER_K;
+        let both_ways = pafi.drifts.len().max(1) as f64;
+        let drift_mean = pafi.drifts.iter().sum::<f64>() / both_ways / thermal;
+        let drift_rms =
+            (pafi.drifts.iter().map(|d| d * d).sum::<f64>() / both_ways).sqrt() / thermal;
+        notes.push(format!(
+            "T {temperature} K PAFI: the model-stage cover (sigma {} in ln k, tolerance {} Omega) selects {} of {} hop classes, and later passes rated {} more; {} hop rows, {} rated ({} through the dimer saddle, {} through the band top), {} with an unconverged band and {} without a path; {} rated directions; isolated translation {}, rotation {}; the {} classes rated both ways take the reverse barrier from the forward one and the zero-temperature energies of their ends, and their drifts, the forward less the back barrier less that gap, have mean {drift_mean:+.3} and root mean square {drift_rms:.3} kT; the isolated hops take their forward barriers, which exceed the back ones by {:+.4} eV translating and {:+.4} eV rotating; the model against the {} rated classes with a model rate: mean {mean_residual:+.4}, root mean square {} in ln k, calibrated to {}; {:.1} job-hours, the summed wall time of the jobs.",
+            model.first().map_or("", |f| f[11]),
+            model.first().map_or("", |f| f[12]),
+            model.iter().filter(|f| f[10] == "yes").count(),
+            model.len(),
+            pafi_count("hop", "", "") - model.iter().filter(|f| f[10] == "yes").count(),
+            pafi_count("hop", "", ""),
+            pafi_count("hop", "rated", ""),
+            pafi_count("hop", "rated", "dimer"),
+            pafi_count("hop", "rated", "band"),
+            pafi_count("hop", "unconverged", ""),
+            pafi_count("hop", "no_path", ""),
+            pafi.computed.len(),
+            reference("translate"),
+            reference("rotate"),
+            pafi.drifts.len(),
+            pafi.drift[0],
+            pafi.drift[1],
+            pafi.residuals.len(),
+            pafi.model_sigma().map_or(String::new(), |sigma| format!("{sigma:.4}")),
+            pafi.calibration()
+                .as_ref()
+                .map_or("nothing".to_string(), calibration_text),
+            pafi.seconds / 3600.0
+        ));
+        if let Some(first) = after.first() {
+            let sigma: f64 = first[11].parse().expect("sigma");
+            let on_model: Vec<&&Vec<&str>> = after.iter().filter(|f| f[10] != "computed").collect();
+            let rest: f64 = on_model
+                .iter()
+                .map(|f| f[6].parse::<f64>().expect("sensitivity").abs())
+                .sum();
+            let more = on_model.iter().filter(|f| f[10] == "yes").count();
+            let first_order = sigma * rest;
+            let status = if more == 0 {
+                format!(
+                    "below the {} Omega ({COVER_MARGIN} of the tolerance) target; 0 more selected",
+                    first[12]
+                )
+            } else {
+                format!(
+                    "above the {} Omega ({COVER_MARGIN} of the tolerance) target (not covered; {more} more selected)",
+                    first[12]
+                )
+            };
+            notes.push(format!(
+                "T {temperature} K after PAFI: {} classes computed; for the {} still on the calibrated model (calibrated spread {sigma:.4} in ln k), the first-order shift estimate is {first_order:.2} Omega, {status}.",
+                after.len() - on_model.len(),
+                on_model.len(),
+            ));
+        }
+        let top: Vec<String> = model
+            .iter()
+            .take(8)
+            .map(|f| format!("{} ({}) {}", f[2], f[4], f[6]))
+            .collect();
+        notes.push(format!(
+            "T {temperature} K largest dV_cell/d ln k before PAFI (Omega): {}.",
+            top.join(", ")
         ));
         for mechanism in ["translate", "rotate"] {
             let mut barriers: Vec<f64> = here
@@ -14934,6 +16363,8 @@ fn network_notes() -> String {
                 "vector-return",
                 "vector-dipole",
                 "vector-saddles",
+                "vector-pafi",
+                "vector-calibrated",
             ];
             let values: Vec<f64> = steps
                 .iter()
@@ -14948,7 +16379,7 @@ fn network_notes() -> String {
                 "T {temperature} K {estimator} breakdown at 30 A: before {:.2}; {}; total {:+.2}.",
                 values[0],
                 moves.join(", "),
-                values[4] - values[0]
+                values[values.len() - 1] - values[0]
             ));
         }
     }
@@ -14982,4 +16413,824 @@ fn table_i_8788_parses_every_temperature() {
     assert_eq!(table_i_8788(300.0), Some([(254.0, 21.0), (286.0, 28.0)]));
     assert_eq!(table_i_8788(500.0), Some([(185.0, 23.0), (161.0, 15.0)]));
     assert_eq!(table_i_8788(700.0), Some([(203.0, 10.0), (210.0, 21.0)]));
+}
+
+/// The isolated translation of the network PAFI campaign at `temperature` to `target`, one of the symmetry-equivalent products of the bound <100> dumbbell, with its band cached in the target directory: the state, the frames, and a line describing the band.
+fn isolated_frame_band(
+    copper: &FastCopper,
+    temperature: f64,
+    target: rgflux::pair_network::PairConfig,
+) -> (NetworkState, Vec<Array1<f64>>, String) {
+    let repeats = 13usize;
+    let a = demkowicz_lattice(temperature);
+    let source = rgflux::pair_network::PairConfig::new([2, 0, 0], [1, 0, 0]);
+    let (state, _, _) = network_state(copper, repeats, a, source, false);
+    let label = config_label(target);
+    let cache = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "isolated_translate_{temperature}_{}.txt",
+        label.replace(':', "o")
+    ));
+    if let Ok(text) = std::fs::read_to_string(&cache) {
+        let mut lines = text.lines();
+        let meta = lines.next().expect("band line").to_string();
+        let images = lines
+            .map(|line| {
+                Array1::from_vec(
+                    line.split(' ')
+                        .map(|v| v.parse().expect("coordinate"))
+                        .collect(),
+                )
+            })
+            .collect();
+        return (state, images, meta);
+    }
+    let (perfect, cell) = fcc(repeats, a);
+    let bulk = copper.evaluate(perfect.view(), cell).2;
+    let group = rgflux::pair_network::cubic_group();
+    let hint = hop_guess(&state, a, source, target, false, [0, 0, 0]);
+    let found = class_band(
+        copper,
+        &state,
+        repeats,
+        a,
+        bulk,
+        hint,
+        &[config_label(source), label],
+        &group,
+    )
+    .expect("isolated band");
+    let images: Vec<Array1<f64>> = found
+        .band
+        .frames()
+        .iter()
+        .map(|frame| frame.positions.clone())
+        .collect();
+    let meta = format!(
+        "{} dE0 {:.6} zero {:.6} force {:.3e} product {}",
+        found.path, found.d_e0, found.zero, found.band_force, found.product
+    );
+    let mut text = format!("{meta}\n");
+    for image in &images {
+        let line: Vec<String> = image.iter().map(|v| format!("{v}")).collect();
+        text.push_str(&line.join(" "));
+        text.push('\n');
+    }
+    std::fs::write(&cache, text).expect("band cache");
+    (state, images, meta)
+}
+
+/// One run of the frame study of the isolated translation.
+struct FrameRun {
+    role: &'static str,
+    target: rgflux::pair_network::PairConfig,
+    reversed: bool,
+    seed: u64,
+    time_step: f64,
+    share: f64,
+}
+
+impl FrameRun {
+    fn key(&self) -> String {
+        format!(
+            "{},{},{},{},{},{}",
+            self.role,
+            config_label(self.target),
+            if self.reversed { "reversed" } else { "forward" },
+            self.seed,
+            self.time_step,
+            self.share
+        )
+    }
+}
+
+/// The as-built band forward and reversed and two symmetry-equivalent bands, at two overdamped steps; then, at [`CAMPAIGN_STEP`], a second seed and active shares either side of the campaign's.
+fn frame_runs() -> Vec<FrameRun> {
+    let built = rgflux::pair_network::PairConfig::new([3, 1, 0], [0, 1, 0]);
+    let frames = [
+        (built, false),
+        (built, true),
+        (
+            rgflux::pair_network::PairConfig::new([3, -1, 0], [0, 1, 0]),
+            false,
+        ),
+        (
+            rgflux::pair_network::PairConfig::new([3, 0, 1], [0, 0, 1]),
+            false,
+        ),
+    ];
+    // The share in the key is how a row of defect_pair_pafi_frames.csv is
+    // recognized. Those rows are the truncated tangent and are not
+    // recomputed: pafi_frames now samples the full tangent.
+    let share = 0.95;
+    let mut runs = Vec::new();
+    for time_step in [0.1, 0.2] {
+        for (target, reversed) in frames {
+            runs.push(FrameRun {
+                role: "frame",
+                target,
+                reversed,
+                seed: 7,
+                time_step,
+                share,
+            });
+        }
+    }
+    for (role, seed, share) in [
+        ("reseed", 101, share),
+        ("share", 7, 0.9),
+        ("share", 7, 0.99),
+    ] {
+        runs.push(FrameRun {
+            role,
+            target: built,
+            reversed: false,
+            seed,
+            time_step: CAMPAIGN_STEP,
+            share,
+        });
+    }
+    runs
+}
+
+const FRAMES_HEADER: &str = "role,target,traversal,seed,time_step,active_share,active_atoms,forward_eV,forward_error_eV,reverse_eV,reverse_error_eV,drift_eV,minimum_eV,dividing,samples,jumps,evaluations,widest_A,seconds";
+
+const FRAME_PLANES_HEADER: &str = "role,target,traversal,seed,time_step,active_share,plane,arc_A,gradient_eV_per_A,gradient_error_eV_per_A,zero_eV_per_A,minimum_eV,tau,samples,jumps,widest_A";
+
+#[test]
+#[ignore = "isolated-translation PAFI in symmetry-equivalent frames and both traversals at 300 K; writes benchmarks/defect_pair_pafi_frames.csv"]
+fn defect_pair_pafi_frames() {
+    let started = Instant::now();
+    let temperature = 300.0;
+    let copper = FastCopper::new();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("benchmarks");
+    let path = root.join("defect_pair_pafi_frames.csv");
+    let planes_path = root.join("defect_pair_pafi_frames_planes.csv");
+    for (file, header) in [(&path, FRAMES_HEADER), (&planes_path, FRAME_PLANES_HEADER)] {
+        if !file.exists() {
+            std::fs::write(file, format!("{header}\n")).expect("frames csv");
+        }
+    }
+    let text = std::fs::read_to_string(&path).expect("frames csv");
+    let roles = env_csv("RGSADDLE_FRAME_ROLES", "frame,reseed,share");
+    let runs: Vec<FrameRun> = frame_runs()
+        .into_iter()
+        .filter(|run| roles.iter().any(|role| role == run.role))
+        .filter(|run| !text.lines().any(|line| line.starts_with(&run.key())))
+        .collect();
+    let mut targets: Vec<rgflux::pair_network::PairConfig> =
+        runs.iter().map(|run| run.target).collect();
+    targets.sort();
+    targets.dedup();
+    let bands: Vec<(
+        rgflux::pair_network::PairConfig,
+        NetworkState,
+        Vec<Array1<f64>>,
+    )> = targets
+        .iter()
+        .map(|&target| {
+            let (state, images, meta) = isolated_frame_band(&copper, temperature, target);
+            eprintln!("frames: band {} {meta}", config_label(target));
+            (target, state, images)
+        })
+        .collect();
+    let rows = Mutex::new(File::options().append(true).open(&path).expect("append"));
+    let plane_rows = Mutex::new(
+        File::options()
+            .append(true)
+            .open(&planes_path)
+            .expect("append"),
+    );
+    eprintln!("frames: {} runs", runs.len());
+    runs.par_iter().for_each(|run| {
+        let clock = Instant::now();
+        let (_, state, images) = bands
+            .iter()
+            .find(|band| band.0 == run.target)
+            .expect("band");
+        let held = FastHeld {
+            copper: &copper,
+            cell: state.cell,
+        };
+        let frames: Vec<Array1<f64>> = if run.reversed {
+            images.iter().rev().cloned().collect()
+        } else {
+            images.clone()
+        };
+        let band = rgsaddle::ArcPath::from_positions(&frames).expect("path");
+        let active = band
+            .truncated_planes(run.share)
+            .expect("planes")
+            .active
+            .len();
+        let pafi = campaign_pafi_at(temperature, run.time_step).with_seed(run.seed);
+        // The file records the truncated coordinate. The path barrier is
+        // pafi_frames, which does not take a share.
+        let (profile, planes) =
+            rgflux::pafi::cartesian::pafi_truncated(&held, &band, run.share, &pafi).expect("pafi");
+        let (reverse, reverse_error) = profile.reverse_barrier();
+        let base = planes[0].energy;
+        let key = run.key();
+        for (k, plane) in planes.iter().enumerate() {
+            append_checkpoint(
+                &plane_rows,
+                &format!(
+                    "{key},{k},{:.6},{:.6},{:.6},{:.6},{:.6},{:.2},{},{},{:.4}",
+                    profile.arc[k],
+                    plane.average.gradient,
+                    plane.average.error,
+                    plane.zero,
+                    plane.energy - base,
+                    plane.average.tau,
+                    plane.average.samples,
+                    plane.jumps,
+                    plane.widest
+                ),
+            );
+        }
+        let line = format!(
+            "{key},{active},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{},{},{},{},{:.4},{:.1}",
+            profile.barrier,
+            profile.barrier_error,
+            reverse,
+            reverse_error,
+            profile.barrier - reverse,
+            planes[profile.dividing].energy - base,
+            profile.dividing,
+            profile.samples,
+            planes.iter().map(|plane| plane.jumps).sum::<usize>(),
+            planes
+                .iter()
+                .map(|plane| plane.average.evaluations)
+                .sum::<usize>(),
+            planes.iter().map(|plane| plane.widest).fold(0.0, f64::max),
+            clock.elapsed().as_secs_f64()
+        );
+        eprintln!(
+            "frames: {line} at {:.1} min",
+            started.elapsed().as_secs_f64() / 60.0
+        );
+        append_checkpoint(&rows, &line);
+    });
+}
+
+/// The 99% point of the chi-square distribution on 1 to 8 degrees of freedom.
+const CHI2_99: [f64; 8] = [6.635, 9.210, 11.345, 13.277, 15.086, 16.812, 18.475, 20.090];
+
+/// Inverse-variance mean of `(value, error)` pairs, its error, and the chi-square of the pairs about it.
+fn weighted_mean(values: &[(f64, f64)]) -> (f64, f64, f64) {
+    let weight: f64 = values.iter().map(|(_, e)| e.powi(-2)).sum();
+    let mean = values.iter().map(|(v, e)| v * e.powi(-2)).sum::<f64>() / weight;
+    let chi2 = values
+        .iter()
+        .map(|(v, e)| ((v - mean) / e).powi(2))
+        .sum::<f64>();
+    (mean, weight.recip().sqrt(), chi2)
+}
+
+/// Forward barriers of the frame study by role and time step.
+fn frame_barriers(text: &str, role: &str, time_step: f64) -> Vec<(String, f64, f64)> {
+    let mut lines = text.lines();
+    let header: Vec<&str> = lines.next().expect("header").split(',').collect();
+    let column = |name: &str| header.iter().position(|h| *h == name).expect(name);
+    let (role_at, step_at, forward_at, error_at) = (
+        column("role"),
+        column("time_step"),
+        column("forward_eV"),
+        column("forward_error_eV"),
+    );
+    lines
+        .map(|line| line.split(',').collect::<Vec<_>>())
+        .filter(|f| f[role_at] == role && f[step_at].parse::<f64>().ok() == Some(time_step))
+        .map(|f| {
+            (
+                f[..6].join(","),
+                f[forward_at].parse().expect("forward"),
+                f[error_at].parse().expect("error"),
+            )
+        })
+        .collect()
+}
+
+/// The barrier of the isolated translation does not depend on the frame: the as-built band forward and reversed and two symmetry-equivalent bands agree within their errors at each overdamped step, the two steps agree, and so does a second seed.
+#[test]
+fn pafi_frames_agree_across_frames() {
+    let text = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("benchmarks")
+            .join("defect_pair_pafi_frames.csv"),
+    )
+    .expect("run defect_pair_pafi_frames");
+    let mut means = Vec::new();
+    for time_step in [0.1, 0.2] {
+        let rows = frame_barriers(&text, "frame", time_step);
+        assert_eq!(rows.len(), 4, "four frames at step {time_step}");
+        let pairs: Vec<(f64, f64)> = rows.iter().map(|row| (row.1, row.2)).collect();
+        let (mean, error, chi2) = weighted_mean(&pairs);
+        assert!(
+            chi2 <= CHI2_99[pairs.len() - 2],
+            "frames disagree at step {time_step}: chi2 {chi2:.2} about {mean:.4}"
+        );
+        for (i, left) in rows.iter().enumerate() {
+            for right in &rows[i + 1..] {
+                assert!(
+                    (left.1 - right.1).abs() <= 3.0 * left.2.hypot(right.2),
+                    "{} and {} differ by {:.4}",
+                    left.0,
+                    right.0,
+                    left.1 - right.1
+                );
+            }
+        }
+        means.push((time_step, mean, error));
+    }
+    let (_, slow, slow_error) = means[0];
+    let (_, fast, fast_error) = means[1];
+    assert!(
+        (slow - fast).abs() <= 3.0 * slow_error.hypot(fast_error),
+        "steps disagree: {slow:.4} and {fast:.4}"
+    );
+    let (_, campaign, campaign_error) = *means
+        .iter()
+        .find(|mean| mean.0 == CAMPAIGN_STEP)
+        .expect("frames at the campaign step");
+    for (key, barrier, error) in frame_barriers(&text, "reseed", CAMPAIGN_STEP) {
+        assert!(
+            (barrier - campaign).abs() <= 3.0 * error.hypot(campaign_error),
+            "{key} at {barrier:.4} against {campaign:.4}"
+        );
+    }
+}
+
+/// Rows of one mask series: the truncated barrier, the compliance correction, and the full-tangent barrier on the same frames.
+struct MaskRow {
+    share: f64,
+    active: usize,
+    raw: f64,
+    raw_error: f64,
+    corrected: f64,
+    full: f64,
+    full_error: f64,
+    slide_reactant: f64,
+    slide_dividing: f64,
+    tau: f64,
+}
+
+struct HeldRows<'a> {
+    held: FastHeld<'a>,
+}
+
+impl rgsaddle::BandSurface for HeldRows<'_> {
+    fn eval(
+        &self,
+        positions: ArrayView2<f64>,
+        energies: &mut Array1<f64>,
+        gradients: &mut Array2<f64>,
+    ) -> Result<(), SaddleError> {
+        for (image, row) in positions.outer_iter().enumerate() {
+            let (energy, gradient) = self.held.eval(row)?;
+            energies[image] = energy;
+            gradients.row_mut(image).assign(&gradient);
+        }
+        Ok(())
+    }
+}
+
+/// Isolated dumbbell translation on `repeats`³, Mishin copper at the 300 K lattice.
+/// Seven images, climbing, stopped at the campaign force tolerance or after 40 steps.
+fn smoke_translation(copper: &FastCopper, repeats: usize) -> (NetworkState, Vec<Array1<f64>>) {
+    let temperature = 300.0;
+    let a = demkowicz_lattice(temperature);
+    let source = rgflux::pair_network::PairConfig::new([2, 0, 0], [1, 0, 0]);
+    let target = rgflux::pair_network::PairConfig::new([3, 1, 0], [0, 1, 0]);
+    let (state, _, _) = network_state(copper, repeats, a, source, false);
+    let (_seed, mode) = hop_guess(&state, a, source, target, false, [0, 0, 0]);
+    let product = settle(
+        copper,
+        &state.positions + &mode,
+        state.cell,
+        rgsaddle::DEFAULT_FORCE_TOL,
+    )
+    .expect("product");
+    let initial = rgsaddle::linear_path(state.positions.view(), product.view(), 7, None)
+        .expect("linear path");
+    let config = rgsaddle::BandConfig::default()
+        .with_force_tol(0.01)
+        .with_max_move(0.08)
+        .with_time_step(0.08)
+        .with_min_mode(None)
+        .with_climbing(rgsaddle::CiConfig::always())
+        .with_spring(rgsaddle::SpringKind::Uniform { k: 1.0 })
+        .with_cell(rgsaddle::Cell(state.cell));
+    let surface = HeldRows {
+        held: FastHeld {
+            copper,
+            cell: state.cell,
+        },
+    };
+    let mut session = rgsaddle::BandSession::new(config, initial).expect("band");
+    let report = session.run(&surface, 40).expect("neb");
+    eprintln!("smoke band {:?} after the step cap", report.status);
+    let images = session
+        .positions()
+        .outer_iter()
+        .map(|row| row.to_owned())
+        .collect();
+    (state, images)
+}
+
+/// `bᵀ A⁻¹ b` for a symmetric matvec, with `basis` projected out of `A`.
+///
+/// MINRES (Paige and Saunders, SIAM J. Numer. Anal. 12, 617 (1975), doi:10.1137/0712047) minimizes the residual for a symmetric `A`, definite or not, so one negative curvature does not have to be split off by hand.
+/// The probe length of the Hessian product is `ε^{1/3}`: a central difference has truncation `O(η²)` and roundoff `O(ε / η)`, and with derivatives of order one in eV and Å those meet at `η = ε^{1/3}`.
+/// The iteration stops when the residual is that factor times `‖b‖`.
+/// A right-hand side the probe maps to an all-zero product is a piece shorter than the probe's own guard; of a unit normal, that piece does not move `nᵀ A⁻¹ n` at this tolerance, and the form is zero.
+fn symmetric_compliance<F>(vector: &Array1<f64>, basis: ArrayView2<f64>, mut apply: F) -> f64
+where
+    F: FnMut(&Array1<f64>) -> Array1<f64>,
+{
+    let mut matvec = |direction: &Array1<f64>| {
+        let mut product = apply(direction);
+        rgflux::engine::HyperplaneConstraint::project_out(&mut product, basis);
+        product
+    };
+    let mut rhs = vector.clone();
+    rgflux::engine::HyperplaneConstraint::project_out(&mut rhs, basis);
+    let beta1 = rhs.dot(&rhs).sqrt();
+    if beta1 == 0.0 {
+        return 0.0;
+    }
+    let unseen = matvec(&rhs);
+    if unseen.iter().all(|value| *value == 0.0) {
+        assert!(
+            beta1 < 1.0,
+            "projected hessian has a kernel along a unit normal"
+        );
+        return 0.0;
+    }
+    let eta = f64::EPSILON.cbrt();
+    let stop = beta1 * eta;
+    let mut x = Array1::zeros(rhs.len());
+    let mut r1 = rhs.clone();
+    let mut y = rhs.clone();
+    let mut beta = beta1;
+    let mut oldb = 0.0;
+    let mut dbar = 0.0;
+    let mut epsln = 0.0;
+    let mut phibar = beta1;
+    let mut cs = -1.0;
+    let mut sn = 0.0;
+    let mut w = Array1::zeros(rhs.len());
+    let mut w2 = Array1::zeros(rhs.len());
+    let mut r2 = r1.clone();
+    for _ in 0..rhs.len() {
+        let v = &y / beta;
+        y = matvec(&v);
+        if oldb != 0.0 {
+            y = &y - &(&r1 * (beta / oldb));
+        }
+        let alfa = v.dot(&y);
+        y = &y - &(&r2 * (alfa / beta));
+        r1 = r2;
+        r2 = y.clone();
+        y = r2.clone();
+        oldb = beta;
+        beta = r2.dot(&y).sqrt();
+        let oldeps = epsln;
+        let delta = cs * dbar + sn * alfa;
+        let gbar = sn * dbar - cs * alfa;
+        epsln = sn * beta;
+        dbar = -cs * beta;
+        let gamma = gbar.hypot(beta).max(f64::EPSILON);
+        cs = gbar / gamma;
+        sn = beta / gamma;
+        let phi = cs * phibar;
+        phibar *= sn;
+        let denom = 1.0 / gamma;
+        let w1 = w2;
+        w2 = w;
+        w = (&v - &(&w1 * oldeps) - &(&w2 * delta)) * denom;
+        x = &x + &(&w * phi);
+        // `phibar` is the Lanczos estimate of the residual. It can fall
+        // early when the basis loses orthogonality, so the return waits
+        // for the residual of the product itself.
+        if phibar.abs() <= stop || beta == 0.0 {
+            let mut residual = &rhs - &matvec(&x);
+            rgflux::engine::HyperplaneConstraint::project_out(&mut residual, basis);
+            let left = residual.dot(&residual).sqrt();
+            if left <= stop || beta == 0.0 {
+                assert!(left <= stop, "compliance residual {left} exceeds {stop}");
+                return rhs.dot(&x);
+            }
+        }
+    }
+    panic!("compliance iteration left a residual {}", phibar.abs());
+}
+
+/// `nᵀ H⁻¹ n` with rigid translations removed.
+/// `H` may have the one negative curvature of a saddle.
+fn masked_compliance(
+    held: &FastHeld,
+    position: &Array1<f64>,
+    gradient: &Array1<f64>,
+    normal: &Array1<f64>,
+    translations: ArrayView2<f64>,
+) -> f64 {
+    let eta = f64::EPSILON.cbrt();
+    symmetric_compliance(normal, translations, |direction| {
+        rgsaddle::numerical_hvp(
+            held,
+            position.view(),
+            gradient.view(),
+            direction.view(),
+            eta,
+            true,
+        )
+        .expect("hessian product")
+    })
+}
+
+fn constraint_normal(held: &FastHeld, frame: &Array1<f64>, raw: &Array1<f64>) -> Array1<f64> {
+    let modes = held.excluded_modes(frame.view()).expect("modes");
+    rgflux::engine::HyperplaneConstraint::orthogonal_to(raw.view(), modes.view()).expect("normal")
+}
+
+/// Full-tangent barrier and the corrected truncated barriers on one band.
+fn mask_rows(
+    held: &FastHeld,
+    images: &[Array1<f64>],
+    config: &rgflux::pafi::cartesian::PafiConfig,
+    shares: &[f64],
+) -> Vec<MaskRow> {
+    let path = rgsaddle::ArcPath::from_positions(images).expect("path");
+    let full_planes = path.frame_planes().expect("full planes");
+    let (full, full_samples) =
+        rgflux::pafi::cartesian::pafi_frames(held, &path, config).expect("full");
+    let dividing = full.dividing;
+    let frames = [0, dividing];
+    let mut path_energy = [0.0; 2];
+    let mut gradient = [Array1::zeros(0), Array1::zeros(0)];
+    for (slot, &frame) in frames.iter().enumerate() {
+        let (energy, force) = held.eval(images[frame].view()).expect("frame");
+        path_energy[slot] = energy;
+        gradient[slot] = force;
+    }
+    let translations = {
+        let modes = held.excluded_modes(images[0].view()).expect("translations");
+        rgflux::engine::HyperplaneConstraint::orthonormal_basis(modes.view(), images[0].len())
+            .expect("basis")
+    };
+    let full_normal = [
+        constraint_normal(held, &images[0], &full_planes.normals[0]),
+        constraint_normal(held, &images[dividing], &full_planes.normals[dividing]),
+    ];
+    let mut tau = full_normal[1].clone();
+    rgflux::engine::HyperplaneConstraint::project_out(&mut tau, translations.view());
+    let tau_norm = tau.dot(&tau).sqrt();
+    tau /= tau_norm;
+    let mut curvature = rgsaddle::numerical_hvp(
+        held,
+        images[dividing].view(),
+        gradient[1].view(),
+        tau.view(),
+        f64::EPSILON.cbrt(),
+        true,
+    )
+    .expect("curvature");
+    rgflux::engine::HyperplaneConstraint::project_out(&mut curvature, translations.view());
+    let lambda = tau.dot(&curvature);
+    let residual = &curvature - &(&tau * lambda);
+    eprintln!(
+        "dividing curvature {lambda}, eigen residual {}",
+        residual.dot(&residual).sqrt()
+    );
+    let full_compliance = [
+        masked_compliance(
+            held,
+            &images[0],
+            &gradient[0],
+            &full_normal[0],
+            translations.view(),
+        ),
+        masked_compliance(
+            held,
+            &images[dividing],
+            &gradient[1],
+            &full_normal[1],
+            translations.view(),
+        ),
+    ];
+    let slide_full = [
+        path_energy[0] - full_samples[0].energy,
+        path_energy[1] - full_samples[dividing].energy,
+    ];
+    let mut rows = Vec::new();
+    for &share in shares {
+        let planes = path.truncated_planes(share).expect("truncated");
+        let (profile, samples) =
+            rgflux::pafi::cartesian::pafi_truncated(held, &path, share, config)
+                .expect("truncated sampling");
+        let normal = [
+            constraint_normal(held, &images[0], &planes.normals[0]),
+            constraint_normal(held, &images[dividing], &planes.normals[dividing]),
+        ];
+        let compliance = [
+            masked_compliance(
+                held,
+                &images[0],
+                &gradient[0],
+                &normal[0],
+                translations.view(),
+            ),
+            masked_compliance(
+                held,
+                &images[dividing],
+                &gradient[1],
+                &normal[1],
+                translations.view(),
+            ),
+        ];
+        let slide = [
+            path_energy[0] - samples[0].energy,
+            path_energy[1] - samples[dividing].energy,
+        ];
+        let anchored =
+            profile.free_energy[dividing] + (slide[1] - slide_full[1]) - (slide[0] - slide_full[0]);
+        let corrected = rgflux::pafi::cartesian::harmonic_mask_shift(
+            anchored,
+            full_compliance[0],
+            compliance[0],
+            full_compliance[1],
+            compliance[1],
+            config.thermal,
+        )
+        .expect("shift");
+        let row = MaskRow {
+            share,
+            active: planes.active.len(),
+            raw: profile.free_energy[dividing],
+            raw_error: profile.free_energy_error[dividing],
+            corrected,
+            full: full.free_energy[dividing],
+            full_error: full.free_energy_error[dividing],
+            slide_reactant: slide[0],
+            slide_dividing: slide[1],
+            tau: samples[dividing].tau,
+        };
+        eprintln!(
+            "share {:.2} atoms {} raw {:.6} ± {:.6} corrected {:.6} full {:.6} ± {:.6} slide {:.6} {:.6} c {:.6} {:.6} tau {:.2} jumps {} own {:.6}",
+            row.share,
+            row.active,
+            row.raw,
+            row.raw_error,
+            row.corrected,
+            row.full,
+            row.full_error,
+            row.slide_reactant,
+            row.slide_dividing,
+            compliance[0],
+            compliance[1],
+            row.tau,
+            samples[dividing].jumps,
+            profile.barrier
+        );
+        rows.push(row);
+    }
+    rows
+}
+
+/// MINRES on a diagonal indefinite matrix, and with a kernel row removed.
+#[test]
+fn minres_inverts_an_indefinite_diagonal() {
+    let curvature = [2.0, -3.0, 5.0, 4.0];
+    let normal = Array1::from_vec(vec![1.0, 1.0, 1.0, 1.0]);
+    let empty = Array2::<f64>::zeros((0, 4));
+    let got = symmetric_compliance(&normal, empty.view(), |direction| {
+        Array1::from_vec(
+            direction
+                .iter()
+                .zip(curvature)
+                .map(|(component, lambda)| component * lambda)
+                .collect(),
+        )
+    });
+    let expect = curvature.iter().map(|lambda| 1.0 / lambda).sum::<f64>();
+    assert!(
+        (got - expect).abs() < f64::EPSILON.sqrt(),
+        "compliance {got} against {expect}"
+    );
+    let mut kernel = Array2::<f64>::zeros((1, 3));
+    kernel[(0, 0)] = 1.0;
+    let normal = Array1::from_vec(vec![5.0, 1.0, 1.0]);
+    let got = symmetric_compliance(&normal, kernel.view(), |direction| {
+        Array1::from_vec(vec![0.0, 2.0 * direction[1], -4.0 * direction[2]])
+    });
+    let expect = 1.0 / 2.0 + 1.0 / -4.0;
+    assert!(
+        (got - expect).abs() < f64::EPSILON.sqrt(),
+        "projected compliance {got} against {expect}"
+    );
+}
+
+fn mask_smoke_config() -> rgflux::pafi::cartesian::PafiConfig {
+    let thermal = 300.0 * rgsaddle::BOLTZMANN_EV_PER_K;
+    rgflux::pafi::cartesian::PafiConfig::default()
+        .with_thermal(thermal)
+        .with_mobility(0.2)
+        .with_time_step(0.05)
+        .with_thermalize(80)
+        .with_stride(1)
+        .with_samples(400)
+        .with_window(40)
+        .with_blocks(8)
+        .with_seed(7)
+        .with_retain(0)
+        .with_target_error(None)
+        .with_max_rounds(1)
+        .with_relax_tol(rgsaddle::DEFAULT_FORCE_TOL)
+        .with_max_jump(Some(0.4))
+        .with_jump_tol(0.05)
+}
+
+/// The corrected truncated barriers agree with the full tangent.
+/// The tolerance is the same three combined standard errors the frame study uses.
+/// Share 1 is that tangent, so its raw barrier matches as well.
+#[test]
+fn isolated_hop_mask_matches_the_full_tangent() {
+    let copper = FastCopper::new();
+    let (state, images) = smoke_translation(&copper, 4);
+    let held = FastHeld {
+        copper: &copper,
+        cell: state.cell,
+    };
+    let shares = [0.90, 0.95, 0.99, 1.0];
+    let rows = mask_rows(&held, &images, &mask_smoke_config(), &shares);
+    let full = rows[0].full;
+    for row in &rows {
+        let tol = 3.0 * row.raw_error.hypot(row.full_error);
+        assert!(
+            (row.corrected - full).abs() <= tol,
+            "share {} corrected {:.6} against {:.6}, tolerance {tol:.6}",
+            row.share,
+            row.corrected,
+            full
+        );
+        if row.share == 1.0 {
+            assert!(
+                (row.raw - full).abs() <= f64::EPSILON.sqrt() * full.abs().max(1.0),
+                "share 1 raw {:.6} against {full:.6}",
+                row.raw
+            );
+        }
+    }
+}
+
+const MASK_SERIES_HEADER: &str = "share,active_atoms,raw_eV,raw_error_eV,corrected_eV,full_eV,full_error_eV,slide_reactant_eV,slide_dividing_eV,tau";
+
+/// Campaign-length mask series on the 13³ isolated translation.
+/// The script `scripts/pafi-mask-fix` runs this.
+#[test]
+#[ignore = "full-length PAFI mask series of the isolated copper hop; writes benchmarks/pafi_mask_fix.csv"]
+fn pafi_mask_series() {
+    let copper = FastCopper::new();
+    let temperature = 300.0;
+    let target = rgflux::pair_network::PairConfig::new([3, 1, 0], [0, 1, 0]);
+    let (state, images, meta) = isolated_frame_band(&copper, temperature, target);
+    eprintln!("mask series: {meta}");
+    let held = FastHeld {
+        copper: &copper,
+        cell: state.cell,
+    };
+    let shares = [0.90, 0.95, 0.99, 1.0];
+    let rows = mask_rows(&held, &images, &campaign_pafi(temperature), &shares);
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("benchmarks")
+        .join("pafi_mask_fix.csv");
+    let mut text = format!("{MASK_SERIES_HEADER}\n");
+    for row in &rows {
+        text.push_str(&format!(
+            "{:.2},{},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.4}\n",
+            row.share,
+            row.active,
+            row.raw,
+            row.raw_error,
+            row.corrected,
+            row.full,
+            row.full_error,
+            row.slide_reactant,
+            row.slide_dividing,
+            row.tau
+        ));
+    }
+    std::fs::write(&path, text).expect("mask series csv");
+    let full = rows[0].full;
+    for row in &rows {
+        let tol = 3.0 * row.raw_error.hypot(row.full_error);
+        assert!(
+            (row.corrected - full).abs() <= tol,
+            "share {} corrected {:.6} against {:.6}",
+            row.share,
+            row.corrected,
+            full
+        );
+    }
 }

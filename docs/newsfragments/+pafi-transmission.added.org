@@ -1,0 +1,10 @@
+PAFI rates now have a system-agnostic Bennett-Chandler correction: =pafi_transmission= shoots constrained-equilibrium samples retained on the maximum-free-energy plane, given as =dividing_plane=, in both time directions and reports =κ=, its block error, the score of each shot and shot counts.
+=pafi_plane= rebuilds the spline plane of =pafi_profile=, and =pafi_frame_transmission= takes the plane of =pafi_frames=.
+=transmitted_pafi_rate= applies =κ= to a rate and its logarithmic error.
+=DefectPairConfig::transmission= opts the defect-pair rates into this shooting; without it they keep =DefectPairConfig::shooting=.
+=defect_pair_rates= and the V_iv near-shell ledger apply the same class =κ= to both directions and propagate =(σ_κ/κ)²= in the logarithmic rate draws.
+The C ABI exposes the same operation as =rgflux_pafi_transmission= (ABI minor 3).
+It reads the config version first and answers =RGFLUX_ABI_MISMATCH= for another major or a minor outside 3 up to the library's, and it refuses a maximum at the first or last plane, as =pafi_transmission= does.
+
+A 32-shot 300 K smoke calculation is recorded in =benchmarks/defect_pair_kappa_smoke.csv= for the isolated translation and the three highest-sensitivity near-shell classes.
+These short estimates are diagnostics for BenchBot's full campaign, not converged rate data.

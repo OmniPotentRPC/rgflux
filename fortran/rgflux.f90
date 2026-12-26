@@ -4,7 +4,7 @@ module rgflux
   private
 
   integer(c_int), parameter, public :: RGFLUX_ABI_MAJOR = 1_c_int
-  integer(c_int), parameter, public :: RGFLUX_ABI_MINOR = 2_c_int
+  integer(c_int), parameter, public :: RGFLUX_ABI_MINOR = 3_c_int
   integer(c_int), parameter, public :: RGFLUX_OK = 0_c_int
   integer(c_int), parameter, public :: RGFLUX_NULL_SESSION = -1_c_int
   integer(c_int), parameter, public :: RGFLUX_NULL_BAND = -2_c_int
@@ -103,6 +103,35 @@ module rgflux
     integer(c_int64_t) :: evaluations
   end type rgflux_ohtst_result_t
 
+  ! ABI minor 3: PAFI transmission shooting of the dividing plane.
+  type, bind(C), public :: rgflux_pafi_transmission_config_t
+    type(rgflux_version_t) :: version
+    real(c_double) :: thermal
+    real(c_double) :: friction
+    real(c_double) :: time_step
+    integer(c_int64_t) :: steps
+    integer(c_int64_t) :: check_every
+    integer(c_int64_t) :: commit
+    integer(c_int64_t) :: shots
+    integer(c_int64_t) :: blocks
+    ! C uint64_t bit pattern; see seed on rgflux_pafi_config_t.
+    integer(c_int64_t) :: seed
+    integer(c_int32_t) :: counting
+    integer(c_int32_t) :: hold_excluded
+  end type rgflux_pafi_transmission_config_t
+
+  type, bind(C), public :: rgflux_pafi_transmission_report_t
+    type(rgflux_version_t) :: version
+    real(c_double) :: kappa
+    real(c_double) :: error
+    integer(c_int64_t) :: dividing
+    integer(c_int64_t) :: shots
+    integer(c_int64_t) :: unassigned
+    integer(c_int64_t) :: reactive
+    integer(c_int64_t) :: recrossed
+    integer(c_int64_t) :: evaluations
+  end type rgflux_pafi_transmission_report_t
+
   abstract interface
     integer(c_int) function point_surface_proc(user, n_dof, position, energy, gradient) result(status)
       import :: c_ptr, c_int, c_int64_t, c_double
@@ -157,7 +186,7 @@ module rgflux
   end type callback_box
 
   public :: init_pafi_config, init_ohtst_config, abi_stamp, status_name, &
-    point_surface_proc, uint64_bits
+    point_surface_proc, uint64_bits, init_pafi_transmission_config, pafi_transmission
 
   ! `rgflux_abi_stamp_t` of the header: the version and the sizes of the
   ! PAFI wire structs in the linked library.
@@ -276,6 +305,27 @@ module rgflux
       import :: c_ptr
       type(c_ptr), value :: session
     end subroutine c_rgflux_ohtst_free
+    function c_rgflux_pafi_transmission_config_default(config) &
+        bind(C, name="rgflux_pafi_transmission_config_default") result(status)
+      import :: c_int, rgflux_pafi_transmission_config_t
+      type(rgflux_pafi_transmission_config_t), intent(out) :: config
+      integer(c_int) :: status
+    end function c_rgflux_pafi_transmission_config_default
+
+    function c_rgflux_pafi_transmission(config, n_dof, n_planes, free_energy, points, normals, &
+        start_offsets, starts, masses, surface, user, report) &
+        bind(C, name="rgflux_pafi_transmission") result(status)
+      import :: c_ptr, c_funptr, c_int, c_int64_t, c_double, rgflux_pafi_transmission_config_t, &
+        rgflux_pafi_transmission_report_t
+      type(rgflux_pafi_transmission_config_t), intent(in) :: config
+      integer(c_int64_t), value :: n_dof, n_planes
+      real(c_double), intent(in) :: free_energy(*), points(*), normals(*), starts(*)
+      integer(c_int64_t), intent(in) :: start_offsets(*)
+      type(c_ptr), value :: masses, user
+      type(c_funptr), value :: surface
+      type(rgflux_pafi_transmission_report_t), intent(out) :: report
+      integer(c_int) :: status
+    end function c_rgflux_pafi_transmission
   end interface
 
 contains
@@ -646,5 +696,31 @@ contains
     if (c_associated(raw_ptr(lhs%raw), raw_ptr(rhs%raw))) error stop RGFLUX_HANDLE_NOT_ASSIGNABLE
     error stop RGFLUX_HANDLE_NOT_ASSIGNABLE
   end subroutine assign_ohtst
+
+
+  ! Bennett-Chandler defaults for PAFI transmission shooting (ABI minor 3).
+  recursive integer(c_int) function init_pafi_transmission_config(config) result(status)
+    type(rgflux_pafi_transmission_config_t), intent(out) :: config
+    status = c_rgflux_pafi_transmission_config_default(config)
+  end function init_pafi_transmission_config
+
+  ! Shoot the maximum-free-energy plane of a PAFI band. surface is a C
+  ! function pointer of a point-surface callback. masses is optional.
+  recursive integer(c_int) function pafi_transmission(config, n_dof, n_planes, free_energy, &
+      points, normals, start_offsets, starts, surface, user, report, masses) result(status)
+    type(rgflux_pafi_transmission_config_t), intent(in) :: config
+    integer(c_int64_t), value :: n_dof, n_planes
+    real(c_double), intent(in) :: free_energy(*), points(*), normals(*), starts(*)
+    integer(c_int64_t), intent(in) :: start_offsets(*)
+    type(c_funptr), value :: surface
+    type(c_ptr), value :: user
+    type(rgflux_pafi_transmission_report_t), intent(out) :: report
+    real(c_double), intent(in), contiguous, target, optional :: masses(:)
+    type(c_ptr) :: masses_ptr
+    masses_ptr = c_null_ptr
+    if (present(masses)) masses_ptr = c_loc(masses(1))
+    status = c_rgflux_pafi_transmission(config, n_dof, n_planes, free_energy, points, normals, &
+      start_offsets, starts, masses_ptr, surface, user, report)
+  end function pafi_transmission
 
 end module rgflux

@@ -125,6 +125,7 @@
 //! quadrature on a bent valley, on a harmonic plane, and on a plane of two
 //! wells, and `tests/pafi_reference.rs` against the reference code.
 
+use std::num::NonZeroUsize;
 use std::sync::Arc;
 
 use ndarray::Array1;
@@ -132,6 +133,7 @@ use rgmin::{Method, StopNorm};
 
 use crate::kappa::quench::{QuenchConfig, Quenched, descend};
 use crate::parallel::try_map;
+use crate::ring::{CartesianLayout, surface_layout};
 use rgsaddle::Region;
 use rgsaddle::arc_path::{ArcPath, PathGeometry};
 use rgsaddle::error::SaddleError;
@@ -141,6 +143,11 @@ use rgsaddle::projector::{
     HyperplaneSampler, ProjectedConstraint, TangentProjector,
 };
 use rgsaddle::relax::RelaxConfig;
+
+#[path = "pafi_frames.rs"]
+mod frames;
+pub(crate) use frames::check_dividing_plane;
+pub use frames::*;
 use rgsaddle::stats::{EquilibrationReport, Rng, block_mean, equilibrate};
 
 /// Seed distance between the trajectories of one plane. Plane `k` of round
@@ -219,11 +226,17 @@ pub struct PafiConfig {
     pub mean_force: PafiMeanForce,
     /// Seed of the noise.
     pub seed: u64,
-    /// Hold the center of mass: remove the mean Cartesian drift from the
-    /// normal, the force and the noise. It takes effect when the vector
-    /// holds at least two atoms, three entries each; otherwise it is
-    /// ignored.
+    /// Hold the center of geometry: remove the mean Cartesian drift from the normal, the force and the noise.
+    ///
+    /// [`Self::com_atoms`] supplies the real atom count.
+    /// For backward compatibility, an uncertified layout with at least two complete three-coordinate atoms infers that count; shorter layouts are left unchanged.
+    /// A ring polymer of more than one bead is refused.
     pub fix_com: bool,
+    /// Real Cartesian atom count of the surface.
+    ///
+    /// Default: `None`, which infers the count from a vector of at least two complete three-coordinate atoms.
+    /// When it is set and [`Self::fix_com`] holds, it must be at least two and the vector must hold three coordinates for each atom.
+    pub com_atoms: Option<NonZeroUsize>,
     /// How many recorded configurations to keep.
     ///
     /// The retained indices are deterministic and evenly distributed from
@@ -251,6 +264,20 @@ pub struct PafiConfig {
     /// Reaching the step cap, or a stall of the method, ends the quench
     /// where it is.
     pub quench: RelaxConfig,
+    /// Largest atom force left in the plane when [`pafi_frames`] relaxes a frame in its plane before sampling.
+    /// Default 1e-4.
+    /// It must be finite and positive.
+    pub relax_tol: f64,
+    /// Largest atom force left by the in-plane relaxation of the windowed jump test.
+    /// The test runs when [`Self::window`] is at least 1 and [`Self::max_jump`] is set; a window of 0 leaves the quench basin test of [`Self::max_jump`] in charge of [`average_hyperplane`].
+    /// Default 1e-2.
+    /// It must be finite and positive.
+    pub jump_tol: f64,
+    /// Recorded samples between two tests of the windowed jump test.
+    /// `0` leaves that test off and leaves the quench basin test in charge.
+    /// A plane that keeps no window in its first pass halves this, up to four times, and thermalizes in windows of that length too.
+    /// Default 0.
+    pub window: usize,
 }
 
 with_setters!(PafiConfig {
@@ -266,11 +293,15 @@ with_setters!(PafiConfig {
     with_mean_force => mean_force: val PafiMeanForce,
     with_seed => seed: val u64,
     with_fix_com => fix_com: val bool,
+    with_com_atoms => com_atoms: opt NonZeroUsize,
     with_retain => retain: val usize,
     with_target_error => target_error: opt f64,
     with_max_rounds => max_rounds: val usize,
     with_max_jump => max_jump: opt f64,
     with_quench => quench: val RelaxConfig,
+    with_relax_tol => relax_tol: val f64,
+    with_jump_tol => jump_tol: val f64,
+    with_window => window: val usize,
 });
 
 impl PafiConfig {
@@ -291,6 +322,7 @@ impl Default for PafiConfig {
     /// `MaxJumpThresh` of Swinburne's reference code, quenched along the
     /// steepest-descent flow ([`Method::Ode12r`]) under the other
     /// [`RelaxConfig`] defaults.
+    /// Frames are relaxed in their plane to a force of 1e-4 ([`PafiConfig::relax_tol`]), the quench of the jump test to 1e-2 ([`PafiConfig::jump_tol`]), and the windowed jump test is off ([`PafiConfig::window`] of 0).
     fn default() -> Self {
         Self {
             thermal: 0.02585,
@@ -305,12 +337,16 @@ impl Default for PafiConfig {
             mean_force: PafiMeanForce::ReferenceCode,
             seed: 1,
             fix_com: true,
+            com_atoms: None,
             retain: 16,
             target_error: None,
             max_rounds: 4,
             region: None,
             max_jump: Some(0.4),
             quench: RelaxConfig::default().with_method(Method::Ode12r),
+            relax_tol: 1.0e-4,
+            jump_tol: 1.0e-2,
+            window: 0,
         }
     }
 }
@@ -327,11 +363,7 @@ impl PafiConfig {
                 "PAFI mobility must be finite and positive".into(),
             ));
         }
-        if !(self.time_step.is_finite() && self.time_step > 0.0) {
-            return Err(SaddleError::Invalid(
-                "PAFI time step must be finite and positive".into(),
-            ));
-        }
+        self.checked_time_step()?;
         let drift = self.mobility * self.time_step;
         let variance = 2.0 * drift * self.thermal;
         if !(drift.is_finite() && variance.is_finite() && variance > 0.0) {
@@ -369,7 +401,23 @@ impl PafiConfig {
             }
             self.quench.check()?;
         }
+        let positive = |value: f64| value.is_finite() && value > 0.0;
+        if !positive(self.relax_tol) || !positive(self.jump_tol) {
+            return Err(SaddleError::Invalid(
+                "PAFI relaxation and jump tolerances must be finite and positive".into(),
+            ));
+        }
         Ok(())
+    }
+
+    pub(crate) fn checked_time_step(&self) -> Result<f64, SaddleError> {
+        if self.time_step.is_finite() && self.time_step > 0.0 {
+            Ok(self.time_step)
+        } else {
+            Err(SaddleError::Invalid(
+                "PAFI time step must be finite and positive".into(),
+            ))
+        }
     }
 }
 
@@ -538,13 +586,27 @@ pub fn balanced_barriers(
     end_gap: f64,
 ) -> Result<BalancedBarriers, SaddleError> {
     check_barriers(forward, reverse, end_gap)?;
-    let (weight_f, weight_r) = (forward.1.powi(-2), reverse.1.powi(-2));
-    let mean = (weight_f * forward.0 + weight_r * (reverse.0 + end_gap)) / (weight_f + weight_r);
+    let min_error = forward.1.min(reverse.1);
+    let ratio_f = min_error / forward.1;
+    let ratio_r = min_error / reverse.1;
+    let weight_f = ratio_f * ratio_f;
+    let weight_r = ratio_r * ratio_r;
+    let total_weight = weight_f + weight_r;
+    let mean =
+        (weight_f / total_weight) * forward.0 + (weight_r / total_weight) * (reverse.0 + end_gap);
+    let reverse_out = mean - end_gap;
     let drift = forward.0 - reverse.0 - end_gap;
+    let error = (min_error / total_weight.sqrt()).hypot(0.5 * drift);
+    if ![mean, reverse_out, error, drift]
+        .iter()
+        .all(|v| v.is_finite())
+    {
+        return Err(SaddleError::NonFinite("PAFI barrier"));
+    }
     Ok(BalancedBarriers {
         forward: mean,
-        reverse: mean - end_gap,
-        error: ((weight_f + weight_r).recip() + (0.5 * drift).powi(2)).sqrt(),
+        reverse: reverse_out,
+        error,
         drift,
     })
 }
@@ -571,11 +633,19 @@ pub fn anchored_barriers(
     end_gap: f64,
 ) -> Result<BalancedBarriers, SaddleError> {
     check_barriers(forward, reverse, end_gap)?;
+    let reverse_out = forward.0 - end_gap;
+    let drift = forward.0 - reverse.0 - end_gap;
+    if ![forward.0, reverse_out, forward.1, drift]
+        .iter()
+        .all(|v| v.is_finite())
+    {
+        return Err(SaddleError::NonFinite("PAFI barrier"));
+    }
     Ok(BalancedBarriers {
         forward: forward.0,
-        reverse: forward.0 - end_gap,
+        reverse: reverse_out,
         error: forward.1,
-        drift: forward.0 - reverse.0 - end_gap,
+        drift,
     })
 }
 
@@ -620,6 +690,9 @@ pub fn average_hyperplane<S: PointSurface>(
     config: &PafiConfig,
 ) -> Result<HyperplaneAverage, SaddleError> {
     config.check()?;
+    if config.window > 0 {
+        return frames::average_windowed(surface, geometry, config);
+    }
     if config.trajectories == 1 {
         return average_trajectory(surface, geometry, config);
     }
@@ -700,7 +773,8 @@ fn average_trajectory<S: PointSurface>(
         rejected: 0,
         unconverged: 0,
     };
-    let mut average = average_hyperplane_with_sampler(&mut sampler, geometry, config)?;
+    let layout = surface_layout(surface, geometry.positions.view());
+    let mut average = average_hyperplane_with_layout(&mut sampler, geometry, config, layout)?;
     average.rejected = sampler.rejected;
     average.unconverged_quenches = sampler.unconverged;
     Ok(average)
@@ -711,6 +785,15 @@ pub fn average_hyperplane_with_sampler<E: HyperplaneSampler>(
     sampler: &mut E,
     geometry: &PathGeometry,
     config: &PafiConfig,
+) -> Result<HyperplaneAverage, SaddleError> {
+    average_hyperplane_with_layout(sampler, geometry, config, CartesianLayout::Unknown)
+}
+
+fn average_hyperplane_with_layout<E: HyperplaneSampler>(
+    sampler: &mut E,
+    geometry: &PathGeometry,
+    config: &PafiConfig,
+    layout: CartesianLayout,
 ) -> Result<HyperplaneAverage, SaddleError> {
     config.check()?;
     let n = geometry.positions.len();
@@ -728,7 +811,8 @@ pub fn average_hyperplane_with_sampler<E: HyperplaneSampler>(
     {
         return Err(SaddleError::NonFinite("PAFI path geometry"));
     }
-    let path_plane = PathPlane::new(geometry, holds_com(config, n))?;
+    let com_atoms = checked_com_atoms(config, n, layout)?;
+    let path_plane = PathPlane::new(geometry, com_atoms.is_some())?;
     let plane = Hyperplane::from_path(geometry.positions.view(), path_plane.normal.view())?;
     let mut budget = HyperplaneSampleBudget::default()
         .with_thermal(config.thermal)
@@ -783,8 +867,73 @@ impl<'a> PathPlane<'a> {
     }
 }
 
-fn holds_com(config: &PafiConfig, n: usize) -> bool {
-    config.fix_com && n >= 6 && n.is_multiple_of(3)
+fn checked_com_atoms(
+    config: &PafiConfig,
+    coordinates: usize,
+    layout: CartesianLayout,
+) -> Result<Option<NonZeroUsize>, SaddleError> {
+    if !config.fix_com {
+        return Ok(None);
+    }
+    let atoms = match layout {
+        CartesianLayout::Unknown => match config.com_atoms {
+            Some(atoms) => atoms,
+            None if coordinates >= 6 && coordinates.is_multiple_of(3) => {
+                NonZeroUsize::new(coordinates / 3).expect("at least two complete Cartesian atoms")
+            }
+            None => return Ok(None),
+        },
+        CartesianLayout::Cartesian { atoms } => {
+            if let Some(configured) = config.com_atoms
+                && configured != atoms
+            {
+                return Err(SaddleError::Invalid(format!(
+                    "PAFI centre-of-geometry atom count {} disagrees with surface count {}",
+                    configured.get(),
+                    atoms.get()
+                )));
+            }
+            atoms
+        }
+        layout @ (CartesianLayout::Wrapped | CartesianLayout::NonCartesian) => {
+            return Err(SaddleError::Invalid(format!(
+                "PAFI centre-of-geometry removal is unsupported for {layout}; set fix_com=false"
+            )));
+        }
+    };
+    if atoms.get() < 2 {
+        return Err(SaddleError::Invalid(
+            "PAFI centre-of-geometry removal needs at least two atoms".into(),
+        ));
+    }
+    let mismatch = || {
+        SaddleError::Shape(format!(
+            "PAFI centre-of-geometry removal has {coordinates} coordinates for {} configured atoms",
+            atoms.get()
+        ))
+    };
+    let expected = atoms.get().checked_mul(3).ok_or_else(mismatch)?;
+    if coordinates != expected {
+        return Err(mismatch());
+    }
+    Ok(Some(atoms))
+}
+
+/// The hyperplane [`average_hyperplane`] samples at `geometry`.
+///
+/// Its normal is the tangent of the path, less its centre-of-geometry part when [`PafiConfig::fix_com`] holds it, and points toward increasing path arc.
+/// Hand it to [`pafi_transmission`] as the dividing plane of a profile from [`pafi_profile`].
+pub fn pafi_plane(geometry: &PathGeometry, config: &PafiConfig) -> Result<Hyperplane, SaddleError> {
+    config.check()?;
+    let n = geometry.positions.len();
+    if geometry.tangent.len() != n || geometry.curvature.len() != n || geometry.jerk.len() != n {
+        return Err(SaddleError::Shape(
+            "PAFI path derivatives must match the position".into(),
+        ));
+    }
+    let com_atoms = checked_com_atoms(config, n, CartesianLayout::Unknown)?;
+    let path_plane = PathPlane::new(geometry, com_atoms.is_some())?;
+    Hyperplane::from_path(geometry.positions.view(), path_plane.normal.view())
 }
 
 /// Index of retained sample `ordinal` in a series of `samples`.
@@ -894,7 +1043,9 @@ impl<S: PointSurface> HyperplaneSampler for PafiAnalyticSampler<'_, S> {
     ) -> Result<HyperplaneEnsemble, SaddleError> {
         let geometry = self.geometry;
         let config = self.config;
-        let path_plane = PathPlane::new(geometry, holds_com(config, geometry.positions.len()))?;
+        let layout = surface_layout(self.surface, geometry.positions.view());
+        let com_atoms = checked_com_atoms(config, geometry.positions.len(), layout)?;
+        let path_plane = PathPlane::new(geometry, com_atoms.is_some())?;
         let mut rng = Rng::new(budget.seed);
         let walk = Walk {
             surface: self.surface,
@@ -1205,10 +1356,14 @@ pub fn pafi_profile<S: PointSurface + Sync>(
         let requested = (profile.barrier_error / target).powi(2);
         let at_least_double = requested.max(2.0);
         let factor = at_least_double.min(8.0);
-        let samples = ((config.samples as f64) * factor).ceil() as usize;
+        let samples = checked_adaptive_samples(config.samples, factor)?;
+        let minimum = config
+            .blocks
+            .checked_mul(2)
+            .ok_or_else(|| SaddleError::Invalid("PAFI sample count overflows".into()))?;
         let extra = config
             .clone()
-            .with_samples(samples.max(config.blocks * 2))
+            .with_samples(samples.max(minimum))
             .with_thermalize(config.thermalize / 2)
             .with_target_error(None);
         let more = sample_planes(surface, path, arcs, &extra, round as u64 * 10_000)?;
@@ -1232,6 +1387,14 @@ pub fn pafi_profile<S: PointSurface + Sync>(
     }
     profile.samples = planes.iter().map(|plane| plane.samples).sum();
     Ok((profile, planes))
+}
+
+fn checked_adaptive_samples(samples: usize, factor: f64) -> Result<usize, SaddleError> {
+    let scaled = (samples as f64) * factor;
+    if !scaled.is_finite() || scaled >= usize::MAX as f64 {
+        return Err(SaddleError::Invalid("PAFI sample count overflows".into()));
+    }
+    Ok(scaled.ceil() as usize)
 }
 
 fn sample_planes<S: PointSurface + Sync>(
@@ -1447,6 +1610,28 @@ pub(crate) fn remove_com(vector: &mut Array1<f64>) {
 mod tests {
     use super::*;
     use ndarray::array;
+
+    #[test]
+    fn default_com_removal_preserves_uncertified_surface_behavior() {
+        let default = PafiConfig::default();
+        assert_eq!(
+            checked_com_atoms(&default, 3, CartesianLayout::Unknown).unwrap(),
+            None
+        );
+        assert_eq!(
+            checked_com_atoms(&default, 6, CartesianLayout::Unknown)
+                .unwrap()
+                .map(NonZeroUsize::get),
+            Some(2)
+        );
+        let explicit_one = default.with_com_atoms(NonZeroUsize::new(1).unwrap());
+        let error = checked_com_atoms(&explicit_one, 3, CartesianLayout::Unknown)
+            .expect_err("one atom cannot have its only translation removed");
+        assert!(error.to_string().contains("at least two atoms"));
+        let wrapped = checked_com_atoms(&PafiConfig::default(), 6, CartesianLayout::Wrapped)
+            .expect_err("a wrapped ring has no single center of mass");
+        assert!(wrapped.to_string().contains("fix_com=false"));
+    }
 
     #[derive(Default)]
     struct RecordingSampler {

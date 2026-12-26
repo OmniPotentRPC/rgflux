@@ -1,0 +1,8 @@
+=pafi_frames= samples one PAFI plane on every frame of a band, with planes from =FramePath::frame_planes=.
+A frame's normal is the unit tangent of the parabola through it and its two neighbours in chord arc length, and its =dn/ds= the same derivative of the normals (=FramePlanes=).
+Both are second order in the spacing, and a reversed band gives the same planes.
+Each frame is relaxed in its plane to =relax_tol=, its chain starts at that minimum =x*_k=, and with =g = (∇E · n)(1 - ψ)= the profile is =F_k = E*_k - E*_0= plus the trapezoid of =⟨g⟩ - g(x*_k)=, so the zero-temperature part holds at any spacing.
+=PafiConfig::max_jump=, =jump_tol= and =window= are the =MaxJumpThresh= test of Swinburne's PAFI: every =window= samples the chain is relaxed in its plane, and when an atom ends further than =max_jump= from the minimum of the plane, in the basin of another state that the plane also cuts, those samples are dropped and the chain goes back to where the last kept window ended.
+A plane that keeps no window in its first pass halves its window and starts again, thermalizing in windows too, and goes on halving, up to four times, while it drops more windows than it keeps.
+=FrameAverage= holds the =HyperplaneAverage= of each frame with its plane, the energy and =∇E · n= where its chain starts, the widest atom excursion, and the dropped windows.
+=PafiConfig::window= above zero runs the same windowed chain in =average_hyperplane=, which counts the dropped windows in =HyperplaneAverage::rejected=.

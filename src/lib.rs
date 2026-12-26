@@ -39,6 +39,8 @@
 //! - [`pafi`]: Projected Average Force Integration along reaction paths
 //!   ([`pafi::PafiConfig`], [`pafi::FreeEnergyProfile`], [`pafi::pafi_profile`],
 //!   [`pafi::group_displacement_scan`], [`pafi::MeanForceIntegral`]).
+//! - [`ring`]: ring-polymer centroid sampling for PAFI.
+//!   [`ring::RingPolymer`] wraps `P` beads of one surface into a single potential.
 //! - [`ohtst`]: optimal hyperplanar transition state theory. The plane is
 //!   moved and turned until its free energy is a maximum
 //!   ([`ohtst::PlaneOptimizer`]), and [`ohtst::ohtst_rate`] combines the basin
@@ -130,6 +132,7 @@ pub mod ohtst;
 pub mod opes;
 pub mod pafi;
 pub mod pair_network;
+pub mod ring;
 pub mod solid_prefactor;
 pub mod stats;
 

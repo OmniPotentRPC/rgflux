@@ -915,6 +915,7 @@ mod tests {
                 error: 0.0,
                 time: vec![0.0],
                 kappa_of_t: vec![0.25],
+                scores: vec![1.0, 1.0, 0.0],
                 shots: 3,
                 unassigned: 1,
                 reactive: 2,
