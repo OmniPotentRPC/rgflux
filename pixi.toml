@@ -25,3 +25,24 @@ clippy = "cargo clippy --locked --all-targets -- -D warnings"
 fmt-check = "cargo fmt --all -- --check"
 docs = "cargo doc --locked --no-deps --all-features --document-private-items"
 fortran-abi = "bash ci/fortran_abi.sh"
+
+[feature.docs]
+platforms = ["linux-64", "osx-arm64"]
+
+[feature.docs.dependencies]
+capnproto = "*"
+emacs = ">=30"
+python = ">=3.12"
+rust = "1.97.*"
+
+[feature.docs.pypi-dependencies]
+meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.10.1", extras = ["site"] }
+sphinxcontrib-bibtex = ">=2.6"
+
+[feature.docs.tasks]
+rustdoc = { cmd = "mkdir -p target/empty-libs && LAMMPC_LIB_DIR=\"$PWD/target/empty-libs\" cargo doc --locked --no-deps --all-features" }
+docbld = { cmd = "sphinx-build -W --keep-going -n docs/source docs/build", depends-on = ["rustdoc"] }
+
+[environments]
+default = { solve-group = "default" }
+docs = { features = ["docs"], no-default-feature = true }

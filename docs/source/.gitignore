@@ -1,0 +1,3 @@
+# The build writes these pages from docs/orgmode and CHANGELOG.md.
+*.rst
+changelog.md

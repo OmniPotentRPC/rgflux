@@ -172,8 +172,9 @@ pub struct LangevinConfig {
 /// ```
 #[derive(Clone, Debug)]
 pub struct SamplingMetric {
-    modes: Array2<f64>,
-    scales: Array1<f64>,
+    dim: usize,
+    modes: Vec<Vec<f64>>,
+    scales: Vec<f64>,
 }
 
 impl SamplingMetric {
@@ -199,10 +200,13 @@ impl SamplingMetric {
                 "sampling metric modes must be orthonormal".into(),
             ));
         }
-        Ok(Self {
-            modes: modes.as_standard_layout().into_owned(),
-            scales,
-        })
+        let dim = modes.ncols();
+        let modes = modes
+            .outer_iter()
+            .map(|row| row.iter().copied().collect())
+            .collect();
+        let scales = scales.iter().copied().collect();
+        Ok(Self { dim, modes, scales })
     }
 
     /// Equalize the harmonic periods of `hessian`: a mode of curvature `λ`
@@ -230,14 +234,13 @@ impl SamplingMetric {
 
     /// Length of the configurations the metric acts on.
     pub fn dim(&self) -> usize {
-        self.modes.ncols()
+        self.dim
     }
 
     /// `y += a L x`.
     fn add_scaled(&self, y: &mut [f64], a: f64, x: &[f64]) {
         axpy(y, a, x);
-        for (mode, scale) in self.modes.outer_iter().zip(&self.scales) {
-            let mode = mode.as_slice().expect("metric modes are contiguous");
+        for (mode, &scale) in self.modes.iter().zip(&self.scales) {
             axpy(y, a * (scale - 1.0) * dot(mode, x), mode);
         }
     }
@@ -458,12 +461,22 @@ fn contiguous(a: Array1<f64>) -> Array1<f64> {
     }
 }
 
-fn slice(a: &Array1<f64>) -> &[f64] {
-    a.as_slice().expect("sampler buffers are contiguous")
+fn as_slice(a: &Array1<f64>) -> std::borrow::Cow<'_, [f64]> {
+    match a.as_slice() {
+        Some(slice) => std::borrow::Cow::Borrowed(slice),
+        None => std::borrow::Cow::Owned(a.iter().copied().collect()),
+    }
 }
 
-fn slice_mut(a: &mut Array1<f64>) -> &mut [f64] {
-    a.as_slice_mut().expect("sampler buffers are contiguous")
+fn with_slice_mut<R>(a: &mut Array1<f64>, f: impl FnOnce(&mut [f64]) -> R) -> R {
+    if let Some(slice) = a.as_slice_mut() {
+        f(slice)
+    } else {
+        let mut owned: Vec<f64> = a.iter().copied().collect();
+        let out = f(&mut owned);
+        *a = Array1::from_vec(owned);
+        out
+    }
 }
 
 /// A wall `normal · q ≤ offset`. The part of `normal` off the held
@@ -478,7 +491,7 @@ struct Wall {
 impl Wall {
     /// How far `q` is past the wall.
     fn gap(&self, q: &[f64]) -> f64 {
-        dot(slice(&self.normal), q) - self.offset
+        dot(&as_slice(&self.normal), q) - self.offset
     }
 
     /// Whether `q` is past the wall by more than a reflection can leave.
@@ -486,7 +499,7 @@ impl Wall {
     /// `n · q` by up to `ε Σ|n_i q_i|`, and the offset carries a rounding of
     /// its own. The bound is four times their sum.
     fn is_passed(&self, q: &[f64]) -> bool {
-        let normal = slice(&self.normal);
+        let normal = as_slice(&self.normal);
         let size: f64 = normal.iter().zip(q).map(|(n, x)| (n * x).abs()).sum();
         self.gap(q) > 4.0 * f64::EPSILON * (size + self.offset.abs())
     }
@@ -547,7 +560,10 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         }
         let start = contiguous(start);
         let held: Vec<Array1<f64>> = held.into_iter().map(contiguous).collect();
-        let anchor = held.iter().map(|t| dot(slice(t), slice(&start))).collect();
+        let anchor = held
+            .iter()
+            .map(|t| dot(&as_slice(t), &as_slice(&start)))
+            .collect();
         let n = start.len();
         let metric = match &config.metric {
             None => None,
@@ -559,8 +575,9 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                 }
                 let mut rows = Array2::zeros((held.len(), n));
                 for (mut row, direction) in rows.outer_iter_mut().zip(&held) {
-                    let row = row.as_slice_mut().expect("rows are contiguous");
-                    metric.add_scaled(row, 1.0, slice(direction));
+                    let mut scaled = vec![0.0; n];
+                    metric.add_scaled(&mut scaled, 1.0, &as_slice(direction));
+                    row.assign(&ArrayView1::from(&scaled));
                 }
                 Some(MetricState {
                     metric: Arc::clone(metric),
@@ -611,7 +628,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                 let normal = contiguous(wall.normal().to_owned());
                 let offset = normal.dot(&wall.point());
                 let mut tangent = normal.clone();
-                dynamics.tangent(slice_mut(&mut tangent));
+                with_slice_mut(&mut tangent, |t| dynamics.tangent(t));
                 let scale = tangent.dot(&tangent).sqrt();
                 (scale > rounding).then(|| Wall {
                     normal,
@@ -626,11 +643,13 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         dynamics.energy = energy;
         dynamics.set_force(gradient);
         let sigma = config.thermal.sqrt();
-        for value in slice_mut(&mut dynamics.v) {
-            *value = sigma * dynamics.rng.normal();
-        }
+        with_slice_mut(&mut dynamics.v, |v| {
+            for value in v {
+                *value = sigma * dynamics.rng.normal();
+            }
+        });
         let mut v = std::mem::take(&mut dynamics.v);
-        dynamics.tangent_velocity(slice_mut(&mut v));
+        with_slice_mut(&mut v, |v| dynamics.tangent_velocity(v));
         dynamics.v = v;
         Ok(dynamics)
     }
@@ -653,15 +672,18 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
     fn set_force(&mut self, gradient: Array1<f64>) {
         self.gradient = gradient;
         let mut force = std::mem::take(&mut self.force);
-        let f = slice_mut(&mut force);
-        for (fi, gi) in f.iter_mut().zip(slice(&self.gradient)) {
-            *fi = -gi;
-        }
-        self.tangent(f);
+        with_slice_mut(&mut force, |f| {
+            for (fi, gi) in f.iter_mut().zip(as_slice(&self.gradient).iter()) {
+                *fi = -gi;
+            }
+            self.tangent(f);
+        });
         self.force = force;
         if let Some(mut state) = self.metric.take() {
             let mut drive = std::mem::take(&mut state.drive);
-            self.drive_from(&state, slice(&self.gradient), slice_mut(&mut drive));
+            with_slice_mut(&mut drive, |d| {
+                self.drive_from(&state, &as_slice(&self.gradient), d);
+            });
             state.drive = drive;
             self.metric = Some(state);
         }
@@ -672,9 +694,9 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         out.fill(0.0);
         state.metric.add_scaled(out, -1.0, gradient);
         for direction in &state.held {
-            let t = slice(direction);
-            let c = dot(t, out);
-            axpy(out, -c, t);
+            let t = as_slice(direction);
+            let c = dot(&t, out);
+            axpy(out, -c, &t);
         }
     }
 
@@ -685,9 +707,9 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             None => self.tangent(v),
             Some(state) => {
                 for direction in &state.held {
-                    let t = slice(direction);
-                    let c = dot(t, v);
-                    axpy(v, -c, t);
+                    let t = as_slice(direction);
+                    let c = dot(&t, v);
+                    axpy(v, -c, &t);
                 }
             }
         }
@@ -703,10 +725,10 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
 
     /// What accelerates the velocity: the projected force, times `L` with a
     /// metric.
-    fn drive(&self) -> &[f64] {
+    fn drive(&self) -> std::borrow::Cow<'_, [f64]> {
         match &self.metric {
-            None => slice(&self.force),
-            Some(state) => slice(&state.drive),
+            None => as_slice(&self.force),
+            Some(state) => as_slice(&state.drive),
         }
     }
 
@@ -724,9 +746,9 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         let mut along = vec![0.0; normal.len()];
         state.metric.add_scaled(&mut along, 1.0, normal);
         for direction in &state.held {
-            let t = slice(direction);
-            let c = dot(t, &along);
-            axpy(&mut along, -c, t);
+            let t = as_slice(direction);
+            let c = dot(&t, &along);
+            axpy(&mut along, -c, &t);
         }
         let size = dot(&along, &along);
         if !(size.is_finite() && size > 0.0) {
@@ -785,7 +807,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         previous: &[f64],
     ) -> Result<(), SaddleError> {
         self.wall_hits += self.reflect_at_walls(q, v, |wall, gap, q, v| {
-            self.reflect_scaled(state, q, v, slice(&wall.normal), Some(gap))
+            self.reflect_scaled(state, q, v, &as_slice(&wall.normal), Some(gap))
         })?;
         if let Some(region) = self.region {
             for _ in 0..REFLECTIONS {
@@ -796,7 +818,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                 if violation.penetration.is_none() {
                     q.copy_from_slice(previous);
                 }
-                self.reflect_scaled(state, q, v, slice(&normal), violation.penetration)?;
+                self.reflect_scaled(state, q, v, &as_slice(&normal), violation.penetration)?;
                 self.constrain(q);
                 self.wall_hits += 1;
             }
@@ -811,17 +833,17 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
 
     fn tangent(&self, v: &mut [f64]) {
         for direction in &self.held {
-            let t = slice(direction);
-            let c = dot(t, v);
-            axpy(v, -c, t);
+            let t = as_slice(direction);
+            let c = dot(&t, v);
+            axpy(v, -c, &t);
         }
     }
 
     fn constrain(&self, q: &mut [f64]) {
         for (direction, anchor) in self.held.iter().zip(&self.anchor) {
-            let t = slice(direction);
-            let c = dot(t, q) - anchor;
-            axpy(q, -c, t);
+            let t = as_slice(direction);
+            let c = dot(&t, q) - anchor;
+            axpy(q, -c, &t);
         }
     }
 
@@ -844,10 +866,10 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             return reflected;
         }
         self.wall_hits += self.reflect_at_walls(q, v, |wall, gap, q, v| {
-            let u = slice(&wall.tangent);
-            axpy(q, -2.0 * (gap / wall.scale), u);
-            let c = dot(u, v);
-            axpy(v, -2.0 * c, u);
+            let u = as_slice(&wall.tangent);
+            axpy(q, -2.0 * (gap / wall.scale), &u);
+            let c = dot(&u, v);
+            axpy(v, -2.0 * c, &u);
             Ok(())
         })?;
         if let Some(region) = self.region {
@@ -856,7 +878,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                     return Ok(());
                 };
                 let mut tangent = contiguous(violation.normal);
-                self.tangent(slice_mut(&mut tangent));
+                with_slice_mut(&mut tangent, |t| self.tangent(t));
                 let scale = tangent.dot(&tangent).sqrt();
                 if !(scale.is_finite() && scale > 0.0) {
                     return Err(SaddleError::Invalid(
@@ -864,13 +886,13 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                     ));
                 }
                 tangent /= scale;
-                let normal = slice(&tangent);
+                let normal = as_slice(&tangent);
                 match violation.penetration {
-                    Some(penetration) => axpy(q, -2.0 * penetration / scale, normal),
+                    Some(penetration) => axpy(q, -2.0 * penetration / scale, &normal),
                     None => q.copy_from_slice(&previous),
                 }
-                let component = dot(normal, v);
-                axpy(v, -2.0 * component, normal);
+                let component = dot(&normal, v);
+                axpy(v, -2.0 * component, &normal);
                 self.constrain(q);
                 self.wall_hits += 1;
             }
@@ -887,13 +909,22 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         let (decay, kick, h) = (self.decay, self.kick, self.h);
         let mut v = std::mem::take(&mut self.v);
         let mut q = std::mem::take(&mut self.q);
-        axpy(slice_mut(&mut v), 0.5 * h, self.drive());
-        self.drift(slice_mut(&mut q), slice_mut(&mut v), 0.5 * h)?;
-        for value in slice_mut(&mut v) {
-            *value = decay * *value + kick * self.rng.normal();
+        {
+            let drive = self.drive();
+            with_slice_mut(&mut v, |v| axpy(v, 0.5 * h, &drive));
         }
-        self.tangent_velocity(slice_mut(&mut v));
-        self.drift(slice_mut(&mut q), slice_mut(&mut v), 0.5 * h)?;
+        with_slice_mut(&mut q, |q| {
+            with_slice_mut(&mut v, |v| self.drift(q, v, 0.5 * h))
+        })?;
+        with_slice_mut(&mut v, |v| {
+            for value in v {
+                *value = decay * *value + kick * self.rng.normal();
+            }
+        });
+        with_slice_mut(&mut v, |v| self.tangent_velocity(v));
+        with_slice_mut(&mut q, |q| {
+            with_slice_mut(&mut v, |v| self.drift(q, v, 0.5 * h))
+        })?;
         self.proposed += 1;
         let evaluated = self.evaluate(q.view());
         self.q = q;
@@ -901,7 +932,10 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             Ok((energy, gradient)) => {
                 self.energy = energy;
                 self.set_force(gradient);
-                axpy(slice_mut(&mut v), 0.5 * h, self.drive());
+                {
+                    let drive = self.drive();
+                    with_slice_mut(&mut v, |v| axpy(v, 0.5 * h, &drive));
+                }
                 self.v = v;
                 self.accepted += 1;
                 Ok(true)
@@ -916,24 +950,30 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
     fn ghmc(&mut self) -> Result<bool, SaddleError> {
         let (decay, kick, h) = (self.decay, self.kick, self.h);
         let mut v = std::mem::take(&mut self.v);
-        for value in slice_mut(&mut v) {
-            *value = decay * *value + kick * self.rng.normal();
-        }
-        self.tangent_velocity(slice_mut(&mut v));
+        with_slice_mut(&mut v, |v| {
+            for value in v {
+                *value = decay * *value + kick * self.rng.normal();
+            }
+        });
+        with_slice_mut(&mut v, |v| self.tangent_velocity(v));
         self.proposed += 1;
-        let kinetic0 = 0.5 * dot(slice(&v), slice(&v));
+        let v_slice = as_slice(&v);
+        let kinetic0 = 0.5 * dot(&v_slice, &v_slice);
+        drop(v_slice);
         let mut trial_v = std::mem::take(&mut self.trial_v);
         let mut trial = std::mem::take(&mut self.trial);
-        {
-            let tv = slice_mut(&mut trial_v);
-            tv.copy_from_slice(slice(&v));
-            axpy(tv, 0.5 * h, self.drive());
-            let tq = slice_mut(&mut trial);
-            tq.copy_from_slice(slice(&self.q));
-            self.advance(tq, h, slice(&trial_v));
-            self.constrain(tq);
-        }
-        let mut blocked = self.walls.iter().any(|wall| wall.gap(slice(&trial)) > 0.0);
+        with_slice_mut(&mut trial_v, |tv| {
+            tv.copy_from_slice(&as_slice(&v));
+            axpy(tv, 0.5 * h, &self.drive());
+            with_slice_mut(&mut trial, |tq| {
+                tq.copy_from_slice(&as_slice(&self.q));
+                self.advance(tq, h, tv);
+                self.constrain(tq);
+            });
+        });
+        let trial_slice = as_slice(&trial);
+        let mut blocked = self.walls.iter().any(|wall| wall.gap(&trial_slice) > 0.0);
+        drop(trial_slice);
         if let Some(region) = self.region {
             blocked |= !region.contains(trial.view())?;
         }
@@ -955,24 +995,27 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
             }
         };
         let mut force1 = std::mem::take(&mut self.trial_force);
-        {
-            let f1 = slice_mut(&mut force1);
-            for (fi, gi) in f1.iter_mut().zip(slice(&gradient1)) {
+        with_slice_mut(&mut force1, |f1| {
+            for (fi, gi) in f1.iter_mut().zip(as_slice(&gradient1).iter()) {
                 *fi = -gi;
             }
             self.tangent(f1);
             match self.metric.take() {
-                None => axpy(slice_mut(&mut trial_v), 0.5 * h, f1),
+                None => with_slice_mut(&mut trial_v, |tv| axpy(tv, 0.5 * h, f1)),
                 Some(mut state) => {
                     let mut drive1 = std::mem::take(&mut state.trial_drive);
-                    self.drive_from(&state, slice(&gradient1), slice_mut(&mut drive1));
-                    axpy(slice_mut(&mut trial_v), 0.5 * h, slice(&drive1));
+                    with_slice_mut(&mut drive1, |d1| {
+                        self.drive_from(&state, &as_slice(&gradient1), d1);
+                        with_slice_mut(&mut trial_v, |tv| axpy(tv, 0.5 * h, d1));
+                    });
                     state.trial_drive = drive1;
                     self.metric = Some(state);
                 }
             }
-        }
-        let kinetic1 = 0.5 * dot(slice(&trial_v), slice(&trial_v));
+        });
+        let tv_slice = as_slice(&trial_v);
+        let kinetic1 = 0.5 * dot(&tv_slice, &tv_slice);
+        drop(tv_slice);
         let delta = energy1 + kinetic1 - self.energy - kinetic0;
         let accept = delta <= 0.0 || self.rng.uniform() < (-delta / self.kt).exp();
         if accept {
@@ -1982,7 +2025,7 @@ impl TailSeries {
             for ((probe, arms), torques) in
                 probes.iter().zip(&mut series.arms).zip(&mut series.torques)
             {
-                let component = dot(slice(probe), slice(&arm));
+                let component = dot(&as_slice(probe), &as_slice(&arm));
                 arms.push(component);
                 torques.push(d * component);
             }
@@ -3162,7 +3205,7 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
     let mut torque_records = vec![Vec::with_capacity(record_count); n];
     let mut arm = vec![0.0; n];
     for (record, observation) in observations.iter().enumerate() {
-        let q = slice(
+        let q = as_slice(
             observation
                 .position
                 .as_ref()
@@ -3172,31 +3215,32 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
         let projected_force = observation.projected_force.as_ref().ok_or_else(|| {
             SaddleError::Invalid("OH-TST sampler omitted projected forces".into())
         })?;
-        let force = slice(projected_force);
-        for ((a, qi), pi) in arm.iter_mut().zip(q).zip(slice(&point)) {
+        let force = as_slice(projected_force);
+        for ((a, qi), pi) in arm.iter_mut().zip(q.iter()).zip(as_slice(&point).iter()) {
             *a = qi - pi;
         }
-        let total = slice_mut(&mut sum);
-        total[0] += d;
-        axpy(&mut total[1..=n], d, &arm);
-        axpy(&mut total[n + 1..=2 * n], 1.0, q);
-        let virial = -dot(force, &arm);
-        total[2 * n + 1] += virial;
-        virial_series.push(virial);
-        let mut point_torque = Array1::zeros(n);
-        for (component, arm_component) in point_torque.iter_mut().zip(&arm) {
-            *component = -d * arm_component;
-        }
-        remove_directions(&mut point_torque, &held);
-        for (slot, component) in torque_records.iter_mut().zip(point_torque.iter()) {
-            slot.push(*component);
-        }
-        if let Some(control) = &control {
-            let lever = dot(slice(control.coupling()), &arm);
-            let (gradient, weighted) = total[2 * n + 2..].split_at_mut(n);
-            axpy(gradient, -1.0, force);
-            axpy(weighted, -lever, force);
-        }
+        with_slice_mut(&mut sum, |total| {
+            total[0] += d;
+            axpy(&mut total[1..=n], d, &arm);
+            axpy(&mut total[n + 1..=2 * n], 1.0, &q);
+            let virial = -dot(&force, &arm);
+            total[2 * n + 1] += virial;
+            virial_series.push(virial);
+            let mut point_torque = Array1::zeros(n);
+            for (component, arm_component) in point_torque.iter_mut().zip(&arm) {
+                *component = -d * arm_component;
+            }
+            remove_directions(&mut point_torque, &held);
+            for (slot, component) in torque_records.iter_mut().zip(point_torque.iter()) {
+                slot.push(*component);
+            }
+            if let Some(control) = &control {
+                let lever = dot(&as_slice(control.coupling()), &arm);
+                let (gradient, weighted) = total[2 * n + 2..].split_at_mut(n);
+                axpy(gradient, -1.0, &force);
+                axpy(weighted, -lever, &force);
+            }
+        });
         if (record + 1) % chunk == 0 || record + 1 == record_count {
             chunk_sums.push(std::mem::replace(&mut sum, Array1::zeros(columns)));
         }

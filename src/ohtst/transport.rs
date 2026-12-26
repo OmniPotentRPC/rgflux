@@ -462,7 +462,7 @@ fn centred(set: &[Array1<f64>], constraints: &[Array1<f64>]) -> (Array1<f64>, Ar
     for (mut row, q) in rows.rows_mut().into_iter().zip(set) {
         row.assign(q);
     }
-    let mean = rows.mean_axis(Axis(0)).expect("non-empty");
+    let mean = rows.mean_axis(Axis(0)).unwrap_or_else(|| Array1::zeros(n));
     for mut row in rows.rows_mut() {
         let mut v = &row - &mean;
         project_out(&mut v, constraints);

@@ -14,8 +14,6 @@
   "excludeFiles": [
     "CHANGELOG.md",
     "LICENSE",
-    "llms.txt",
-    "llms-full.txt",
     "requirements.txt"
   ],
   "rules": []
