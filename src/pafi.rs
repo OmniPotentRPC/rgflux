@@ -3640,6 +3640,54 @@ fn path_force_relative_error(arcs: &[f64], energies: &[f64], gradients: &[f64]) 
     discrepancy / 1.0_f64.max(endpoint_energy.abs())
 }
 
+/// Message of the reactant-partition rejection.
+const REACTANT_PARTITION_REJECTION: &str = "PAFI reactant partition must be finite and positive";
+
+/// When a plane's correlation time is unresolved, look at the same samples
+/// without that refusal. A reactant partition with no width is a property of
+/// the profile, so it is reported ahead of the correlation-time refusal.
+/// Any other outcome leaves the correlation-time refusal in place.
+fn degenerate_reactant_partition(
+    plane_samples: &[PlaneSamples],
+    config: &PafiConfig,
+    quadrature: &Quadrature,
+    kbt: f64,
+    curvature: f64,
+    reactant_hessian_certified: bool,
+) -> Option<FluxError> {
+    let mut diagnostic = config.clone();
+    diagnostic.stats.require_resolved_correlation = false;
+    let estimates: Vec<PlaneEstimate> = plane_samples
+        .iter()
+        .map(|samples| estimate_plane(samples, &diagnostic))
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let gradients: Vec<f64> = estimates.iter().map(|estimate| estimate.gradient).collect();
+    let errors: Vec<f64> = estimates
+        .iter()
+        .map(|estimate| estimate.standard_error)
+        .collect();
+    let psi_means: Vec<f64> = estimates.iter().map(|estimate| estimate.psi_mean).collect();
+    let psi_ses: Vec<f64> = estimates.iter().map(|estimate| estimate.psi_se).collect();
+    let metric_weights = collect_plane_metric_weights(&estimates).ok()?;
+    let metric_ref = metric_weights
+        .as_ref()
+        .map(|(means, ses)| (means.as_slice(), ses.as_slice()));
+    match integrate_profile_with_metric(
+        quadrature,
+        &gradients,
+        &errors,
+        metric_ref,
+        Some((&psi_means, &psi_ses)),
+        kbt,
+        curvature,
+        reactant_hessian_certified,
+    ) {
+        Err(error @ FluxError::InvalidConfig(REACTANT_PARTITION_REJECTION)) => Some(error),
+        _ => None,
+    }
+}
+
 /// Integrate the PAFI free-energy profile and normalized rate along `path_images`.
 ///
 /// `path_images` has shape `(images, dof)`, one row per image, in the length
@@ -3666,7 +3714,9 @@ fn path_force_relative_error(arcs: &[f64], energies: &[f64], gradients: &[f64]) 
 /// - a plane normal degenerates, the mass-weighted Hessian at the first image
 ///   is not positive definite once zero modes are excluded when `dof <= 128`,
 ///   the reactant curvature along the first path normal is not finite and
-///   positive, or the dividing segment has zero width.
+///   positive, or the dividing segment has zero width. A zero-width dividing
+///   segment is reported even when a plane has not resolved its correlation
+///   time.
 ///
 /// [`FreeEnergyProfile::normalized_log_rate`] and
 /// [`FreeEnergyProfile::reactant_log_partition`] are authoritative for every
@@ -3822,10 +3872,27 @@ pub fn pafi_profile<E: DynamicsEngine + ?Sized>(
                 )?;
                 plane_samples[plane_index].extend(samples)?;
             }
-            let estimates: Vec<PlaneEstimate> = plane_samples
+            let estimates: Vec<PlaneEstimate> = match plane_samples
                 .iter()
                 .map(|samples| estimate_plane(samples, config))
-                .collect::<Result<_, _>>()?;
+                .collect::<Result<_, _>>()
+            {
+                Ok(estimates) => estimates,
+                Err(error @ FluxError::UnresolvedCorrelation { .. }) => {
+                    if let Some(partition) = degenerate_reactant_partition(
+                        &plane_samples,
+                        config,
+                        &quadrature,
+                        kbt,
+                        curvature,
+                        reactant_hessian_certified,
+                    ) {
+                        return Err(partition);
+                    }
+                    return Err(error);
+                }
+                Err(error) => return Err(error),
+            };
             let gradients: Vec<f64> = estimates.iter().map(|estimate| estimate.gradient).collect();
             let errors: Vec<f64> = estimates
                 .iter()

@@ -5,7 +5,7 @@
 
 - Current stable Rust with =clippy= and =rustfmt=.
 - =jq= and =rustup= for minimum supported Rust version (=rust-version = "1.89"=) checks.
-- Python 3.12+ and Emacs 29+ (=emacs-nox=) when building the Sphinx documentation from =docs/orgmode=.
+- Python 3.12 through 3.14 and Emacs 29+ (=emacs-nox=) when building the Sphinx documentation from =docs/orgmode=. The docs environment stays below Python 3.15 because PyO3 0.27 builds against Python 3.14 at most.
 - The =capnp= command-line tool when checking the =rgpot-session= or =lammpc=
   feature.
 - An installed =liblammpc= and its LAMMPS runtime when checking the =lammpc=

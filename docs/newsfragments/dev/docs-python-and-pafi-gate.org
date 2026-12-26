@@ -1,0 +1,2 @@
+The docs environment uses Python 3.12 through 3.14, which PyO3 0.27 can build against.
+The retained reactant-partition error text in the PAFI coverage gates is compiled only with =pafi-python=.

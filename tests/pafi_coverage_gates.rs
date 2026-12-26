@@ -4,6 +4,7 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
+#[cfg(feature = "pafi-python")]
 const REACTANT_PARTITION_ERROR: &str =
     "invalid configuration: PAFI reactant partition must be finite and positive";
 

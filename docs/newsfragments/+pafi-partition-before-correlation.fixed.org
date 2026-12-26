@@ -1,0 +1,1 @@
+When a PAFI plane has not resolved its correlation time, =pafi_profile= still reports a reactant partition with no width if the sampled profile never rises above its first plane.
