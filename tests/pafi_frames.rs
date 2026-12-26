@@ -790,8 +790,8 @@ fn frame_samplers_discard_equilibration_transient() {
         assert!(
             diff <= tol,
             "discarded transient mean {} differs from steady mean {} (tol {tol})",
-            t_plane.gradient,
-            s_plane.gradient
+            t_plane.average.gradient,
+            s_plane.average.gradient
         );
     }
 }

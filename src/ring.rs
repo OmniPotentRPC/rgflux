@@ -905,8 +905,10 @@ pub fn bead_study<S: PointSurface + Sync>(
             settings.masses.len()
         )));
     }
-    if !(settings.beta.is_finite() && settings.beta > 0.0)
-        || !(config.thermal.is_finite() && config.thermal > 0.0)
+    if !(settings.beta.is_finite()
+        && settings.beta > 0.0
+        && config.thermal.is_finite()
+        && config.thermal > 0.0)
     {
         return Err(SaddleError::Invalid(
             "ring PAFI beta and thermal energy must be finite and positive".into(),

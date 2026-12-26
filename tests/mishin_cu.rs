@@ -16462,6 +16462,7 @@ fn isolated_frame_band(
     let images: Vec<Array1<f64>> = found
         .band
         .frames()
+        .expect("band frames")
         .iter()
         .map(|frame| frame.positions.clone())
         .collect();
@@ -17074,7 +17075,7 @@ fn mask_rows(
             full_error: full.free_energy_error[dividing],
             slide_reactant: slide[0],
             slide_dividing: slide[1],
-            tau: samples[dividing].tau,
+            tau: samples[dividing].average.tau,
         };
         eprintln!(
             "share {:.2} atoms {} raw {:.6} ± {:.6} corrected {:.6} full {:.6} ± {:.6} slide {:.6} {:.6} c {:.6} {:.6} tau {:.2} jumps {} own {:.6}",

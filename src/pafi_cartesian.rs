@@ -146,6 +146,7 @@ use rgsaddle::relax::RelaxConfig;
 
 #[path = "pafi_frames.rs"]
 mod frames;
+#[cfg(feature = "capi")]
 pub(crate) use frames::check_dividing_plane;
 pub use frames::*;
 use rgsaddle::stats::{EquilibrationReport, Rng, block_mean, equilibrate};
