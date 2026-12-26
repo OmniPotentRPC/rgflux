@@ -97,7 +97,7 @@ impl OhTstRate {
 ///
 /// Non-exhaustive: start from [`RateMultiplicity::default`] and use setters.
 ///
-/// [`SymmetryUniqueRegion::from_crystal_operations`](rgsaddle::SymmetryUniqueRegion::from_crystal_operations)
+/// `rgsaddle::SymmetryUniqueRegion::from_crystal_operations`
 /// returns the two factors already split. The path multiplicity is the
 /// argument of [`Self::with_paths`]; the region's degeneracy is the in-plane
 /// factor.
