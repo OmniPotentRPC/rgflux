@@ -61,7 +61,7 @@ ci/check_rustdoc.sh
 
 `pixi run --locked -e docs docbld` exports `docs/orgmode/` through
 `meerkat.sphinx_site`, builds the rustdoc tree with every feature, builds
-the Sphinx site with warnings as errors, copies `target/doc` into `rustdoc/`,
+the Sphinx site with warnings as errors, copies `target/doc`, or `doc` under `CARGO_TARGET_DIR` when that is set, into `rustdoc/`,
 and writes `llms.txt` and `llms-full.txt` beside the HTML output. A push to
 `main` publishes `docs/build` to the `gh-pages` branch, which GitHub Pages
 serves at <https://rgflux.rgoswami.me/>.

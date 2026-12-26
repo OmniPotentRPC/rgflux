@@ -211,16 +211,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cc"
-version = "1.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d262e149917187838d5b42777c8253bcb64500067342904e7d429499a6f277e"
-dependencies = [
- "find-msvc-tools",
- "shlex",
-]
-
-[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -928,6 +918,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "memoffset"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
+dependencies = [
+ "autocfg",
+]
+
+[[package]]
 name = "metrology"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1512,6 +1511,8 @@ dependencies = [
  "rgpot-pair",
  "rgsaddle",
  "rgsafemath-core",
+ "serde",
+ "serde_json",
  "sha2",
  "thiserror 2.0.21",
 ]
@@ -1552,14 +1553,6 @@ name = "rgpot-pair"
 version = "3.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "01a2c15ee1589a5f0b095626fd98ea87bde883c1983936d23da97b5342f40596"
-dependencies = [
- "cc",
-]
-
-[[package]]
-name = "rgpot-pair"
-version = "3.7.0"
-source = "git+https://github.com/OmniPotentRPC/rgpot?rev=424629e5ba9c0948b8d6224f5b49c014ffb4ac7c#424629e5ba9c0948b8d6224f5b49c014ffb4ac7c"
 dependencies = [
  "cc",
 ]
@@ -1846,6 +1839,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "target-lexicon"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
+
+[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2036,6 +2035,12 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unindent"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2734a9ebeb5b6c72e53d2d1ef57ad41d1a4a9940fc87439f194d6f007da1bc34"
 
 [[package]]
 name = "url"

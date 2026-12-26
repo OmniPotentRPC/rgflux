@@ -138,6 +138,8 @@ fn committed_results() -> Value {
     serde_json::from_str(&text).expect("committed PAFI results must be JSON")
 }
 
+// `pafi-dimer-coverage` is built only with `pafi-python`.
+#[cfg(feature = "pafi-python")]
 #[test]
 fn zero_width_reactant_partition_repro_passes() {
     let native = env!("CARGO_BIN_EXE_pafi-dimer-coverage");

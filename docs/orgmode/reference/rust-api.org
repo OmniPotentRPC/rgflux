@@ -74,4 +74,4 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
 $ cargo doc --locked --no-deps --features capi,rgpot,rgpot-session --open
 #+end_src
 
-The =lammpc= feature runs a build script that looks for =liblammpc=, so =--all-features= needs that library, or =LAMMPC_LIB_DIR= set to any existing directory when only the documentation is built. =sphinx-build= copies =target/doc= into the site as =rustdoc/= when that directory exists.
+The =lammpc= feature runs a build script that looks for =liblammpc=, so =--all-features= needs that library, or =LAMMPC_LIB_DIR= set to any existing directory when only the documentation is built. =sphinx-build= copies =target/doc=, or =doc= under =CARGO_TARGET_DIR= when that is set, into the site as =rustdoc/= when that directory exists.

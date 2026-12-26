@@ -1,0 +1,3 @@
+The PAFI zero-width reactant-partition test runs only with =pafi-python=, the feature that builds =pafi-dimer-coverage=.
+The EAM table test names the element type of its zero force array, so the library tests compile with every feature.
+The documentation build copies rustdoc from =CARGO_TARGET_DIR= when that variable is set.

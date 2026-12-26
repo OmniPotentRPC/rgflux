@@ -802,7 +802,7 @@ mod tests {
             .energy_and_forces(far.view(), None)
             .expect("beyond cutoff");
         assert_eq!(far_energy, 0.0);
-        assert_eq!(far_forces, Array1::zeros(6));
+        assert_eq!(far_forces, Array1::<f64>::zeros(6));
     }
 
     #[test]
