@@ -545,7 +545,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2503 qualified public item paths.
+This inventory lists 2507 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -3014,6 +3014,7 @@ This inventory lists 2503 qualified public item paths.
 - =rgflux::ring::CartesianLayout::NonCartesian=
 - =rgflux::ring::CartesianLayout::Unknown=
 - =rgflux::ring::CartesianLayout::Wrapped=
+- =rgflux::ring::CartesianLayout::fmt=
 - =rgflux::ring::RingCon=
 - =rgflux::ring::RingCon::beads=
 - =rgflux::ring::RingCon::masses=
@@ -3023,7 +3024,10 @@ This inventory lists 2503 qualified public item paths.
 - =rgflux::ring::RingPolymer::beads=
 - =rgflux::ring::RingPolymer::beta=
 - =rgflux::ring::RingPolymer::dof=
+- =rgflux::ring::RingPolymer::eval=
+- =rgflux::ring::RingPolymer::excluded_modes=
 - =rgflux::ring::RingPolymer::hbar=
+- =rgflux::ring::RingPolymer::hessian_vector=
 - =rgflux::ring::RingPolymer::layout=
 - =rgflux::ring::RingPolymer::masses=
 - =rgflux::ring::RingPolymer::new=

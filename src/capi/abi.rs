@@ -233,23 +233,24 @@ pub struct RgfluxOps {
     pub pafi_transmission_config_default:
         Option<unsafe extern "C" fn(*mut RgfluxPafiTransmissionConfig) -> i32>,
     /// `rgflux_pafi_transmission` (ABI minor 3).
-    pub pafi_transmission: Option<
-        unsafe extern "C" fn(
-            *const RgfluxPafiTransmissionConfig,
-            i64,
-            i64,
-            *const f64,
-            *const f64,
-            *const f64,
-            *const i64,
-            *const f64,
-            *const f64,
-            Option<RgfluxPointSurfaceFn>,
-            *mut c_void,
-            *mut RgfluxPafiTransmissionReport,
-        ) -> i32,
-    >,
+    pub pafi_transmission: Option<RgfluxPafiTransmissionFn>,
 }
+
+/// The `rgflux_pafi_transmission` entry of [`RgfluxOps`].
+type RgfluxPafiTransmissionFn = unsafe extern "C" fn(
+    *const RgfluxPafiTransmissionConfig,
+    i64,
+    i64,
+    *const f64,
+    *const f64,
+    *const f64,
+    *const i64,
+    *const f64,
+    *const f64,
+    Option<RgfluxPointSurfaceFn>,
+    *mut c_void,
+    *mut RgfluxPafiTransmissionReport,
+) -> i32;
 
 /// Function pointers in [`RgfluxOps`].
 const OPERATIONS: usize = 30;

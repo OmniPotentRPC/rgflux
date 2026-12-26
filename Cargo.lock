@@ -1570,6 +1570,7 @@ dependencies = [
  "minimage",
  "ndarray",
  "rayon",
+ "readcon-core",
  "rgmin",
  "rgsafemath-core",
  "thiserror 2.0.21",
