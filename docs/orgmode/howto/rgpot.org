@@ -45,7 +45,7 @@ The relaxed minimum sits at \(x = -0.372\), close to the \(A\)-anchored basin pr
 * An embedded-atom table
 With the feature =rgpot=, =rgpot_core::eam_table= reads the =funcfl=, =setfl= and Finnis-Sinclair files of LAMMPS. =EamTablePotential::force= returns the energy and the forces of a periodic cell, and a =PointSurface= returns the gradient, so the wrapper changes the sign:
 
-#+INCLUDE: "../../../examples/cu_vacancy_adaptive.rs" src rust :lines "46-70"
+#+INCLUDE: "../../../examples/cu_vacancy_adaptive.rs" src rust :lines "56-80"
 
 Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A potential that comes as a =PotentialImpl= handle, which =EamTablePotential::into_potential= also makes, needs no wrapper: =engine::rgpot::RgpotSurface= is a =ForceSurface= over it.
 
