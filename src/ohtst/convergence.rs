@@ -9,6 +9,8 @@
 //! r = 2, c = 1/2 case of Vats and Flegal, Biometrika 109, 1 (2022),
 //! doi:10.1093/biomet/asab049: `2 Σ_b − Σ_{b/2}`.
 
+use crate::stats::SERIES_FLAT_TOL;
+
 /// Upper `probability` quantile of the Fisher F law with the given degrees.
 ///
 /// `P(F <= x) = I_z(d1 / 2, d2 / 2)` with `z = d1 x / (d1 x + d2)`. The root
@@ -52,10 +54,19 @@ pub(crate) fn f_quantile(probability: f64, d1: f64, d2: f64) -> f64 {
 
 /// Sokal's integrated autocorrelation time, and whether the sum still saw a
 /// positive autocorrelation when it hit its lag cap. A capped sum has not
-/// resolved the correlation time.
+/// resolved the correlation time. Records that differ only by the rounding of
+/// terms of order one count as constant, as a force that cancels to zero does.
 pub(crate) fn integrated_correlation(values: &[f64]) -> (f64, bool) {
     let n = values.len();
     if n < 4 {
+        return (0.5, false);
+    }
+    let anchor = values[0];
+    let rounding = SERIES_FLAT_TOL * (1.0 + anchor.abs());
+    if values
+        .iter()
+        .all(|value| (value - anchor).abs() <= rounding)
+    {
         return (0.5, false);
     }
     let mean = values.iter().sum::<f64>() / n as f64;
@@ -65,9 +76,6 @@ pub(crate) fn integrated_correlation(values: &[f64]) -> (f64, bool) {
         variance += delta * delta;
     }
     variance /= n as f64;
-    if variance < 1.0e-30 {
-        return (0.5, false);
-    }
     let mut tau = 0.5_f64;
     let mut lag = 1usize;
     while lag < n / 4 || (n / 4 == 1 && lag == 1) {
@@ -334,9 +342,24 @@ pub(crate) fn scale_deviations(values: &mut [f64], factor: f64) {
 #[cfg(test)]
 mod tests {
     use super::{
-        chain_mean_error, chains_disagree, f_quantile, folded_split_rhat, lugsail_factor,
-        split_rhat,
+        chain_mean_error, chains_disagree, f_quantile, folded_split_rhat, integrated_correlation,
+        lugsail_factor, split_rhat,
     };
+
+    #[test]
+    fn records_equal_to_rounding_are_not_correlated() {
+        for value in [0.1, 1.344, -7.3, 63.5, -1234.5678] {
+            for records in [14, 2000] {
+                let series = vec![value; records];
+                assert_eq!(integrated_correlation(&series), (0.5, false), "{value}");
+            }
+        }
+        let mut cancelled = vec![0.0; 14];
+        cancelled[8..].fill(4.0 * f64::EPSILON);
+        assert_eq!(integrated_correlation(&cancelled), (0.5, false));
+        cancelled[8..].fill(1.0e-6);
+        assert!(integrated_correlation(&cancelled).0 > 1.0);
+    }
 
     #[test]
     fn the_inverse_normal_matches_the_95_percent_point() {

@@ -30,9 +30,7 @@ use rgsaddle::projector::{
     HyperplaneEnsemble, HyperplaneObservation, HyperplaneSampleBudget, HyperplaneSampler,
 };
 use rgsaddle::region::Region;
-use rgsaddle::stats::{
-    EquilibrationReport, Rng, autocorr_time, batch_blocks, block_mean, equilibrate,
-};
+use rgsaddle::stats::{EquilibrationReport, Rng, batch_blocks, block_mean, equilibrate};
 
 /// Random directions of the plane along which the centroid and the torque
 /// are followed: their correlation times join that of `ν · ∇V` in the block
@@ -2069,7 +2067,7 @@ impl TailSeries {
         std::iter::once(&self.along)
             .chain(&self.arms)
             .chain(&self.torques)
-            .map(|values| autocorr_time(values))
+            .map(|values| super::convergence::integrated_correlation(values).0)
             .fold(0.5, f64::max)
     }
 
@@ -2101,7 +2099,8 @@ fn pilot_report(
             "a pilot stationarity test needs four effective observations in each half".into(),
         ));
     }
-    let tau = autocorr_time(values);
+    let time = |values| super::convergence::integrated_correlation(values).0;
+    let tau = time(values);
     let n_eff = values.len() as f64 / (2.0 * tau).max(1.0);
     // Use equal even-length halves so a stationary period-two integrator
     // signal has the same phase balance on both sides. For the prescribed
@@ -2111,8 +2110,8 @@ fn pilot_report(
     let second = &values[values.len() - half..];
     let (mean_a, iid_error_a) = mean_and_error(first);
     let (mean_b, iid_error_b) = mean_and_error(second);
-    let error_a = iid_error_a * (2.0 * autocorr_time(first)).max(1.0).sqrt();
-    let error_b = iid_error_b * (2.0 * autocorr_time(second)).max(1.0).sqrt();
+    let error_a = iid_error_a * (2.0 * time(first)).max(1.0).sqrt();
+    let error_b = iid_error_b * (2.0 * time(second)).max(1.0).sqrt();
     let drift = (mean_a - mean_b).abs();
     let error = error_a.hypot(error_b);
     let sigma_multiple = (1.0 / false_rejection).sqrt();
