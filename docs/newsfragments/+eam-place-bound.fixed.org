@@ -1,0 +1,3 @@
+The density bound that decides whether the place index of an EAM table fits in an int no longer depends on the compiler.
+A compiler that fuses multiply and add, such as the default =g++= of Ubuntu 26.04 for x86-64-v3, put the bound one ulp lower and accepted a table that other builds refuse.
+=eam_table_bound.cc= holds the bound and is compiled with =-ffp-contract=off=.
