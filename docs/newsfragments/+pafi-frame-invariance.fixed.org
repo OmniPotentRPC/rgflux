@@ -12,4 +12,3 @@ A second seed gives 83.1±5.6 meV, and all nine agree with χ² 12.1 on 8 about 
 The minima of the planes put the zero-temperature barrier at 92.1 meV.
 =pafi_frames_agree_across_frames= checks the file, and =defect_pair_pafi_frames_planes.csv= holds every plane.
 The campaign uses its own frame, like every class: 80.2±4.6 meV at 300 K. Planes on the 65 atoms that carry 90 % of the steps, and on the 2678 that carry 99 %, give 84.2±4.8 and 73.4±4.7 meV with the same noise as the campaign frame, so the barrier falls as a plane takes in more of the far field.
-With every near-shell class and both isolated hops rated again this way, the 30 Å cell-decay V_iv is 202.0±20.6, 194.7±18.9 and 164.4±25.5 Ω at 300, 500 and 700 K, where the earlier estimator gave 228.2±22.5, 194.0±20.3 and 206.4±19.6 Ω.

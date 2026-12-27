@@ -16366,10 +16366,15 @@ fn network_notes() -> String {
                 "vector-pafi",
                 "vector-calibrated",
             ];
-            let values: Vec<f64> = steps
+            // A table assembled without the PAFI rates has no row for the last two steps.
+            let (steps, values): (Vec<&str>, Vec<f64>) = steps
                 .iter()
-                .map(|step| volume(temperature, &format!("{step}:{estimator}"), "30.0").0)
-                .collect();
+                .map(|step| {
+                    let (value, _) = volume(temperature, &format!("{step}:{estimator}"), "30.0");
+                    (*step, value)
+                })
+                .filter(|(_, value)| !value.is_nan())
+                .unzip();
             let moves: Vec<String> = steps
                 .windows(2)
                 .zip(values.windows(2))
