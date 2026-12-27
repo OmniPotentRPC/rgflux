@@ -92,7 +92,7 @@ The vacancy grid was declared before collection: 17 and 33 PAFI planes; `k_B T=0
 
 ## Build
 
-Build the native executable in release mode. Every source location is an explicit argument. The generated manifest pins `ndarray` to 0.17.2, `pyo3` to 0.27.2, `serde` to 1.0.229, and `serde_json` to 1.0.154. The script copies the committed `bench/pafi/Cargo.lock` into the build directory and runs `cargo build --release --locked`. It does not run `cargo generate-lockfile`. The build directory then contains `source-commits.json` with the `rgflux`, `rgpot`, and `rgsaddle` commits that were compiled.
+Build the native executable in release mode. Every source location is an explicit argument. The generated manifest pins `ndarray` to 0.17.2, `pyo3` to 0.29.3, `serde` to 1.0.229, and `serde_json` to 1.0.154. The script copies the committed `bench/pafi/Cargo.lock` into the build directory and runs `cargo build --release --locked`. It does not run `cargo generate-lockfile`. The build directory then contains `source-commits.json` with the `rgflux`, `rgpot`, and `rgsaddle` commits that were compiled.
 
 ```sh
 python3 bench/pafi/build_native.py \

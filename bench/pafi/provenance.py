@@ -21,7 +21,7 @@ LOCKFILE = ROOT / "Cargo.lock"
 
 NATIVE_CRATES = {
     "ndarray": "0.17.2",
-    "pyo3": "0.27.2",
+    "pyo3": "0.29.3",
     "serde": "1.0.229",
     "serde_json": "1.0.154",
 }
