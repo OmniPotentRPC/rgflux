@@ -1,0 +1,1 @@
+The PAFI benchmark has a =Cargo.toml= beside its =Cargo.lock=, so the weekly dependency check covers both and =cargo build= replaces =build_native.py=. =serde_json= moves to 1.0.157, which closes three advisories.

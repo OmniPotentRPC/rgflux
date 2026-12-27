@@ -92,19 +92,17 @@ The vacancy grid was declared before collection: 17 and 33 PAFI planes; `k_B T=0
 
 ## Build
 
-Build the native executable in release mode. Every source location is an explicit argument. The generated manifest pins `ndarray` to 0.17.2, `pyo3` to 0.29.3, `serde` to 1.0.229, and `serde_json` to 1.0.154. The script copies the committed `bench/pafi/Cargo.lock` into the build directory and runs `cargo build --release --locked`. It does not run `cargo generate-lockfile`. The build directory then contains `source-commits.json` with the `rgflux`, `rgpot`, and `rgsaddle` commits that were compiled.
+Build both native executables in release mode. `bench/pafi/Cargo.toml` names the `rgflux`, `rgpot`, and `rgsaddle` commits of `metadata.json` and pins `ndarray` to 0.17.2, `pyo3` to 0.29.3, `serde` to 1.0.230, and `serde_json` to 1.0.157. `bench/pafi/Cargo.lock` holds every other version. Cargo fetches the sources itself, so the build needs no checkout of them.
 
 ```sh
-python3 bench/pafi/build_native.py \
-  --cargo <cargo-executable> \
-  --rgflux-source <rgflux-source> \
-  --rgpot-source <rgpot-source> \
-  --rgsaddle-source <rgsaddle-source> \
-  --source bench/pafi/src/main.rs \
-  --build-dir <native-build-dir>
+cargo build --release --locked \
+  --manifest-path bench/pafi/Cargo.toml \
+  --target-dir <native-build-dir>
 ```
 
-Build a second release executable with `bench/pafi/src/vacancy.rs` as `--source`. Build the pinned rgpot Python package in release mode with Python bindings and the canonical fast neighbour stack enabled, while runtime ISA dispatch is disabled.
+`<native-build-dir>/release` then holds `rgflux-pafi-bench` for the dimer and `rgflux-pafi-vacancy` for the vacancy. The retained campaign built the same commits from a generated manifest, with the crate versions recorded in `metadata.json`. `bench/pafi/deny.toml` is the dependency policy of this build: it allows the pinned repositories, which the policy of rgflux does not.
+
+Build the pinned rgpot Python package in release mode with Python bindings and the canonical fast neighbour stack enabled, while runtime ISA dispatch is disabled.
 
 Configure LAMMPS in release mode with shared libraries, MPI, OpenMP, `EXTRA-FIX`, `OPENMP`, `MANYBODY`, `MOLECULE`, and `REPLICA`. Install its Python bindings and the PAFI driver from the recorded source revisions. Place the installed shared LAMMPS library beside the Python binding before running.
 
@@ -114,7 +112,7 @@ Choose CPU sets from the process affinity reported by the operating system. Run 
 
 ```sh
 python3 bench/pafi/run_campaign.py \
-  --native-bin <native-build-dir>/target/release/rgflux-pafi-bench \
+  --native-bin <native-build-dir>/release/rgflux-pafi-bench \
   --python <python-executable> \
   --reference-script bench/pafi/run_reference.py \
   --rgflux-source <rgflux-source> \
@@ -161,7 +159,8 @@ The retained campaign rejected the curved, 17 plane, `k_B T=0.05`, 64 sample run
 
 ```sh
 cargo test --release --locked \
-  --manifest-path <native-build-dir>/Cargo.toml \
+  --manifest-path bench/pafi/Cargo.toml \
+  --target-dir <native-build-dir> \
   reproduces_zero_width_reactant_partition
 ```
 
@@ -169,7 +168,7 @@ The command-line wrapper guards the same retained seed:
 
 ```sh
 python3 bench/pafi/repro_zero_width_reactant_partition.py \
-  --native-bin <native-build-dir>/target/release/rgflux-pafi-bench
+  --native-bin <native-build-dir>/release/rgflux-pafi-bench
 ```
 
 `analyze.py` labels a reactant partition rejection `reproduced_reactant_partition` only when the run has exactly the configuration in `REPRODUCED_REJECTION`, the configuration the wrapper builds its command from and checks in the printed record. Every other run with that error is `unclassified_reactant_partition`, because no record shows its cause.
@@ -177,7 +176,7 @@ python3 bench/pafi/repro_zero_width_reactant_partition.py \
 Generate the vacancy path once from the pinned rgsaddle revision:
 
 ```sh
-<vacancy-build-dir>/target/release/rgflux-pafi-bench generate \
+<native-build-dir>/release/rgflux-pafi-vacancy generate \
   --site-packages <rgpot-site-packages> \
   --output bench/pafi/raw/vacancy-path.json \
   --rgsaddle-sha <rgsaddle-sha>
@@ -189,7 +188,7 @@ Run the complete vacancy campaign:
 
 ```sh
 python3 bench/pafi/run_vacancy_campaign.py \
-  --native-bin <vacancy-build-dir>/target/release/rgflux-pafi-bench \
+  --native-bin <native-build-dir>/release/rgflux-pafi-vacancy \
   --site-packages <rgpot-site-packages> \
   --path bench/pafi/raw/vacancy-path.json \
   --python <python-executable> \
