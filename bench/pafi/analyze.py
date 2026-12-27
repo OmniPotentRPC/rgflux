@@ -1752,7 +1752,7 @@ def run(args):
         },
     }
     result["execution_summary"]["analysis_validation"] = validate_result(result)
-    args.output_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    args.output_json.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
 
     args.output_markdown.write_text(render_markdown(result))
 
