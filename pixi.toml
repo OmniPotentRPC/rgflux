@@ -44,7 +44,7 @@ sphinxcontrib-bibtex = ">=2.6"
 docbld = { cmd = "sphinx-build -W --keep-going -n docs/source docs/build", depends-on = ["rustdoc"] }
 
 [feature.docs.tasks.rustdoc]
-cmd = "mkdir -p target/empty-libs && LAMMPC_LIB_DIR=\"$PWD/target/empty-libs\" cargo doc --locked --no-deps --all-features"
+cmd = "bash ci/fetch_rgpot_cpp.sh && mkdir -p target/empty-libs && LAMMPC_LIB_DIR=\"$PWD/target/empty-libs\" cargo doc --locked --no-deps --all-features"
 
 # Remove with rand 0.10. rand 0.9 names a site that is gone:
 # https://github.com/rust-random/rand/pull/1692
