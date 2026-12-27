@@ -73,6 +73,7 @@ The site carries the =rustdoc= output of the crate, built from the same commit a
 * Build it from a checkout
 
 #+begin_src console
+$ bash ci/fetch_rgpot_cpp.sh
 $ cargo doc --locked --no-deps --features capi,rgpot,rgpot-session --open
 #+end_src
 

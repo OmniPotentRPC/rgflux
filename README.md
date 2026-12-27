@@ -94,6 +94,7 @@ export LAMMPC_LIB_DIR=/path/to/lammpc/lib
 export LD_LIBRARY_PATH="/path/to/lammpc/lib:/path/to/lammps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
+bash ci/fetch_rgpot_cpp.sh
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
 ```
 
