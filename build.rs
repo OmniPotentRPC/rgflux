@@ -1,6 +1,8 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=src/engine/eam_table_bridge.cc");
+    println!("cargo:rerun-if-changed=src/engine/eam_table_bound.cc");
+    println!("cargo:rerun-if-changed=src/engine/eam_table_bound.hpp");
     println!("cargo:rerun-if-env-changed=RGPOT_DIR");
     println!("cargo:rerun-if-env-changed=CXX");
     println!("cargo:rerun-if-env-changed=LAMMPC_DIR");
@@ -179,7 +181,14 @@ fn find_rgpot_cpp_core() -> Result<std::path::PathBuf, String> {
 fn contraction_off(src: &std::path::Path) -> bool {
     matches!(
         src.file_name().and_then(|name| name.to_str()),
-        Some("MinimumImage.cpp" | "exp.cc" | "exact_fma_hw.cc" | "PotHelpers.cc" | "Slices.cc")
+        Some(
+            "eam_table_bound.cc"
+                | "MinimumImage.cpp"
+                | "exp.cc"
+                | "exact_fma_hw.cc"
+                | "PotHelpers.cc"
+                | "Slices.cc"
+        )
     )
 }
 
@@ -278,6 +287,7 @@ fn compile_rgpot_eam_table_bridge() -> Result<(), Box<dyn std::error::Error>> {
     let cxx = cxx_compiler();
     let mut sources = vec![
         std::path::PathBuf::from("src/engine/eam_table_bridge.cc"),
+        std::path::PathBuf::from("src/engine/eam_table_bound.cc"),
         cpp_core.join("rgpot/EAMTable/EAMTablePot.cc"),
         cpp_core.join("rgpot/nlist/Neighbours.cc"),
         cpp_core.join("rgpot/nlist/MinimumImage.cpp"),
