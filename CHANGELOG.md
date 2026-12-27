@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - =balanced_barriers= scales its inverse-variance weights by the smaller error, and =balanced_barriers= and =anchored_barriers= refuse a result that is not finite.
-- The near-shell rates of the copper V_iv that carry its weight are PAFI free-energy rates on own-frame planes, recorded in =benchmarks/defect_pair_network_pafi.csv=, =benchmarks/defect_pair_network_sensitivity.csv= and =benchmarks/defect_pair_network_volume.csv=.
+- The near-shell hop classes that carry the weight of the copper V_iv have PAFI free-energy rates on own-frame planes in =benchmarks/defect_pair_network_pafi.csv=, and =benchmarks/defect_pair_network_sensitivity.csv= ranks the classes.
 
 ## [3.1.0] - 2026-12-25
 
