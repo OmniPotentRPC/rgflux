@@ -195,8 +195,16 @@ class MissingInputTests(unittest.TestCase):
             self.assertIn(str(path), collapsed)
 
 
+# Commits of main with the sources of a recorded commit that is on no trunk.
+# rgflux: src/ and build.rs are the same. rgpot: every file is the same.
+SAME_SOURCES = {
+    "6b29c62bd63b29e788dd5a30387c07ee4c1a3d67": "a8e06d667371419e6b049931fa9e29b28a8fda3f",
+    "424629e5ba9c0948b8d6224f5b49c014ffb4ac7c": "65acf9f00e2fb5016bedc68529e7d614afb67319",
+}
+
+
 class LockedBuildTests(unittest.TestCase):
-    def test_native_build_uses_the_recorded_revisions(self):
+    def test_native_build_uses_the_recorded_sources(self):
         metadata = json.loads((RAW / "metadata.json").read_text())
         manifest = tomllib.loads((ROOT / "Cargo.toml").read_text())
         lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
@@ -210,7 +218,8 @@ class LockedBuildTests(unittest.TestCase):
             ("rgpot-pair", "rgpot"),
             ("rgsaddle", "rgsaddle"),
         ):
-            commit = metadata["source_commits"][repository]
+            recorded = metadata["source_commits"][repository]
+            commit = SAME_SOURCES.get(recorded, recorded)
             self.assertEqual(manifest["dependencies"][name]["rev"], commit)
             self.assertEqual(locked[name], commit)
         self.assertEqual(locked["rgmin"], metadata["rgmin_sha"])

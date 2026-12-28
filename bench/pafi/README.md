@@ -92,7 +92,7 @@ The vacancy grid was declared before collection: 17 and 33 PAFI planes; `k_B T=0
 
 ## Build
 
-Build both native executables in release mode. `bench/pafi/Cargo.toml` names the `rgflux`, `rgpot`, and `rgsaddle` commits of `metadata.json` and pins `ndarray` to 0.17.2, `pyo3` to 0.29.3, `serde` to 1.0.230, and `serde_json` to 1.0.157. `bench/pafi/Cargo.lock` holds every other version. Cargo fetches the sources itself, so the build needs no checkout of them.
+Build both native executables in release mode. `bench/pafi/Cargo.toml` names commits of `main` with the `rgflux`, `rgpot`, and `rgsaddle` sources that `metadata.json` records, and pins `ndarray` to 0.17.2, `pyo3` to 0.29.3, `serde` to 1.0.230, and `serde_json` to 1.0.157. `bench/pafi/Cargo.lock` holds every other version. Cargo fetches the sources itself, so the build needs no checkout of them.
 
 ```sh
 cargo build --release --locked \
@@ -100,7 +100,7 @@ cargo build --release --locked \
   --target-dir <native-build-dir>
 ```
 
-`<native-build-dir>/release` then holds `rgflux-pafi-bench` for the dimer and `rgflux-pafi-vacancy` for the vacancy. The retained campaign built the same commits from a generated manifest, with the crate versions recorded in `metadata.json`. `bench/pafi/deny.toml` is the dependency policy of this build: it allows the pinned repositories, which the policy of rgflux does not.
+`<native-build-dir>/release` then holds `rgflux-pafi-bench` for the dimer and `rgflux-pafi-vacancy` for the vacancy. The retained campaign built the same sources from a generated manifest, with the crate versions recorded in `metadata.json`. `bench/pafi/deny.toml` is the dependency policy of this build: it allows the pinned repositories, which the policy of rgflux does not.
 
 Build the pinned rgpot Python package in release mode with Python bindings and the canonical fast neighbour stack enabled, while runtime ISA dispatch is disabled.
 

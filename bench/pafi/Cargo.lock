@@ -1036,14 +1036,13 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 [[package]]
 name = "rgflux"
 version = "0.1.0"
-source = "git+https://github.com/OmniPotentRPC/rgflux?rev=6b29c62bd63b29e788dd5a30387c07ee4c1a3d67#6b29c62bd63b29e788dd5a30387c07ee4c1a3d67"
+source = "git+https://github.com/OmniPotentRPC/rgflux?rev=a8e06d667371419e6b049931fa9e29b28a8fda3f#a8e06d667371419e6b049931fa9e29b28a8fda3f"
 dependencies = [
  "eindir-core",
  "ndarray",
  "pkg-config",
  "rand",
  "rgmin 0.6.0 (git+https://github.com/OmniPotentRPC/rgmin?rev=eb8d3e4123183bd3f5ca82852332eeddb5d17f54)",
- "rgpot-pair",
  "rgsaddle",
  "thiserror 2.0.21",
 ]
@@ -1092,7 +1091,7 @@ dependencies = [
 [[package]]
 name = "rgpot-pair"
 version = "3.7.0"
-source = "git+https://github.com/OmniPotentRPC/rgpot?rev=424629e5ba9c0948b8d6224f5b49c014ffb4ac7c#424629e5ba9c0948b8d6224f5b49c014ffb4ac7c"
+source = "git+https://github.com/OmniPotentRPC/rgpot?rev=65acf9f00e2fb5016bedc68529e7d614afb67319#65acf9f00e2fb5016bedc68529e7d614afb67319"
 dependencies = [
  "cc",
 ]
