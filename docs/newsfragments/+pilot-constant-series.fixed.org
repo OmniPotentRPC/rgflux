@@ -1,0 +1,1 @@
+The correlation time of the OH-TST pilots and of their block widths counts records that are equal to rounding as constant, with the relative tolerance =SERIES_FLAT_TOL= in place of a fixed variance of 1e-30.
