@@ -1036,14 +1036,15 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 [[package]]
 name = "rgflux"
 version = "0.1.0"
+source = "git+https://github.com/OmniPotentRPC/rgflux?rev=6b29c62bd63b29e788dd5a30387c07ee4c1a3d67#6b29c62bd63b29e788dd5a30387c07ee4c1a3d67"
 dependencies = [
  "eindir-core",
  "ndarray",
  "pkg-config",
  "rand",
  "rgmin 0.6.0 (git+https://github.com/OmniPotentRPC/rgmin?rev=eb8d3e4123183bd3f5ca82852332eeddb5d17f54)",
- "rgpot-pair 3.7.0 (git+https://github.com/OmniPotentRPC/rgpot?rev=424629e5ba9c0948b8d6224f5b49c014ffb4ac7c)",
- "rgsaddle 0.5.0 (git+https://github.com/OmniPotentRPC/rgsaddle?rev=92a74493d16364a1ba8542a63598ce8bcee5387c)",
+ "rgpot-pair",
+ "rgsaddle",
  "thiserror 2.0.21",
 ]
 
@@ -1054,8 +1055,8 @@ dependencies = [
  "ndarray",
  "pyo3",
  "rgflux",
- "rgpot-pair 3.7.0",
- "rgsaddle 0.5.0",
+ "rgpot-pair",
+ "rgsaddle",
  "serde",
  "serde_json",
 ]
@@ -1091,31 +1092,9 @@ dependencies = [
 [[package]]
 name = "rgpot-pair"
 version = "3.7.0"
-dependencies = [
- "cc",
-]
-
-[[package]]
-name = "rgpot-pair"
-version = "3.7.0"
 source = "git+https://github.com/OmniPotentRPC/rgpot?rev=424629e5ba9c0948b8d6224f5b49c014ffb4ac7c#424629e5ba9c0948b8d6224f5b49c014ffb4ac7c"
 dependencies = [
  "cc",
-]
-
-[[package]]
-name = "rgsaddle"
-version = "0.5.0"
-dependencies = [
- "dlpk",
- "eindir-core",
- "faer",
- "linkcell",
- "minimage",
- "ndarray",
- "rayon",
- "rgmin 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1125,6 +1104,7 @@ source = "git+https://github.com/OmniPotentRPC/rgsaddle?rev=92a74493d16364a1ba85
 dependencies = [
  "dlpk",
  "eindir-core",
+ "faer",
  "linkcell",
  "minimage",
  "ndarray",
@@ -1169,9 +1149,9 @@ checksum = "1bc711410fbe7399f390ca1c3b60ad0f53f80e95c5eb935e52268a0e2cd49acc"
 
 [[package]]
 name = "serde"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
@@ -1179,18 +1159,18 @@ dependencies = [
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1199,9 +1179,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

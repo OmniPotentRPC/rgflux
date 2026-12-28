@@ -17,14 +17,19 @@ VACANCY_RAW = RAW_ROOT / "vacancy"
 METADATA_PATH = RAW_ROOT / "metadata.json"
 VACANCY_PATH = RAW_ROOT / "vacancy-path.json"
 VACANCY_STATIC = RAW_ROOT / "vacancy-static.json"
-LOCKFILE = ROOT / "Cargo.lock"
 
-NATIVE_CRATES = {
-    "ndarray": "0.17.2",
-    "pyo3": "0.29.3",
-    "serde": "1.0.229",
-    "serde_json": "1.0.154",
-}
+
+def native_crates():
+    dependencies = tomllib.loads((ROOT / "Cargo.toml").read_text())["dependencies"]
+    found = {}
+    for name in ("ndarray", "pyo3", "serde", "serde_json"):
+        entry = dependencies[name]
+        requirement = entry["version"] if isinstance(entry, dict) else entry
+        found[name] = requirement.removeprefix("=")
+    return found
+
+
+NATIVE_CRATES = native_crates()
 
 PYTHON_PACKAGES = ("mpi4py", "numpy", "pandas", "pafi", "rgpot", "scipy")
 
