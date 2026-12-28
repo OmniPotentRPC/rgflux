@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import check_dependency_pins
-from check_dependency_pins import ROOT, check_manifests
+from check_dependency_pins import ROOT, check_duplicates, check_manifests
 
 
 def stub_metadata(where: Path):
@@ -39,6 +39,20 @@ class PatchTableTest(unittest.TestCase):
         errors = check_manifests(ROOT, ".")
         patch_lines = [line for line in errors if "[patch]" in line]
         self.assertEqual(patch_lines, [], patch_lines)
+
+
+class DuplicateTest(unittest.TestCase):
+    def duplicates(self, name: str) -> list[str]:
+        tree = f"{name} v0.12.1\n\n{name} v0.14.1\n"
+        with mock.patch.object(check_dependency_pins, "cargo", lambda args, cwd: tree):
+            return check_duplicates(ROOT, ".", [])
+
+    def test_second_copy_is_reported(self) -> None:
+        errors = self.duplicates("rgmin")
+        self.assertTrue(any("more than one copy of rgmin" in e for e in errors), errors)
+
+    def test_split_crate_may_have_two_copies(self) -> None:
+        self.assertEqual(self.duplicates("rgsafemath-core"), [])
 
 
 if __name__ == "__main__":
