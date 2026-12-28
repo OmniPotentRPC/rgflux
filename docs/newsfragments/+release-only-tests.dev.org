@@ -1,0 +1,1 @@
+CI runs =tests/ring_pafi.rs= in a release build. Its test =bead_study_tracks_the_partition_function= is compiled only without debug assertions, so no job ran it before.
