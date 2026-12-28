@@ -7,7 +7,10 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import tomllib
 import unittest
+
+from provenance import NATIVE_CRATES
 
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -193,72 +196,29 @@ class MissingInputTests(unittest.TestCase):
 
 
 class LockedBuildTests(unittest.TestCase):
-    def test_native_build_pins_versions_and_uses_the_lockfile(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            log = root / "cargo.log"
-            cargo = root / "cargo"
-            write_script(
-                cargo,
-                "#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$CARGO_LOG\"\nexit 0\n",
-            )
-            rgflux = git_repository(root / "rgflux", "README", "rgflux\n")
-            rgpot = git_repository(root / "rgpot", "README", "rgpot\n")
-            (rgpot / "rgpot-pair").mkdir()
-            rgsaddle = git_repository(root / "rgsaddle", "README", "rgsaddle\n")
-            build = root / "build"
-            env = os.environ.copy()
-            env["CARGO_LOG"] = str(log)
-            completed = subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "build_native.py"),
-                    "--cargo",
-                    str(cargo),
-                    "--rgflux-source",
-                    str(rgflux),
-                    "--rgpot-source",
-                    str(rgpot),
-                    "--rgsaddle-source",
-                    str(rgsaddle),
-                    "--source",
-                    str(ROOT / "src" / "main.rs"),
-                    "--build-dir",
-                    str(build),
-                ],
-                capture_output=True,
-                text=True,
-                env=env,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            manifest = (build / "Cargo.toml").read_text()
-            self.assertIn('ndarray = "=0.17.2"', manifest)
-            self.assertIn('version = "=0.29.3"', manifest)
-            self.assertIn('version = "=1.0.229"', manifest)
-            self.assertIn('serde_json = "=1.0.154"', manifest)
-            self.assertNotIn('ndarray = "0.17"', manifest)
-            self.assertNotIn('version = "0.29"', manifest)
-            self.assertNotIn('version = "1"', manifest)
-            invoked = log.read_text()
-            self.assertNotIn("generate-lockfile", invoked)
-            self.assertIn("build", invoked)
-            self.assertIn("--locked", invoked)
-            self.assertIn("--release", invoked)
-            self.assertEqual(
-                (build / "Cargo.lock").read_bytes(),
-                (ROOT / "Cargo.lock").read_bytes(),
-            )
-            recorded = json.loads((build / "source-commits.json").read_text())
-            for name, path in (
-                ("rgflux", rgflux),
-                ("rgpot", rgpot),
-                ("rgsaddle", rgsaddle),
-            ):
-                head = subprocess.check_output(
-                    ["git", "-C", str(path), "rev-parse", "HEAD"],
-                    text=True,
-                ).strip()
-                self.assertEqual(recorded[name], head)
+    def test_native_build_uses_the_recorded_revisions(self):
+        metadata = json.loads((RAW / "metadata.json").read_text())
+        manifest = tomllib.loads((ROOT / "Cargo.toml").read_text())
+        lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
+        locked = {
+            package["name"]: package["source"].rpartition("#")[2]
+            for package in lock["package"]
+            if package.get("source", "").startswith("git+")
+        }
+        for name, repository in (
+            ("rgflux", "rgflux"),
+            ("rgpot-pair", "rgpot"),
+            ("rgsaddle", "rgsaddle"),
+        ):
+            commit = metadata["source_commits"][repository]
+            self.assertEqual(manifest["dependencies"][name]["rev"], commit)
+            self.assertEqual(locked[name], commit)
+        self.assertEqual(locked["rgmin"], metadata["rgmin_sha"])
+
+    def test_native_crates_are_the_locked_ones(self):
+        lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
+        locked = {(package["name"], package["version"]) for package in lock["package"]}
+        self.assertLessEqual(set(NATIVE_CRATES.items()), locked)
 
 
 class CampaignRecordTests(unittest.TestCase):

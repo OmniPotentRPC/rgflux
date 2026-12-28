@@ -1,0 +1,26 @@
+# The native engines of the recorded campaign. The revisions are those in
+# raw/metadata.json, so this build repeats the retained runs. The current
+# sources build the same programs with the `pafi-python` feature of rgflux.
+[package]
+name = "rgflux-pafi-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[[bin]]
+name = "rgflux-pafi-bench"
+path = "src/main.rs"
+
+[[bin]]
+name = "rgflux-pafi-vacancy"
+path = "src/vacancy.rs"
+
+[dependencies]
+ndarray = "=0.17.2"
+pyo3 = { version = "=0.29.3", features = ["auto-initialize"] }
+rgflux = { git = "https://github.com/OmniPotentRPC/rgflux", rev = "6b29c62bd63b29e788dd5a30387c07ee4c1a3d67" }
+rgpot-pair = { git = "https://github.com/OmniPotentRPC/rgpot", rev = "424629e5ba9c0948b8d6224f5b49c014ffb4ac7c" }
+rgsaddle = { git = "https://github.com/OmniPotentRPC/rgsaddle", rev = "92a74493d16364a1ba8542a63598ce8bcee5387c" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
