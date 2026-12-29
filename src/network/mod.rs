@@ -191,6 +191,7 @@
 //!   state rate processes*. Journal of Physics and Chemistry of Solids, 3,
 //!   121-127. <https://doi.org/10.1016/0022-3697(57)90059-8>
 
+mod capacity;
 mod elimination;
 mod reversible;
 mod table;
@@ -199,6 +200,11 @@ use rgsafemath_core::exact_sum_f64;
 
 use crate::error::FluxError;
 
+pub use capacity::{
+    CapacityBracket, CapacityPcgConfig, CapacityPreconditioner, CapacitySolveResult,
+    SpanningForest, StarMeshCapacity, capacity_bracket_f64, capacity_bracket_wide,
+    shortest_resistance_forest, solve_capacity_pcg, star_mesh_capacity_ledger,
+};
 pub use reversible::{BalanceTest, ReversibleFit, fit_reversible_counts, fit_reversible_rates};
 pub use table::{Generator, Jump, RateTable, StateKind, Walk, WalkEnd};
 
