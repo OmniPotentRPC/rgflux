@@ -15,7 +15,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rgsafemath_core::{Binary128, Binary128Interval};
+
 use crate::error::FluxError;
+
+const TWO_POW_NEG_113: Binary128 = Binary128::from_bits(0, (16_383 - 113) << 48);
 
 /// Verify IEEE 754 gradual underflow is active (not FTZ/DAZ).
 fn check_gradual_underflow() -> Result<(), FluxError> {
@@ -117,422 +121,22 @@ impl Iv64 {
     }
 }
 
-/// Software 113-bit significand floating-point number with unbounded `i32`
-/// exponent and exact directed rounding.
-///
-/// Represents `0` when `sig == 0`, otherwise `(-1)^neg * sig * 2^exp` with
-/// `2^112 <= sig < 2^113`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct WideFloat {
-    neg: bool,
-    sig: u128,
-    exp: i32,
-}
-
-impl WideFloat {
-    const ZERO: Self = Self {
-        neg: false,
-        sig: 0,
-        exp: 0,
-    };
-    const MIN_NORM: u128 = 1_u128 << 112;
-    const MAX_NORM: u128 = 1_u128 << 113;
-
-    /// Exact conversion from any finite `f64`.
-    fn from_f64(x: f64) -> Self {
-        if x == 0.0 {
-            return Self::ZERO;
-        }
-        let neg = x.is_sign_negative();
-        let bits = x.abs().to_bits();
-        let exp_bits = ((bits >> 52) & 0x7ff) as i32;
-        let frac = bits & 0x000f_ffff_ffff_ffff;
-        if exp_bits == 0 {
-            let raw = u128::from(frac);
-            let msb = 127 - raw.leading_zeros() as i32;
-            let shift = 112 - msb;
-            Self {
-                neg,
-                sig: raw << shift,
-                exp: -1074 - shift,
-            }
-        } else {
-            let raw = (1_u128 << 52) | u128::from(frac);
-            Self {
-                neg,
-                sig: raw << 60,
-                exp: exp_bits - 1135,
-            }
-        }
+/// Tight outward square of an arbitrary-sign [`Binary128Interval`].
+#[inline]
+fn wide_square(iv: Binary128Interval) -> Binary128Interval {
+    let mut al = Binary128::ZERO;
+    if iv.lo.gt(Binary128::ZERO) {
+        al = iv.lo;
     }
-
-    #[inline]
-    fn is_zero(self) -> bool {
-        self.sig == 0
+    if iv.hi.lt(Binary128::ZERO) {
+        al = iv.hi.neg();
     }
-
-    #[inline]
-    fn is_positive(self) -> bool {
-        self.sig != 0 && !self.neg
+    let ah = iv.lo.abs().max(iv.hi.abs());
+    if ah.is_zero() {
+        return Binary128Interval::ZERO;
     }
-
-    #[inline]
-    fn is_negative(self) -> bool {
-        self.sig != 0 && self.neg
-    }
-
-    #[inline]
-    fn neg(self) -> Self {
-        if self.sig == 0 {
-            Self::ZERO
-        } else {
-            Self {
-                neg: !self.neg,
-                sig: self.sig,
-                exp: self.exp,
-            }
-        }
-    }
-
-    #[inline]
-    fn abs(self) -> Self {
-        Self {
-            neg: false,
-            sig: self.sig,
-            exp: self.exp,
-        }
-    }
-
-    fn cmp_mag(self, other: Self) -> std::cmp::Ordering {
-        match (self.sig == 0, other.sig == 0) {
-            (true, true) => std::cmp::Ordering::Equal,
-            (true, false) => std::cmp::Ordering::Less,
-            (false, true) => std::cmp::Ordering::Greater,
-            (false, false) => self.exp.cmp(&other.exp).then(self.sig.cmp(&other.sig)),
-        }
-    }
-
-    fn cmp_val(self, other: Self) -> std::cmp::Ordering {
-        if self.sig == 0 && other.sig == 0 {
-            return std::cmp::Ordering::Equal;
-        }
-        if self.sig == 0 {
-            return if other.neg {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Less
-            };
-        }
-        if other.sig == 0 {
-            return if self.neg {
-                std::cmp::Ordering::Less
-            } else {
-                std::cmp::Ordering::Greater
-            };
-        }
-        match (self.neg, other.neg) {
-            (true, false) => std::cmp::Ordering::Less,
-            (false, true) => std::cmp::Ordering::Greater,
-            (false, false) => self.cmp_mag(other),
-            (true, true) => other.cmp_mag(self),
-        }
-    }
-
-    fn max_val(self, other: Self) -> Self {
-        if self.cmp_val(other) == std::cmp::Ordering::Less {
-            other
-        } else {
-            self
-        }
-    }
-
-    fn normalize_round(
-        neg: bool,
-        mut sig: u128,
-        mut exp: i32,
-        mut sticky: bool,
-        round_up: bool,
-    ) -> Self {
-        if sig == 0 && !sticky {
-            return Self::ZERO;
-        }
-        if sig == 0 {
-            return Self::ZERO;
-        }
-        while sig >= Self::MAX_NORM {
-            sticky |= (sig & 1) != 0;
-            sig >>= 1;
-            exp += 1;
-        }
-        while sig < Self::MIN_NORM {
-            sig <<= 1;
-            exp -= 1;
-        }
-        let away = (!neg && round_up) || (neg && !round_up);
-        if sticky && away {
-            sig += 1;
-            if sig == Self::MAX_NORM {
-                sig >>= 1;
-                exp += 1;
-            }
-        }
-        Self { neg, sig, exp }
-    }
-
-    /// Exact directed addition: returns `>= self + rhs` when `round_up`, else `<= self + rhs`.
-    fn add_directed(self, rhs: Self, round_up: bool) -> Self {
-        if self.sig == 0 {
-            return rhs;
-        }
-        if rhs.sig == 0 {
-            return self;
-        }
-        let (a, b) = if self.cmp_mag(rhs) == std::cmp::Ordering::Less {
-            (rhs, self)
-        } else {
-            (self, rhs)
-        };
-        let diff = (a.exp - b.exp) as u32;
-        if a.neg == b.neg {
-            let (shifted, sticky) = if diff == 0 {
-                (b.sig, false)
-            } else if diff < 128 {
-                let mask = (1_u128 << diff) - 1;
-                (b.sig >> diff, (b.sig & mask) != 0)
-            } else {
-                (0_u128, true)
-            };
-            let sum = a.sig + shifted;
-            Self::normalize_round(a.neg, sum, a.exp, sticky, round_up)
-        } else if diff == 0 {
-            let d = a.sig - b.sig;
-            if d == 0 {
-                Self::ZERO
-            } else {
-                Self::normalize_round(a.neg, d, a.exp, false, round_up)
-            }
-        } else if diff == 1 {
-            let d = (a.sig << 1) - b.sig;
-            Self::normalize_round(a.neg, d, a.exp - 1, false, round_up)
-        } else {
-            let shift = diff - 2;
-            let (shifted, sticky) = if shift == 0 {
-                (b.sig, false)
-            } else if shift < 128 {
-                let mask = (1_u128 << shift) - 1;
-                (b.sig >> shift, (b.sig & mask) != 0)
-            } else {
-                (0_u128, true)
-            };
-            let raw = (a.sig << 2) - shifted - u128::from(sticky);
-            Self::normalize_round(a.neg, raw, a.exp - 2, sticky, round_up)
-        }
-    }
-
-    /// Exact directed multiplication for finite operands.
-    fn mul_directed(self, rhs: Self, round_up: bool) -> Self {
-        if self.sig == 0 || rhs.sig == 0 {
-            return Self::ZERO;
-        }
-        let neg = self.neg ^ rhs.neg;
-        let (hi, lo) = mul_u128_wide(self.sig, rhs.sig);
-        let bit_pos = if (hi >> 97) != 0 { 225_u32 } else { 224_u32 };
-        let shift = bit_pos - 112;
-        let sig = (hi << (128 - shift)) | (lo >> shift);
-        let sticky = (lo & ((1_u128 << shift) - 1)) != 0;
-        let exp = self.exp + rhs.exp + (shift as i32);
-        Self::normalize_round(neg, sig, exp, sticky, round_up)
-    }
-
-    /// Exact directed division for nonnegative `self` and strictly positive `rhs`.
-    fn div_pos_directed(self, rhs: Self, round_up: bool) -> Self {
-        debug_assert!(!self.neg && rhs.is_positive());
-        if self.sig == 0 {
-            return Self::ZERO;
-        }
-        let mut q = 0_u128;
-        let mut rem = self.sig;
-        let mut exp = self.exp - rhs.exp - 113;
-        if rem >= rhs.sig {
-            rem -= rhs.sig;
-            q = 1;
-        }
-        for _ in 0..113 {
-            rem <<= 1;
-            q <<= 1;
-            if rem >= rhs.sig {
-                rem -= rhs.sig;
-                q |= 1;
-            }
-        }
-        let mut sticky = rem != 0;
-        if q >= Self::MAX_NORM {
-            sticky |= (q & 1) != 0;
-            q >>= 1;
-            exp += 1;
-        }
-        Self::normalize_round(false, q, exp, sticky, round_up)
-    }
-
-    /// Exact directed conversion to IEEE 754 `f64`.
-    fn to_f64_directed(self, round_up: bool) -> f64 {
-        if self.sig == 0 {
-            return 0.0;
-        }
-        let away = (!self.neg && round_up) || (self.neg && !round_up);
-        let e_msb = self.exp + 112;
-        if e_msb > 1023 {
-            return if away {
-                if self.neg {
-                    f64::NEG_INFINITY
-                } else {
-                    f64::INFINITY
-                }
-            } else if self.neg {
-                -f64::MAX
-            } else {
-                f64::MAX
-            };
-        }
-        let sign_bit = u64::from(self.neg) << 63;
-        if e_msb >= -1022 {
-            let mut mant = (self.sig >> 60) as u64;
-            let rem = self.sig & ((1_u128 << 60) - 1);
-            let mut biased = (e_msb + 1023) as u64;
-            if rem != 0 && away {
-                mant += 1;
-                if mant == (1_u64 << 53) {
-                    mant >>= 1;
-                    biased += 1;
-                    if biased >= 0x7ff {
-                        return if self.neg {
-                            f64::NEG_INFINITY
-                        } else {
-                            f64::INFINITY
-                        };
-                    }
-                }
-            }
-            f64::from_bits(sign_bit | (biased << 52) | (mant & 0x000f_ffff_ffff_ffff))
-        } else {
-            let shift = (-962 - e_msb) as u32;
-            let (mut mant, rem_nonzero) = if shift < 128 {
-                let mask = (1_u128 << shift) - 1;
-                ((self.sig >> shift) as u64, (self.sig & mask) != 0)
-            } else {
-                (0_u64, true)
-            };
-            if rem_nonzero && away {
-                mant += 1;
-            }
-            f64::from_bits(sign_bit | mant)
-        }
-    }
-}
-
-/// Exact 128x128 -> 256-bit unsigned product `(hi, lo)`.
-fn mul_u128_wide(a: u128, b: u128) -> (u128, u128) {
-    let a0 = a & 0xffff_ffff_ffff_ffff;
-    let a1 = a >> 64;
-    let b0 = b & 0xffff_ffff_ffff_ffff;
-    let b1 = b >> 64;
-
-    let p00 = a0 * b0;
-    let p01 = a0 * b1;
-    let p10 = a1 * b0;
-    let p11 = a1 * b1;
-
-    let mid = (p00 >> 64) + (p01 & 0xffff_ffff_ffff_ffff) + (p10 & 0xffff_ffff_ffff_ffff);
-    let lo = (p00 & 0xffff_ffff_ffff_ffff) | (mid << 64);
-    let hi = p11 + (p01 >> 64) + (p10 >> 64) + (mid >> 64);
-    (hi, lo)
-}
-
-/// Outward 113-bit interval helper for [`capacity_bracket_wide`].
-#[derive(Clone, Copy)]
-struct WideIv {
-    lo: WideFloat,
-    hi: WideFloat,
-}
-
-impl WideIv {
-    const ZERO: Self = Self {
-        lo: WideFloat::ZERO,
-        hi: WideFloat::ZERO,
-    };
-
-    #[inline]
-    fn point(x: WideFloat) -> Self {
-        Self { lo: x, hi: x }
-    }
-
-    #[inline]
-    fn add(self, rhs: Self) -> Self {
-        if self.lo.is_zero() && self.hi.is_zero() {
-            return rhs;
-        }
-        if rhs.lo.is_zero() && rhs.hi.is_zero() {
-            return self;
-        }
-        Self {
-            lo: self.lo.add_directed(rhs.lo, false),
-            hi: self.hi.add_directed(rhs.hi, true),
-        }
-    }
-
-    #[inline]
-    fn neg(self) -> Self {
-        Self {
-            lo: self.hi.neg(),
-            hi: self.lo.neg(),
-        }
-    }
-
-    #[inline]
-    fn sub(self, rhs: Self) -> Self {
-        if self.lo == self.hi && rhs.lo == rhs.hi && self.lo == rhs.lo {
-            return Self::ZERO;
-        }
-        self.add(rhs.neg())
-    }
-
-    #[inline]
-    fn mul_pos(self, s: WideFloat) -> Self {
-        if self.lo.is_zero() && self.hi.is_zero() {
-            return Self::ZERO;
-        }
-        Self {
-            lo: self.lo.mul_directed(s, false),
-            hi: self.hi.mul_directed(s, true),
-        }
-    }
-
-    #[inline]
-    fn square(self) -> Self {
-        let mut al = WideFloat::ZERO;
-        if self.lo.is_positive() {
-            al = self.lo;
-        }
-        if self.hi.is_negative() {
-            al = self.hi.neg();
-        }
-        let ah = self.lo.abs().max_val(self.hi.abs());
-        if ah.is_zero() {
-            return Self::ZERO;
-        }
-        Self {
-            lo: al.mul_directed(al, false).max_val(WideFloat::ZERO),
-            hi: ah.mul_directed(ah, true),
-        }
-    }
-
-    #[inline]
-    fn div_pos(self, s: WideFloat) -> Self {
-        Self {
-            lo: self.lo.div_pos_directed(s, false).max_val(WideFloat::ZERO),
-            hi: self.hi.div_pos_directed(s, true),
-        }
-    }
+    let lo = al.mul(al).next_down().max(Binary128::ZERO);
+    Binary128Interval::new(lo, ah.mul(ah).next_up())
 }
 
 /// Borrowed description of an undirected reversible conductance network.
@@ -1127,42 +731,43 @@ pub fn capacity_bracket_wide(
         }
     }
 
-    let cw: Vec<WideFloat> = c.iter().map(|&x| WideFloat::from_f64(x)).collect();
-    let hw: Vec<WideFloat> = h.iter().map(|&x| WideFloat::from_f64(x)).collect();
+    let cw: Vec<Binary128> = c.iter().map(|&x| Binary128::from_f64(x)).collect();
+    let hw: Vec<Binary128> = h.iter().map(|&x| Binary128::from_f64(x)).collect();
 
     let mut j_arr = if compute_dual {
-        vec![WideIv::ZERO; m]
+        vec![Binary128Interval::ZERO; m]
     } else {
         Vec::new()
     };
     let mut corr = if compute_dual {
-        vec![WideIv::ZERO; m]
+        vec![Binary128Interval::ZERO; m]
     } else {
         Vec::new()
     };
-    let mut r = vec![WideIv::ZERO; n];
-    let mut e = WideIv::ZERO;
+    let mut r = vec![Binary128Interval::ZERO; n];
+    let mut e = Binary128Interval::ZERO;
 
     for i in 0..m {
         let a = u[i];
         let b = v[i];
-        let delta = WideIv::point(hw[a]).sub(WideIv::point(hw[b]));
-        e = e.add(delta.square().mul_pos(cw[i]));
-        let ji = delta.mul_pos(cw[i]);
+        let delta = Binary128Interval::point(hw[a]) - Binary128Interval::point(hw[b]);
+        let ci = Binary128Interval::point(cw[i]);
+        e = e + (wide_square(delta) * ci);
+        let ji = delta * ci;
         if compute_dual {
             j_arr[i] = ji;
         }
         if boundary[a] == -1 {
-            r[a] = r[a].add(ji);
+            r[a] = r[a] + ji;
         }
         if boundary[b] == -1 {
-            r[b] = r[b].sub(ji);
+            r[b] = r[b] - ji;
         }
     }
 
     let mut done = vec![false; n];
     let mut used = vec![false; m];
-    let mut d = WideIv::ZERO;
+    let mut d = Binary128Interval::ZERO;
     for &node in &forest.postorder {
         if node >= n || done[node] || boundary[node] != -1 {
             return Err(FluxError::InvalidConfig(
@@ -1186,7 +791,7 @@ pub fn capacity_bracket_wide(
             v[ed]
         } else if v[ed] == node {
             if compute_dual {
-                corr[ed] = r[node].neg();
+                corr[ed] = -r[node];
             }
             u[ed]
         } else {
@@ -1202,9 +807,9 @@ pub fn capacity_bracket_wide(
         used[ed] = true;
         done[node] = true;
         if boundary[parent] == -1 {
-            r[parent] = r[parent].add(r[node]);
+            r[parent] = r[parent] + r[node];
         }
-        d = d.add(r[node].square().div_pos(cw[ed]));
+        d = d + wide_square(r[node]).pdiv(Binary128Interval::point(cw[ed]));
     }
     for i in 0..n {
         if boundary[i] == -1 && !done[i] {
@@ -1214,34 +819,32 @@ pub fn capacity_bracket_wide(
         }
     }
 
-    let mut t = WideIv::ZERO;
-    let mut f = WideIv::ZERO;
+    let mut t = Binary128Interval::ZERO;
+    let mut f = Binary128Interval::ZERO;
     if compute_dual {
         for i in 0..m {
-            let flow = j_arr[i].sub(corr[i]);
-            f = f.add(flow.square().div_pos(cw[i]));
+            let flow = j_arr[i] - corr[i];
+            f = f + wide_square(flow).pdiv(Binary128Interval::point(cw[i]));
             if boundary[u[i]] == 1 {
-                t = t.add(flow);
+                t = t + flow;
             }
             if boundary[v[i]] == 1 {
-                t = t.sub(flow);
+                t = t - flow;
             }
         }
     }
 
-    let mut lower =
-        e.lo.add_directed(d.hi.neg(), false)
-            .max_val(WideFloat::ZERO);
+    let mut lower = e.lo.sub(d.hi).next_down().max(Binary128::ZERO);
     let mut thomson_lo = 0.0_f64;
-    if f.hi.is_positive() {
-        let t2 = t.square();
-        let th = t2.div_pos(f.hi);
-        thomson_lo = th.lo.to_f64_directed(false).max(0.0);
-        lower = lower.max_val(th.lo);
+    if f.hi.gt(Binary128::ZERO) {
+        let t2 = wide_square(t);
+        let th = t2.pdiv(Binary128Interval::point(f.hi));
+        thomson_lo = th.lo.to_f64_down().max(0.0);
+        lower = lower.max(th.lo);
     }
-    let lo = lower.to_f64_directed(false).max(0.0);
-    let hi = e.hi.to_f64_directed(true);
-    let dual_defect_hi = d.hi.to_f64_directed(true);
+    let lo = lower.to_f64_down().max(0.0);
+    let hi = e.hi.to_f64_up();
+    let dual_defect_hi = d.hi.to_f64_up();
     if !(lo.is_finite() && hi.is_finite() && lo <= hi) {
         return Err(FluxError::NonFinite("capacity_bracket_wide output"));
     }
@@ -1522,7 +1125,7 @@ pub fn solve_capacity_pcg(
 /// Stores all edge conductances in binary64 while tracking a single scalar
 /// multiplicative rounding budget instead of propagating correlated intervals
 /// across fill-in denominators. When `mixed_pivot` is `true`, each vertex
-/// pivot sum `s_k = sum_j c_{kj}` is accumulated in 113-bit [`WideFloat`] and
+/// pivot sum `s_k = sum_j c_{kj}` is accumulated in 113-bit [`Binary128`] and
 /// charged against the narrow/wide joint budget
 /// `(m + 4 * n_elim) * u_64 + sum(d_k - 1) * u_128`.
 ///
@@ -1593,12 +1196,12 @@ pub fn star_mesh_capacity_ledger(
         let deg = nbrs.len();
 
         let pivot = if mixed_pivot {
-            let mut wp = WideFloat::ZERO;
+            let mut wp = Binary128::ZERO;
             for &(_, w) in &nbrs {
-                wp = wp.add_directed(WideFloat::from_f64(w), false);
+                wp = wp.add(Binary128::from_f64(w));
             }
-            let p_lo = wp.to_f64_directed(false);
-            let p_hi = wp.to_f64_directed(true);
+            let p_lo = wp.to_f64_down();
+            let p_hi = wp.to_f64_up();
             let p = 0.5 * (p_lo + p_hi);
             if !strictly_normal(p) {
                 return Err(FluxError::NonFinite(
@@ -1679,19 +1282,13 @@ pub fn star_mesh_capacity_ledger(
 
     let u64_half = 0.5 * f64::EPSILON;
     let r = if mixed_pivot {
-        let narrow_term = WideFloat::from_f64((narrow_work as f64) * u64_half);
+        let narrow_term = Binary128::from_f64((narrow_work as f64) * u64_half);
         let wide_term = if wide_work == 0 {
-            WideFloat::ZERO
+            Binary128::ZERO
         } else {
-            let wf = WideFloat::from_f64(wide_work as f64);
-            WideFloat {
-                neg: false,
-                sig: wf.sig,
-                exp: wf.exp - 113,
-            }
+            Binary128::from_u64(wide_work).mul(TWO_POW_NEG_113)
         };
-        let r_wide = narrow_term.add_directed(wide_term, true);
-        r_wide.to_f64_directed(true)
+        narrow_term.add(wide_term).next_up().to_f64_up()
     } else {
         ((narrow_work as f64) * u64_half).next_up()
     };

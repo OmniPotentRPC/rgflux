@@ -1,0 +1,1 @@
+Depend on =rgsafemath-core= 0.20 and =rgsaddle= 3.7, and delegate 113-bit outward interval arithmetic in =network::capacity= to =rgsafemath_core::{Binary128, Binary128Interval}=.

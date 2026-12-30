@@ -1,0 +1,1 @@
+=rgflux::network= adds complementary Dirichlet and Thomson capacity enclosures (=capacity_bracket_f64=, =capacity_bracket_wide=), adaptive preconditioned conjugate gradient stopping (=solve_capacity_pcg=), and subtraction-free star-mesh capacity ledgers (=star_mesh_capacity_ledger=) over =CapacityNetwork=.
