@@ -201,9 +201,10 @@ use rgsafemath_core::exact_sum_f64;
 use crate::error::FluxError;
 
 pub use capacity::{
-    CapacityBracket, CapacityPcgConfig, CapacityPreconditioner, CapacitySolveResult,
-    SpanningForest, StarMeshCapacity, capacity_bracket_f64, capacity_bracket_wide,
-    shortest_resistance_forest, solve_capacity_pcg, star_mesh_capacity_ledger,
+    CapacityBracket, CapacityNetwork, CapacityPcgConfig, CapacityPreconditioner,
+    CapacitySolveResult, SpanningForest, StarMeshCapacity, capacity_bracket_f64,
+    capacity_bracket_wide, shortest_resistance_forest, solve_capacity_pcg,
+    star_mesh_capacity_ledger,
 };
 pub use reversible::{BalanceTest, ReversibleFit, fit_reversible_counts, fit_reversible_rates};
 pub use table::{Generator, Jump, RateTable, StateKind, Walk, WalkEnd};

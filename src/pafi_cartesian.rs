@@ -880,7 +880,10 @@ fn checked_com_atoms(
         CartesianLayout::Unknown => match config.com_atoms {
             Some(atoms) => atoms,
             None if coordinates >= 6 && coordinates.is_multiple_of(3) => {
-                NonZeroUsize::new(coordinates / 3).expect("at least two complete Cartesian atoms")
+                match NonZeroUsize::new(coordinates / 3) {
+                    Some(atoms) => atoms,
+                    None => return Ok(None),
+                }
             }
             None => return Ok(None),
         },

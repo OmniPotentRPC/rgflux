@@ -211,8 +211,13 @@ fn run(arguments: &Arguments) -> String {
     let started = Instant::now();
     let result = pafi_profile(&mut engine, path.view(), &config);
     let wall = started.elapsed();
-    let potential_nanoseconds =
-        u64::try_from(*metrics.nanoseconds.lock().expect("timing mutex fits")).unwrap_or(u64::MAX);
+    let potential_nanoseconds = u64::try_from(
+        *metrics
+            .nanoseconds
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()),
+    )
+    .unwrap_or(u64::MAX);
     let potential = Duration::from_nanos(potential_nanoseconds);
     let overhead = wall.saturating_sub(potential);
     let common = format!(

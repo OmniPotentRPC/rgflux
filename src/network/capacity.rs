@@ -257,7 +257,6 @@ impl WideFloat {
             return Self::ZERO;
         }
         if sig == 0 {
-            // Pure sticky bit below zero; not reachable in our normalized paths.
             return Self::ZERO;
         }
         while sig >= Self::MAX_NORM {
@@ -325,9 +324,6 @@ impl WideFloat {
             } else {
                 (0_u128, true)
             };
-            // Exact magnitude is (a.sig << 2) - shifted - (sticky_frac in (0, 1)).
-            // Subtracting 1 when sticky holds yields a strict lower integer with
-            // positive residual eps in (0, 1), matching standard sticky semantics.
             let raw = (a.sig << 2) - shifted - u128::from(sticky);
             Self::normalize_round(a.neg, raw, a.exp - 2, sticky, round_up)
         }
@@ -340,9 +336,8 @@ impl WideFloat {
         }
         let neg = self.neg ^ rhs.neg;
         let (hi, lo) = mul_u128_wide(self.sig, rhs.sig);
-        // 2^224 <= prod < 2^226, so top bit is at index 224 or 225 (hi bits 96 or 97).
         let bit_pos = if (hi >> 97) != 0 { 225_u32 } else { 224_u32 };
-        let shift = bit_pos - 112; // 112 or 113
+        let shift = bit_pos - 112;
         let sig = (hi << (128 - shift)) | (lo >> shift);
         let sticky = (lo & ((1_u128 << shift) - 1)) != 0;
         let exp = self.exp + rhs.exp + (shift as i32);
@@ -355,8 +350,6 @@ impl WideFloat {
         if self.sig == 0 {
             return Self::ZERO;
         }
-        // Compute q = floor((self.sig << 113) / rhs.sig) and exact remainder.
-        // Since 2^112 <= self.sig, rhs.sig < 2^113, q is in [2^112, 2^114).
         let mut q = 0_u128;
         let mut rem = self.sig;
         let mut exp = self.exp - rhs.exp - 113;
@@ -422,7 +415,6 @@ impl WideFloat {
             }
             f64::from_bits(sign_bit | (biased << 52) | (mant & 0x000f_ffff_ffff_ffff))
         } else {
-            // Subnormal / underflow range: LSB is 2^-1074.
             let shift = (-962 - e_msb) as u32;
             let (mut mant, rem_nonzero) = if shift < 128 {
                 let mask = (1_u128 << shift) - 1;
@@ -433,7 +425,6 @@ impl WideFloat {
             if rem_nonzero && away {
                 mant += 1;
             }
-            // Note: mant == (1 << 52) naturally encodes biased exponent 1, fraction 0 (MIN_POSITIVE).
             f64::from_bits(sign_bit | mant)
         }
     }
@@ -540,6 +531,41 @@ impl WideIv {
         Self {
             lo: self.lo.div_pos_directed(s, false).max_val(WideFloat::ZERO),
             hi: self.hi.div_pos_directed(s, true),
+        }
+    }
+}
+
+/// Borrowed description of an undirected reversible conductance network.
+#[derive(Clone, Copy, Debug)]
+pub struct CapacityNetwork<'a> {
+    /// Number of vertices in the network.
+    pub n: usize,
+    /// Source endpoint index of each undirected edge.
+    pub u: &'a [usize],
+    /// Target endpoint index of each undirected edge.
+    pub v: &'a [usize],
+    /// Strictly positive conductance of each undirected edge.
+    pub c: &'a [f64],
+    /// Vertex boundary label (`-1` interior, `0` low boundary, `1` high boundary).
+    pub boundary: &'a [i8],
+}
+
+impl<'a> CapacityNetwork<'a> {
+    /// Construct a borrowed reversible conductance network descriptor.
+    #[must_use]
+    pub const fn new(
+        n: usize,
+        u: &'a [usize],
+        v: &'a [usize],
+        c: &'a [f64],
+        boundary: &'a [i8],
+    ) -> Self {
+        Self {
+            n,
+            u,
+            v,
+            c,
+            boundary,
         }
     }
 }
@@ -676,13 +702,14 @@ pub struct StarMeshCapacity {
     pub wide_work: u64,
 }
 
-fn validate_graph(
-    n: usize,
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
-) -> Result<usize, FluxError> {
+fn validate_graph(net: &CapacityNetwork<'_>) -> Result<usize, FluxError> {
+    let CapacityNetwork {
+        n,
+        u,
+        v,
+        c,
+        boundary,
+    } = *net;
     let m = u.len();
     if n < 2 || m == 0 {
         return Err(FluxError::InvalidConfig(
@@ -747,14 +774,15 @@ fn validate_graph(
 /// Build a shortest-resistance spanning forest rooted at all boundary vertices
 /// (`boundary[i] >= 0`) via multi-source Dijkstra on edge resistances `1 / c_e`
 /// with deterministic vertex-index tie-breaking.
-pub fn shortest_resistance_forest(
-    n: usize,
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
-) -> Result<SpanningForest, FluxError> {
-    let n_int = validate_graph(n, u, v, c, boundary)?;
+pub fn shortest_resistance_forest(net: &CapacityNetwork<'_>) -> Result<SpanningForest, FluxError> {
+    let CapacityNetwork {
+        n,
+        u,
+        v,
+        c,
+        boundary,
+    } = *net;
+    let n_int = validate_graph(net)?;
     let m = u.len();
 
     let mut deg = vec![0_usize; n];
@@ -838,8 +866,9 @@ pub fn shortest_resistance_forest(
         let curr = heap[0];
         seen[curr] = true;
         pos[curr] = usize::MAX;
-        let last = heap.pop().unwrap();
-        if !heap.is_empty() {
+        if let Some(last) = heap.pop()
+            && !heap.is_empty()
+        {
             heap[0] = last;
             pos[last] = 0;
             sift_down(&dist, &mut heap, &mut pos, 0);
@@ -890,19 +919,21 @@ pub fn shortest_resistance_forest(
 /// in one pass; when `compute_dual` is `true`, additionally evaluates the
 /// conserved flow `f = j - delta` and incorporates the Thomson lower bound
 /// `T^2 / F_hi`.
-#[allow(clippy::too_many_arguments)]
 pub fn capacity_bracket_f64(
-    n: usize,
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
+    net: &CapacityNetwork<'_>,
     h: &[f64],
-    boundary: &[i8],
     forest: &SpanningForest,
     compute_dual: bool,
 ) -> Result<CapacityBracket, FluxError> {
     check_gradual_underflow()?;
-    let n_int = validate_graph(n, u, v, c, boundary)?;
+    let CapacityNetwork {
+        n,
+        u,
+        v,
+        c,
+        boundary,
+    } = *net;
+    let n_int = validate_graph(net)?;
     let m = u.len();
     if h.len() != n {
         return Err(FluxError::Shape {
@@ -1058,18 +1089,20 @@ pub fn capacity_bracket_f64(
 /// High-precision 113-bit outward complementary Dirichlet / Thomson capacity
 /// enclosure, preventing binary64 rounding width dominance and intermediate
 /// underflow/overflow on deep ladders or stiff networks.
-#[allow(clippy::too_many_arguments)]
 pub fn capacity_bracket_wide(
-    n: usize,
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
+    net: &CapacityNetwork<'_>,
     h: &[f64],
-    boundary: &[i8],
     forest: &SpanningForest,
     compute_dual: bool,
 ) -> Result<CapacityBracket, FluxError> {
-    let n_int = validate_graph(n, u, v, c, boundary)?;
+    let CapacityNetwork {
+        n,
+        u,
+        v,
+        c,
+        boundary,
+    } = *net;
+    let n_int = validate_graph(net)?;
     let m = u.len();
     if h.len() != n {
         return Err(FluxError::Shape {
@@ -1220,14 +1253,10 @@ pub fn capacity_bracket_wide(
     })
 }
 
-fn laplacian_matvec(
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
-    x: &[f64],
-    y: &mut [f64],
-) {
+fn laplacian_matvec(net: &CapacityNetwork<'_>, x: &[f64], y: &mut [f64]) {
+    let CapacityNetwork {
+        u, v, c, boundary, ..
+    } = *net;
     y.fill(0.0);
     for i in 0..u.len() {
         let a = u[i];
@@ -1243,24 +1272,28 @@ fn laplacian_matvec(
 }
 
 fn apply_tree_precond(
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
+    net: &CapacityNetwork<'_>,
     forest: &SpanningForest,
     r: &[f64],
     z: &mut [f64],
 ) {
+    let CapacityNetwork {
+        u, v, c, boundary, ..
+    } = *net;
     z.copy_from_slice(r);
     for &node in &forest.postorder {
-        let ed = forest.parent_edge[node].unwrap();
+        let Some(ed) = forest.parent_edge[node] else {
+            continue;
+        };
         let parent = u[ed] + v[ed] - node;
         if boundary[parent] == -1 {
             z[parent] += z[node];
         }
     }
     for &node in forest.postorder.iter().rev() {
-        let ed = forest.parent_edge[node].unwrap();
+        let Some(ed) = forest.parent_edge[node] else {
+            continue;
+        };
         let parent = u[ed] + v[ed] - node;
         z[node] /= c[ed];
         if boundary[parent] == -1 {
@@ -1270,18 +1303,20 @@ fn apply_tree_precond(
 }
 
 fn tree_energy_proxy(
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
+    net: &CapacityNetwork<'_>,
     forest: &SpanningForest,
     r: &[f64],
     tz: &mut [f64],
 ) -> f64 {
+    let CapacityNetwork {
+        u, v, c, boundary, ..
+    } = *net;
     tz.copy_from_slice(r);
     let mut d = 0.0_f64;
     for &node in &forest.postorder {
-        let ed = forest.parent_edge[node].unwrap();
+        let Some(ed) = forest.parent_edge[node] else {
+            continue;
+        };
         let parent = u[ed] + v[ed] - node;
         d += (tz[node] / c[ed]) * tz[node];
         if boundary[parent] == -1 {
@@ -1298,13 +1333,8 @@ fn tree_energy_proxy(
 /// and stops only when an outward bracket ([`capacity_bracket_f64`] or
 /// [`capacity_bracket_wide`] fallback) rigorously achieves
 /// `(hi - lo)_up <= (rel_tol * lo)_down`, or when `config.max_iters` is reached.
-#[allow(clippy::too_many_arguments)]
 pub fn solve_capacity_pcg(
-    n: usize,
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
+    net: &CapacityNetwork<'_>,
     forest: &SpanningForest,
     h: &mut [f64],
     config: &CapacityPcgConfig,
@@ -1315,8 +1345,14 @@ pub fn solve_capacity_pcg(
         ));
     }
 
-    // Initial check validates graph, forest, and boundary entries of h before any array access.
-    let mut bracket = capacity_bracket_f64(n, u, v, c, h, boundary, forest, false)?;
+    let CapacityNetwork {
+        n,
+        u,
+        v,
+        c,
+        boundary,
+    } = *net;
+    let mut bracket = capacity_bracket_f64(net, h, forest, false)?;
     let mut checks = 1_usize;
     if bracket.relative_ok(config.rel_tol) {
         return Ok(CapacitySolveResult {
@@ -1351,13 +1387,13 @@ pub fn solve_capacity_pcg(
     let mut ap = vec![0.0_f64; n];
     let mut tz = vec![0.0_f64; n];
 
-    laplacian_matvec(u, v, c, boundary, h, &mut r);
+    laplacian_matvec(net, h, &mut r);
     for entry in &mut r {
         *entry = -*entry;
     }
     match config.preconditioner {
         CapacityPreconditioner::SpanningTree => {
-            apply_tree_precond(u, v, c, boundary, forest, &r, &mut z);
+            apply_tree_precond(net, forest, &r, &mut z);
         }
         CapacityPreconditioner::Jacobi => {
             for i in 0..n {
@@ -1381,9 +1417,7 @@ pub fn solve_capacity_pcg(
         } else if it > 0 {
             proxy = match config.preconditioner {
                 CapacityPreconditioner::SpanningTree => rho,
-                CapacityPreconditioner::Jacobi => {
-                    tree_energy_proxy(u, v, c, boundary, forest, &r, &mut tz)
-                }
+                CapacityPreconditioner::Jacobi => tree_energy_proxy(net, forest, &r, &mut tz),
             };
             if proxy <= trigger {
                 check_now = true;
@@ -1391,7 +1425,7 @@ pub fn solve_capacity_pcg(
         }
 
         if check_now {
-            if let Ok(br) = capacity_bracket_f64(n, u, v, c, h, boundary, forest, false) {
+            if let Ok(br) = capacity_bracket_f64(net, h, forest, false) {
                 bracket = br;
                 checks += 1;
                 if bracket.relative_ok(config.rel_tol) {
@@ -1405,8 +1439,7 @@ pub fn solve_capacity_pcg(
                 if config.check_period == 0 {
                     if bracket.lo > 0.0
                         && bracket.dual_defect_hi <= config.rel_tol * bracket.lo
-                        && let Ok(wide_br) =
-                            capacity_bracket_wide(n, u, v, c, h, boundary, forest, true)
+                        && let Ok(wide_br) = capacity_bracket_wide(net, h, forest, true)
                     {
                         bracket = wide_br;
                         checks += 1;
@@ -1437,7 +1470,7 @@ pub fn solve_capacity_pcg(
             break;
         }
 
-        laplacian_matvec(u, v, c, boundary, &p, &mut ap);
+        laplacian_matvec(net, &p, &mut ap);
         let den: f64 = p.iter().zip(&ap).map(|(&a, &b)| a * b).sum();
         if !(den > 0.0 && den.is_finite()) {
             break;
@@ -1451,7 +1484,7 @@ pub fn solve_capacity_pcg(
         }
         match config.preconditioner {
             CapacityPreconditioner::SpanningTree => {
-                apply_tree_precond(u, v, c, boundary, forest, &r, &mut z);
+                apply_tree_precond(net, forest, &r, &mut z);
             }
             CapacityPreconditioner::Jacobi => {
                 for i in 0..n {
@@ -1470,8 +1503,7 @@ pub fn solve_capacity_pcg(
         }
     }
 
-    // Final high-precision dual bracket.
-    if let Ok(wide_br) = capacity_bracket_wide(n, u, v, c, h, boundary, forest, true) {
+    if let Ok(wide_br) = capacity_bracket_wide(net, h, forest, true) {
         bracket = wide_br;
         checks += 1;
     }
@@ -1498,15 +1530,18 @@ pub fn solve_capacity_pcg(
 /// positive normal range (`val > f64::MIN_POSITIVE && val.is_normal()`) or if
 /// the accumulated budget approaches unity.
 pub fn star_mesh_capacity_ledger(
-    n: usize,
-    u: &[usize],
-    v: &[usize],
-    c: &[f64],
-    boundary: &[i8],
+    net: &CapacityNetwork<'_>,
     mixed_pivot: bool,
 ) -> Result<StarMeshCapacity, FluxError> {
     check_gradual_underflow()?;
-    validate_graph(n, u, v, c, boundary)?;
+    let CapacityNetwork {
+        n,
+        u,
+        v,
+        c,
+        boundary,
+    } = *net;
+    validate_graph(net)?;
 
     let strictly_normal = |x: f64| x.is_normal() && x > f64::MIN_POSITIVE;
     let vertex = |i: usize| {
@@ -1564,7 +1599,6 @@ pub fn star_mesh_capacity_ledger(
             }
             let p_lo = wp.to_f64_directed(false);
             let p_hi = wp.to_f64_directed(true);
-            // Nearest conversion lies between p_lo and p_hi; pick p_hi if finite and normal.
             let p = 0.5 * (p_lo + p_hi);
             if !strictly_normal(p) {
                 return Err(FluxError::NonFinite(
@@ -1643,11 +1677,9 @@ pub fn star_mesh_capacity_ledger(
         ));
     }
 
-    let u64_half = 0.5 * f64::EPSILON; // 2^-53
+    let u64_half = 0.5 * f64::EPSILON;
     let r = if mixed_pivot {
-        // u128 = 2^-113 = 2^-60 * u64. Charge wide_work * 2^-113 + narrow_work * 2^-53 outwardly.
         let narrow_term = WideFloat::from_f64((narrow_work as f64) * u64_half);
-        // wide_work * 2^-113 exactly represented by shifting exponent of wide_work by -113.
         let wide_term = if wide_work == 0 {
             WideFloat::ZERO
         } else {
@@ -1693,46 +1725,33 @@ mod tests {
 
     #[test]
     fn series_and_parallel_network_exact_capacity() {
-        // 0 (high) --(2)-- 1 (int) --(3)-- 2 (low), plus parallel (0, 2) of conductance 0.5.
-        // Exact capacity = (2*3)/(2+3) + 0.5 = 1.2 + 0.5 = 1.7.
         let u = [0, 1, 0];
         let v = [1, 2, 2];
         let c = [2.0, 3.0, 0.5];
         let b = [1_i8, -1, 0];
-        let forest = shortest_resistance_forest(3, &u, &v, &c, &b).expect("forest");
+        let net = CapacityNetwork::new(3, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
         let mut h = [1.0, 0.0, 0.0];
-        let res = solve_capacity_pcg(
-            3,
-            &u,
-            &v,
-            &c,
-            &b,
-            &forest,
-            &mut h,
-            &CapacityPcgConfig::default(),
-        )
-        .expect("pcg");
+        let res =
+            solve_capacity_pcg(&net, &forest, &mut h, &CapacityPcgConfig::default()).expect("pcg");
         assert!(res.certified);
         assert!(res.bracket.lo <= 1.7 && 1.7 <= res.bracket.hi);
 
         for mixed in [false, true] {
-            let sm = star_mesh_capacity_ledger(3, &u, &v, &c, &b, mixed).expect("star-mesh");
+            let sm = star_mesh_capacity_ledger(&net, mixed).expect("star-mesh");
             assert!(sm.lo <= 1.7 && 1.7 <= sm.hi);
         }
     }
 
     #[test]
     fn cyclic_wheatstone_network_matches_pcg_and_ledgers() {
-        // 0 (high), 1 (int), 2 (int), 3 (low) with bridge edge (1, 2).
-        // Conductances: (0,1)=2, (0,2)=3, (1,2)=5, (1,3)=7, (2,3)=11.
-        // Interior system: 14*v1 - 5*v2 = 2, -5*v1 + 19*v2 = 3 => det = 241,
-        // v1 = 53/241, v2 = 52/241 => exact effective conductance = 943 / 241.
         let exact = 943.0 / 241.0;
         let u = [0, 0, 1, 1, 2];
         let v = [1, 2, 2, 3, 3];
         let c = [2.0, 3.0, 5.0, 7.0, 11.0];
         let b = [1_i8, -1, -1, 0];
-        let forest = shortest_resistance_forest(4, &u, &v, &c, &b).expect("forest");
+        let net = CapacityNetwork::new(4, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
 
         for precond in [
             CapacityPreconditioner::Jacobi,
@@ -1740,33 +1759,32 @@ mod tests {
         ] {
             let mut h = [1.0, 0.5, 0.5, 0.0];
             let cfg = CapacityPcgConfig::default().with_preconditioner(precond);
-            let res = solve_capacity_pcg(4, &u, &v, &c, &b, &forest, &mut h, &cfg).expect("pcg");
+            let res = solve_capacity_pcg(&net, &forest, &mut h, &cfg).expect("pcg");
             assert!(res.certified);
             assert!(res.bracket.lo <= exact && exact <= res.bracket.hi);
         }
 
-        let wide = capacity_bracket_wide(4, &u, &v, &c, &[1.0, 0.25, 0.75, 0.0], &b, &forest, true)
-            .expect("wide");
+        let wide =
+            capacity_bracket_wide(&net, &[1.0, 0.25, 0.75, 0.0], &forest, true).expect("wide");
         assert!(wide.lo <= exact && exact <= wide.hi);
 
         for mixed in [false, true] {
-            let sm = star_mesh_capacity_ledger(4, &u, &v, &c, &b, mixed).expect("ledger");
+            let sm = star_mesh_capacity_ledger(&net, mixed).expect("ledger");
             assert!(sm.lo <= exact && exact <= sm.hi);
         }
     }
 
     #[test]
     fn thomson_dual_recovers_positive_lower_bound_on_bad_trial() {
-        // 0 (high) --(1)-- 1 (int) --(1)-- 2 (low), exact C = 0.5.
-        // Bad trial h = [1, 10, 0] makes basic E - D negative, while Thomson T^2 / F > 0!
         let u = [0, 1];
         let v = [1, 2];
         let c = [1.0, 1.0];
         let b = [1_i8, -1, 0];
-        let forest = shortest_resistance_forest(3, &u, &v, &c, &b).expect("forest");
+        let net = CapacityNetwork::new(3, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
         let h = [1.0, 10.0, 0.0];
-        let basic = capacity_bracket_f64(3, &u, &v, &c, &h, &b, &forest, false).expect("basic");
-        let dual = capacity_bracket_f64(3, &u, &v, &c, &h, &b, &forest, true).expect("dual");
+        let basic = capacity_bracket_f64(&net, &h, &forest, false).expect("basic");
+        let dual = capacity_bracket_f64(&net, &h, &forest, true).expect("dual");
         assert_eq!(basic.lo, 0.0);
         assert!(dual.thomson_lo > 0.0);
         assert!(dual.lo > 0.0 && dual.lo <= 0.5 && 0.5 <= dual.hi);
@@ -1774,9 +1792,6 @@ mod tests {
 
     #[test]
     fn wide_bracket_certifies_deep_25_link_ladder_where_f64_flux_vanishes() {
-        // Deep 25-link series chain with conductance 1e-3 per link? Even simpler:
-        // geometric conductances 1, 1e-3, 1e-6, ..., 1e-72 (25 edges, 26 vertices).
-        // Exact capacity = 1 / sum_{k=0..24} 10^{3k} = (1 - 10^-3) / (10^72 - 10^-3) ~ 9.99e-73.
         let links = 25_usize;
         let n = links + 1;
         let mut u = Vec::with_capacity(links);
@@ -1794,8 +1809,8 @@ mod tests {
             r_total += 1.0 / ck;
         }
         let exact_approx = 1.0 / r_total;
-        let forest = shortest_resistance_forest(n, &u, &v, &c, &b).expect("forest");
-        // Exact harmonic potential along a series chain.
+        let net = CapacityNetwork::new(n, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
         let mut h = vec![0.0_f64; n];
         h[0] = 1.0;
         let mut r_rem = r_total;
@@ -1803,7 +1818,7 @@ mod tests {
             r_rem -= 1.0 / c[k];
             h[k + 1] = if k + 1 == links { 0.0 } else { r_rem / r_total };
         }
-        let wide = capacity_bracket_wide(n, &u, &v, &c, &h, &b, &forest, true).expect("wide");
+        let wide = capacity_bracket_wide(&net, &h, &forest, true).expect("wide");
         assert!(wide.lo > 0.0 && wide.hi.is_finite());
         assert!(
             wide.relative_width() < 1.0e-12,
@@ -1816,18 +1831,15 @@ mod tests {
 
     #[test]
     fn invalid_inputs_and_disconnected_forest_are_refused() {
-        // Disconnected interior vertex 2.
         let u = [0];
         let v = [1];
         let c = [1.0];
         let b = [1_i8, 0, -1];
-        assert!(shortest_resistance_forest(3, &u, &v, &c, &b).is_err());
+        let disconnected = CapacityNetwork::new(3, &u, &v, &c, &b);
+        assert!(shortest_resistance_forest(&disconnected).is_err());
 
-        // Boundary potential mismatch refused.
-        let forest = shortest_resistance_forest(2, &[0], &[1], &[1.0], &[1, 0]).unwrap();
-        assert!(
-            capacity_bracket_f64(2, &[0], &[1], &[1.0], &[0.9, 0.0], &[1, 0], &forest, false)
-                .is_err()
-        );
+        let valid = CapacityNetwork::new(2, &[0], &[1], &[1.0], &[1, 0]);
+        let forest = shortest_resistance_forest(&valid).expect("forest");
+        assert!(capacity_bracket_f64(&valid, &[0.9, 0.0], &forest, false).is_err());
     }
 }

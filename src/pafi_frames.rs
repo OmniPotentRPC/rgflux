@@ -791,21 +791,25 @@ impl Chain {
         config: &PafiConfig,
         limit: f64,
     ) -> Result<bool, SaddleError> {
-        if self.minimum.is_none() {
-            let (minimum, evaluations, _) = relax_in_plane(
-                surface,
-                plane,
-                plane.geometry.positions.clone(),
-                config.jump_tol,
-            )?;
-            self.evaluations += evaluations;
-            self.minimum = Some(minimum);
-        }
+        let minimum = match self.minimum.take() {
+            Some(minimum) => minimum,
+            None => {
+                let (minimum, evaluations, _) = relax_in_plane(
+                    surface,
+                    plane,
+                    plane.geometry.positions.clone(),
+                    config.jump_tol,
+                )?;
+                self.evaluations += evaluations;
+                minimum
+            }
+        };
         let (quenched, evaluations, settled) =
             relax_in_plane(surface, plane, self.x.clone(), config.jump_tol)?;
         self.evaluations += evaluations;
-        let minimum = self.minimum.as_ref().expect("minimum");
-        Ok(!settled || largest_atom(&(&quenched - minimum)) > limit)
+        let jumped = !settled || largest_atom(&(&quenched - &minimum)) > limit;
+        self.minimum = Some(minimum);
+        Ok(jumped)
     }
 
     fn advance<S: PointSurface>(
@@ -870,13 +874,8 @@ impl Chain {
                 None => self.x.scaled_add((2.0 * h * config.thermal).sqrt(), &fresh),
             }
             plane.restore(&mut self.x);
-            if let Some(region) = &config.region {
-                hold_region(
-                    plane,
-                    region.as_ref(),
-                    &mut self.x,
-                    saved.as_ref().expect("region snapshot"),
-                )?;
+            if let (Some(region), Some(snapshot)) = (&config.region, saved.as_ref()) {
+                hold_region(plane, region.as_ref(), &mut self.x, snapshot)?;
             }
         }
         Ok(())
