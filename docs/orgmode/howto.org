@@ -372,14 +372,28 @@ the conductances you pass, with every rounding error included:
 4. Read =certified= before you use the result. The solver returns =Ok= also
    when it stops before it meets =rel_tol=.
 
-Rates of activated processes span many orders of magnitude, so choose the
-preconditioner =SpanningTree= for them. The default, =Jacobi=, can stop early
-on such a network with =certified= set to =false=.
+The default preconditioner, =SpanningTree=, suits rates of activated processes,
+which span many orders of magnitude. On such a network =Jacobi= can use up
+=max_iters= and end with =certified= set to =false=. But =Jacobi= needs fewer
+iterations, and so less time, on dense graphs with uneven conductances and on
+large lattices and random graphs whose conductances have a similar size. The
+table gives the times to =rel_tol= 1e-10 on one core:
+
+| Network | States | Largest over smallest conductance | =Jacobi= (ms) | =SpanningTree= (ms) |
+|---------+--------+-----------------------------------+---------------+---------------------|
+| Every pair of states linked | 1000 | up to \(e^{40}\) | 39 | 524 |
+| Every pair of states linked | 300 | up to \(e^{10}\) | 3.1 | 39 |
+| Random graph, 4 links per state | 20,000 | 1 | 17 | 89 |
+| Cubic lattice | 10,648 | 1 | 23 | 98 |
+| Square lattice | 14,400 | 1 | 88 | 168 |
+
+Both give valid bounds, so you can try =Jacobi= with
+=.with_preconditioner(CapacityPreconditioner::Jacobi)= and read =certified=.
 
 #+begin_src rust
 use rgflux::network::{
-    CapacityNetwork, CapacityPcgConfig, CapacityPreconditioner, NetworkConfig, RateEdge,
-    build_rate_table, capacity_bracket_f64, shortest_resistance_forest, solve_capacity_pcg,
+    CapacityNetwork, CapacityPcgConfig, NetworkConfig, RateEdge, build_rate_table,
+    capacity_bracket_f64, shortest_resistance_forest, solve_capacity_pcg,
 };
 
 fn main() -> Result<(), rgflux::FluxError> {
@@ -408,9 +422,7 @@ fn main() -> Result<(), rgflux::FluxError> {
     let labels = [0, -1, -1, 1];
     let network = CapacityNetwork::new(4, &u, &v, &c, &labels);
     let forest = shortest_resistance_forest(&network)?;
-    let config = CapacityPcgConfig::default()
-        .with_rel_tol(1.0e-12)
-        .with_preconditioner(CapacityPreconditioner::SpanningTree);
+    let config = CapacityPcgConfig::default().with_rel_tol(1.0e-12);
     let mut h = [0.0, 0.0, 0.0, 1.0];
     let result = solve_capacity_pcg(&network, &forest, &mut h, &config)?;
     assert!(result.certified);

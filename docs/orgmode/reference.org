@@ -266,7 +266,7 @@ Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \
 | =rel_tol= | =f64= | =1e-10= | Relative width \((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\) at which =solve_capacity_pcg= stops. Finite and above 0, else =InvalidConfig= |
 | =max_iters= | =usize= | =10_000= | Largest number of conjugate gradient iterations, those after a new start from the residual of \(h\) included. With =0= the start vector is bounded and not changed |
 | =check_period= | =usize= | =0= | Compute the bounds every =check_period= iterations. =0= computes them when an estimate of their width falls below the target, and then also tries the 113-bit bounds before the last iteration |
-| =preconditioner= | =CapacityPreconditioner= | =Jacobi= | =SpanningTree= is the better choice when the conductances span many orders of magnitude |
+| =preconditioner= | =CapacityPreconditioner= | =SpanningTree= | =SpanningTree= also converges when the conductances span many orders of magnitude. =Jacobi= can be faster on dense graphs and on large networks with conductances of similar size, see =howto.org= |
 
 ** =opes::OpesMultithermalConfig=
 

@@ -231,7 +231,9 @@ impl CapacityBracket {
 pub enum CapacityPreconditioner {
     /// Exact spanning-forest inverse (`M = L_T`).
     SpanningTree,
-    /// Diagonal (Jacobi) preconditioner (`M = diag(L)`).
+    /// Diagonal (Jacobi) preconditioner (`M = diag(L)`). Needs fewer
+    /// iterations on many dense graphs and on large networks with
+    /// conductances of similar size.
     Jacobi,
 }
 
@@ -253,7 +255,8 @@ pub struct CapacityPcgConfig {
     pub check_period: usize,
     /// Preconditioner choice.
     ///
-    /// Default: [`CapacityPreconditioner::Jacobi`].
+    /// Default: [`CapacityPreconditioner::SpanningTree`], which also converges
+    /// when the conductances span many orders of magnitude.
     pub preconditioner: CapacityPreconditioner,
 }
 
@@ -263,7 +266,7 @@ impl Default for CapacityPcgConfig {
             rel_tol: 1.0e-10,
             max_iters: 10_000,
             check_period: 0,
-            preconditioner: CapacityPreconditioner::Jacobi,
+            preconditioner: CapacityPreconditioner::SpanningTree,
         }
     }
 }
@@ -1473,6 +1476,30 @@ mod tests {
         assert!(rel_err < 1.0e-12);
     }
 
+    #[test]
+    fn default_config_certifies_a_25_link_chain() {
+        let links = 25_usize;
+        let n = links + 1;
+        let u: Vec<usize> = (0..links).collect();
+        let v: Vec<usize> = (1..n).collect();
+        let c: Vec<f64> = (0..links).map(|k| 10.0_f64.powi(-3 * k as i32)).collect();
+        let mut b = vec![-1_i8; n];
+        b[0] = 1;
+        b[n - 1] = 0;
+        let net = CapacityNetwork::new(n, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
+        let mut h = vec![0.0_f64; n];
+        h[0] = 1.0;
+
+        let cfg = CapacityPcgConfig::default();
+        assert_eq!(cfg.preconditioner, CapacityPreconditioner::SpanningTree);
+        let res = solve_capacity_pcg(&net, &forest, &mut h, &cfg).expect("pcg");
+        assert!(res.certified, "{res:?}");
+        let exact = 1.0 / c.iter().map(|ck| 1.0 / ck).sum::<f64>();
+        assert!(res.bracket.lo <= exact * (1.0 + 1.0e-14));
+        assert!(exact * (1.0 - 1.0e-14) <= res.bracket.hi);
+    }
+
     /// `(u, v, c)` of 50 complete groups of five states, with three links of
     /// about `1e-12` from each group to the next.
     fn basin_network() -> (Vec<usize>, Vec<usize>, Vec<f64>) {
@@ -1514,8 +1541,7 @@ mod tests {
             h[0] = 1.0;
             h
         };
-        let cfg =
-            CapacityPcgConfig::default().with_preconditioner(CapacityPreconditioner::SpanningTree);
+        let cfg = CapacityPcgConfig::default();
 
         for period in [0, 5] {
             let res =
