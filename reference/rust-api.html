@@ -3,41 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Rust API (rustdoc) - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Bibliography" href="bibliography.html" /><link rel="prev" title="OH-TST types" href="ohtst.html" />
-      <link rel="canonical" href="https://rgflux.rgoswami.me/reference/rust-api.html" /><script>
+      <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-site.css?v=5295e955" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-services.css?v=572dd5fb" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/index.css?v=2b35a5a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/wght-italic.css?v=9c735437" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/jetbrains-mono@5.3.1/index.css?v=8158df02" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-}
+    <style>
+  :root {
+    --sy-f-text: "Atkinson Hyperlegible Next Variable", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+    --sy-f-heading: var(--sy-f-text);
+    --sy-f-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
 </style>
     
-  <meta property="og:type" content="website"/>
-  <meta property="og:url" content="https://rgflux.rgoswami.me/reference/rust-api.html"/>
-  <meta property="og:title" content="Rust API (rustdoc)"/>
-    <meta name="twitter:card" content="summary"/>
-  <meta name="theme-color" content="#0B0B0A" />
-<meta name="color-scheme" content="dark light" />
-<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
-<script defer src="https://snapper.turtletech.us/sembr.js"></script>
-<style>
-.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
-.seat-bar a{color:#e6a23c;text-decoration:none}
-</style></head>
-<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
- · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
- · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="The site carries the rustdoc output of the crate, built from the same commit as these pages with every Cargo feature enabled." />
+<link rel="canonical" href="https://rgflux.rgoswami.me/reference/rust-api.html" />
+<meta property="og:url" content="https://rgflux.rgoswami.me/reference/rust-api.html" />
+<meta property="og:title" content="Rust API (rustdoc)" />
+<meta name="twitter:title" content="Rust API (rustdoc)" />
+<meta property="og:description" content="The site carries the rustdoc output of the crate, built from the same commit as these pages with every Cargo feature enabled." />
+<meta name="twitter:description" content="The site carries the rustdoc output of the crate, built from the same commit as these pages with every Cargo feature enabled." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="rgflux" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference/rust-api.html#webpage","name":"Rust API (rustdoc)","description":"The site carries the rustdoc output of the crate, built from the same commit as these pages with every Cargo feature enabled.","url":"https://rgflux.rgoswami.me/reference/rust-api.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference/rust-api.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"},{"@type":"ListItem","position":3,"name":"Rust API (rustdoc)","item":"https://rgflux.rgoswami.me/reference/rust-api.html"}]}]}</script>
+<script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+</head>
+<body><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="../index.html">
@@ -46,13 +47,61 @@
       <strong>rgflux</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
-          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
-            <span>Rust API</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link">
-          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
-            <span>Source</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../tutorials/pafi.html">Tutorials</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link"><a href="../rustdoc/rgflux/index.html">Rust API</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-7" aria-controls="nav-children-7">
+            <span>Ecosystem</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-7" aria-labelledby="nav-trigger-7"><li><a href="https://research.rgoswami.me/software/">
+                <span>Research Portal</span>
+                <small>Research software catalog</small>
+              </a></li><li><a href="https://scimap.rgoswami.me/">
+                <span>SciMap</span>
+                <small>Research software and its dependencies</small>
+              </a></li><li><a href="https://eondocs.org/">
+                <span>eOn</span>
+                <small>Saddle searches on potential energy surfaces</small>
+              </a></li><li><a href="https://gpridge.rgoswami.me/">
+                <span>GPRidge</span>
+                <small>Gaussian-process minimum-energy paths and saddles</small>
+              </a></li><li><a href="https://rgpot.rgoswami.me/">
+                <span>rgpot</span>
+                <small>Universal RPC potential interface</small>
+              </a></li><li><a href="https://rgconf.rgoswami.me/">
+                <span>rgconf</span>
+                <small>Cap'n Proto configuration schema, 8-layer resolver, and RFC 9162 provenance</small>
+              </a></li><li><a href="https://rgdesc.rgoswami.me/">
+                <span>rgdesc</span>
+                <small>Differentiable atomistic structural descriptors and pullback geometry</small>
+              </a></li><li><a href="https://rgmin.rgoswami.me/">
+                <span>rgmin</span>
+                <small>Local first-order minimization over eindir objectives</small>
+              </a></li><li><a href="https://rgsaddle.rgoswami.me/">
+                <span>rgsaddle</span>
+                <small>Saddle-point band, minimum-mode, and IRC sessions over rgmin</small>
+              </a></li><li><a href="https://cpmdc.rgoswami.me/">
+                <span>cpmdc</span>
+                <small>Stable C ABI and Cap'n Proto interface for embedding OpenCPMD</small>
+              </a></li><li><a href="https://rgsafemath.rgoswami.me/">
+                <span>rgsafemath</span>
+                <small>Safe numeric helpers for scientific code</small>
+              </a></li><li><a href="https://docs.dseams.info/">
+                <span>d-SEAMS</span>
+                <small>Molecular structure analysis</small>
+              </a></li><li><a href="https://rgpycrumbs.rgoswami.me/">
+                <span>rgpycrumbs</span>
+                <small>Small Python helpers for scientific workflows</small>
+              </a></li><li><a href="https://chemparseplot.rgoswami.me/">
+                <span>chemparseplot</span>
+                <small>Parse and plot computational chemistry output</small>
+              </a></li><li><a href="https://anneal.rgoswami.me/">
+                <span>anneal</span>
+                <small>Simulated annealing utilities</small>
+              </a></li><li><a href="https://rsx.rgoswami.me/">
+                <span>rsx-rs</span>
+                <small>Streaming RAD-seq sex determination toolkit</small>
+              </a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -80,50 +129,49 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi.html">PAFI types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Rust API (rustdoc)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bibliography.html">Bibliography</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="bibliography.html">Bibliography</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
 </ul>
-
         </div>
       </div>
     </div>
@@ -158,8 +206,8 @@ data-aria-dark="Switch to auto color mode">
     </span>
   </span>
 </a><div class="edit-this-page">
-  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/reference/rust-api.rst">Edit this page</a>
-</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/reference/rust-api.org">Edit this page</a>
+</div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -228,63 +276,66 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Projected average force integration on a <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> and the two-group displacement scan</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/pafi/cartesian/index.html">rgflux::pafi::cartesian</a></p></td>
-<td><p>Projected average force integration on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> along an <code class="docutils literal notranslate"><span class="pre">ArcPath</span></code></p></td>
+<td><p>Projected average force integration on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> along an <code class="docutils literal notranslate"><span class="pre">ArcPath</span></code>, own-frame planes, and transmission of the dividing plane</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/ohtst/index.html">rgflux::ohtst</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/ring/index.html">rgflux::ring</a></p></td>
+<td><p>Ring-polymer centroid sampling for PAFI over a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/ohtst/index.html">rgflux::ohtst</a></p></td>
 <td><p>Plane optimizer, basin density, reversible work, rate, transmission, and thermodynamic integration</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/adaptive_ohtst/index.html">rgflux::adaptive_ohtst</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/adaptive_ohtst/index.html">rgflux::adaptive_ohtst</a></p></td>
 <td><p>Finite-temperature strings of optimal hyperplanes</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/hyperplane/index.html">rgflux::hyperplane</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/hyperplane/index.html">rgflux::hyperplane</a></p></td>
 <td><p>Constrained hyperplane sampling, the mean constraint force, and the derivatives of the free energy with the offset and the tilt of the plane</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/index.html">rgflux::kappa</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/index.html">rgflux::kappa</a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">KappaConfig</span></code> and the Kramers transmission factor</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/bennett_chandler/index.html">rgflux::kappa::bennett_chandler</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/bennett_chandler/index.html">rgflux::kappa::bennett_chandler</a></p></td>
 <td><p>Bennett-Chandler estimator and trajectory shooting</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/first_crossing/index.html">rgflux::kappa::first_crossing</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/first_crossing/index.html">rgflux::kappa::first_crossing</a></p></td>
 <td><p>Effective positive flux from the first crossing of every trajectory</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/end_state/index.html">rgflux::kappa::end_state</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/end_state/index.html">rgflux::kappa::end_state</a></p></td>
 <td><p>Transmission coefficient from the states that the ends of the shots quench to</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/quench/index.html">rgflux::kappa::quench</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/quench/index.html">rgflux::kappa::quench</a></p></td>
 <td><p>Quench classifiers on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> or on the forces of a <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/surface/index.html">rgflux::kappa::surface</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/kappa/surface/index.html">rgflux::kappa::surface</a></p></td>
 <td><p>Bennett-Chandler transmission coefficient on a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/ffs/index.html">rgflux::ffs</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/ffs/index.html">rgflux::ffs</a></p></td>
 <td><p>Direct forward flux sampling</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/opes/index.html">rgflux::opes</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/opes/index.html">rgflux::opes</a></p></td>
 <td><p>Multithermal OPES bias, driver, state files, and reweighting</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/capi/index.html">rgflux::capi</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/capi/index.html">rgflux::capi</a></p></td>
 <td><p>C ABI of <code class="docutils literal notranslate"><span class="pre">include/rgflux.h</span></code> (feature <code class="docutils literal notranslate"><span class="pre">capi</span></code>)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/stats/index.html">rgflux::stats</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/stats/index.html">rgflux::stats</a></p></td>
 <td><p>Batch means, effective sample size, and stationarity checks</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/defect_pair/index.html">rgflux::defect_pair</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/defect_pair/index.html">rgflux::defect_pair</a></p></td>
 <td><p>Saddles and finite-temperature rates of a defect pair</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/pair_network/index.html">rgflux::pair_network</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/pair_network/index.html">rgflux::pair_network</a></p></td>
 <td><p>Symmetry-resolved kinetic network of a mobile defect next to a fixed one</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/network/index.html">rgflux::network</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/network/index.html">rgflux::network</a></p></td>
 <td><p>Rejection-free kinetic Monte Carlo tables and reversible rates</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/npt/index.html">rgflux::npt</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/npt/index.html">rgflux::npt</a></p></td>
 <td><p>Lattice constant of a cubic crystal at constant temperature and pressure</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/cu_reference/index.html">rgflux::cu_reference</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/cu_reference/index.html">rgflux::cu_reference</a></p></td>
 <td><p>Vacancy mobility of copper beside a published table, with the lattice constant of an NPT run</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="../rustdoc/rgflux/error/index.html">rgflux::error</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="../rustdoc/rgflux/error/index.html">rgflux::error</a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FluxError</span></code> variants</p></td>
 </tr>
 </tbody>
@@ -292,10 +343,11 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <section id="build-it-from-a-checkout">
 <h2>Build it from a checkout<a class="headerlink" href="#build-it-from-a-checkout" title="Link to this heading">#</a></h2>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>doc<span class="w"> </span>--locked<span class="w"> </span>--no-deps<span class="w"> </span>--features<span class="w"> </span>capi,rgpot,rgpot-session<span class="w"> </span>--open
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>bash<span class="w"> </span>ci/fetch_rgpot_cpp.sh
+</span><span data-line="2"><span class="gp">$ </span>cargo<span class="w"> </span>doc<span class="w"> </span>--locked<span class="w"> </span>--no-deps<span class="w"> </span>--features<span class="w"> </span>capi,rgpot,rgpot-session<span class="w"> </span>--open
 </span></pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature runs a build script that looks for <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code>, so <code class="docutils literal notranslate"><span class="pre">--all-features</span></code> needs that library, or <code class="docutils literal notranslate"><span class="pre">LAMMPC_LIB_DIR</span></code> set to any existing directory when only the documentation is built. <code class="docutils literal notranslate"><span class="pre">sphinx-build</span></code> copies <code class="docutils literal notranslate"><span class="pre">target/doc</span></code> into the site as <code class="docutils literal notranslate"><span class="pre">rustdoc/</span></code> when that directory exists.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> feature runs a build script that looks for <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code>, so <code class="docutils literal notranslate"><span class="pre">--all-features</span></code> needs that library, or <code class="docutils literal notranslate"><span class="pre">LAMMPC_LIB_DIR</span></code> set to any existing directory when only the documentation is built. <code class="docutils literal notranslate"><span class="pre">sphinx-build</span></code> copies <code class="docutils literal notranslate"><span class="pre">target/doc</span></code>, or <code class="docutils literal notranslate"><span class="pre">doc</span></code> under <code class="docutils literal notranslate"><span class="pre">CARGO_TARGET_DIR</span></code> when that is set, into the site as <code class="docutils literal notranslate"><span class="pre">rustdoc/</span></code> when that directory exists.</p>
 </section>
 </section>
 
@@ -324,19 +376,21 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
-    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
-      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="../citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
-    </nav>
+    <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../citing.html">
+    <img src="../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -355,11 +409,11 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
-      <script src="../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script src="../_static/copybutton.js?v=fc97db16"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

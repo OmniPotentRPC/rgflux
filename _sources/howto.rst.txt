@@ -1,3 +1,5 @@
+.. Written by meerkat from howto.org
+
 =============
 How-to guides
 =============
@@ -971,7 +973,7 @@ With the feature ``rgpot-session``, ``engine::md_session::MdSessionEngine`` leav
     $ cargo add rgflux --features rgpot-session
     $ cargo add rgpot-core@3.8 --features profile
 
-``rgpot`` builds the libraries. For ``libnblib_engine.so``, run ``engines/nblib/build_gromacs.sh PREFIX`` in its checkout, which installs GROMACS with the ``nblib`` API, and configure ``rgpot`` with ``-Dwith_nblib=enabled -Dnblib_prefix=PREFIX``. That library takes a topology text. To read a GROMACS run input file, configure it with ``-Dnblib_source`` and ``-Dnblib_build`` as well, the source and build trees of that GROMACS. The `nblib page of rgpot <https://rgpot.rgoswami.me/howto/engine-nblib.html>`_ has both recipes and the topology format.
+``rgpot`` builds the libraries. For ``libnblib_engine.so``, run ``engines/nblib/build_gromacs.sh PREFIX`` in its checkout, which installs GROMACS with the ``nblib`` API, and configure ``rgpot`` with ``-Dwith_nblib=enabled -Dnblib_prefix=PREFIX``. That library takes a topology text. To read a GROMACS run input file, configure it with ``-Dnblib_source`` and ``-Dnblib_build`` as well, the source and build trees of that GROMACS. The `nblib page of rgpot <https://rgpot.rgoswami.me/howto/engine-nblib.html>`__ has both recipes and the topology format.
 
 ``examples/howto_md_session.rs`` scans the distance along :math:`x` between two rigid water molecules, the first six atoms of a run input file. The constraint of a window translates each molecule as a whole, so the mean multiplier is the free-energy derivative without a metric term :cite:`sprikFreeEnergyConstrained1998`; ``group_displacement_scan`` refuses groups for which that does not hold.
 

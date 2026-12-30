@@ -1,3 +1,5 @@
+.. Written by meerkat from getting-started.org
+
 ===============
 Getting started
 ===============
@@ -14,13 +16,13 @@ Install
     $ cargo add rgflux
     $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 
-``rgsaddle`` and ``rgmin`` are required from crates.io with the caret requirements in this repository's ``Cargo.toml`` (``rgsaddle`` 3 and ``rgmin`` 2, both with default features off). The examples on this site also use ``ndarray``, and ``rgsaddle`` for the ``PointSurface`` trait that a custom potential implements:
+``rgsaddle`` and ``rgmin`` are required from crates.io with the caret requirements in this repository's ``Cargo.toml`` (``rgsaddle`` 3.2 and ``rgmin`` 2.2.1, both with default features off). The examples on this site also use ``ndarray``, and ``rgsaddle`` for the ``PointSurface`` trait that a custom potential implements:
 
 .. code:: console
 
     $ cargo add ndarray@0.17
-    $ cargo add rgsaddle@3 --no-default-features
-    $ cargo add rgmin@2 --no-default-features
+    $ cargo add rgsaddle@3.2 --no-default-features
+    $ cargo add rgmin@2.2.1 --no-default-features
 
 The optional engines are Cargo features:
 
@@ -45,7 +47,7 @@ The optional engines are Cargo features:
     $ cargo add rgflux --features rgpot
     $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit> --features rgpot
 
-The ``lammpc`` feature links ``liblammpc`` from ``LAMMPC_LIB_DIR``, from ``pkg-config`` when available, or from ``LAMMPC_DIR`` (install prefix with ``lib/`` or ``lib64/`` and ``include/``) when ``pkg-config`` is not configured. Include both ``liblammpc`` and its LAMMPS runtime on the loader path. ``--all-features`` therefore requires those libraries; builds with no features, or with ``rgpot`` or ``rgpot-session``, do not. The builds of ``lammpc`` and ``rgpot-session`` need the ``capnp`` command-line tool on ``PATH``.
+The ``lammpc`` feature links ``liblammpc`` from ``LAMMPC_LIB_DIR``, from ``pkg-config`` when available, or from ``LAMMPC_DIR`` (install prefix with ``lib/`` or ``lib64/`` and ``include/``) when ``pkg-config`` is not configured. Include both ``liblammpc`` and its LAMMPS runtime on the loader path. ``--all-features`` therefore requires those libraries; builds with no features, or with ``rgpot`` or ``rgpot-session``, do not. The builds of ``lammpc`` and ``rgpot-session`` need the ``capnp`` command-line tool on ``PATH``. The ``rgpot`` feature compiles rgpot's ``EAMTablePot`` for ``RgpotSurface::from_eam_table_file`` and ``from_eam_table_memory``. Set ``RGPOT_DIR`` to the rgpot repository root or its ``CppCore`` directory, or run ``ci/fetch_rgpot_cpp.sh``, which fetches the pin. When ``RGPOT_DIR`` is unset, the build uses that fetched tree when it is already at the pin, and otherwise reuses an existing cargo git checkout of the pin. ``RgpotSurface::new`` still accepts a ``PotentialImpl`` handle.
 
 1. Engine-free Bennett-Chandler recrossing
 ------------------------------------------

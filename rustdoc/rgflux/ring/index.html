@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Ring-polymer surface for an unchanged PAFI walk."><title>rgflux::ring - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-17e0aaed.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.97.1 (8bab26f4f 2026-07-14)" data-channel="1.97.1" data-search-js="search-fd9372ac.js" data-stringdex-js="stringdex-2da4960a.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-fcd733ba.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-f7c3ffd8.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+<link rel="stylesheet" href="../../../_static/meerkat-services.css">
+</head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module ring</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">3.2.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module ring</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate rgflux</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a></div><h1>Module <span>ring</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/ring.rs.html#1-1204">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Ring-polymer surface for an unchanged PAFI walk.</p>
+<p>A bead count <code>P</code>, an inverse temperature <code>β</code> and a reduced Planck
+constant <code>ℏ</code> turn any [<code>PointSurface</code>] into one ring-polymer
+[<code>PointSurface</code>]. <a href="../pafi/cartesian/fn.pafi_profile.html" title="fn rgflux::pafi::cartesian::pafi_profile"><code>crate::pafi::cartesian::pafi_profile</code></a> then samples that surface
+with the same hyperplane walk. The energy is the primitive
+approximation of Feynman and Hibbs, written so its Boltzmann factor
+at the physical temperature is the Euclidean weight <code>exp(-S/ℏ)</code>:</p>
+<p><code>Δτ = β ℏ / P</code>,</p>
+<p><code>U = Σ_i Σ_a m_a (q_i,a − q_{i+1,a})² / (2 ℏ Δτ β) + (1/P) Σ_i V(q_i)</code>.</p>
+<p>The first term is the spring. It uses the real mass of each degree of
+freedom, once, on every link of the ring, including the link that
+closes the last bead onto the first. <code>q_{P} = q_0</code>. The second term
+is the bead average of the caller’s potential, so <code>P = 1</code> is that
+potential: the single bead is its own neighbour and the spring
+vanishes. <code>S/ℏ = β U</code>.</p>
+<p>A collapsed path from <a href="fn.centroid_path.html" title="fn rgflux::ring::centroid_path"><code>centroid_path</code></a> repeats the same tangent on
+every bead, so <a href="../pafi/cartesian/fn.pafi_profile.html" title="fn rgflux::pafi::cartesian::pafi_profile"><code>crate::pafi::cartesian::pafi_profile</code></a> constrains only the centroid and
+integrates its potential of mean force. <a href="fn.centroid_hyperplane.html" title="fn rgflux::ring::centroid_hyperplane"><code>centroid_hyperplane</code></a> builds
+that constraint as a <a href="../ohtst/struct.Hyperplane.html" title="struct rgflux::ohtst::Hyperplane"><code>Hyperplane</code></a>. That is the static centroid quantum
+transition state theory barrier, not a ring-polymer molecular dynamics
+rate.
+Parrinello and Rahman, J. Chem. Phys. 80, 860 (1984),
+doi:10.1063/1.446740, sample this potential. Richardson and Althorpe,
+J. Chem. Phys. 131, 214106 (2009), doi:10.1063/1.3267318, use the
+same spring for the ring-polymer instanton. A general multi-bead path,
+such as an orbit from <code>ring_path_from_con</code> when the <code>readcon</code> feature
+is enabled, instead constrains the full <code>P d</code>-dimensional ring tangent.
+Its hyperplanes mix centroid and internal modes and sample the free
+energy along that collective ring-polymer path, not the centroid PMF.
+The bead count is an argument of <a href="struct.RingPolymer.html#method.new" title="associated function rgflux::ring::RingPolymer::new"><code>RingPolymer::new</code></a> and of
+<a href="fn.bead_study.html" title="fn rgflux::ring::bead_study"><code>bead_study</code></a>. The caller supplies the overdamped step to
+<a href="fn.bead_study.html" title="fn rgflux::ring::bead_study"><code>bead_study</code></a>, which rejects it when it exceeds the image-local
+stiffness bound for any count. Neither function selects a bead count.</p>
+<p>Coordinates are bead-major. Bead <code>i</code> occupies
+<code>[i · d, (i + 1) · d)</code>, where <code>d</code> is the length of one bead, the
+length of <code>masses</code>. A centroid image repeats one geometry on every
+bead (<a href="fn.collapsed.html" title="fn rgflux::ring::collapsed"><code>collapsed</code></a>). An instanton orbit is those bead geometries
+read from a <code>.con</code> by readcon-core, one frame per bead.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ndarray::{Array1, ArrayView1, array};
+<span class="kw">use </span>rgsaddle::{PointSurface, SaddleError};
+<span class="kw">use </span>rgflux::ring::{RingPolymer, RingSettings};
+
+<span class="kw">struct </span>Well;
+
+<span class="kw">impl </span>PointSurface <span class="kw">for </span>Well {
+    <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, x: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
+        <span class="kw">let </span>coordinate = x[<span class="number">0</span>];
+        <span class="kw">let </span>energy = (coordinate * coordinate - <span class="number">1.0</span>).powi(<span class="number">2</span>);
+        <span class="prelude-val">Ok</span>((energy, <span class="macro">array!</span>[<span class="number">4.0 </span>* coordinate * (coordinate * coordinate - <span class="number">1.0</span>)]))
+    }
+}
+
+<span class="kw">let </span>well = Well;
+<span class="kw">let </span>ring = RingPolymer::new(
+    <span class="kw-2">&amp;</span>well,
+    <span class="number">1</span>,
+    RingSettings::default()
+        .with_beta(<span class="number">2.0</span>)
+        .with_hbar(<span class="number">1.0</span>)
+        .with_masses(<span class="macro">array!</span>[<span class="number">1.0</span>]),
+)<span class="question-mark">?</span>;
+<span class="kw">let </span>(energy, gradient) = ring.eval(<span class="macro">array!</span>[<span class="number">1.0</span>].view())<span class="question-mark">?</span>;
+<span class="macro">assert!</span>(energy.abs() &lt;= f64::EPSILON);
+<span class="macro">assert!</span>(gradient[<span class="number">0</span>].abs() &lt;= f64::EPSILON);</code></pre></div></div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.BeadSample.html" title="struct rgflux::ring::BeadSample">Bead<wbr>Sample</a></dt><dd>One bead count in a <a href="fn.bead_study.html" title="fn rgflux::ring::bead_study"><code>bead_study</code></a>.</dd><dt><a class="struct" href="struct.RingCon.html" title="struct rgflux::ring::RingCon">RingCon</a></dt><dd>Instanton orbit read from a <code>.con</code>: one frame per bead, in bead order.</dd><dt><a class="struct" href="struct.RingPolymer.html" title="struct rgflux::ring::RingPolymer">Ring<wbr>Polymer</a></dt><dd><code>P</code> beads of <code>surface</code> as one potential.</dd><dt><a class="struct" href="struct.RingSettings.html" title="struct rgflux::ring::RingSettings">Ring<wbr>Settings</a></dt><dd>Inverse temperature, <code>ℏ</code>, and the real masses of one bead.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.CartesianLayout.html" title="enum rgflux::ring::CartesianLayout">Cartesian<wbr>Layout</a></dt><dd>Coordinate-layout information a ring-polymer surface can certify.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.bead_study.html" title="fn rgflux::ring::bead_study">bead_<wbr>study</a></dt><dd>PAFI on the centroid path at each requested bead count.</dd><dt><a class="fn" href="fn.centroid_hyperplane.html" title="fn rgflux::ring::centroid_hyperplane">centroid_<wbr>hyperplane</a></dt><dd>Flat centroid hyperplane through one physical image.</dd><dt><a class="fn" href="fn.centroid_path.html" title="fn rgflux::ring::centroid_path">centroid_<wbr>path</a></dt><dd>Centroid path: each image of a physical path, repeated on every bead.</dd><dt><a class="fn" href="fn.collapsed.html" title="fn rgflux::ring::collapsed">collapsed</a></dt><dd>Every bead at <code>geometry</code>.</dd><dt><a class="fn" href="fn.orbit_from_con.html" title="fn rgflux::ring::orbit_from_con">orbit_<wbr>from_<wbr>con</a></dt><dd>One instanton orbit from a <code>.con</code>.</dd><dt><a class="fn" href="fn.ring_path_from_con.html" title="fn rgflux::ring::ring_path_from_con">ring_<wbr>path_<wbr>from_<wbr>con</a></dt><dd>Path whose frames are rings read from a <code>.con</code>.</dd></dl></section></div><footer>
+<div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../../../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../../../citing.html">
+    <img src="../../../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../../../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
+</footer>
+</main></body></html>

@@ -1,3 +1,5 @@
+.. Written by meerkat from oh-tst.org
+
 ====================================
 OH-TST: plane optimisation to a rate
 ====================================

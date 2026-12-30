@@ -1,3 +1,5 @@
+.. Written by meerkat from pafi-ohtst-restarting.org
+
 ============================
 Restart a PAFI or OH-TST run
 ============================

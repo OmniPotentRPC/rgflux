@@ -1,3 +1,5 @@
+.. Written by meerkat from pafi-ohtst-parallel-sampling.org
+
 =====================================
 Parallel sampling for PAFI and OH-TST
 =====================================

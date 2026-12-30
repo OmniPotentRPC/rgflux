@@ -3,41 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Defect-pair hop rates - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="NPT lattice sampling" href="npt-lattice.html" /><link rel="prev" title="Optimal hyperplanar transition state theory" href="oh-tst.html" />
-      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/defect-pair-rates.html" /><script>
+      <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-site.css?v=5295e955" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-services.css?v=572dd5fb" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/index.css?v=2b35a5a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/wght-italic.css?v=9c735437" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/jetbrains-mono@5.3.1/index.css?v=8158df02" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-}
+    <style>
+  :root {
+    --sy-f-text: "Atkinson Hyperlegible Next Variable", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+    --sy-f-heading: var(--sy-f-text);
+    --sy-f-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
 </style>
     
-  <meta property="og:type" content="website"/>
-  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/defect-pair-rates.html"/>
-  <meta property="og:title" content="Defect-pair hop rates"/>
-    <meta name="twitter:card" content="summary"/>
-  <meta name="theme-color" content="#0B0B0A" />
-<meta name="color-scheme" content="dark light" />
-<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
-<script defer src="https://snapper.turtletech.us/sembr.js"></script>
-<style>
-.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
-.seat-bar a{color:#e6a23c;text-decoration:none}
-</style></head>
-<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
- · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
- · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="defect_pair_rates takes any PointSurface, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name." />
+<link rel="canonical" href="https://rgflux.rgoswami.me/howto/defect-pair-rates.html" />
+<meta property="og:url" content="https://rgflux.rgoswami.me/howto/defect-pair-rates.html" />
+<meta property="og:title" content="Defect-pair hop rates" />
+<meta name="twitter:title" content="Defect-pair hop rates" />
+<meta property="og:description" content="defect_pair_rates takes any PointSurface, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name." />
+<meta name="twitter:description" content="defect_pair_rates takes any PointSurface, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="rgflux" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/howto/defect-pair-rates.html#webpage","name":"Defect-pair hop rates","description":"defect_pair_rates takes any PointSurface, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name.","url":"https://rgflux.rgoswami.me/howto/defect-pair-rates.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/howto/defect-pair-rates.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Howto","item":"https://rgflux.rgoswami.me/howto.html"},{"@type":"ListItem","position":3,"name":"Defect-pair hop rates","item":"https://rgflux.rgoswami.me/howto/defect-pair-rates.html"}]}]}</script>
+<script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+</head>
+<body><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="../index.html">
@@ -46,13 +47,61 @@
       <strong>rgflux</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
-          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
-            <span>Rust API</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link">
-          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
-            <span>Source</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../tutorials/pafi.html">Tutorials</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link"><a href="../rustdoc/rgflux/index.html">Rust API</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-7" aria-controls="nav-children-7">
+            <span>Ecosystem</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-7" aria-labelledby="nav-trigger-7"><li><a href="https://research.rgoswami.me/software/">
+                <span>Research Portal</span>
+                <small>Research software catalog</small>
+              </a></li><li><a href="https://scimap.rgoswami.me/">
+                <span>SciMap</span>
+                <small>Research software and its dependencies</small>
+              </a></li><li><a href="https://eondocs.org/">
+                <span>eOn</span>
+                <small>Saddle searches on potential energy surfaces</small>
+              </a></li><li><a href="https://gpridge.rgoswami.me/">
+                <span>GPRidge</span>
+                <small>Gaussian-process minimum-energy paths and saddles</small>
+              </a></li><li><a href="https://rgpot.rgoswami.me/">
+                <span>rgpot</span>
+                <small>Universal RPC potential interface</small>
+              </a></li><li><a href="https://rgconf.rgoswami.me/">
+                <span>rgconf</span>
+                <small>Cap'n Proto configuration schema, 8-layer resolver, and RFC 9162 provenance</small>
+              </a></li><li><a href="https://rgdesc.rgoswami.me/">
+                <span>rgdesc</span>
+                <small>Differentiable atomistic structural descriptors and pullback geometry</small>
+              </a></li><li><a href="https://rgmin.rgoswami.me/">
+                <span>rgmin</span>
+                <small>Local first-order minimization over eindir objectives</small>
+              </a></li><li><a href="https://rgsaddle.rgoswami.me/">
+                <span>rgsaddle</span>
+                <small>Saddle-point band, minimum-mode, and IRC sessions over rgmin</small>
+              </a></li><li><a href="https://cpmdc.rgoswami.me/">
+                <span>cpmdc</span>
+                <small>Stable C ABI and Cap'n Proto interface for embedding OpenCPMD</small>
+              </a></li><li><a href="https://rgsafemath.rgoswami.me/">
+                <span>rgsafemath</span>
+                <small>Safe numeric helpers for scientific code</small>
+              </a></li><li><a href="https://docs.dseams.info/">
+                <span>d-SEAMS</span>
+                <small>Molecular structure analysis</small>
+              </a></li><li><a href="https://rgpycrumbs.rgoswami.me/">
+                <span>rgpycrumbs</span>
+                <small>Small Python helpers for scientific workflows</small>
+              </a></li><li><a href="https://chemparseplot.rgoswami.me/">
+                <span>chemparseplot</span>
+                <small>Parse and plot computational chemistry output</small>
+              </a></li><li><a href="https://anneal.rgoswami.me/">
+                <span>anneal</span>
+                <small>Simulated annealing utilities</small>
+              </a></li><li><a href="https://rsx.rgoswami.me/">
+                <span>rsx-rs</span>
+                <small>Streaming RAD-seq sex determination toolkit</small>
+              </a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -80,50 +129,49 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Defect-pair hop rates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="c-abi.html">Use the rate and free-energy methods from C</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
 </ul>
-
         </div>
       </div>
     </div>
@@ -167,8 +215,8 @@ data-aria-dark="Switch to auto color mode">
     </span>
   </span>
 </a><div class="edit-this-page">
-  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/defect-pair-rates.rst">Edit this page</a>
-</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/defect-pair-rates.org">Edit this page</a>
+</div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -244,6 +292,15 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <p>The paper’s <code class="docutils literal notranslate"><span class="pre">ψ</span></code>, its Eq. (5), is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span></code> here. <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::ReferenceCode</span></code>, the default, averages the first term of its Eq. (8), as LAMMPS <code class="docutils literal notranslate"><span class="pre">fix</span> <span class="pre">pafi</span></code> and Swinburne’s public driver do. This force-only estimator integrates to the free energy of the flat hyperplanes, <code class="docutils literal notranslate"><span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">∫</span> <span class="pre">δ((x</span> <span class="pre">-</span> <span class="pre">X)</span> <span class="pre">·</span> <span class="pre">t</span> <span class="pre">/</span> <span class="pre">|t|)</span> <span class="pre">exp(-E</span> <span class="pre">/</span> <span class="pre">kT)</span> <span class="pre">dx</span></code>. <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::PublishedEquation8</span></code> adds the paper’s second term, <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">d/ds</span> <span class="pre">ln(|1</span> <span class="pre">-</span> <span class="pre">ψ|</span> <span class="pre">/</span> <span class="pre">|X'|)</span></code>, evaluated analytically from <code class="docutils literal notranslate"><span class="pre">X'</span></code>, <code class="docutils literal notranslate"><span class="pre">X''</span></code>, and the one-sided <code class="docutils literal notranslate"><span class="pre">X'''</span></code> of the cubic spline; it refuses a sample when the Eq. (6) locality condition <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">ψ</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> fails. <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::psi</span></code> is the mean of <code class="docutils literal notranslate"><span class="pre">ψ</span></code>. Sampling is overdamped Langevin (Brownian) dynamics in that plane, Eq. (9), stepped as in Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), <a class="reference external" href="https://doi.org/10.1093/amrx/abs010">https://doi.org/10.1093/amrx/abs010</a>, Eq. (3), the high-friction limit of their BAOAB step: the noise of a step is the sum of a new Gaussian draw and the draw of the step before. <code class="docutils literal notranslate"><span class="pre">PafiIntegrator::EulerMaruyama</span></code> is the paper’s direct Eq. (9) discretization and the reference-code protocol. A step is still one force call. The parallel piece of the drift and of the noise is removed, the plane is restored after every step, and the center of mass can be held. A plane can hold more than one basin, and the walk can cross into another one. With <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> set, 0.4 Å by default, the production run is cut into <code class="docutils literal notranslate"><span class="pre">blocks</span></code> stretches; the thermalized configuration and the end of every stretch are quenched in the plane, along the steepest-descent flow unless <code class="docutils literal notranslate"><span class="pre">quench</span></code> says otherwise, and compared with the plane minimum quenched from the path. One atom farther than <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> from it means the walk has left the basin of the path, and that stretch is sampled again from the end of the last kept one; <code class="docutils literal notranslate"><span class="pre">HyperplaneAverage::rejected</span></code> counts them, and more than <code class="docutils literal notranslate"><span class="pre">blocks</span></code> is an error, since the plane then does not hold the walk in the basin. Swinburne and Marinica’s reference code drops a trajectory whose minimum after sampling has moved more than its <code class="docutils literal notranslate"><span class="pre">MaxJumpThresh</span></code> of 0.4 Å the same way. Dropping stretches conditions the walk on staying in the basin for a whole stretch, which takes a little weight from near the ridge. The integral is the trapezoid rule. The standard error comes from block means whose block is at least twice the integrated autocorrelation time of the recorded series, propagated through the trapezoid weights. When <code class="docutils literal notranslate"><span class="pre">target_error</span></code> is set, planes are resampled and inverse-variance combined until the barrier error is at or below that target or <code class="docutils literal notranslate"><span class="pre">max_rounds</span></code> is spent. The dividing surface is the plane of maximum <code class="docutils literal notranslate"><span class="pre">ΔF</span></code>. <code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> integrates <code class="docutils literal notranslate"><span class="pre">∇E</span> <span class="pre">·</span> <span class="pre">X'</span></code> along the spline, which is the energy along it and passes through the image energies; on a converged path that is the zero-temperature limit of the same integral. A finite-temperature rate is stored only when that limit reproduces <code class="docutils literal notranslate"><span class="pre">ΔE0</span></code> within <code class="docutils literal notranslate"><span class="pre">zero_t_tol</span></code> and the band force is under tolerance. The attempt frequency and the Bennett–Chandler normal take the same spline tangent.</p>
 <p>Hyperplanes normal to the chords between images do not form one family: the normal jumps at every image, so the planes on the two sides of an image differ and the curvature term is lost. Their average is the mean force on planes that no single free energy is the integral over.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pafi_frames</span></code> puts one plane on every frame of a band and takes every choice the barrier could otherwise depend on from the band.
+The normal is the unit tangent of the parabola through the frame and its two neighbours, and <code class="docutils literal notranslate"><span class="pre">dn/ds</span></code> the same derivative of the normals; both are of second order in the spacing and the same planes for the band reversed.
+Each frame is relaxed in its plane to <code class="docutils literal notranslate"><span class="pre">x*_k</span></code> with energy <code class="docutils literal notranslate"><span class="pre">E*_k</span></code>, and with <code class="docutils literal notranslate"><span class="pre">g</span> <span class="pre">=</span> <span class="pre">(∇E</span> <span class="pre">·</span> <span class="pre">ν)</span> <span class="pre">(τ</span> <span class="pre">·</span> <span class="pre">ν</span> <span class="pre">-</span> <span class="pre">(x</span> <span class="pre">-</span> <span class="pre">X)</span> <span class="pre">·</span> <span class="pre">dν/ds)</span></code> the profile is</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">F_k = E*_k - E*_0 + Σ trapezoid(⟨g⟩ - g(x*)).
+</span></pre></div>
+</div>
+<p>At zero temperature the sum vanishes and the barrier is the energy of the in-plane minima whatever the spacing.
+With <code class="docutils literal notranslate"><span class="pre">window</span></code> at least 1 and <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> set, a window whose chain leaves the basin of the path is dropped.
+The copper campaign of <code class="docutils literal notranslate"><span class="pre">tests/mishin_cu.rs</span></code> rates its near-shell classes this way.</p>
 <p>On a straight path <code class="docutils literal notranslate"><span class="pre">ψ</span></code> is zero and the estimator is the mean force. A one-dimensional barrier <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span></code> integrates to 1. A two-dimensional well <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">k(x)</span> <span class="pre">y²</span></code> with <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">1.5</span> <span class="pre">+</span> <span class="pre">0.5</span> <span class="pre">x</span></code> has the exact classical shift <code class="docutils literal notranslate"><span class="pre">(kT</span> <span class="pre">/</span> <span class="pre">2)</span> <span class="pre">ln(k(0)</span> <span class="pre">/</span> <span class="pre">k(-1))</span></code>. On its plane <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">0</span></code> the walk is the harmonic mode <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">1.5</span></code> in <code class="docutils literal notranslate"><span class="pre">y</span></code>, and <code class="docutils literal notranslate"><span class="pre">dF/ds</span> <span class="pre">=</span> <span class="pre">⟨y²⟩</span> <span class="pre">/</span> <span class="pre">4</span> <span class="pre">=</span> <span class="pre">kT</span> <span class="pre">/</span> <span class="pre">(4</span> <span class="pre">k)</span></code>; at <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">k</span> <span class="pre">dt</span> <span class="pre">=</span> <span class="pre">1.2</span></code>, where the Euler–Maruyama step samples <code class="docutils literal notranslate"><span class="pre">⟨y²⟩</span></code> 2.5 times too wide, the sampled gradient is within four standard errors of it. A bent valley <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²)²</span> <span class="pre">+</span> <span class="pre">½</span> <span class="pre">k</span> <span class="pre">(y</span> <span class="pre">-</span> <span class="pre">a</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x²))²</span></code> with <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">=</span> <span class="pre">0.5</span></code> and <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">4</span></code>, at <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.1</span></code> on five images, has curved hyperplanes: on each of nine planes the sampled gradient matches the derivative of <code class="docutils literal notranslate"><span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">Z</span></code> of the spline hyperplanes by quadrature, which chord hyperplanes miss by up to 0.18. On the plane <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">0</span></code> of <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">(y²</span> <span class="pre">-</span> <span class="pre">1)²</span> <span class="pre">-</span> <span class="pre">b</span> <span class="pre">y</span> <span class="pre">+</span> <span class="pre">c</span> <span class="pre">x</span> <span class="pre">y</span></code> with <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">=</span> <span class="pre">0.4</span></code>, <code class="docutils literal notranslate"><span class="pre">b</span> <span class="pre">=</span> <span class="pre">0.1</span></code> and <code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">=</span> <span class="pre">0.5</span></code>, at <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.1</span></code>, the path sits in the upper of two wells, <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">kT</span></code> above the lower behind a ridge <code class="docutils literal notranslate"><span class="pre">3</span> <span class="pre">kT</span></code> high, and <code class="docutils literal notranslate"><span class="pre">∂E/∂x</span> <span class="pre">=</span> <span class="pre">c</span> <span class="pre">y</span></code> tells them apart: with the basin test the gradient is <code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">⟨y⟩</span></code> over the basin of the path by quadrature, and without it the walk falls into the lower well. Tilted to <code class="docutils literal notranslate"><span class="pre">b</span> <span class="pre">=</span> <span class="pre">0.55</span></code>, the upper well does not hold the walk for a stretch and the plane is refused. <code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code> checks all six, and that the spline reproduces a cubic and its reversal.</p>
 </section>
 <section id="bennettchandler">
@@ -257,6 +314,9 @@ data-aria-dark="Switch to auto color mode">
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">κ = sqrt(1 + α²) - α,    α = γ / (2 ω_b) = 1/2,
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">pafi_transmission</span></code> shoots the retained samples of the dividing plane forward and backward, and <code class="docutils literal notranslate"><span class="pre">κ(t)</span> <span class="pre">=</span> <span class="pre">⟨h_P(t)</span> <span class="pre">-</span> <span class="pre">h_P(-t)⟩</span></code>.
+<code class="docutils literal notranslate"><span class="pre">DefectPairConfig::transmission</span></code> opts the defect-pair rates into it; the default <code class="docutils literal notranslate"><span class="pre">None</span></code> keeps the Bennett-Chandler shooting of <code class="docutils literal notranslate"><span class="pre">DefectPairConfig::shooting</span></code>.
+<code class="docutils literal notranslate"><span class="pre">transmitted_pafi_rate</span></code> multiplies a rate by <code class="docutils literal notranslate"><span class="pre">κ</span></code> and adds <code class="docutils literal notranslate"><span class="pre">(κ_error</span> <span class="pre">/</span> <span class="pre">κ)²</span></code> to the square of its logarithmic error.</p>
 <p>which is <code class="docutils literal notranslate"><span class="pre">sqrt(5)/2</span> <span class="pre">-</span> <span class="pre">1/2</span> <span class="pre">≈</span> <span class="pre">0.618</span></code>. <code class="docutils literal notranslate"><span class="pre">tests/bennett_kramers.rs</span></code> compares the plateau of <code class="docutils literal notranslate"><span class="pre">κ(t)</span></code> with that value.</p>
 </section>
 <section id="the-catalogue">
@@ -369,7 +429,7 @@ data-aria-dark="Switch to auto color mode">
 <p>The table before this one read 3.62831, 3.63371, 3.63867, 3.64416 and 3.64979 Å. Those runs left the kinetic pressure out of the barostat, which accounts for most of the 0.004 Å offset it showed. Benchmark files and figures produced with the older lattice constants are stale until they are rerun. <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">test</span> <span class="pre">--release</span> <span class="pre">--test</span> <span class="pre">mishin_cu</span> <span class="pre">npt_lattice_table</span> <span class="pre">--</span> <span class="pre">--ignored</span> <span class="pre">--nocapture</span></code> regenerates the table.</p>
 <p>Climbing L-BFGS follows the highest image. On the copper band that image was a collision left by the initial path, and the step ran up the wall; the NEB guards drop such a step and do not make it the saddle. The band used here relaxes with FIRE and climbing off, then climbs. A path is kept only when the force is at most 0.01 eV/Å and the zero-temperature integral of the path force reproduces ΔE0.</p>
 <p>The path integral is the line integral of ∇E along the polyline through the images. A cubic spline between those images cut the corner off a curved saddle, and the rotation integral came out 14 meV low. On the polyline, ΔE0 and the zero-temperature integral differ by at most 0.0053 eV over 122 rated translation hops on the 8×8×8 cell. The free dumbbell’s rotation was not found by the seeds used here, so its ΔF is still not stored.</p>
-<p>The free dumbbell translation on the 8×8×8 cell has ΔE0 = 0.090966 eV at the 500 K lattice and 0.094614 eV at the 300 K lattice. The zero-temperature integrals are 0.089934 eV and 0.093511 eV. PAFI gives ΔF(500 K) = 0.094013 ± 0.009186 eV, rate 1.442×10<sup>11</sup>Hz, and ΔF(300 K) = 0.092507 ± 0.005543 eV, rate 3.383×10<sup>10</sup>Hz. The rotation seeded from the ⟨110⟩ guess has ΔE0 = 0.233710 eV at 500 K (integral 0.226944 eV, 6.8 meV low, inside the gate) and ΔE0 = 0.236061 eV at 300 K (integral 0.231614 eV). ΔF(300 K) = 0.201437 ± 0.008689 eV, rate 4.597×10<sup>8</sup>Hz. ΔF(500 K) = 0.164418 ± 0.016586 eV; that error is above 0.01 eV, so the 500 K rotation rate is not within the requested tolerance.</p>
+<p>The free dumbbell translation on the 8×8×8 cell has ΔE0 = 0.090966 eV at the 500 K lattice and 0.094614 eV at the 300 K lattice. The zero-temperature integrals are 0.089934 eV and 0.093511 eV. PAFI gives ΔF(500 K) = 0.094013 ± 0.009186 eV, rate 1.442×10^11 Hz, and ΔF(300 K) = 0.092507 ± 0.005543 eV, rate 3.383×10^10 Hz. The rotation seeded from the ⟨110⟩ guess has ΔE0 = 0.233710 eV at 500 K (integral 0.226944 eV, 6.8 meV low, inside the gate) and ΔE0 = 0.236061 eV at 300 K (integral 0.231614 eV). ΔF(300 K) = 0.201437 ± 0.008689 eV, rate 4.597×10^8 Hz. ΔF(500 K) = 0.164418 ± 0.016586 eV; that error is above 0.01 eV, so the 500 K rotation rate is not within the requested tolerance.</p>
 <p>Away from the vacancy, same cell:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -390,7 +450,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>0.135159</p></td>
 <td><p>0.135251</p></td>
 <td><p>0.167277 ± 0.008010</p></td>
-<td><p>1.257×10<sup>10</sup></p></td>
+<td><p>1.257×10^10</p></td>
 </tr>
 <tr class="row-odd"><td><p>3.639</p></td>
 <td><p>010</p></td>
@@ -422,7 +482,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>0.095942</p></td>
 <td><p>0.094687</p></td>
 <td><p>0.100562 ± 0.007883</p></td>
-<td><p>9.066×10<sup>10</sup></p></td>
+<td><p>9.066×10^10</p></td>
 </tr>
 <tr class="row-odd"><td><p>5.146</p></td>
 <td><p>001</p></td>
@@ -430,14 +490,14 @@ data-aria-dark="Switch to auto color mode">
 <td><p>0.099501</p></td>
 <td><p>0.098056</p></td>
 <td><p>0.098318 ± 0.004404</p></td>
-<td><p>1.405×10<sup>10</sup></p></td>
+<td><p>1.405×10^10</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The 4.456 Å attempt frequency is stored (2.132×10<sup>12</sup>Hz at 500 K, 2.150×10<sup>12</sup>Hz at 300 K). The transmission coefficient was not accepted, so <code class="docutils literal notranslate"><span class="pre">rate_Hz</span></code> is empty. A second away channel at 4.456 Å, ΔE0 = 0.0861 eV, was not sampled.</p>
-<p>Seeded dimers from the bound pair, at least 32 per orientation, find the short capture saddles. The earlier 0.41 eV and 0.49 eV figures were maxima on a band stretched across the whole 4 eV drop; they are not these saddles. At 2.573 Å, orientations 100 and 010 recombine on relaxation. Orientation 001 has index-1 saddles from −0.188 eV to +0.013 eV. The band on the +0.001178 eV saddle reaches 0.00193 eV/Å, the path integral is 0.000000 eV, and PAFI gives ΔF(500 K) = 0.020074 ± 0.006302 eV, κ = 0.396, rate 1.202×10<sup>11</sup>Hz. ΔF(300 K) = 0.011323 ± 0.003939 eV, κ = 0.402; the attempt frequency was not obtained, so that rate is empty. At 3.639 Å, orientation 010, one index-1 saddle is 0.124824 eV, the segment integral is 0.145100 eV, and the band force is 0.00857 eV/Å, above the 0.002 eV/Å target. Orientations 100 and 001 produced no recombination saddle in 32 seeds. At 4.456 Å, orientation 100, the index-1 saddles are 0.004516, 0.007719 and 0.016627 eV. The band on the lowest has integral 0.000041 eV and force 0.00809 eV/Å, so it is not converged. Orientation 010 produced no index-1 saddle. At 5.146 Å, orientation 100 recombines on relaxation. Orientation 001 has a converged saddle, ΔE0 = 0.071269 eV, integral 0.064164 eV, force 0.00155 eV/Å. PAFI gives ΔF(500 K) = 0.053000 ± 0.008588 eV, κ = 0.441, rate 2.809×10<sup>11</sup>Hz, and ΔF(300 K) = 0.054596 ± 0.005527 eV, κ = 0.441, rate 1.184×10<sup>11</sup>Hz. Against the stored away rates those ratios are 3.098 at 500 K and 8.430 at 300 K. The 3.639 Å away hop at 300 K is still not converged (ΔE0 = 0.152015 eV, band force 0.02909 eV/Å). Rows are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_local.csv</span></code>.</p>
-<p>The 4.456 Å away channels now have rates. At 500 K the 0.097864 eV barrier has ΔF = 0.105967 ± 0.009985 eV, κ = 0.318, rate 5.707×10<sup>10</sup>Hz, and a second copy of the same barrier has ΔF = 0.105276 ± 0.008774 eV, κ = 0.081, rate 1.482×10<sup>10</sup>Hz. The 0.086099 eV barrier has ΔF = 0.089060 ± 0.009150 eV, κ = 0.0146, rate 3.636×10<sup>9</sup>Hz, and a second copy has ΔF = 0.086222 ± 0.006931 eV, κ = 0.579, rate 1.542×10<sup>11</sup>Hz. The rotation at 500 K is ΔF = 0.186186 ± 0.010313 eV, rate 1.435×10<sup>10</sup>Hz. That error is 0.3 meV over the 0.01 eV target. The 3.639 Å away hop at 300 K did not converge: ΔE0 = 0.152723 eV and the band force is 0.02997 eV/Å. No capture rate was stored, so no capture-to-away ratio is reported. The rows are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_finish.csv</span></code>.</p>
+<p>The 4.456 Å attempt frequency is stored (2.132×10^12 Hz at 500 K, 2.150×10^12 Hz at 300 K). The transmission coefficient was not accepted, so <code class="docutils literal notranslate"><span class="pre">rate_Hz</span></code> is empty. A second away channel at 4.456 Å, ΔE0 = 0.0861 eV, was not sampled.</p>
+<p>Seeded dimers from the bound pair, at least 32 per orientation, find the short capture saddles. The earlier 0.41 eV and 0.49 eV figures were maxima on a band stretched across the whole 4 eV drop; they are not these saddles. At 2.573 Å, orientations 100 and 010 recombine on relaxation. Orientation 001 has index-1 saddles from −0.188 eV to +0.013 eV. The band on the +0.001178 eV saddle reaches 0.00193 eV/Å, the path integral is 0.000000 eV, and PAFI gives ΔF(500 K) = 0.020074 ± 0.006302 eV, κ = 0.396, rate 1.202×10^11 Hz. ΔF(300 K) = 0.011323 ± 0.003939 eV, κ = 0.402; the attempt frequency was not obtained, so that rate is empty. At 3.639 Å, orientation 010, one index-1 saddle is 0.124824 eV, the segment integral is 0.145100 eV, and the band force is 0.00857 eV/Å, above the 0.002 eV/Å target. Orientations 100 and 001 produced no recombination saddle in 32 seeds. At 4.456 Å, orientation 100, the index-1 saddles are 0.004516, 0.007719 and 0.016627 eV. The band on the lowest has integral 0.000041 eV and force 0.00809 eV/Å, so it is not converged. Orientation 010 produced no index-1 saddle. At 5.146 Å, orientation 100 recombines on relaxation. Orientation 001 has a converged saddle, ΔE0 = 0.071269 eV, integral 0.064164 eV, force 0.00155 eV/Å. PAFI gives ΔF(500 K) = 0.053000 ± 0.008588 eV, κ = 0.441, rate 2.809×10^11 Hz, and ΔF(300 K) = 0.054596 ± 0.005527 eV, κ = 0.441, rate 1.184×10^11 Hz. Against the stored away rates those ratios are 3.098 at 500 K and 8.430 at 300 K. The 3.639 Å away hop at 300 K is still not converged (ΔE0 = 0.152015 eV, band force 0.02909 eV/Å). Rows are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_local.csv</span></code>.</p>
+<p>The 4.456 Å away channels now have rates. At 500 K the 0.097864 eV barrier has ΔF = 0.105967 ± 0.009985 eV, κ = 0.318, rate 5.707×10^10 Hz, and a second copy of the same barrier has ΔF = 0.105276 ± 0.008774 eV, κ = 0.081, rate 1.482×10^10 Hz. The 0.086099 eV barrier has ΔF = 0.089060 ± 0.009150 eV, κ = 0.0146, rate 3.636×10^9 Hz, and a second copy has ΔF = 0.086222 ± 0.006931 eV, κ = 0.579, rate 1.542×10^11 Hz. The rotation at 500 K is ΔF = 0.186186 ± 0.010313 eV, rate 1.435×10^10 Hz. That error is 0.3 meV over the 0.01 eV target. The 3.639 Å away hop at 300 K did not converge: ΔE0 = 0.152723 eV and the band force is 0.02997 eV/Å. No capture rate was stored, so no capture-to-away ratio is reported. The rows are <code class="docutils literal notranslate"><span class="pre">benchmarks/defect_pair_finish.csv</span></code>.</p>
 <p>Table 1 of the accepted manuscript, volumes in Ω, α-method then β-bar method. The prose of that manuscript says 5312 and 6924 atoms where the table says 5324 and 6912; 4n³ is 5324 and 6912.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -546,19 +606,21 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
-    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
-      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="../citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
-    </nav>
+    <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../citing.html">
+    <img src="../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -577,11 +639,11 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
-      <script src="../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script src="../_static/copybutton.js?v=fc97db16"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

@@ -3,41 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Free-energy profile along a path (PAFI) - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Optimal hyperplanar transition state theory" href="oh-tst.html" /><link rel="prev" title="How-to guides" href="../howto.html" />
-      <link rel="canonical" href="https://rgflux.rgoswami.me/howto/pafi.html" /><script>
+      <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-site.css?v=5295e955" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-services.css?v=572dd5fb" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/index.css?v=2b35a5a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/wght-italic.css?v=9c735437" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/jetbrains-mono@5.3.1/index.css?v=8158df02" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-}
+    <style>
+  :root {
+    --sy-f-text: "Atkinson Hyperlegible Next Variable", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+    --sy-f-heading: var(--sy-f-text);
+    --sy-f-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
 </style>
     
-  <meta property="og:type" content="website"/>
-  <meta property="og:url" content="https://rgflux.rgoswami.me/howto/pafi.html"/>
-  <meta property="og:title" content="Free-energy profile along a path (PAFI)"/>
-    <meta name="twitter:card" content="summary"/>
-  <meta name="theme-color" content="#0B0B0A" />
-<meta name="color-scheme" content="dark light" />
-<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
-<script defer src="https://snapper.turtletech.us/sembr.js"></script>
-<style>
-.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
-.seat-bar a{color:#e6a23c;text-decoration:none}
-</style></head>
-<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
- · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
- · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a" />
+<link rel="canonical" href="https://rgflux.rgoswami.me/howto/pafi.html" />
+<meta property="og:url" content="https://rgflux.rgoswami.me/howto/pafi.html" />
+<meta property="og:title" content="Free-energy profile along a path (PAFI)" />
+<meta name="twitter:title" content="Free-energy profile along a path (PAFI)" />
+<meta property="og:description" content="Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a" />
+<meta name="twitter:description" content="Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="rgflux" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/howto/pafi.html#webpage","name":"Free-energy profile along a path (PAFI)","description":"Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a","url":"https://rgflux.rgoswami.me/howto/pafi.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/howto/pafi.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Howto","item":"https://rgflux.rgoswami.me/howto.html"},{"@type":"ListItem","position":3,"name":"Free-energy profile along a path (PAFI)","item":"https://rgflux.rgoswami.me/howto/pafi.html"}]}]}</script>
+<script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+</head>
+<body><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="../index.html">
@@ -46,13 +47,61 @@
       <strong>rgflux</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
-          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
-            <span>Rust API</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link">
-          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
-            <span>Source</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../tutorials/pafi.html">Tutorials</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link"><a href="../rustdoc/rgflux/index.html">Rust API</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-7" aria-controls="nav-children-7">
+            <span>Ecosystem</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-7" aria-labelledby="nav-trigger-7"><li><a href="https://research.rgoswami.me/software/">
+                <span>Research Portal</span>
+                <small>Research software catalog</small>
+              </a></li><li><a href="https://scimap.rgoswami.me/">
+                <span>SciMap</span>
+                <small>Research software and its dependencies</small>
+              </a></li><li><a href="https://eondocs.org/">
+                <span>eOn</span>
+                <small>Saddle searches on potential energy surfaces</small>
+              </a></li><li><a href="https://gpridge.rgoswami.me/">
+                <span>GPRidge</span>
+                <small>Gaussian-process minimum-energy paths and saddles</small>
+              </a></li><li><a href="https://rgpot.rgoswami.me/">
+                <span>rgpot</span>
+                <small>Universal RPC potential interface</small>
+              </a></li><li><a href="https://rgconf.rgoswami.me/">
+                <span>rgconf</span>
+                <small>Cap'n Proto configuration schema, 8-layer resolver, and RFC 9162 provenance</small>
+              </a></li><li><a href="https://rgdesc.rgoswami.me/">
+                <span>rgdesc</span>
+                <small>Differentiable atomistic structural descriptors and pullback geometry</small>
+              </a></li><li><a href="https://rgmin.rgoswami.me/">
+                <span>rgmin</span>
+                <small>Local first-order minimization over eindir objectives</small>
+              </a></li><li><a href="https://rgsaddle.rgoswami.me/">
+                <span>rgsaddle</span>
+                <small>Saddle-point band, minimum-mode, and IRC sessions over rgmin</small>
+              </a></li><li><a href="https://cpmdc.rgoswami.me/">
+                <span>cpmdc</span>
+                <small>Stable C ABI and Cap'n Proto interface for embedding OpenCPMD</small>
+              </a></li><li><a href="https://rgsafemath.rgoswami.me/">
+                <span>rgsafemath</span>
+                <small>Safe numeric helpers for scientific code</small>
+              </a></li><li><a href="https://docs.dseams.info/">
+                <span>d-SEAMS</span>
+                <small>Molecular structure analysis</small>
+              </a></li><li><a href="https://rgpycrumbs.rgoswami.me/">
+                <span>rgpycrumbs</span>
+                <small>Small Python helpers for scientific workflows</small>
+              </a></li><li><a href="https://chemparseplot.rgoswami.me/">
+                <span>chemparseplot</span>
+                <small>Parse and plot computational chemistry output</small>
+              </a></li><li><a href="https://anneal.rgoswami.me/">
+                <span>anneal</span>
+                <small>Simulated annealing utilities</small>
+              </a></li><li><a href="https://rsx.rgoswami.me/">
+                <span>rsx-rs</span>
+                <small>Streaming RAD-seq sex determination toolkit</small>
+              </a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -80,50 +129,49 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Free-energy profile along a path (PAFI)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
-<li class="toctree-l1"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="c-abi.html">Use the rate and free-energy methods from C</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
 </ul>
-
         </div>
       </div>
     </div>
@@ -151,6 +199,9 @@ data-aria-dark="Switch to auto color mode">
 </li>
 </ul>
 </li>
+<li><a class="reference internal" href="#planes-on-the-frames">Planes on the frames</a></li>
+<li><a class="reference internal" href="#transmission-of-the-dividing-plane">Transmission of the dividing plane</a></li>
+<li><a class="reference internal" href="#ring-polymer-centroid">Ring-polymer centroid</a></li>
 <li><a class="reference internal" href="#a-sanity-check-at-zero-temperature">A sanity check at zero temperature</a></li>
 <li><a class="reference internal" href="#what-the-tests-check">What the tests check</a><ul>
 <li><a class="reference internal" href="#against-tomswinburne-pafi">Against tomswinburne/pafi</a></li>
@@ -181,8 +232,8 @@ data-aria-dark="Switch to auto color mode">
     </span>
   </span>
 </a><div class="edit-this-page">
-  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/pafi.rst">Edit this page</a>
-</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/howto/pafi.org">Edit this page</a>
+</div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -503,6 +554,29 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 </section>
+<section id="planes-on-the-frames">
+<h2>Planes on the frames<a class="headerlink" href="#planes-on-the-frames" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pafi_frames(&amp;surface,</span> <span class="pre">&amp;path,</span> <span class="pre">&amp;config)</span></code> puts one plane on every frame of <code class="docutils literal notranslate"><span class="pre">path</span></code>.
+The normal of a frame is the unit tangent of the parabola through the frame and its two neighbours, so a reversed band gives the same planes.
+Each frame is relaxed in its plane to <code class="docutils literal notranslate"><span class="pre">relax_tol</span></code>, and its chain starts at that minimum.
+The profile is the energy of those minima plus the trapezoid of the excess of the mean free-energy gradient over its value at the minimum, so the zero-temperature part does not depend on the spacing of the frames.
+<code class="docutils literal notranslate"><span class="pre">pafi_truncated</span></code> does the same on planes that keep only the atoms carrying a share of the path; <code class="docutils literal notranslate"><span class="pre">harmonic_mask_shift</span></code> maps such a barrier back onto the full-tangent one when the transverse motion is harmonic.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PafiConfig::window</span></code> above zero runs the windowed jump test: every <code class="docutils literal notranslate"><span class="pre">window</span></code> samples the chain is relaxed in its plane, and a window that ends further than <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> from the minimum of the plane is dropped.
+A chain that keeps no window halves its window, up to four times.</p>
+</section>
+<section id="transmission-of-the-dividing-plane">
+<h2>Transmission of the dividing plane<a class="headerlink" href="#transmission-of-the-dividing-plane" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pafi_transmission(&amp;surface,</span> <span class="pre">&amp;profile,</span> <span class="pre">&amp;planes,</span> <span class="pre">&amp;plane,</span> <span class="pre">&amp;shooting)</span></code> shoots the configurations retained on the dividing plane forward and backward in time.
+<code class="docutils literal notranslate"><span class="pre">plane</span></code> is the dividing plane: <code class="docutils literal notranslate"><span class="pre">pafi_plane</span></code> rebuilds it for a profile of <code class="docutils literal notranslate"><span class="pre">pafi_profile</span></code>, and <code class="docutils literal notranslate"><span class="pre">pafi_frame_transmission</span></code> takes it from the <code class="docutils literal notranslate"><span class="pre">FrameAverage</span></code> of <code class="docutils literal notranslate"><span class="pre">pafi_frames</span></code>.
+<code class="docutils literal notranslate"><span class="pre">transmitted_pafi_rate</span></code> in <code class="docutils literal notranslate"><span class="pre">rgflux::pair_network</span></code> applies the coefficient to a rate.</p>
+</section>
+<section id="ring-polymer-centroid">
+<h2>Ring-polymer centroid<a class="headerlink" href="#ring-polymer-centroid" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer</span></code> turns a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> into a ring of beads.
+<code class="docutils literal notranslate"><span class="pre">centroid_path</span></code> repeats a physical path onto every bead, and <code class="docutils literal notranslate"><span class="pre">pafi_profile</span></code> on that path is the centroid potential of mean force.
+<code class="docutils literal notranslate"><span class="pre">bead_study</span></code> repeats it at each bead count.
+Set <code class="docutils literal notranslate"><span class="pre">fix_com</span> <span class="pre">=</span> <span class="pre">false</span></code> on a ring of more than one bead.</p>
+</section>
 <section id="a-sanity-check-at-zero-temperature">
 <h2>A sanity check at zero temperature<a class="headerlink" href="#a-sanity-check-at-zero-temperature" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier(&amp;surface,</span> <span class="pre">&amp;path,</span> <span class="pre">&amp;arcs)</span></code> integrates <code class="docutils literal notranslate"><span class="pre">∇E</span> <span class="pre">·</span> <span class="pre">X'</span></code> along the spline, with 64 points on each span between neighboring <code class="docutils literal notranslate"><span class="pre">arcs</span></code>. That is the energy along the path, <code class="docutils literal notranslate"><span class="pre">E(X(s))</span> <span class="pre">-</span> <span class="pre">E(X(first))</span></code>, up to the quadrature, and it passes through the energies of the images. It samples nothing and returns a <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile</span></code> with zero errors.</p>
@@ -532,6 +606,14 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tests/pafi_analytic.rs</span></code></p></td>
 <td><p>cubics and parabolas</p></td>
 <td><p>the spline reproduces a cubic and its first two derivatives to 1e-12, two frames are a line, three a parabola, and the reversed path is the same curve</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/pafi_frames.rs</span></code></p></td>
+<td><p>a ring of saddles; two basins on one plane; a masked harmonic well</p></td>
+<td><p>the frame barrier does not depend on the frame or the traversal; the jump test keeps the basin</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tests/ring_pafi.rs</span></code></p></td>
+<td><p>closed-form centroid barriers</p></td>
+<td><p>the ring-polymer centroid potential of mean force</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tests/pafi_reference.rs</span></code></p></td>
 <td><p>the reference PAFI code of Swinburne and Marinica</p></td>
@@ -563,7 +645,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>The integral over the planes is the trapezoid rule. The standard errors do not include its error, so use enough planes.</p></li>
 <li><p>The Jacobian term of the paper’s Eq. (8) is included only with <code class="docutils literal notranslate"><span class="pre">PafiMeanForce::PublishedEquation8</span></code>. An external sampler that returns no positions and no gradient cannot supply it, and that setting then fails.</p></li>
 <li><p>The path is a spline through the frames. Frames that are far apart, or an unconverged band, give a curve and a set of planes that are not those of the minimum-energy path, and nothing in PAFI repairs that.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fix_com</span></code> needs three entries per atom and at least two atoms; for any other vector it is ignored.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fix_com</span></code> needs three entries per atom and at least two atoms; for any other vector it is ignored unless <code class="docutils literal notranslate"><span class="pre">com_atoms</span></code> names the atoms.
+A ring polymer of more than one bead refuses it.</p></li>
 <li><p>The in-plane quench of <code class="docutils literal notranslate"><span class="pre">max_jump</span></code> is a local test. It detects a walk in another basin of the plane.</p></li>
 </ul>
 </section>
@@ -594,19 +677,21 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
-    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
-      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="../citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
-    </nav>
+    <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../citing.html">
+    <img src="../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -625,11 +710,11 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
-      <script src="../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script src="../_static/copybutton.js?v=fc97db16"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

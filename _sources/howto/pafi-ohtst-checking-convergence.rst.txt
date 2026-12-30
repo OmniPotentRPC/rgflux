@@ -1,3 +1,5 @@
+.. Written by meerkat from pafi-ohtst-checking-convergence.org
+
 =========================================
 Check convergence of a PAFI or OH-TST run
 =========================================
@@ -58,7 +60,7 @@ The under-sampled run, 60 samples a step apart, is refused: the first plane that
 OH-TST: the virial check and quadrature overlap
 -----------------------------------------------
 
-``PlaneSample::virial`` is the in-plane virial :math:`\langle (P \nabla V) \cdot (q - p) \rangle`, where :math:`P` projects onto the plane's free directions; at equilibrium on a plane that the surface confines it is ``free_dimensions * kT`` (equipartition), and a run that misses it is too short or moves along a direction that nothing confines. ``sample_plane`` makes this comparison itself. It also compares the two halves of the run, in the mean force, the centroid and the torque, and returns ``SaddleError::NotEquilibrated`` when any of these differences is larger than a run at equilibrium shows. The torque needs its own test, because the mean force need not depend on the direction that is slow. The example prints the numbers behind the virial:
+``PlaneSample::virial`` is the in-plane virial :math:`\langle (P \nabla V) \cdot (q - p) \rangle`, where :math:`P` projects onto the plane's free directions; at equilibrium on a plane that the surface confines it is ``free_dimensions * kT`` (equipartition), and a run that misses it is too short or moves along a direction that nothing confines. ``sample_plane`` makes this comparison itself. It also compares the two halves of each run, in the mean force, the centroid and the torque, and returns ``SaddleError::NotEquilibrated`` when any of those differences is larger than a run at equilibrium shows. Chains started apart are not refused for disagreeing: the error of a column whose chain means differ is the standard deviation of those means, and ``PlaneSample::chain_samples`` is the number of means behind that error. The torque needs its own test, because the mean force need not depend on the direction that is slow. The example prints the numbers behind the virial:
 
 .. code:: rust
 

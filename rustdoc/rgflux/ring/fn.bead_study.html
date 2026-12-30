@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="PAFI on the centroid path at each requested bead count."><title>bead_study in rgflux::ring - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-17e0aaed.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.97.1 (8bab26f4f 2026-07-14)" data-channel="1.97.1" data-search-js="search-fd9372ac.js" data-stringdex-js="stringdex-2da4960a.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../static.files/main-fcd733ba.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-f7c3ffd8.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+<link rel="stylesheet" href="../../../_static/meerkat-services.css">
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">bead_study</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../rgflux/index.html">rgflux</a><span class="version">3.2.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In rgflux::<wbr>ring</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">rgflux</a>::<wbr><a href="index.html">ring</a></div><h1>Function <span class="fn">bead_<wbr>study</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/rgflux/ring.rs.html#890-985">Source</a> </span></div><pre class="rust item-decl"><code>pub fn bead_study&lt;S: PointSurface + <a class="trait" href="https://doc.rust-lang.org/1.97.1/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a>&gt;(
+    surface: <a class="primitive" href="https://doc.rust-lang.org/1.97.1/std/primitive.reference.html">&amp;S</a>,
+    images: &amp;[<a class="type" href="https://docs.rs/ndarray/0.15/ndarray/aliases/type.Array1.html" title="type ndarray::aliases::Array1">Array1</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/1.97.1/std/primitive.f64.html">f64</a>&gt;],
+    beads: &amp;[<a class="primitive" href="https://doc.rust-lang.org/1.97.1/std/primitive.usize.html">usize</a>],
+    settings: &amp;<a class="struct" href="struct.RingSettings.html" title="struct rgflux::ring::RingSettings">RingSettings</a>,
+    config: &amp;<a class="struct" href="../pafi/cartesian/struct.PafiConfig.html" title="struct rgflux::pafi::cartesian::PafiConfig">PafiConfig</a>,
+) -&gt; <a class="enum" href="https://doc.rust-lang.org/1.97.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a class="struct" href="https://doc.rust-lang.org/1.97.1/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.BeadSample.html" title="struct rgflux::ring::BeadSample">BeadSample</a>&gt;, SaddleError&gt;</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>PAFI on the centroid path at each requested bead count.</p>
+<p><code>images</code> is a physical path, reactant first.
+Each entry of <code>beads</code> is one ring.
+The caller’s <a href="../pafi/cartesian/struct.PafiConfig.html#structfield.time_step" title="field rgflux::pafi::cartesian::PafiConfig::time_step"><code>PafiConfig::time_step</code></a> is used as-is when it does not exceed that ring’s stiffness bound from <a href="struct.RingPolymer.html#method.time_step" title="method rgflux::ring::RingPolymer::time_step"><code>RingPolymer::time_step</code></a>.
+A larger step returns [<code>SaddleError::Invalid</code>].
+Every sample is run at quarter and eighth steps.
+Those two refinement results give a first-order zero-step extrapolation for <a href="../pafi/cartesian/enum.PafiIntegrator.html#variant.EulerMaruyama" title="variant rgflux::pafi::cartesian::PafiIntegrator::EulerMaruyama"><code>PafiIntegrator::EulerMaruyama</code></a> and a second-order extrapolation for <a href="../pafi/cartesian/enum.PafiIntegrator.html#variant.LeimkuhlerMatthews" title="variant rgflux::pafi::cartesian::PafiIntegrator::LeimkuhlerMatthews"><code>PafiIntegrator::LeimkuhlerMatthews</code></a>.
+<code>profile.samples</code> counts only the one-eighth-step run.
+The two refinements use bead-count-specific independent seed streams.</p>
+<p><a href="../pafi/cartesian/struct.PafiConfig.html#structfield.max_jump" title="field rgflux::pafi::cartesian::PafiConfig::max_jump"><code>PafiConfig::max_jump</code></a> retains its ordinary Cartesian convention of grouping coordinates in threes.
+For scalar, planar, or delocalized instanton rings, set it to <code>None</code> (or choose a physically justified larger cap) so the default atom-wise basin test does not reject valid ring fluctuations.
+<a href="../pafi/cartesian/struct.PafiConfig.html#structfield.target_error" title="field rgflux::pafi::cartesian::PafiConfig::target_error"><code>PafiConfig::target_error</code></a> applies independently to the quarter- and eighth-step profiles; the combined extrapolated error is not itself that target.</p>
+</div></details></section></div><footer>
+<div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../../../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../../../citing.html">
+    <img src="../../../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../../../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
+</footer>
+</main></body></html>

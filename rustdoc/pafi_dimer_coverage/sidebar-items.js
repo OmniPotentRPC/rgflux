@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["dimer_path","escaped","main","numbers","parse_arguments","run","static_energies"],"struct":["Arguments","Metrics","MorseSurface"]};

@@ -1,3 +1,5 @@
+.. Written by meerkat from reference.org
+
 =========
 Reference
 =========
@@ -13,6 +15,8 @@ Module overview
     | Module                      | Scope                                                                                                                                                                                                                                                                                                                                 | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
     +=============================+=======================================================================================================================================================================================================================================================================================================================================+====================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================+
     | ``engine``                  | ``DynamicsEngine`` trait, ``ForceSurface``, ``EindirSurface``, ``HyperplaneConstraint``, ``ThermostatConfig``, ``SurfaceVelocityPolicy``, ``StepReport``, ``native`` BAOAB/RATTLE backend, optional direct ``lammpc`` backend, optional ``md_session`` backend over an external MD code, and ``rgpot`` static PES wrapper             | Implemented                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+    +-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``ring``                    | Ring-polymer centroid sampling for PAFI (``RingPolymer``, ``RingSettings``, ``centroid_hyperplane``, ``centroid_path``, ``bead_study``)                                                                                                                                                                                               | Implemented: ``P`` beads of one ``PointSurface`` as a single potential, centroid hyperplanes, and bead-count studies                                                                                                                                                                                                                                                                                                                                                                               |
     +-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``stats``                   | Batch means, effective sample size ``n_eff``, and the tests of the correlation time and of stationarity                                                                                                                                                                                                                               | Implemented for one series. ``pafi`` propagates the errors of its planes to the profile, the barrier and the rate                                                                                                                                                                                                                                                                                                                                                                                  |
     +-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -67,13 +71,13 @@ Documentation map
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``network``         | This page, network configuration, types, functions, and generated inventory                                                                                                                                            | ``howto.org``, *Build a kinetic Monte Carlo rate table*; ``explanation.org``, *Kinetic rate networks (network)*                                                                                                                                                                                                  |
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``kappa``           | This page, ``KappaConfig``, types and functions for reactive flux, first crossings and end states, Kramers function, and generated inventory; ``Basins`` and ``QuenchConfig`` in :doc:`OH-TST types <reference/ohtst>` | ``howto.org``, *Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers*; ``explanation.org``, *Reactive-flux recrossing (kappa and kappa\:\:bennett\ :sub:`chandler`\)*                                                                                                                      |
+    | ``kappa``           | This page, ``KappaConfig``, types and functions for reactive flux, first crossings and end states, Kramers function, and generated inventory; ``Basins`` and ``QuenchConfig`` in :doc:`OH-TST types <reference/ohtst>` | ``howto.org``, *Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers*; ``explanation.org``, *Reactive-flux recrossing (kappa and kappa\:\:bennett\_chandler)*                                                                                                                              |
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``stats``           | This page, constants, configuration, outputs, functions, and generated inventory                                                                                                                                       | ``howto.org``, *Diagnose correlated samples with batch means, effective sample size, and Geweke windows*; ``explanation.org``, *Correlated time-series diagnostics (stats)*                                                                                                                                      |
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``npt``             | The generated inventory; fields and defaults in :doc:`howto/npt-lattice <howto/npt-lattice>`                                                                                                                           | :doc:`howto/npt-lattice <howto/npt-lattice>`; ``examples/npt_lattice.rs``                                                                                                                                                                                                                                        |
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``cu_reference``    | This page, copper vacancy mobility types and functions, and generated inventory                                                                                                                                        | ``explanation.org``, *Copper vacancy mobility (cu\ :sub:`reference`\)*; :doc:`howto/rgpot <howto/rgpot>` for a run on an embedded-atom table; ``examples/cu_vacancy_adaptive.rs``                                                                                                                                |
+    | ``cu_reference``    | This page, copper vacancy mobility types and functions, and generated inventory                                                                                                                                        | ``explanation.org``, *Copper vacancy mobility (cu\_reference)*; :doc:`howto/rgpot <howto/rgpot>` for a run on an embedded-atom table; ``examples/cu_vacancy_adaptive.rs``                                                                                                                                        |
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``engine``          | This page, features, configuration, traits, types, methods, constants, and generated inventory                                                                                                                         | ``howto.org`` examples for hyperplanes, trajectory methods, ``EindirSurface``, and *Run the dynamics in an external MD code*; ``explanation.org``, *How each engine backend is wired*                                                                                                                            |
     +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -87,21 +91,23 @@ Cargo features
 
 .. table::
 
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | Feature              | Dependencies                               | Description                                                                                                                                                                     |
-    +======================+============================================+=================================================================================================================================================================================+
-    | ``default``          | none                                       | Pure-Rust ``engine::native``, ``stats``, ``kappa``, ``hyperplane``, ``ohtst``, ``ffs``, ``pafi``, and ``network`` over ``rgsaddle`` and ``rgmin``                               |
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``capi``             | none                                       | C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting (``include/rgflux.h``), exported by the shared library ``librgflux`` |
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``rgpot``            | ``dep:rgpot-core``                         | Enables ``engine::rgpot::RgpotSurface`` and ``RgpotConfig`` over ``rgpot_core::potential::PotentialImpl`` DLPack callbacks                                                      |
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``rgpot-session``    | ``dep:rgpot-core``, ``rgpot-core/profile`` | Enables ``engine::md_session::MdSessionEngine`` over a session of ``rgpot_core::md_session``. The build script of ``rgpot-core`` calls ``capnp``                                |
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``rgpot-md-session`` | ``rgpot-session``                          | The former name of ``rgpot-session``                                                                                                                                            |
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``lammpc``           | ``dep:rgpot-core``, ``dep:capnp``          | Enables ``engine::lammpc::LammpcEngine``, ``LammpcConfig``, and ``MASS_VELOCITY_TO_EV`` over ``liblammpc`` (``lammpc_session_*``)                                               |
-    +----------------------+--------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | Feature              | Dependencies                               | Description                                                                                                                                                                                |
+    +======================+============================================+============================================================================================================================================================================================+
+    | ``default``          | none                                       | Pure-Rust ``engine::native``, ``stats``, ``kappa``, ``hyperplane``, ``ohtst``, ``ffs``, ``pafi``, and ``network`` over ``rgsaddle`` and ``rgmin``                                          |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``capi``             | none                                       | C ABI of Cartesian PAFI, OH-TST transmission, fixed-plane lambda integration and Bennett-Chandler shooting (``include/rgflux.h``), exported by the shared library ``librgflux``            |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``rgpot``            | ``dep:rgpot-core``                         | Enables ``engine::rgpot::RgpotSurface`` and ``RgpotConfig`` over ``rgpot_core::potential::PotentialImpl`` DLPack callbacks                                                                 |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``rgpot-session``    | ``dep:rgpot-core``, ``rgpot-core/profile`` | Enables ``engine::md_session::MdSessionEngine`` over a session of ``rgpot_core::md_session``. The build script of ``rgpot-core`` calls ``capnp``                                           |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``rgpot-md-session`` | ``rgpot-session``                          | The former name of ``rgpot-session``                                                                                                                                                       |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``lammpc``           | ``dep:rgpot-core``, ``dep:capnp``          | Enables ``engine::lammpc::LammpcEngine``, ``LammpcConfig``, and ``MASS_VELOCITY_TO_EV`` over ``liblammpc`` (``lammpc_session_*``)                                                          |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``pafi-python``      | ``dep:pyo3``, ``dep:rgpot-pair``           | Builds the ``pafi-dimer-coverage`` binary and the ``pafi-vacancy-coverage`` ``pyo3`` example and enables the NumPy/SciPy PAFI result-regeneration gate in ``tests/pafi_coverage_gates.rs`` |
+    +----------------------+--------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 Configuration structs and field defaults
 ----------------------------------------
@@ -140,7 +146,8 @@ Method: ``ThermostatConfig::thermal_energy(&self) -> Result<f64, FluxError>`` va
     | ``offset`` | ``f64``         | ``0.0``       | Scalar offset :math:`c` in :math:`\sigma(\mathbf{x}) = \mathbf{n} \cdot \mathbf{x} - c = 0`                                                                |
     +------------+-----------------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
-Constructors and methods: ``HyperplaneConstraint::new(normal, offset)``, ``from_direction(direction, offset)``, ``validate(&self)``, and ``signed_distance(&self, positions)``.
+Constructors and methods: ``HyperplaneConstraint::new(normal, offset)``, ``from_direction(direction, offset)``, ``validate(&self)``, ``signed_distance(&self, positions)``, and the rigid-direction helpers ``orthogonal_to``, ``orthogonal_rate``, ``orthonormal_basis`` and ``project_out``.
+``engine::RigidPlane`` holds a ``Hyperplane`` together with the rigid directions it keeps fixed.
 
 ``engine::native::NativeConfig``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -318,23 +325,23 @@ A new position, velocity or plane is projected onto the active hyperplane at onc
 
 .. table::
 
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | Field                | Type            | Default                    | Constraint / Meaning                                                                                                                                       |
-    +======================+=================+============================+============================================================================================================================================================+
-    | ``burn_in_steps``    | ``usize``       | ``500``                    | Equilibration steps discarded before recording                                                                                                             |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``sample_steps``     | ``usize``       | ``40_000``                 | Production steps integrated on the hyperplane (:math:`\ge 2`). At the default step a coupled harmonic force is still correlated after 4\ :sub:`000`\ steps |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``retention_stride`` | ``usize``       | ``10``                     | Steps between retained configurations (:math:`\ge 1`)                                                                                                      |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``time_step``        | ``f64``         | ``0.005``                  | Integration timestep :math:`\Delta t > 0`                                                                                                                  |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``seed``             | ``u64``         | ``1``                      | Deterministic PRNG seed                                                                                                                                    |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``stats``            | ``StatsConfig`` | ``StatsConfig::default()`` | Batch-means controls for :math:`\langle \lambda \rangle`                                                                                                   |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
-    | ``retain_gradients`` | ``bool``        | ``false``                  | Keep :math:`\nabla V` at every retained configuration for ``plane_gradient``. Refused for an engine with rigid constraints                                 |
-    +----------------------+-----------------+----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | Field                | Type            | Default                    | Constraint / Meaning                                                                                                                               |
+    +======================+=================+============================+====================================================================================================================================================+
+    | ``burn_in_steps``    | ``usize``       | ``500``                    | Equilibration steps discarded before recording                                                                                                     |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``sample_steps``     | ``usize``       | ``40_000``                 | Production steps integrated on the hyperplane (:math:`\ge 2`). At the default step a coupled harmonic force is still correlated after 4\_000 steps |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``retention_stride`` | ``usize``       | ``10``                     | Steps between retained configurations (:math:`\ge 1`)                                                                                              |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``time_step``        | ``f64``         | ``0.005``                  | Integration timestep :math:`\Delta t > 0`                                                                                                          |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``seed``             | ``u64``         | ``1``                      | Deterministic PRNG seed                                                                                                                            |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``stats``            | ``StatsConfig`` | ``StatsConfig::default()`` | Batch-means controls for :math:`\langle \lambda \rangle`                                                                                           |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``retain_gradients`` | ``bool``        | ``false``                  | Keep :math:`\nabla V` at every retained configuration for ``plane_gradient``. Refused for an engine with rigid constraints                         |
+    +----------------------+-----------------+----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
 
 ``hyperplane::PlaneGradientConfig``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -877,13 +884,17 @@ With ``capi``, the shared library ``librgflux`` exports ``include/rgflux.h``. Th
     +------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------+---------------------------------------------------------------------------------------+
     | ``rgflux_bennett_chandler_abi_stamp``, ``rgflux_bennett_chandler_create``, ``_set_config``, ``_run``, ``_result``, ``_curve``, ``_free``                                                                   |           2 | ``capi::bennett_chandler``, over ``kappa::surface::bennett_chandler``                 |
     +------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------+---------------------------------------------------------------------------------------+
+    | ``rgflux_pafi_transmission_config_default``, ``rgflux_pafi_transmission``                                                                                                                                  |           3 | ``capi::pafi_transmission``, over ``pafi::cartesian::pafi_transmission``              |
+    +------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------+---------------------------------------------------------------------------------------+
 
 The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in ``rgsaddle.h``. ``rgflux_ops_t`` holds every function of the table except ``rgflux_abi_stamp``, ``rgflux_abi_compatible`` and ``rgflux_ops_get``, which a host resolves by name.
 
 Fortran
 ~~~~~~~
 
-``fortran/rgflux.f90`` is the Fortran 2008 module ``rgflux`` over that header: ``pafi_handle`` and ``ohtst_handle`` with finalizers, the config and result types, the status parameters, ``abi_stamp``, ``status_name``, ``init_pafi_config``, ``init_ohtst_config`` and ``uint64_bits``. Meson builds it with ``-Dfortran=enabled``. See :doc:`howto/fortran <howto/fortran>`.
+``fortran/rgflux.f90`` is the Fortran 2008 module ``rgflux`` over that header: ``pafi_handle`` and ``ohtst_handle`` with finalizers, the config and result types, the status parameters, ``abi_stamp``, ``status_name``, ``init_pafi_config``, ``init_ohtst_config``, ``init_pafi_transmission_config``, ``pafi_transmission`` and ``uint64_bits``.
+Meson builds it with ``-Dfortran=enabled``.
+See :doc:`howto/fortran <howto/fortran>`.
 
 The optional ``lammpc`` engine consumes, but does not re-export, the following
 ``liblammpc`` C ABI symbols:
@@ -956,7 +967,7 @@ stale, and refuses a hand-written count outside the block.
 Complete qualified Rust inventory
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-This inventory lists 2375 qualified public item paths.
+This inventory lists 2507 qualified public item paths.
 
 ``DynamicsEngine``
 ^^^^^^^^^^^^^^^^^^
@@ -1362,6 +1373,8 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::capi::abi::RgfluxCaps::pafi``
 
+- ``rgflux::capi::abi::RgfluxCaps::pafi_transmission``
+
 - ``rgflux::capi::abi::RgfluxCaps::size``
 
 - ``rgflux::capi::abi::RgfluxOps::bennett_chandler_abi_stamp``
@@ -1415,6 +1428,10 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::capi::abi::RgfluxOps::pafi_run``
 
 - ``rgflux::capi::abi::RgfluxOps::pafi_set_config``
+
+- ``rgflux::capi::abi::RgfluxOps::pafi_transmission``
+
+- ``rgflux::capi::abi::RgfluxOps::pafi_transmission_config_default``
 
 - ``rgflux::capi::abi::RgfluxOps::reserved``
 
@@ -1615,6 +1632,50 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::capi::ohtst::RgfluxOhtstResult::unassigned``
 
 - ``rgflux::capi::ohtst::RgfluxOhtstResult::version``
+
+- ``rgflux::capi::pafi_transmission``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::blocks``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::check_every``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::commit``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::counting``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::friction``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::hold_excluded``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::seed``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::shots``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::steps``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::thermal``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::time_step``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::version``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::dividing``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::error``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::evaluations``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::kappa``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::reactive``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::recrossed``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::shots``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::unassigned``
+
+- ``rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::version``
 
 ``conf``
 ^^^^^^^^
@@ -1833,6 +1894,8 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::defect_pair::DefectPairConfig::temperatures``
 
+- ``rgflux::defect_pair::DefectPairConfig::transmission``
+
 - ``rgflux::defect_pair::DefectPairConfig::with_angular_scale``
 
 - ``rgflux::defect_pair::DefectPairConfig::with_band``
@@ -1878,6 +1941,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::defect_pair::DefectPairConfig::with_shooting``
 
 - ``rgflux::defect_pair::DefectPairConfig::with_temperatures``
+
+- ``rgflux::defect_pair::DefectPairConfig::with_transmission``
 
 - ``rgflux::defect_pair::DefectPairConfig::with_zero_t_tol``
 
@@ -2244,6 +2309,14 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::engine::HyperplaneConstraint::offset``
 
+- ``rgflux::engine::HyperplaneConstraint::orthogonal_rate``
+
+- ``rgflux::engine::HyperplaneConstraint::orthogonal_to``
+
+- ``rgflux::engine::HyperplaneConstraint::orthonormal_basis``
+
+- ``rgflux::engine::HyperplaneConstraint::project_out``
+
 - ``rgflux::engine::HyperplaneConstraint::signed_distance``
 
 - ``rgflux::engine::HyperplaneConstraint::validate``
@@ -2251,6 +2324,22 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::engine::HyperplaneConstraint::with_normal``
 
 - ``rgflux::engine::HyperplaneConstraint::with_offset``
+
+- ``rgflux::engine::RigidPlane``
+
+- ``rgflux::engine::RigidPlane::normal``
+
+- ``rgflux::engine::RigidPlane::origin``
+
+- ``rgflux::engine::RigidPlane::plane``
+
+- ``rgflux::engine::RigidPlane::project``
+
+- ``rgflux::engine::RigidPlane::restore``
+
+- ``rgflux::engine::RigidPlane::rigid``
+
+- ``rgflux::engine::RigidPlane::through``
 
 - ``rgflux::engine::StepReport``
 
@@ -2574,6 +2663,14 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::engine::rgpot::DEFAULT_RGPOT_BOX_EDGE``
 
+- ``rgflux::engine::rgpot::EamTableFormat``
+
+- ``rgflux::engine::rgpot::EamTableFormat::FinnisSinclair``
+
+- ``rgflux::engine::rgpot::EamTableFormat::Funcfl``
+
+- ``rgflux::engine::rgpot::EamTableFormat::Setfl``
+
 - ``rgflux::engine::rgpot::RgpotConfig``
 
 - ``rgflux::engine::rgpot::RgpotConfig::atomic_numbers``
@@ -2590,9 +2687,15 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::engine::rgpot::RgpotSurface::energy_and_forces``
 
+- ``rgflux::engine::rgpot::RgpotSurface::from_eam_table_file``
+
+- ``rgflux::engine::rgpot::RgpotSurface::from_eam_table_memory``
+
 - ``rgflux::engine::rgpot::RgpotSurface::n_atoms``
 
 - ``rgflux::engine::rgpot::RgpotSurface::new``
+
+- ``rgflux::engine::uniform_translations``
 
 ``error``
 ^^^^^^^^^
@@ -4011,6 +4114,8 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::ohtst::LangevinConfig::seed``
 
+- ``rgflux::ohtst::LangevinConfig::starts``
+
 - ``rgflux::ohtst::LangevinConfig::stride``
 
 - ``rgflux::ohtst::LangevinConfig::thermal``
@@ -4040,6 +4145,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::ohtst::LangevinConfig::with_retain``
 
 - ``rgflux::ohtst::LangevinConfig::with_seed``
+
+- ``rgflux::ohtst::LangevinConfig::with_starts``
 
 - ``rgflux::ohtst::LangevinConfig::with_stride``
 
@@ -4292,6 +4399,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::ohtst::PlaneSample::centroid_torque``
 
 - ``rgflux::ohtst::PlaneSample::centroid_torque_error``
+
+- ``rgflux::ohtst::PlaneSample::chain_samples``
 
 - ``rgflux::ohtst::PlaneSample::check_torque``
 
@@ -4638,6 +4747,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::ohtst::TransmissionCoefficient::reactive``
 
 - ``rgflux::ohtst::TransmissionCoefficient::recrossed``
+
+- ``rgflux::ohtst::TransmissionCoefficient::scores``
 
 - ``rgflux::ohtst::TransmissionCoefficient::shots``
 
@@ -5305,6 +5416,40 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::pafi::cartesian::BalancedBarriers::reverse``
 
+- ``rgflux::pafi::cartesian::FrameAverage``
+
+- ``rgflux::pafi::cartesian::FrameAverage::average``
+
+- ``rgflux::pafi::cartesian::FrameAverage::energy``
+
+- ``rgflux::pafi::cartesian::FrameAverage::jumps``
+
+- ``rgflux::pafi::cartesian::FrameAverage::plane``
+
+- ``rgflux::pafi::cartesian::FrameAverage::widest``
+
+- ``rgflux::pafi::cartesian::FrameAverage::zero``
+
+- ``rgflux::pafi::cartesian::FramePath``
+
+- ``rgflux::pafi::cartesian::FramePath::frame_planes``
+
+- ``rgflux::pafi::cartesian::FramePath::frames``
+
+- ``rgflux::pafi::cartesian::FramePath::planes_on``
+
+- ``rgflux::pafi::cartesian::FramePath::truncated_planes``
+
+- ``rgflux::pafi::cartesian::FramePlanes``
+
+- ``rgflux::pafi::cartesian::FramePlanes::active``
+
+- ``rgflux::pafi::cartesian::FramePlanes::arcs``
+
+- ``rgflux::pafi::cartesian::FramePlanes::curvatures``
+
+- ``rgflux::pafi::cartesian::FramePlanes::normals``
+
 - ``rgflux::pafi::cartesian::FreeEnergyProfile``
 
 - ``rgflux::pafi::cartesian::FreeEnergyProfile::anchored``
@@ -5359,11 +5504,15 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::pafi::cartesian::PafiConfig::blocks``
 
+- ``rgflux::pafi::cartesian::PafiConfig::com_atoms``
+
 - ``rgflux::pafi::cartesian::PafiConfig::default``
 
 - ``rgflux::pafi::cartesian::PafiConfig::fix_com``
 
 - ``rgflux::pafi::cartesian::PafiConfig::integrator``
+
+- ``rgflux::pafi::cartesian::PafiConfig::jump_tol``
 
 - ``rgflux::pafi::cartesian::PafiConfig::max_jump``
 
@@ -5376,6 +5525,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::pafi::cartesian::PafiConfig::quench``
 
 - ``rgflux::pafi::cartesian::PafiConfig::region``
+
+- ``rgflux::pafi::cartesian::PafiConfig::relax_tol``
 
 - ``rgflux::pafi::cartesian::PafiConfig::retain``
 
@@ -5395,11 +5546,17 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::pafi::cartesian::PafiConfig::trajectories``
 
+- ``rgflux::pafi::cartesian::PafiConfig::window``
+
 - ``rgflux::pafi::cartesian::PafiConfig::with_blocks``
+
+- ``rgflux::pafi::cartesian::PafiConfig::with_com_atoms``
 
 - ``rgflux::pafi::cartesian::PafiConfig::with_fix_com``
 
 - ``rgflux::pafi::cartesian::PafiConfig::with_integrator``
+
+- ``rgflux::pafi::cartesian::PafiConfig::with_jump_tol``
 
 - ``rgflux::pafi::cartesian::PafiConfig::with_max_jump``
 
@@ -5412,6 +5569,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::pafi::cartesian::PafiConfig::with_quench``
 
 - ``rgflux::pafi::cartesian::PafiConfig::with_region``
+
+- ``rgflux::pafi::cartesian::PafiConfig::with_relax_tol``
 
 - ``rgflux::pafi::cartesian::PafiConfig::with_retain``
 
@@ -5430,6 +5589,8 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::pafi::cartesian::PafiConfig::with_time_step``
 
 - ``rgflux::pafi::cartesian::PafiConfig::with_trajectories``
+
+- ``rgflux::pafi::cartesian::PafiConfig::with_window``
 
 - ``rgflux::pafi::cartesian::PafiIntegrator``
 
@@ -5451,9 +5612,23 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::pafi::cartesian::balanced_barriers``
 
+- ``rgflux::pafi::cartesian::flat_hyperplane_gradient``
+
+- ``rgflux::pafi::cartesian::harmonic_mask_shift``
+
 - ``rgflux::pafi::cartesian::integrate_profile``
 
+- ``rgflux::pafi::cartesian::pafi_frame_transmission``
+
+- ``rgflux::pafi::cartesian::pafi_frames``
+
+- ``rgflux::pafi::cartesian::pafi_plane``
+
 - ``rgflux::pafi::cartesian::pafi_profile``
+
+- ``rgflux::pafi::cartesian::pafi_transmission``
+
+- ``rgflux::pafi::cartesian::pafi_truncated``
 
 - ``rgflux::pafi::cartesian::zero_temperature_barrier``
 
@@ -5604,6 +5779,12 @@ This inventory lists 2375 qualified public item paths.
 
 - ``rgflux::pair_network::SurrogateCalibration::spread``
 
+- ``rgflux::pair_network::SurrogateCalibration::try_shift``
+
+- ``rgflux::pair_network::SurrogateCalibration::try_shift_error``
+
+- ``rgflux::pair_network::SurrogateCalibration::try_spread``
+
 - ``rgflux::pair_network::Vec3i``
 
 - ``rgflux::pair_network::calibrate_surrogate``
@@ -5615,6 +5796,103 @@ This inventory lists 2375 qualified public item paths.
 - ``rgflux::pair_network::norm2``
 
 - ``rgflux::pair_network::sensitivity_cover``
+
+- ``rgflux::pair_network::transmitted_pafi_rate``
+
+``ring``
+^^^^^^^^
+
+- ``rgflux::ring``
+
+- ``rgflux::ring::BeadSample``
+
+- ``rgflux::ring::BeadSample::beads``
+
+- ``rgflux::ring::BeadSample::effective_samples``
+
+- ``rgflux::ring::BeadSample::profile``
+
+- ``rgflux::ring::BeadSample::step_error``
+
+- ``rgflux::ring::BeadSample::tau``
+
+- ``rgflux::ring::BeadSample::time_step``
+
+- ``rgflux::ring::CartesianLayout``
+
+- ``rgflux::ring::CartesianLayout::Cartesian``
+
+- ``rgflux::ring::CartesianLayout::Cartesian::atoms``
+
+- ``rgflux::ring::CartesianLayout::NonCartesian``
+
+- ``rgflux::ring::CartesianLayout::Unknown``
+
+- ``rgflux::ring::CartesianLayout::Wrapped``
+
+- ``rgflux::ring::CartesianLayout::fmt``
+
+- ``rgflux::ring::RingCon``
+
+- ``rgflux::ring::RingCon::beads``
+
+- ``rgflux::ring::RingCon::masses``
+
+- ``rgflux::ring::RingCon::orbit``
+
+- ``rgflux::ring::RingPolymer``
+
+- ``rgflux::ring::RingPolymer::action``
+
+- ``rgflux::ring::RingPolymer::beads``
+
+- ``rgflux::ring::RingPolymer::beta``
+
+- ``rgflux::ring::RingPolymer::dof``
+
+- ``rgflux::ring::RingPolymer::eval``
+
+- ``rgflux::ring::RingPolymer::excluded_modes``
+
+- ``rgflux::ring::RingPolymer::hbar``
+
+- ``rgflux::ring::RingPolymer::hessian_vector``
+
+- ``rgflux::ring::RingPolymer::layout``
+
+- ``rgflux::ring::RingPolymer::masses``
+
+- ``rgflux::ring::RingPolymer::new``
+
+- ``rgflux::ring::RingPolymer::time_step``
+
+- ``rgflux::ring::RingSettings``
+
+- ``rgflux::ring::RingSettings::beta``
+
+- ``rgflux::ring::RingSettings::default``
+
+- ``rgflux::ring::RingSettings::hbar``
+
+- ``rgflux::ring::RingSettings::masses``
+
+- ``rgflux::ring::RingSettings::with_beta``
+
+- ``rgflux::ring::RingSettings::with_hbar``
+
+- ``rgflux::ring::RingSettings::with_masses``
+
+- ``rgflux::ring::bead_study``
+
+- ``rgflux::ring::centroid_hyperplane``
+
+- ``rgflux::ring::centroid_path``
+
+- ``rgflux::ring::collapsed``
+
+- ``rgflux::ring::orbit_from_con``
+
+- ``rgflux::ring::ring_path_from_con``
 
 ``solid_prefactor``
 ^^^^^^^^^^^^^^^^^^^

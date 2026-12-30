@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["rgflux_pafi_transmission","rgflux_pafi_transmission_config_default"],"struct":["RgfluxPafiTransmissionConfig","RgfluxPafiTransmissionReport"]};

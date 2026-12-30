@@ -1,4 +1,6 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/ohtst/reactant.rs`."><title>reactant.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rgflux/ohtst/</div>reactant.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! The density of the reactant ensemble on a plane, `ρ = Q_Z / Q_R`.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/ohtst/reactant.rs`."><title>reactant.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-17e0aaed.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.97.1 (8bab26f4f 2026-07-14)" data-channel="1.97.1" data-search-js="search-fd9372ac.js" data-stringdex-js="stringdex-2da4960a.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-fcd733ba.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-f7c3ffd8.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+<link rel="stylesheet" href="../../../../_static/meerkat-services.css">
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rgflux/ohtst/</div>reactant.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! The density of the reactant ensemble on a plane, `ρ = Q_Z / Q_R`.
 <a href=#2 id=2 data-nosnippet>2</a>//!
 <a href=#3 id=3 data-nosnippet>3</a>//! The rate of Jóhannesson and Jónsson (Eqs. 2, 3 and 21) needs the ratio
 <a href=#4 id=4 data-nosnippet>4</a>//! of the configurational integral over a reference plane `Z_R` to that of
@@ -174,130 +176,138 @@
 <a href=#174 id=174 data-nosnippet>174</a>        }
 <a href=#175 id=175 data-nosnippet>175</a>    }
 <a href=#176 id=176 data-nosnippet>176</a>
-<a href=#177 id=177 data-nosnippet>177</a>    <span class="doccomment">/// The standard normal distribution function, by Simpson's rule.
-<a href=#178 id=178 data-nosnippet>178</a>    </span><span class="kw">fn </span>normal_cdf(z: f64) -&gt; f64 {
-<a href=#179 id=179 data-nosnippet>179</a>        <span class="kw">let </span>steps = <span class="number">20_000</span>;
-<a href=#180 id=180 data-nosnippet>180</a>        <span class="kw">let </span>lo = -<span class="number">12.0</span>;
-<a href=#181 id=181 data-nosnippet>181</a>        <span class="kw">let </span>h = (z - lo) / steps <span class="kw">as </span>f64;
-<a href=#182 id=182 data-nosnippet>182</a>        <span class="kw">let </span>f = |t: f64| (-<span class="number">0.5 </span>* t * t).exp() / std::f64::consts::TAU.sqrt();
-<a href=#183 id=183 data-nosnippet>183</a>        <span class="kw">let </span><span class="kw-2">mut </span>sum = f(lo) + f(z);
-<a href=#184 id=184 data-nosnippet>184</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..steps {
-<a href=#185 id=185 data-nosnippet>185</a>            sum += f(lo + i <span class="kw">as </span>f64 * h) * <span class="kw">if </span>i % <span class="number">2 </span>== <span class="number">1 </span>{ <span class="number">4.0 </span>} <span class="kw">else </span>{ <span class="number">2.0 </span>};
-<a href=#186 id=186 data-nosnippet>186</a>        }
-<a href=#187 id=187 data-nosnippet>187</a>        sum * h / <span class="number">3.0
-<a href=#188 id=188 data-nosnippet>188</a>    </span>}
-<a href=#189 id=189 data-nosnippet>189</a>
-<a href=#190 id=190 data-nosnippet>190</a>    <span class="attr">#[test]
-<a href=#191 id=191 data-nosnippet>191</a>    </span><span class="kw">fn </span>density_of_a_truncated_gaussian() {
-<a href=#192 id=192 data-nosnippet>192</a>        <span class="kw">let </span>kt = <span class="number">0.5</span>;
-<a href=#193 id=193 data-nosnippet>193</a>        <span class="kw">let </span>sigma = (kt / <span class="number">2.0f64</span>).sqrt();
-<a href=#194 id=194 data-nosnippet>194</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.3</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw">let </span>wall = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.6</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw">let </span>config = LangevinConfig::default()
-<a href=#197 id=197 data-nosnippet>197</a>            .with_thermal(kt)
-<a href=#198 id=198 data-nosnippet>198</a>            .with_time_step(<span class="number">0.3</span>)
-<a href=#199 id=199 data-nosnippet>199</a>            .with_burn_in(<span class="number">500</span>)
-<a href=#200 id=200 data-nosnippet>200</a>            .with_stride(<span class="number">3</span>)
-<a href=#201 id=201 data-nosnippet>201</a>            .with_records(<span class="number">40_000</span>)
-<a href=#202 id=202 data-nosnippet>202</a>            .with_seed(<span class="number">5</span>);
-<a href=#203 id=203 data-nosnippet>203</a>        <span class="kw">let </span>gauss =
-<a href=#204 id=204 data-nosnippet>204</a>            |x: f64| (-<span class="number">0.5 </span>* (x / sigma).powi(<span class="number">2</span>)).exp() / (sigma * std::f64::consts::TAU.sqrt());
-<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">let </span>free = reactant_density(<span class="kw-2">&amp;</span>Well, <span class="kw-2">&amp;</span>plane, <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>].view(), <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>config).unwrap();
-<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">let </span>walled = reactant_density(
-<a href=#207 id=207 data-nosnippet>207</a>            <span class="kw-2">&amp;</span>Well,
-<a href=#208 id=208 data-nosnippet>208</a>            <span class="kw-2">&amp;</span>plane,
-<a href=#209 id=209 data-nosnippet>209</a>            <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>].view(),
-<a href=#210 id=210 data-nosnippet>210</a>            std::slice::from_ref(<span class="kw-2">&amp;</span>wall),
-<a href=#211 id=211 data-nosnippet>211</a>            <span class="kw-2">&amp;</span>config,
-<a href=#212 id=212 data-nosnippet>212</a>        )
-<a href=#213 id=213 data-nosnippet>213</a>        .unwrap();
-<a href=#214 id=214 data-nosnippet>214</a>        <span class="kw">let </span>truncated = gauss(<span class="number">0.3</span>) / normal_cdf(<span class="number">0.6 </span>/ sigma);
-<a href=#215 id=215 data-nosnippet>215</a>        <span class="kw">for </span>(result, exact) <span class="kw">in </span>[(<span class="kw-2">&amp;</span>free, gauss(<span class="number">0.3</span>)), (<span class="kw-2">&amp;</span>walled, truncated)] {
-<a href=#216 id=216 data-nosnippet>216</a>            <span class="macro">assert!</span>(
-<a href=#217 id=217 data-nosnippet>217</a>                (result.density - exact).abs() &lt; <span class="number">4.0 </span>* result.density_error,
-<a href=#218 id=218 data-nosnippet>218</a>                <span class="string">"density {} ± {}, exact {exact}"</span>,
-<a href=#219 id=219 data-nosnippet>219</a>                result.density,
-<a href=#220 id=220 data-nosnippet>220</a>                result.density_error
-<a href=#221 id=221 data-nosnippet>221</a>            );
-<a href=#222 id=222 data-nosnippet>222</a>            <span class="macro">assert!</span>(result.density_error &lt; <span class="number">0.03 </span>* exact);
-<a href=#223 id=223 data-nosnippet>223</a>            <span class="macro">assert!</span>((result.crossing_density - exact).abs() &lt; <span class="number">4.0 </span>* result.crossing_error);
-<a href=#224 id=224 data-nosnippet>224</a>        }
-<a href=#225 id=225 data-nosnippet>225</a>        <span class="macro">assert_eq!</span>(free.wall_hits, <span class="number">0</span>);
-<a href=#226 id=226 data-nosnippet>226</a>        <span class="macro">assert!</span>(walled.wall_hits &gt; <span class="number">0</span>);
-<a href=#227 id=227 data-nosnippet>227</a>        <span class="macro">assert!</span>(
-<a href=#228 id=228 data-nosnippet>228</a>            reactant_density(<span class="kw-2">&amp;</span>Well, <span class="kw-2">&amp;</span>plane, <span class="macro">array!</span>[<span class="number">0.7</span>, <span class="number">0.0</span>].view(), <span class="kw-2">&amp;</span>[wall], <span class="kw-2">&amp;</span>config).is_err()
-<a href=#229 id=229 data-nosnippet>229</a>        );
-<a href=#230 id=230 data-nosnippet>230</a>    }
-<a href=#231 id=231 data-nosnippet>231</a>
-<a href=#232 id=232 data-nosnippet>232</a>    <span class="doccomment">/// `V = ½ |q - t (t · q)|²`, flat along the excluded mode
-<a href=#233 id=233 data-nosnippet>233</a>    /// `t = (1, 2, 3) / √14`.
-<a href=#234 id=234 data-nosnippet>234</a>    </span><span class="kw">struct </span>Rail;
-<a href=#235 id=235 data-nosnippet>235</a>
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="kw">impl </span>PointSurface <span class="kw">for </span>Rail {
-<a href=#237 id=237 data-nosnippet>237</a>        <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
-<a href=#238 id=238 data-nosnippet>238</a>            <span class="kw">let </span>t = <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">2.0</span>, <span class="number">3.0</span>] / <span class="number">14.0_f64</span>.sqrt();
-<a href=#239 id=239 data-nosnippet>239</a>            <span class="kw">let </span>g = <span class="kw-2">&amp;</span>q - <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>t * t.dot(<span class="kw-2">&amp;</span>q));
-<a href=#240 id=240 data-nosnippet>240</a>            <span class="prelude-val">Ok</span>((<span class="number">0.5 </span>* g.dot(<span class="kw-2">&amp;</span>g), g))
-<a href=#241 id=241 data-nosnippet>241</a>        }
-<a href=#242 id=242 data-nosnippet>242</a>
-<a href=#243 id=243 data-nosnippet>243</a>        <span class="kw">fn </span>excluded_modes(<span class="kw-2">&amp;</span><span class="self">self</span>, _q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;Array2&lt;f64&gt;, SaddleError&gt; {
-<a href=#244 id=244 data-nosnippet>244</a>            <span class="prelude-val">Ok</span>(<span class="macro">array!</span>[[<span class="number">1.0</span>, <span class="number">2.0</span>, <span class="number">3.0</span>]])
-<a href=#245 id=245 data-nosnippet>245</a>        }
-<a href=#246 id=246 data-nosnippet>246</a>    }
-<a href=#247 id=247 data-nosnippet>247</a>
-<a href=#248 id=248 data-nosnippet>248</a>    <span class="doccomment">/// The dynamics holds `t · q`, so it cannot reach a wall across `t`. All
-<a href=#249 id=249 data-nosnippet>249</a>    /// that is left of the wall's normal in the plane is rounding, and the
-<a href=#250 id=250 data-nosnippet>250</a>    /// walk is the one without the wall.
-<a href=#251 id=251 data-nosnippet>251</a>    </span><span class="attr">#[test]
-<a href=#252 id=252 data-nosnippet>252</a>    </span><span class="kw">fn </span>a_wall_across_a_held_mode_is_never_reached() {
-<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">let </span>start = <span class="macro">array!</span>[<span class="number">0.1</span>, <span class="number">0.2</span>, <span class="number">0.3</span>];
-<a href=#254 id=254 data-nosnippet>254</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">3.0</span>, <span class="number">0.0</span>, -<span class="number">1.0</span>]).unwrap();
-<a href=#255 id=255 data-nosnippet>255</a>        <span class="kw">let </span>wall = Hyperplane::new(start.clone(), <span class="macro">array!</span>[<span class="number">0.3</span>, <span class="number">0.6</span>, <span class="number">0.9</span>]).unwrap();
-<a href=#256 id=256 data-nosnippet>256</a>        <span class="kw">let </span>metric =
-<a href=#257 id=257 data-nosnippet>257</a>            Arc::new(SamplingMetric::from_modes(<span class="macro">array!</span>[[<span class="number">0.6</span>, <span class="number">0.0</span>, <span class="number">0.8</span>]], <span class="macro">array!</span>[<span class="number">1.5</span>]).unwrap());
-<a href=#258 id=258 data-nosnippet>258</a>        <span class="kw">for </span>integrator <span class="kw">in </span>[PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
-<a href=#259 id=259 data-nosnippet>259</a>            <span class="kw">for </span>metric <span class="kw">in </span>[<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(Arc::clone(<span class="kw-2">&amp;</span>metric))] {
-<a href=#260 id=260 data-nosnippet>260</a>                <span class="kw">let </span>config = LangevinConfig::default()
-<a href=#261 id=261 data-nosnippet>261</a>                    .with_thermal(<span class="number">0.5</span>)
-<a href=#262 id=262 data-nosnippet>262</a>                    .with_time_step(<span class="number">0.3</span>)
-<a href=#263 id=263 data-nosnippet>263</a>                    .with_records(<span class="number">400</span>)
-<a href=#264 id=264 data-nosnippet>264</a>                    .with_integrator(integrator)
-<a href=#265 id=265 data-nosnippet>265</a>                    .with_metric(metric.clone());
-<a href=#266 id=266 data-nosnippet>266</a>                <span class="kw">let </span>run = |walls: <span class="kw-2">&amp;</span>[Hyperplane]| {
-<a href=#267 id=267 data-nosnippet>267</a>                    reactant_density(<span class="kw-2">&amp;</span>Rail, <span class="kw-2">&amp;</span>plane, start.view(), walls, <span class="kw-2">&amp;</span>config).unwrap()
-<a href=#268 id=268 data-nosnippet>268</a>                };
-<a href=#269 id=269 data-nosnippet>269</a>                <span class="kw">let </span>(free, walled) = (run(<span class="kw-2">&amp;</span>[]), run(std::slice::from_ref(<span class="kw-2">&amp;</span>wall)));
-<a href=#270 id=270 data-nosnippet>270</a>                <span class="kw">let </span>case = <span class="macro">format!</span>(<span class="string">"{integrator:?}, metric {}"</span>, metric.is_some());
-<a href=#271 id=271 data-nosnippet>271</a>                <span class="macro">assert_eq!</span>(walled.wall_hits, <span class="number">0</span>, <span class="string">"{case}"</span>);
-<a href=#272 id=272 data-nosnippet>272</a>                <span class="macro">assert_eq!</span>(walled.last, free.last, <span class="string">"{case}"</span>);
-<a href=#273 id=273 data-nosnippet>273</a>                <span class="macro">assert_eq!</span>(walled.density, free.density, <span class="string">"{case}"</span>);
-<a href=#274 id=274 data-nosnippet>274</a>            }
-<a href=#275 id=275 data-nosnippet>275</a>        }
-<a href=#276 id=276 data-nosnippet>276</a>    }
-<a href=#277 id=277 data-nosnippet>277</a>
-<a href=#278 id=278 data-nosnippet>278</a>    <span class="doccomment">/// Two walls 2e-6 apart hold a walk whose drift is about 0.1. No number
-<a href=#279 id=279 data-nosnippet>279</a>    /// of reflections per drift that is worth taking brings it back.
-<a href=#280 id=280 data-nosnippet>280</a>    </span><span class="attr">#[test]
-<a href=#281 id=281 data-nosnippet>281</a>    </span><span class="kw">fn </span>a_drift_that_the_walls_do_not_turn_back_is_an_error() {
-<a href=#282 id=282 data-nosnippet>282</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">let </span>walls = [
-<a href=#284 id=284 data-nosnippet>284</a>            Hyperplane::new(<span class="macro">array!</span>[<span class="number">1.0e-6</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap(),
-<a href=#285 id=285 data-nosnippet>285</a>            Hyperplane::new(<span class="macro">array!</span>[-<span class="number">1.0e-6</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[-<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap(),
-<a href=#286 id=286 data-nosnippet>286</a>        ];
-<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">let </span>metric = Arc::new(SamplingMetric::from_modes(<span class="macro">array!</span>[[<span class="number">0.6</span>, <span class="number">0.8</span>]], <span class="macro">array!</span>[<span class="number">1.5</span>]).unwrap());
-<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">for </span>metric <span class="kw">in </span>[<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(metric)] {
-<a href=#289 id=289 data-nosnippet>289</a>            <span class="kw">let </span>config = LangevinConfig::default()
-<a href=#290 id=290 data-nosnippet>290</a>                .with_thermal(<span class="number">0.5</span>)
-<a href=#291 id=291 data-nosnippet>291</a>                .with_time_step(<span class="number">0.3</span>)
-<a href=#292 id=292 data-nosnippet>292</a>                .with_metric(metric.clone());
-<a href=#293 id=293 data-nosnippet>293</a>            <span class="kw">let </span>result = reactant_density(<span class="kw-2">&amp;</span>Well, <span class="kw-2">&amp;</span>plane, <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>].view(), <span class="kw-2">&amp;</span>walls, <span class="kw-2">&amp;</span>config);
-<a href=#294 id=294 data-nosnippet>294</a>            <span class="macro">assert!</span>(
-<a href=#295 id=295 data-nosnippet>295</a>                <span class="macro">matches!</span>(result, <span class="prelude-val">Err</span>(SaddleError::Solver(<span class="kw">_</span>))),
-<a href=#296 id=296 data-nosnippet>296</a>                <span class="string">"metric {}: {:?}"</span>,
-<a href=#297 id=297 data-nosnippet>297</a>                metric.is_some(),
-<a href=#298 id=298 data-nosnippet>298</a>                result.map(|density| density.last)
-<a href=#299 id=299 data-nosnippet>299</a>            );
-<a href=#300 id=300 data-nosnippet>300</a>        }
-<a href=#301 id=301 data-nosnippet>301</a>    }
-<a href=#302 id=302 data-nosnippet>302</a>}
-</code></pre></div></section></main></body></html>
+<a href=#177 id=177 data-nosnippet>177</a>    <span class="kw">fn </span>normal_cdf(z: f64) -&gt; f64 {
+<a href=#178 id=178 data-nosnippet>178</a>        rgsafemath_core::normal_cdf_certified(z)
+<a href=#179 id=179 data-nosnippet>179</a>    }
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="attr">#[test]
+<a href=#182 id=182 data-nosnippet>182</a>    </span><span class="kw">fn </span>density_of_a_truncated_gaussian() {
+<a href=#183 id=183 data-nosnippet>183</a>        <span class="kw">let </span>kt = <span class="number">0.5</span>;
+<a href=#184 id=184 data-nosnippet>184</a>        <span class="kw">let </span>sigma = (kt / <span class="number">2.0f64</span>).sqrt();
+<a href=#185 id=185 data-nosnippet>185</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.3</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="kw">let </span>wall = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.6</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#187 id=187 data-nosnippet>187</a>        <span class="kw">let </span>config = LangevinConfig::default()
+<a href=#188 id=188 data-nosnippet>188</a>            .with_thermal(kt)
+<a href=#189 id=189 data-nosnippet>189</a>            .with_time_step(<span class="number">0.3</span>)
+<a href=#190 id=190 data-nosnippet>190</a>            .with_burn_in(<span class="number">500</span>)
+<a href=#191 id=191 data-nosnippet>191</a>            .with_stride(<span class="number">3</span>)
+<a href=#192 id=192 data-nosnippet>192</a>            .with_records(<span class="number">40_000</span>)
+<a href=#193 id=193 data-nosnippet>193</a>            .with_seed(<span class="number">5</span>);
+<a href=#194 id=194 data-nosnippet>194</a>        <span class="kw">let </span>gauss =
+<a href=#195 id=195 data-nosnippet>195</a>            |x: f64| (-<span class="number">0.5 </span>* (x / sigma).powi(<span class="number">2</span>)).exp() / (sigma * std::f64::consts::TAU.sqrt());
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw">let </span>free = reactant_density(<span class="kw-2">&amp;</span>Well, <span class="kw-2">&amp;</span>plane, <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>].view(), <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>config).unwrap();
+<a href=#197 id=197 data-nosnippet>197</a>        <span class="kw">let </span>walled = reactant_density(
+<a href=#198 id=198 data-nosnippet>198</a>            <span class="kw-2">&amp;</span>Well,
+<a href=#199 id=199 data-nosnippet>199</a>            <span class="kw-2">&amp;</span>plane,
+<a href=#200 id=200 data-nosnippet>200</a>            <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>].view(),
+<a href=#201 id=201 data-nosnippet>201</a>            std::slice::from_ref(<span class="kw-2">&amp;</span>wall),
+<a href=#202 id=202 data-nosnippet>202</a>            <span class="kw-2">&amp;</span>config,
+<a href=#203 id=203 data-nosnippet>203</a>        )
+<a href=#204 id=204 data-nosnippet>204</a>        .unwrap();
+<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">let </span>truncated = gauss(<span class="number">0.3</span>) / normal_cdf(<span class="number">0.6 </span>/ sigma);
+<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">for </span>(result, exact) <span class="kw">in </span>[(<span class="kw-2">&amp;</span>free, gauss(<span class="number">0.3</span>)), (<span class="kw-2">&amp;</span>walled, truncated)] {
+<a href=#207 id=207 data-nosnippet>207</a>            <span class="macro">assert!</span>(
+<a href=#208 id=208 data-nosnippet>208</a>                (result.density - exact).abs() &lt; <span class="number">4.0 </span>* result.density_error,
+<a href=#209 id=209 data-nosnippet>209</a>                <span class="string">"density {} ± {}, exact {exact}"</span>,
+<a href=#210 id=210 data-nosnippet>210</a>                result.density,
+<a href=#211 id=211 data-nosnippet>211</a>                result.density_error
+<a href=#212 id=212 data-nosnippet>212</a>            );
+<a href=#213 id=213 data-nosnippet>213</a>            <span class="macro">assert!</span>(result.density_error &lt; <span class="number">0.03 </span>* exact);
+<a href=#214 id=214 data-nosnippet>214</a>            <span class="macro">assert!</span>((result.crossing_density - exact).abs() &lt; <span class="number">4.0 </span>* result.crossing_error);
+<a href=#215 id=215 data-nosnippet>215</a>        }
+<a href=#216 id=216 data-nosnippet>216</a>        <span class="macro">assert_eq!</span>(free.wall_hits, <span class="number">0</span>);
+<a href=#217 id=217 data-nosnippet>217</a>        <span class="macro">assert!</span>(walled.wall_hits &gt; <span class="number">0</span>);
+<a href=#218 id=218 data-nosnippet>218</a>        <span class="macro">assert!</span>(
+<a href=#219 id=219 data-nosnippet>219</a>            reactant_density(<span class="kw-2">&amp;</span>Well, <span class="kw-2">&amp;</span>plane, <span class="macro">array!</span>[<span class="number">0.7</span>, <span class="number">0.0</span>].view(), <span class="kw-2">&amp;</span>[wall], <span class="kw-2">&amp;</span>config).is_err()
+<a href=#220 id=220 data-nosnippet>220</a>        );
+<a href=#221 id=221 data-nosnippet>221</a>    }
+<a href=#222 id=222 data-nosnippet>222</a>
+<a href=#223 id=223 data-nosnippet>223</a>    <span class="doccomment">/// `V = ½ |q - t (t · q)|²`, flat along the excluded mode
+<a href=#224 id=224 data-nosnippet>224</a>    /// `t = (1, 2, 3) / √14`.
+<a href=#225 id=225 data-nosnippet>225</a>    </span><span class="kw">struct </span>Rail;
+<a href=#226 id=226 data-nosnippet>226</a>
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="kw">impl </span>PointSurface <span class="kw">for </span>Rail {
+<a href=#228 id=228 data-nosnippet>228</a>        <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
+<a href=#229 id=229 data-nosnippet>229</a>            <span class="kw">let </span>t = <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">2.0</span>, <span class="number">3.0</span>] / <span class="number">14.0_f64</span>.sqrt();
+<a href=#230 id=230 data-nosnippet>230</a>            <span class="kw">let </span>g = <span class="kw-2">&amp;</span>q - <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>t * t.dot(<span class="kw-2">&amp;</span>q));
+<a href=#231 id=231 data-nosnippet>231</a>            <span class="prelude-val">Ok</span>((<span class="number">0.5 </span>* g.dot(<span class="kw-2">&amp;</span>g), g))
+<a href=#232 id=232 data-nosnippet>232</a>        }
+<a href=#233 id=233 data-nosnippet>233</a>
+<a href=#234 id=234 data-nosnippet>234</a>        <span class="kw">fn </span>excluded_modes(<span class="kw-2">&amp;</span><span class="self">self</span>, _q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;Array2&lt;f64&gt;, SaddleError&gt; {
+<a href=#235 id=235 data-nosnippet>235</a>            <span class="prelude-val">Ok</span>(<span class="macro">array!</span>[[<span class="number">1.0</span>, <span class="number">2.0</span>, <span class="number">3.0</span>]])
+<a href=#236 id=236 data-nosnippet>236</a>        }
+<a href=#237 id=237 data-nosnippet>237</a>    }
+<a href=#238 id=238 data-nosnippet>238</a>
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="doccomment">/// The dynamics holds `t · q`, so it cannot reach a wall across `t`. All
+<a href=#240 id=240 data-nosnippet>240</a>    /// that is left of the wall's normal in the plane is rounding, and the
+<a href=#241 id=241 data-nosnippet>241</a>    /// walk is the one without the wall.
+<a href=#242 id=242 data-nosnippet>242</a>    </span><span class="attr">#[test]
+<a href=#243 id=243 data-nosnippet>243</a>    </span><span class="kw">fn </span>a_wall_across_a_held_mode_is_never_reached() {
+<a href=#244 id=244 data-nosnippet>244</a>        <span class="kw">let </span>start = <span class="macro">array!</span>[<span class="number">0.1</span>, <span class="number">0.2</span>, <span class="number">0.3</span>];
+<a href=#245 id=245 data-nosnippet>245</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">3.0</span>, <span class="number">0.0</span>, -<span class="number">1.0</span>]).unwrap();
+<a href=#246 id=246 data-nosnippet>246</a>        <span class="kw">let </span>wall = Hyperplane::new(start.clone(), <span class="macro">array!</span>[<span class="number">0.3</span>, <span class="number">0.6</span>, <span class="number">0.9</span>]).unwrap();
+<a href=#247 id=247 data-nosnippet>247</a>        <span class="kw">let </span>metric =
+<a href=#248 id=248 data-nosnippet>248</a>            Arc::new(SamplingMetric::from_modes(<span class="macro">array!</span>[[<span class="number">0.6</span>, <span class="number">0.0</span>, <span class="number">0.8</span>]], <span class="macro">array!</span>[<span class="number">1.5</span>]).unwrap());
+<a href=#249 id=249 data-nosnippet>249</a>        <span class="kw">for </span>integrator <span class="kw">in </span>[PlaneIntegrator::Baoab, PlaneIntegrator::Ghmc] {
+<a href=#250 id=250 data-nosnippet>250</a>            <span class="kw">for </span>metric <span class="kw">in </span>[<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(Arc::clone(<span class="kw-2">&amp;</span>metric))] {
+<a href=#251 id=251 data-nosnippet>251</a>                <span class="kw">let </span>config = LangevinConfig::default()
+<a href=#252 id=252 data-nosnippet>252</a>                    .with_thermal(<span class="number">0.5</span>)
+<a href=#253 id=253 data-nosnippet>253</a>                    .with_time_step(<span class="number">0.3</span>)
+<a href=#254 id=254 data-nosnippet>254</a>                    .with_records(<span class="number">400</span>)
+<a href=#255 id=255 data-nosnippet>255</a>                    .with_integrator(integrator)
+<a href=#256 id=256 data-nosnippet>256</a>                    .with_metric(metric.clone());
+<a href=#257 id=257 data-nosnippet>257</a>                <span class="kw">let </span>run = |walls: <span class="kw-2">&amp;</span>[Hyperplane]| {
+<a href=#258 id=258 data-nosnippet>258</a>                    reactant_density(<span class="kw-2">&amp;</span>Rail, <span class="kw-2">&amp;</span>plane, start.view(), walls, <span class="kw-2">&amp;</span>config).unwrap()
+<a href=#259 id=259 data-nosnippet>259</a>                };
+<a href=#260 id=260 data-nosnippet>260</a>                <span class="kw">let </span>(free, walled) = (run(<span class="kw-2">&amp;</span>[]), run(std::slice::from_ref(<span class="kw-2">&amp;</span>wall)));
+<a href=#261 id=261 data-nosnippet>261</a>                <span class="kw">let </span>case = <span class="macro">format!</span>(<span class="string">"{integrator:?}, metric {}"</span>, metric.is_some());
+<a href=#262 id=262 data-nosnippet>262</a>                <span class="macro">assert_eq!</span>(walled.wall_hits, <span class="number">0</span>, <span class="string">"{case}"</span>);
+<a href=#263 id=263 data-nosnippet>263</a>                <span class="macro">assert_eq!</span>(walled.last, free.last, <span class="string">"{case}"</span>);
+<a href=#264 id=264 data-nosnippet>264</a>                <span class="macro">assert_eq!</span>(walled.density, free.density, <span class="string">"{case}"</span>);
+<a href=#265 id=265 data-nosnippet>265</a>            }
+<a href=#266 id=266 data-nosnippet>266</a>        }
+<a href=#267 id=267 data-nosnippet>267</a>    }
+<a href=#268 id=268 data-nosnippet>268</a>
+<a href=#269 id=269 data-nosnippet>269</a>    <span class="doccomment">/// Two walls 2e-6 apart hold a walk whose drift is about 0.1. No number
+<a href=#270 id=270 data-nosnippet>270</a>    /// of reflections per drift that is worth taking brings it back.
+<a href=#271 id=271 data-nosnippet>271</a>    </span><span class="attr">#[test]
+<a href=#272 id=272 data-nosnippet>272</a>    </span><span class="kw">fn </span>a_drift_that_the_walls_do_not_turn_back_is_an_error() {
+<a href=#273 id=273 data-nosnippet>273</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#274 id=274 data-nosnippet>274</a>        <span class="kw">let </span>walls = [
+<a href=#275 id=275 data-nosnippet>275</a>            Hyperplane::new(<span class="macro">array!</span>[<span class="number">1.0e-6</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap(),
+<a href=#276 id=276 data-nosnippet>276</a>            Hyperplane::new(<span class="macro">array!</span>[-<span class="number">1.0e-6</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[-<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap(),
+<a href=#277 id=277 data-nosnippet>277</a>        ];
+<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>metric = Arc::new(SamplingMetric::from_modes(<span class="macro">array!</span>[[<span class="number">0.6</span>, <span class="number">0.8</span>]], <span class="macro">array!</span>[<span class="number">1.5</span>]).unwrap());
+<a href=#279 id=279 data-nosnippet>279</a>        <span class="kw">for </span>metric <span class="kw">in </span>[<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(metric)] {
+<a href=#280 id=280 data-nosnippet>280</a>            <span class="kw">let </span>config = LangevinConfig::default()
+<a href=#281 id=281 data-nosnippet>281</a>                .with_thermal(<span class="number">0.5</span>)
+<a href=#282 id=282 data-nosnippet>282</a>                .with_time_step(<span class="number">0.3</span>)
+<a href=#283 id=283 data-nosnippet>283</a>                .with_metric(metric.clone());
+<a href=#284 id=284 data-nosnippet>284</a>            <span class="kw">let </span>result = reactant_density(<span class="kw-2">&amp;</span>Well, <span class="kw-2">&amp;</span>plane, <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>].view(), <span class="kw-2">&amp;</span>walls, <span class="kw-2">&amp;</span>config);
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="macro">assert!</span>(
+<a href=#286 id=286 data-nosnippet>286</a>                <span class="macro">matches!</span>(result, <span class="prelude-val">Err</span>(SaddleError::Solver(<span class="kw">_</span>))),
+<a href=#287 id=287 data-nosnippet>287</a>                <span class="string">"metric {}: {:?}"</span>,
+<a href=#288 id=288 data-nosnippet>288</a>                metric.is_some(),
+<a href=#289 id=289 data-nosnippet>289</a>                result.map(|density| density.last)
+<a href=#290 id=290 data-nosnippet>290</a>            );
+<a href=#291 id=291 data-nosnippet>291</a>        }
+<a href=#292 id=292 data-nosnippet>292</a>    }
+<a href=#293 id=293 data-nosnippet>293</a>}
+</code></pre></div></section><footer>
+<div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../../../../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../../../../citing.html">
+    <img src="../../../../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../../../../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
+</footer>
+</main></body></html>

@@ -1,9 +1,14 @@
+.. Written by meerkat from fortran.org
+
 ========================
 Use the Fortran bindings
 ========================
 
 
-``fortran/rgflux.f90`` is a Fortran 2008 module, ``rgflux``, over ``include/rgflux.h`` (ABI major 1, minor 2) through ``iso_c_binding``. It binds two of the session families of the C ABI: Cartesian PAFI and OH-TST transmission. Lambda integration and Bennett-Chandler shooting have no Fortran interface. See :doc:`the C ABI how-to <c-abi>` for the C functions behind it.
+``fortran/rgflux.f90`` is a Fortran 2008 module, ``rgflux``, over ``include/rgflux.h`` (ABI major 1, minor 3) through ``iso_c_binding``.
+It binds two of the session families of the C ABI: Cartesian PAFI and OH-TST transmission, and the PAFI transmission shooting of ABI minor 3.
+Lambda integration and Bennett-Chandler shooting have no Fortran interface.
+See :doc:`the C ABI how-to <c-abi>` for the C functions behind it.
 
 Build and link
 --------------
@@ -37,6 +42,8 @@ Handles and status
 - ``pafi_handle``: ``create``, ``set_config``, ``run``, ``run_c``, ``result``, ``profile``, ``move_from``, ``release``
 
 - ``ohtst_handle``: ``create``, ``set_config``, ``run``, ``run_c``, ``result``, ``curve``, ``move_from``, ``release``
+
+- ``init_pafi_transmission_config(config)`` and ``pafi_transmission(...)``: PAFI transmission shooting of the maximum-free-energy plane of a band, on ``rgflux_pafi_transmission_config_t`` and ``rgflux_pafi_transmission_report_t``
 
 Every status code of ``rgflux_status_t``, from ``RGFLUX_OK`` to ``RGFLUX_LANDSCAPE_BOUND``, is a module parameter with the value of the header. ``status_name(status)`` returns the name as an allocatable string; the C library has no name table, so the names are written in the module. ``abi_stamp(version)`` reads the major and minor of the linked library.
 

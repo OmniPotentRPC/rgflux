@@ -3,41 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PAFI, OH-TST and harmonic TST - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Exact references for OH-TST and PAFI" href="ohtst-pafi-exact.html" /><link rel="prev" title="Explanation" href="../explanation.html" />
-      <link rel="canonical" href="https://rgflux.rgoswami.me/explanation/pafi-ohtst.html" /><script>
+      <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-site.css?v=5295e955" />
+    <link rel="stylesheet" type="text/css" href="../_static/meerkat-services.css?v=572dd5fb" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/index.css?v=2b35a5a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/atkinson-hyperlegible-next@5.3.1/wght-italic.css?v=9c735437" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/jetbrains-mono@5.3.1/index.css?v=8158df02" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93236d34" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-}
+    <style>
+  :root {
+    --sy-f-text: "Atkinson Hyperlegible Next Variable", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+    --sy-f-heading: var(--sy-f-text);
+    --sy-f-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
 </style>
     
-  <meta property="og:type" content="website"/>
-  <meta property="og:url" content="https://rgflux.rgoswami.me/explanation/pafi-ohtst.html"/>
-  <meta property="og:title" content="PAFI, OH-TST and harmonic TST"/>
-    <meta name="twitter:card" content="summary"/>
-  <meta name="theme-color" content="#0B0B0A" />
-<meta name="color-scheme" content="dark light" />
-<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
-<script defer src="https://snapper.turtletech.us/sembr.js"></script>
-<style>
-.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
-.seat-bar a{color:#e6a23c;text-decoration:none}
-</style></head>
-<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
- · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
- · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the" />
+<link rel="canonical" href="https://rgflux.rgoswami.me/explanation/pafi-ohtst.html" />
+<meta property="og:url" content="https://rgflux.rgoswami.me/explanation/pafi-ohtst.html" />
+<meta property="og:title" content="PAFI, OH-TST and harmonic TST" />
+<meta name="twitter:title" content="PAFI, OH-TST and harmonic TST" />
+<meta property="og:description" content="Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the" />
+<meta name="twitter:description" content="Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="rgflux" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/explanation/pafi-ohtst.html#webpage","name":"PAFI, OH-TST and harmonic TST","description":"Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the","url":"https://rgflux.rgoswami.me/explanation/pafi-ohtst.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/explanation/pafi-ohtst.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Explanation","item":"https://rgflux.rgoswami.me/explanation.html"},{"@type":"ListItem","position":3,"name":"PAFI, OH-TST and harmonic TST","item":"https://rgflux.rgoswami.me/explanation/pafi-ohtst.html"}]}]}</script>
+<script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+</head>
+<body><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="../index.html">
@@ -46,13 +47,61 @@
       <strong>rgflux</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link">
-          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
-            <span>Rust API</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link">
-          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
-            <span>Source</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link"><a href="../search.html">Search</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started.html">Get started</a></li><li class="link"><a href="../tutorials/pafi.html">Tutorials</a></li><li class="link"><a href="../howto.html">How-to</a></li><li class="link"><a href="../reference.html">Reference</a></li><li class="link"><a href="../explanation.html">Explanation</a></li><li class="link"><a href="../rustdoc/rgflux/index.html">Rust API</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-7" aria-controls="nav-children-7">
+            <span>Ecosystem</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-7" aria-labelledby="nav-trigger-7"><li><a href="https://research.rgoswami.me/software/">
+                <span>Research Portal</span>
+                <small>Research software catalog</small>
+              </a></li><li><a href="https://scimap.rgoswami.me/">
+                <span>SciMap</span>
+                <small>Research software and its dependencies</small>
+              </a></li><li><a href="https://eondocs.org/">
+                <span>eOn</span>
+                <small>Saddle searches on potential energy surfaces</small>
+              </a></li><li><a href="https://gpridge.rgoswami.me/">
+                <span>GPRidge</span>
+                <small>Gaussian-process minimum-energy paths and saddles</small>
+              </a></li><li><a href="https://rgpot.rgoswami.me/">
+                <span>rgpot</span>
+                <small>Universal RPC potential interface</small>
+              </a></li><li><a href="https://rgconf.rgoswami.me/">
+                <span>rgconf</span>
+                <small>Cap'n Proto configuration schema, 8-layer resolver, and RFC 9162 provenance</small>
+              </a></li><li><a href="https://rgdesc.rgoswami.me/">
+                <span>rgdesc</span>
+                <small>Differentiable atomistic structural descriptors and pullback geometry</small>
+              </a></li><li><a href="https://rgmin.rgoswami.me/">
+                <span>rgmin</span>
+                <small>Local first-order minimization over eindir objectives</small>
+              </a></li><li><a href="https://rgsaddle.rgoswami.me/">
+                <span>rgsaddle</span>
+                <small>Saddle-point band, minimum-mode, and IRC sessions over rgmin</small>
+              </a></li><li><a href="https://cpmdc.rgoswami.me/">
+                <span>cpmdc</span>
+                <small>Stable C ABI and Cap'n Proto interface for embedding OpenCPMD</small>
+              </a></li><li><a href="https://rgsafemath.rgoswami.me/">
+                <span>rgsafemath</span>
+                <small>Safe numeric helpers for scientific code</small>
+              </a></li><li><a href="https://docs.dseams.info/">
+                <span>d-SEAMS</span>
+                <small>Molecular structure analysis</small>
+              </a></li><li><a href="https://rgpycrumbs.rgoswami.me/">
+                <span>rgpycrumbs</span>
+                <small>Small Python helpers for scientific workflows</small>
+              </a></li><li><a href="https://chemparseplot.rgoswami.me/">
+                <span>chemparseplot</span>
+                <small>Parse and plot computational chemistry output</small>
+              </a></li><li><a href="https://anneal.rgoswami.me/">
+                <span>anneal</span>
+                <small>Simulated annealing utilities</small>
+              </a></li><li><a href="https://rsx.rgoswami.me/">
+                <span>rsx-rs</span>
+                <small>Streaming RAD-seq sex determination toolkit</small>
+              </a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -80,50 +129,49 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../howto.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto.html">How-to guides</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../explanation.html">Explanation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../citing.html">Citing rgflux</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../contributing/index.html">Contributing</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
 </ul>
-
         </div>
       </div>
     </div>
@@ -163,8 +211,8 @@ data-aria-dark="Switch to auto color mode">
     </span>
   </span>
 </a><div class="edit-this-page">
-  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/explanation/pafi-ohtst.rst">Edit this page</a>
-</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/explanation/pafi-ohtst.org">Edit this page</a>
+</div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -234,6 +282,7 @@ data-aria-dark="Switch to auto color mode">
 \[k_{\text{OH}} = \sqrt{\frac{kT}{2\pi}} \, \frac{Z_H}{Z_R} \exp\!\left(-\frac{A^\ddagger - A_H}{kT}\right),\]</div>
 </div>
 <p>with unit mass in these coordinates. <code class="docutils literal notranslate"><span class="pre">Z_H/Z_R</span></code> is the reactant normalization, <code class="docutils literal notranslate"><span class="pre">basin_density</span></code>’s mean-force integral over planes parallel to the optimal one; <code class="docutils literal notranslate"><span class="pre">A^\ddagger</span> <span class="pre">-</span> <span class="pre">A_H</span></code> is the reversible work <code class="docutils literal notranslate"><span class="pre">reversible_work_along</span></code> integrates between those two planes, by thermodynamic integration, BAR, or MBAR. Unlike PAFI, OH-TST samples a transmission coefficient as part of the same pipeline: <code class="docutils literal notranslate"><span class="pre">transmission_coefficient</span></code> shoots trajectories from the optimal plane’s own retained configurations, and <code class="docutils literal notranslate"><span class="pre">OhTstRate::transmitted</span></code> applies <code class="docutils literal notranslate"><span class="pre">kappa</span></code> to <code class="docutils literal notranslate"><span class="pre">k_OH</span></code> directly. Assigning a shot’s end state by the basin a quench reaches, rather than by side of the plane, needs a distance between atomic configurations that does not care which identical atom is which; <code class="docutils literal notranslate"><span class="pre">PermutationDistance</span></code>, the intensive permutation-invariant distance of Goswami and Jónsson, ChemPhysChem 27, e202500730 (2026), <a class="reference external" href="https://doi.org/10.1002/cphc.202500730">https://doi.org/10.1002/cphc.202500730</a>, is that distance.</p>
+<p><code class="docutils literal notranslate"><span class="pre">sample_plane</span></code> does not treat one chain as proof of equilibrium. With no caller-supplied starts and no sampling metric it divides the requested records across starts derived from the plane: the given point, its mirror through the plane’s point when that image is finite and lies within <code class="docutils literal notranslate"><span class="pre">free_dimensions</span> <span class="pre">*</span> <span class="pre">kT</span></code> of the start, both senses of the softest in-plane direction of the first chain when that direction decorrelates inside the warm-up and the displaced energy stays in the same range, and both senses of the first chain’s mean offset from the given point when that offset stands out from the spread along it. A start placed on that offset is recorded from its first step, because the default warm-up is long enough for the chain to leave the well. Those starts find the well of the given point, the well at its mirror, and a well the first chain has already moved toward. They miss a well off the segment that joins the start to its mirror, a well in a direction the first chain never visits, a reflection whose energy is far above the start or is not finite, and any further well off that line. A hard region and a sampling metric keep the one given start, and a caller can pass the starts in <code class="docutils literal notranslate"><span class="pre">LangevinConfig::starts</span></code>. Blocks do not cross chains, so the block means of a column are <code class="docutils literal notranslate"><span class="pre">m</span></code> groups of <code class="docutils literal notranslate"><span class="pre">b</span></code> blocks. A one-way analysis of variance of those groups is Fisher’s statistic on <code class="docutils literal notranslate"><span class="pre">(m</span> <span class="pre">-</span> <span class="pre">1,</span> <span class="pre">m</span> <span class="pre">(b</span> <span class="pre">-</span> <span class="pre">1))</span></code> degrees of freedom, the same comparison Gelman and Rubin, Statistical Science 7, 457–472 (1992), <a class="reference external" href="https://doi.org/10.1214/ss/1177011136">https://doi.org/10.1214/ss/1177011136</a>, put under R-hat, and the one Vehtari, Gelman, Simpson, Carpenter and Bürkner, Bayesian Analysis 16, 667–718 (2021), <a class="reference external" href="https://doi.org/10.1214/20-BA1221">https://doi.org/10.1214/20-BA1221</a>, recommend for a chain; Grossfield, Patrone, Roe, Schultz, Siderius and Zuckerman, Living Journal of Computational Molecular Science 1, 5067 (2019), <a class="reference external" href="https://doi.org/10.33011/livecoms.1.1.5067">https://doi.org/10.33011/livecoms.1.1.5067</a>, is the same comparison for a molecular simulation. Above the critical value at the false-refusal share of the half-run test, the chains do not share a mean, and the error of that column is the standard deviation of the chain means over the square root of <code class="docutils literal notranslate"><span class="pre">m</span></code>. <code class="docutils literal notranslate"><span class="pre">PlaneSample::chain_samples</span></code> records <code class="docutils literal notranslate"><span class="pre">m</span></code> for that column, so a Student interval uses <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">-</span> <span class="pre">1</span></code> degrees of freedom. The same rule covers the normal force, each entry of the centroid, each entry of the torque about the plane’s point and about the centroid, and the virial. The two halves of the force are compared on each chain, and a chain whose halves moved is refused. The effective-sample floor is the sum over the chains. The torque halves are one comparison of the joined records, and the virial is still refused. A start is in a second well when its energy plus kT lies below the energy at the plane’s point. A run placed in two wells that comes back from only one of them is refused as well. The comparison does not prove that the target distribution was reached, and it cannot see a well that no start entered. A single trajectory from <code class="docutils literal notranslate"><span class="pre">sample_plane_with_sampler</span></code> is tested for a finite series, a correlation time the run is long enough to resolve, and the two halves of the force; it is not compared across starts. The force and the torque take the zero lugsail of Vats and Flegal, Biometrika 109, 1–15 (2022), <a class="reference external" href="https://doi.org/10.1093/biomet/asab049">https://doi.org/10.1093/biomet/asab049</a>, which does not shrink the plain block error. The centroid position takes half of that excess. No finite test proves equilibrium.</p>
 <p>OH-TST’s plane is still flat: it assumes a hyperplane is a fair stand-in for the true dividing surface (the isocommittor surface, where a trajectory is equally likely to relax to either side), which is only exact when that surface really is flat near the optimum, as it is on the reflection-symmetric surface <code class="docutils literal notranslate"><span class="pre">tutorials/oh-tst</span></code> runs first. A curved true dividing surface still gets a hyperplane fit to its best orientation and position, but <code class="docutils literal notranslate"><span class="pre">kappa</span></code> then has more work to do correcting for it, since every recrossing a flat plane cannot avoid shows up there instead. <code class="docutils literal notranslate"><span class="pre">PlanePath::curve</span></code> reuses PAFI’s own plane integral, through a curve of planes along a path rather than one optimized plane, so a host that already has a trusted path and wants OH-TST’s transmission-coefficient machinery on top of it, instead of a fixed attempt frequency, is not choosing between the two methods: <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> shows that combination directly.</p>
 </section>
 <section id="when-hops-are-not-separated-in-time">
@@ -277,19 +326,21 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
-    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
-      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="../citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
-    </nav>
+    <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../citing.html">
+    <img src="../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -308,12 +359,12 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
-      <script src="../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="../_static/copybutton.js?v=a5fa425f"></script>
+      <script src="../_static/copybutton.js?v=fc97db16"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
-      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script></body>
 </html>

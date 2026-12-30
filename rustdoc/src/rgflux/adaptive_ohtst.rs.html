@@ -1,4 +1,6 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/adaptive_ohtst.rs`."><title>adaptive_ohtst.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rgflux/</div>adaptive_ohtst.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Adaptive finite-temperature strings of optimal hyperplanes.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/adaptive_ohtst.rs`."><title>adaptive_ohtst.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-17e0aaed.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="rgflux" data-themes="" data-resource-suffix="" data-rustdoc-version="1.97.1 (8bab26f4f 2026-07-14)" data-channel="1.97.1" data-search-js="search-fd9372ac.js" data-stringdex-js="stringdex-2da4960a.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-fcd733ba.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-f7c3ffd8.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+<link rel="stylesheet" href="../../../_static/meerkat-services.css">
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rgflux/</div>adaptive_ohtst.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Adaptive finite-temperature strings of optimal hyperplanes.
 <a href=#2 id=2 data-nosnippet>2</a>//!
 <a href=#3 id=3 data-nosnippet>3</a>//! Unlike fixed-path PAFI, this method translates and rotates interior
 <a href=#4 id=4 data-nosnippet>4</a>//! hyperplanes under their sampled OH-TST free-energy gradients.
@@ -1570,104 +1572,122 @@
 <a href=#1570 id=1570 data-nosnippet>1570</a>            uncontrolled: <span class="prelude-val">None</span>,
 <a href=#1571 id=1571 data-nosnippet>1571</a>            equilibration: EquilibrationReport::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0.5</span>, <span class="number">2.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">1.0</span>, <span class="bool-val">true</span>),
 <a href=#1572 id=1572 data-nosnippet>1572</a>            torque_drift: <span class="prelude-val">None</span>,
-<a href=#1573 id=1573 data-nosnippet>1573</a>        }
-<a href=#1574 id=1574 data-nosnippet>1574</a>    }
-<a href=#1575 id=1575 data-nosnippet>1575</a>
-<a href=#1576 id=1576 data-nosnippet>1576</a>    <span class="doccomment">/// The middle plane after one step, and whether the string held still.
-<a href=#1577 id=1577 data-nosnippet>1577</a>    </span><span class="kw">fn </span>step(planes: [Hyperplane; <span class="number">3</span>], gradients: [(f64, f64); <span class="number">3</span>]) -&gt; (Hyperplane, bool) {
-<a href=#1578 id=1578 data-nosnippet>1578</a>        <span class="kw">let </span>samples: Vec&lt;PlaneSample&gt; = planes
-<a href=#1579 id=1579 data-nosnippet>1579</a>            .iter()
-<a href=#1580 id=1580 data-nosnippet>1580</a>            .zip(gradients)
-<a href=#1581 id=1581 data-nosnippet>1581</a>            .map(|(plane, (gradient, torque))| sample(plane, gradient, torque))
-<a href=#1582 id=1582 data-nosnippet>1582</a>            .collect();
-<a href=#1583 id=1583 data-nosnippet>1583</a>        <span class="kw">let </span>config = AdaptiveOhTstConfig::default().with_thermal(THERMAL);
-<a href=#1584 id=1584 data-nosnippet>1584</a>        <span class="kw">let </span>(next, converged) = string_step(<span class="kw-2">&amp;</span>planes, <span class="kw-2">&amp;</span>samples, <span class="kw-2">&amp;</span>config).unwrap();
-<a href=#1585 id=1585 data-nosnippet>1585</a>        (next[<span class="number">1</span>].clone(), converged)
-<a href=#1586 id=1586 data-nosnippet>1586</a>    }
-<a href=#1587 id=1587 data-nosnippet>1587</a>
-<a href=#1588 id=1588 data-nosnippet>1588</a>    <span class="doccomment">/// Neighbours turned by less than the rounding of the cosine give no
-<a href=#1589 id=1589 data-nosnippet>1589</a>    /// secant of the torque. Its change over 1e-9 rad would be a curvature
-<a href=#1590 id=1590 data-nosnippet>1590</a>    /// of 1e8 and hold the plane still; a turn of 0.1 rad is resolved and
-<a href=#1591 id=1591 data-nosnippet>1591</a>    /// does limit the step.
-<a href=#1592 id=1592 data-nosnippet>1592</a>    </span><span class="attr">#[test]
-<a href=#1593 id=1593 data-nosnippet>1593</a>    </span><span class="kw">fn </span>an_unresolved_turn_gives_no_rotational_curvature() {
-<a href=#1594 id=1594 data-nosnippet>1594</a>        <span class="kw">let </span>turned = |angle: f64| {
-<a href=#1595 id=1595 data-nosnippet>1595</a>            step(
-<a href=#1596 id=1596 data-nosnippet>1596</a>                [
-<a href=#1597 id=1597 data-nosnippet>1597</a>                    plane([-<span class="number">1.0</span>, <span class="number">0.0</span>], -angle),
-<a href=#1598 id=1598 data-nosnippet>1598</a>                    plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>),
-<a href=#1599 id=1599 data-nosnippet>1599</a>                    plane([<span class="number">1.0</span>, <span class="number">0.0</span>], angle),
-<a href=#1600 id=1600 data-nosnippet>1600</a>                ],
-<a href=#1601 id=1601 data-nosnippet>1601</a>                [(<span class="number">0.0</span>, -<span class="number">0.06</span>), (<span class="number">0.0</span>, <span class="number">0.06</span>), (<span class="number">0.0</span>, -<span class="number">0.06</span>)],
-<a href=#1602 id=1602 data-nosnippet>1602</a>            )
-<a href=#1603 id=1603 data-nosnippet>1603</a>        };
-<a href=#1604 id=1604 data-nosnippet>1604</a>        <span class="comment">// Equipartition alone: a rotation of 0.06 / kT.
-<a href=#1605 id=1605 data-nosnippet>1605</a>        </span><span class="kw">let </span>(parallel, converged) = turned(<span class="number">0.0</span>);
-<a href=#1606 id=1606 data-nosnippet>1606</a>        <span class="macro">assert!</span>(!converged);
-<a href=#1607 id=1607 data-nosnippet>1607</a>        <span class="kw">let </span>expected = <span class="number">0.3 </span>/ <span class="number">1.0_f64</span>.hypot(<span class="number">0.3</span>);
-<a href=#1608 id=1608 data-nosnippet>1608</a>        <span class="macro">assert!</span>((parallel.normal()[<span class="number">1</span>] - expected).abs() &lt; <span class="number">1.0e-12</span>);
-<a href=#1609 id=1609 data-nosnippet>1609</a>        <span class="kw">let </span>(unresolved, converged) = turned(<span class="number">1.0e-9</span>);
-<a href=#1610 id=1610 data-nosnippet>1610</a>        <span class="macro">assert!</span>(!converged);
-<a href=#1611 id=1611 data-nosnippet>1611</a>        <span class="macro">assert!</span>((unresolved.normal()[<span class="number">1</span>] - expected).abs() &lt; <span class="number">1.0e-8</span>);
-<a href=#1612 id=1612 data-nosnippet>1612</a>        <span class="kw">let </span>(resolved, converged) = turned(<span class="number">0.1</span>);
-<a href=#1613 id=1613 data-nosnippet>1613</a>        <span class="macro">assert!</span>(converged);
-<a href=#1614 id=1614 data-nosnippet>1614</a>        <span class="macro">assert_eq!</span>(resolved, plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>));
-<a href=#1615 id=1615 data-nosnippet>1615</a>    }
-<a href=#1616 id=1616 data-nosnippet>1616</a>
-<a href=#1617 id=1617 data-nosnippet>1617</a>    <span class="doccomment">/// The same for the offset: a neighbour five units along the plane and
-<a href=#1618 id=1618 data-nosnippet>1618</a>    /// 1e-16 off it is on it.
-<a href=#1619 id=1619 data-nosnippet>1619</a>    </span><span class="attr">#[test]
-<a href=#1620 id=1620 data-nosnippet>1620</a>    </span><span class="kw">fn </span>an_unresolved_offset_gives_no_translational_curvature() {
-<a href=#1621 id=1621 data-nosnippet>1621</a>        <span class="kw">let </span>shifted = |offset: f64| {
-<a href=#1622 id=1622 data-nosnippet>1622</a>            step(
-<a href=#1623 id=1623 data-nosnippet>1623</a>                [
-<a href=#1624 id=1624 data-nosnippet>1624</a>                    plane([-<span class="number">1.0</span>, <span class="number">0.0</span>], -<span class="number">0.3</span>),
-<a href=#1625 id=1625 data-nosnippet>1625</a>                    plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>),
-<a href=#1626 id=1626 data-nosnippet>1626</a>                    plane([offset, <span class="number">5.0</span>], <span class="number">0.3</span>),
-<a href=#1627 id=1627 data-nosnippet>1627</a>                ],
-<a href=#1628 id=1628 data-nosnippet>1628</a>                [(<span class="number">0.1</span>, -<span class="number">0.1</span>); <span class="number">3</span>],
-<a href=#1629 id=1629 data-nosnippet>1629</a>            )
-<a href=#1630 id=1630 data-nosnippet>1630</a>        };
-<a href=#1631 id=1631 data-nosnippet>1631</a>        <span class="kw">let </span>(on, converged) = shifted(<span class="number">0.0</span>);
-<a href=#1632 id=1632 data-nosnippet>1632</a>        <span class="macro">assert!</span>(!converged);
-<a href=#1633 id=1633 data-nosnippet>1633</a>        <span class="macro">assert!</span>(on.point()[<span class="number">0</span>] &gt; <span class="number">0.1</span>, <span class="string">"{on:?}"</span>);
-<a href=#1634 id=1634 data-nosnippet>1634</a>        <span class="kw">let </span>(off, converged) = shifted(<span class="number">1.0e-16</span>);
-<a href=#1635 id=1635 data-nosnippet>1635</a>        <span class="macro">assert!</span>(!converged);
-<a href=#1636 id=1636 data-nosnippet>1636</a>        <span class="macro">assert!</span>((off.point()[<span class="number">0</span>] - on.point()[<span class="number">0</span>]).abs() &lt; <span class="number">1.0e-12</span>, <span class="string">"{off:?}"</span>);
-<a href=#1637 id=1637 data-nosnippet>1637</a>    }
-<a href=#1638 id=1638 data-nosnippet>1638</a>
-<a href=#1639 id=1639 data-nosnippet>1639</a>    <span class="doccomment">/// The normal between two planes turns by the given fraction of a small
-<a href=#1640 id=1640 data-nosnippet>1640</a>    /// angle.
-<a href=#1641 id=1641 data-nosnippet>1641</a>    </span><span class="attr">#[test]
-<a href=#1642 id=1642 data-nosnippet>1642</a>    </span><span class="kw">fn </span>interpolation_follows_small_turns() {
-<a href=#1643 id=1643 data-nosnippet>1643</a>        <span class="kw">let </span>from = plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>);
-<a href=#1644 id=1644 data-nosnippet>1644</a>        <span class="kw">for </span>angle <span class="kw">in </span>[<span class="number">1.0e-10</span>, <span class="number">1.0e-9</span>, <span class="number">1.0e-6</span>] {
-<a href=#1645 id=1645 data-nosnippet>1645</a>            <span class="kw">let </span>between = interpolate_plane(<span class="kw-2">&amp;</span>from, <span class="kw-2">&amp;</span>plane([<span class="number">1.0</span>, <span class="number">0.0</span>], angle), <span class="number">0.25</span>).unwrap();
-<a href=#1646 id=1646 data-nosnippet>1646</a>            <span class="kw">let </span>turned = between.normal()[<span class="number">1</span>];
-<a href=#1647 id=1647 data-nosnippet>1647</a>            <span class="macro">assert!</span>(
-<a href=#1648 id=1648 data-nosnippet>1648</a>                (turned / (<span class="number">0.25 </span>* angle) - <span class="number">1.0</span>).abs() &lt; <span class="number">1.0e-9</span>,
-<a href=#1649 id=1649 data-nosnippet>1649</a>                <span class="string">"{angle:e}: {turned:e}"
-<a href=#1650 id=1650 data-nosnippet>1650</a>            </span>);
-<a href=#1651 id=1651 data-nosnippet>1651</a>        }
-<a href=#1652 id=1652 data-nosnippet>1652</a>    }
-<a href=#1653 id=1653 data-nosnippet>1653</a>
-<a href=#1654 id=1654 data-nosnippet>1654</a>    <span class="doccomment">/// Opposite normals share no great circle. Near one, the direction
-<a href=#1655 id=1655 data-nosnippet>1655</a>    /// between them is their rounding error.
-<a href=#1656 id=1656 data-nosnippet>1656</a>    </span><span class="attr">#[test]
-<a href=#1657 id=1657 data-nosnippet>1657</a>    </span><span class="kw">fn </span>opposite_normals_are_not_interpolated() {
-<a href=#1658 id=1658 data-nosnippet>1658</a>        <span class="kw">let </span>from = plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>);
-<a href=#1659 id=1659 data-nosnippet>1659</a>        <span class="kw">for </span>short <span class="kw">in </span>[<span class="number">0.0</span>, <span class="number">1.0e-15</span>, <span class="number">1.0e-13</span>] {
-<a href=#1660 id=1660 data-nosnippet>1660</a>            <span class="kw">let </span>to = plane([<span class="number">1.0</span>, <span class="number">0.0</span>], std::f64::consts::PI - short);
-<a href=#1661 id=1661 data-nosnippet>1661</a>            <span class="kw">let </span>refused = interpolate_plane(<span class="kw-2">&amp;</span>from, <span class="kw-2">&amp;</span>to, <span class="number">0.5</span>);
-<a href=#1662 id=1662 data-nosnippet>1662</a>            <span class="macro">assert!</span>(
-<a href=#1663 id=1663 data-nosnippet>1663</a>                <span class="macro">matches!</span>(refused, <span class="prelude-val">Err</span>(SaddleError::Invalid(<span class="kw">_</span>))),
-<a href=#1664 id=1664 data-nosnippet>1664</a>                <span class="string">"{short:e}: {refused:?}"
-<a href=#1665 id=1665 data-nosnippet>1665</a>            </span>);
-<a href=#1666 id=1666 data-nosnippet>1666</a>        }
-<a href=#1667 id=1667 data-nosnippet>1667</a>        <span class="comment">// One nanoradian short of it the plane between is well defined.
-<a href=#1668 id=1668 data-nosnippet>1668</a>        </span><span class="kw">let </span>to = plane([<span class="number">1.0</span>, <span class="number">0.0</span>], std::f64::consts::PI - <span class="number">1.0e-9</span>);
-<a href=#1669 id=1669 data-nosnippet>1669</a>        <span class="kw">let </span>between = interpolate_plane(<span class="kw-2">&amp;</span>from, <span class="kw-2">&amp;</span>to, <span class="number">0.5</span>).unwrap();
-<a href=#1670 id=1670 data-nosnippet>1670</a>        <span class="macro">assert!</span>(between.normal()[<span class="number">0</span>].abs() &lt; <span class="number">1.0e-6</span>, <span class="string">"{between:?}"</span>);
-<a href=#1671 id=1671 data-nosnippet>1671</a>    }
-<a href=#1672 id=1672 data-nosnippet>1672</a>}
-</code></pre></div></section></main></body></html>
+<a href=#1573 id=1573 data-nosnippet>1573</a>            chain_samples: Array1::zeros(<span class="number">2 </span>+ <span class="number">3 </span>* <span class="number">2</span>),
+<a href=#1574 id=1574 data-nosnippet>1574</a>        }
+<a href=#1575 id=1575 data-nosnippet>1575</a>    }
+<a href=#1576 id=1576 data-nosnippet>1576</a>
+<a href=#1577 id=1577 data-nosnippet>1577</a>    <span class="doccomment">/// The middle plane after one step, and whether the string held still.
+<a href=#1578 id=1578 data-nosnippet>1578</a>    </span><span class="kw">fn </span>step(planes: [Hyperplane; <span class="number">3</span>], gradients: [(f64, f64); <span class="number">3</span>]) -&gt; (Hyperplane, bool) {
+<a href=#1579 id=1579 data-nosnippet>1579</a>        <span class="kw">let </span>samples: Vec&lt;PlaneSample&gt; = planes
+<a href=#1580 id=1580 data-nosnippet>1580</a>            .iter()
+<a href=#1581 id=1581 data-nosnippet>1581</a>            .zip(gradients)
+<a href=#1582 id=1582 data-nosnippet>1582</a>            .map(|(plane, (gradient, torque))| sample(plane, gradient, torque))
+<a href=#1583 id=1583 data-nosnippet>1583</a>            .collect();
+<a href=#1584 id=1584 data-nosnippet>1584</a>        <span class="kw">let </span>config = AdaptiveOhTstConfig::default().with_thermal(THERMAL);
+<a href=#1585 id=1585 data-nosnippet>1585</a>        <span class="kw">let </span>(next, converged) = string_step(<span class="kw-2">&amp;</span>planes, <span class="kw-2">&amp;</span>samples, <span class="kw-2">&amp;</span>config).unwrap();
+<a href=#1586 id=1586 data-nosnippet>1586</a>        (next[<span class="number">1</span>].clone(), converged)
+<a href=#1587 id=1587 data-nosnippet>1587</a>    }
+<a href=#1588 id=1588 data-nosnippet>1588</a>
+<a href=#1589 id=1589 data-nosnippet>1589</a>    <span class="doccomment">/// Neighbours turned by less than the rounding of the cosine give no
+<a href=#1590 id=1590 data-nosnippet>1590</a>    /// secant of the torque. Its change over 1e-9 rad would be a curvature
+<a href=#1591 id=1591 data-nosnippet>1591</a>    /// of 1e8 and hold the plane still; a turn of 0.1 rad is resolved and
+<a href=#1592 id=1592 data-nosnippet>1592</a>    /// does limit the step.
+<a href=#1593 id=1593 data-nosnippet>1593</a>    </span><span class="attr">#[test]
+<a href=#1594 id=1594 data-nosnippet>1594</a>    </span><span class="kw">fn </span>an_unresolved_turn_gives_no_rotational_curvature() {
+<a href=#1595 id=1595 data-nosnippet>1595</a>        <span class="kw">let </span>turned = |angle: f64| {
+<a href=#1596 id=1596 data-nosnippet>1596</a>            step(
+<a href=#1597 id=1597 data-nosnippet>1597</a>                [
+<a href=#1598 id=1598 data-nosnippet>1598</a>                    plane([-<span class="number">1.0</span>, <span class="number">0.0</span>], -angle),
+<a href=#1599 id=1599 data-nosnippet>1599</a>                    plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>),
+<a href=#1600 id=1600 data-nosnippet>1600</a>                    plane([<span class="number">1.0</span>, <span class="number">0.0</span>], angle),
+<a href=#1601 id=1601 data-nosnippet>1601</a>                ],
+<a href=#1602 id=1602 data-nosnippet>1602</a>                [(<span class="number">0.0</span>, -<span class="number">0.06</span>), (<span class="number">0.0</span>, <span class="number">0.06</span>), (<span class="number">0.0</span>, -<span class="number">0.06</span>)],
+<a href=#1603 id=1603 data-nosnippet>1603</a>            )
+<a href=#1604 id=1604 data-nosnippet>1604</a>        };
+<a href=#1605 id=1605 data-nosnippet>1605</a>        <span class="comment">// Equipartition alone: a rotation of 0.06 / kT.
+<a href=#1606 id=1606 data-nosnippet>1606</a>        </span><span class="kw">let </span>(parallel, converged) = turned(<span class="number">0.0</span>);
+<a href=#1607 id=1607 data-nosnippet>1607</a>        <span class="macro">assert!</span>(!converged);
+<a href=#1608 id=1608 data-nosnippet>1608</a>        <span class="kw">let </span>expected = <span class="number">0.3 </span>/ <span class="number">1.0_f64</span>.hypot(<span class="number">0.3</span>);
+<a href=#1609 id=1609 data-nosnippet>1609</a>        <span class="macro">assert!</span>((parallel.normal()[<span class="number">1</span>] - expected).abs() &lt; <span class="number">1.0e-12</span>);
+<a href=#1610 id=1610 data-nosnippet>1610</a>        <span class="kw">let </span>(unresolved, converged) = turned(<span class="number">1.0e-9</span>);
+<a href=#1611 id=1611 data-nosnippet>1611</a>        <span class="macro">assert!</span>(!converged);
+<a href=#1612 id=1612 data-nosnippet>1612</a>        <span class="macro">assert!</span>((unresolved.normal()[<span class="number">1</span>] - expected).abs() &lt; <span class="number">1.0e-8</span>);
+<a href=#1613 id=1613 data-nosnippet>1613</a>        <span class="kw">let </span>(resolved, converged) = turned(<span class="number">0.1</span>);
+<a href=#1614 id=1614 data-nosnippet>1614</a>        <span class="macro">assert!</span>(converged);
+<a href=#1615 id=1615 data-nosnippet>1615</a>        <span class="macro">assert_eq!</span>(resolved, plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>));
+<a href=#1616 id=1616 data-nosnippet>1616</a>    }
+<a href=#1617 id=1617 data-nosnippet>1617</a>
+<a href=#1618 id=1618 data-nosnippet>1618</a>    <span class="doccomment">/// The same for the offset: a neighbour five units along the plane and
+<a href=#1619 id=1619 data-nosnippet>1619</a>    /// 1e-16 off it is on it.
+<a href=#1620 id=1620 data-nosnippet>1620</a>    </span><span class="attr">#[test]
+<a href=#1621 id=1621 data-nosnippet>1621</a>    </span><span class="kw">fn </span>an_unresolved_offset_gives_no_translational_curvature() {
+<a href=#1622 id=1622 data-nosnippet>1622</a>        <span class="kw">let </span>shifted = |offset: f64| {
+<a href=#1623 id=1623 data-nosnippet>1623</a>            step(
+<a href=#1624 id=1624 data-nosnippet>1624</a>                [
+<a href=#1625 id=1625 data-nosnippet>1625</a>                    plane([-<span class="number">1.0</span>, <span class="number">0.0</span>], -<span class="number">0.3</span>),
+<a href=#1626 id=1626 data-nosnippet>1626</a>                    plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>),
+<a href=#1627 id=1627 data-nosnippet>1627</a>                    plane([offset, <span class="number">5.0</span>], <span class="number">0.3</span>),
+<a href=#1628 id=1628 data-nosnippet>1628</a>                ],
+<a href=#1629 id=1629 data-nosnippet>1629</a>                [(<span class="number">0.1</span>, -<span class="number">0.1</span>); <span class="number">3</span>],
+<a href=#1630 id=1630 data-nosnippet>1630</a>            )
+<a href=#1631 id=1631 data-nosnippet>1631</a>        };
+<a href=#1632 id=1632 data-nosnippet>1632</a>        <span class="kw">let </span>(on, converged) = shifted(<span class="number">0.0</span>);
+<a href=#1633 id=1633 data-nosnippet>1633</a>        <span class="macro">assert!</span>(!converged);
+<a href=#1634 id=1634 data-nosnippet>1634</a>        <span class="macro">assert!</span>(on.point()[<span class="number">0</span>] &gt; <span class="number">0.1</span>, <span class="string">"{on:?}"</span>);
+<a href=#1635 id=1635 data-nosnippet>1635</a>        <span class="kw">let </span>(off, converged) = shifted(<span class="number">1.0e-16</span>);
+<a href=#1636 id=1636 data-nosnippet>1636</a>        <span class="macro">assert!</span>(!converged);
+<a href=#1637 id=1637 data-nosnippet>1637</a>        <span class="macro">assert!</span>((off.point()[<span class="number">0</span>] - on.point()[<span class="number">0</span>]).abs() &lt; <span class="number">1.0e-12</span>, <span class="string">"{off:?}"</span>);
+<a href=#1638 id=1638 data-nosnippet>1638</a>    }
+<a href=#1639 id=1639 data-nosnippet>1639</a>
+<a href=#1640 id=1640 data-nosnippet>1640</a>    <span class="doccomment">/// The normal between two planes turns by the given fraction of a small
+<a href=#1641 id=1641 data-nosnippet>1641</a>    /// angle.
+<a href=#1642 id=1642 data-nosnippet>1642</a>    </span><span class="attr">#[test]
+<a href=#1643 id=1643 data-nosnippet>1643</a>    </span><span class="kw">fn </span>interpolation_follows_small_turns() {
+<a href=#1644 id=1644 data-nosnippet>1644</a>        <span class="kw">let </span>from = plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>);
+<a href=#1645 id=1645 data-nosnippet>1645</a>        <span class="kw">for </span>angle <span class="kw">in </span>[<span class="number">1.0e-10</span>, <span class="number">1.0e-9</span>, <span class="number">1.0e-6</span>] {
+<a href=#1646 id=1646 data-nosnippet>1646</a>            <span class="kw">let </span>between = interpolate_plane(<span class="kw-2">&amp;</span>from, <span class="kw-2">&amp;</span>plane([<span class="number">1.0</span>, <span class="number">0.0</span>], angle), <span class="number">0.25</span>).unwrap();
+<a href=#1647 id=1647 data-nosnippet>1647</a>            <span class="kw">let </span>turned = between.normal()[<span class="number">1</span>];
+<a href=#1648 id=1648 data-nosnippet>1648</a>            <span class="macro">assert!</span>(
+<a href=#1649 id=1649 data-nosnippet>1649</a>                (turned / (<span class="number">0.25 </span>* angle) - <span class="number">1.0</span>).abs() &lt; <span class="number">1.0e-9</span>,
+<a href=#1650 id=1650 data-nosnippet>1650</a>                <span class="string">"{angle:e}: {turned:e}"
+<a href=#1651 id=1651 data-nosnippet>1651</a>            </span>);
+<a href=#1652 id=1652 data-nosnippet>1652</a>        }
+<a href=#1653 id=1653 data-nosnippet>1653</a>    }
+<a href=#1654 id=1654 data-nosnippet>1654</a>
+<a href=#1655 id=1655 data-nosnippet>1655</a>    <span class="doccomment">/// Opposite normals share no great circle. Near one, the direction
+<a href=#1656 id=1656 data-nosnippet>1656</a>    /// between them is their rounding error.
+<a href=#1657 id=1657 data-nosnippet>1657</a>    </span><span class="attr">#[test]
+<a href=#1658 id=1658 data-nosnippet>1658</a>    </span><span class="kw">fn </span>opposite_normals_are_not_interpolated() {
+<a href=#1659 id=1659 data-nosnippet>1659</a>        <span class="kw">let </span>from = plane([<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="number">0.0</span>);
+<a href=#1660 id=1660 data-nosnippet>1660</a>        <span class="kw">for </span>short <span class="kw">in </span>[<span class="number">0.0</span>, <span class="number">1.0e-15</span>, <span class="number">1.0e-13</span>] {
+<a href=#1661 id=1661 data-nosnippet>1661</a>            <span class="kw">let </span>to = plane([<span class="number">1.0</span>, <span class="number">0.0</span>], std::f64::consts::PI - short);
+<a href=#1662 id=1662 data-nosnippet>1662</a>            <span class="kw">let </span>refused = interpolate_plane(<span class="kw-2">&amp;</span>from, <span class="kw-2">&amp;</span>to, <span class="number">0.5</span>);
+<a href=#1663 id=1663 data-nosnippet>1663</a>            <span class="macro">assert!</span>(
+<a href=#1664 id=1664 data-nosnippet>1664</a>                <span class="macro">matches!</span>(refused, <span class="prelude-val">Err</span>(SaddleError::Invalid(<span class="kw">_</span>))),
+<a href=#1665 id=1665 data-nosnippet>1665</a>                <span class="string">"{short:e}: {refused:?}"
+<a href=#1666 id=1666 data-nosnippet>1666</a>            </span>);
+<a href=#1667 id=1667 data-nosnippet>1667</a>        }
+<a href=#1668 id=1668 data-nosnippet>1668</a>        <span class="comment">// One nanoradian short of it the plane between is well defined.
+<a href=#1669 id=1669 data-nosnippet>1669</a>        </span><span class="kw">let </span>to = plane([<span class="number">1.0</span>, <span class="number">0.0</span>], std::f64::consts::PI - <span class="number">1.0e-9</span>);
+<a href=#1670 id=1670 data-nosnippet>1670</a>        <span class="kw">let </span>between = interpolate_plane(<span class="kw-2">&amp;</span>from, <span class="kw-2">&amp;</span>to, <span class="number">0.5</span>).unwrap();
+<a href=#1671 id=1671 data-nosnippet>1671</a>        <span class="macro">assert!</span>(between.normal()[<span class="number">0</span>].abs() &lt; <span class="number">1.0e-6</span>, <span class="string">"{between:?}"</span>);
+<a href=#1672 id=1672 data-nosnippet>1672</a>    }
+<a href=#1673 id=1673 data-nosnippet>1673</a>}
+</code></pre></div></section><footer>
+<div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="../../../_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="../../../citing.html">
+    <img src="../../../_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="../../../_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
+</footer>
+</main></body></html>

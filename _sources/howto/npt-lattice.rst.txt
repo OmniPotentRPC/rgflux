@@ -1,3 +1,5 @@
+.. Written by meerkat from npt-lattice.org
+
 ====================
 NPT lattice sampling
 ====================

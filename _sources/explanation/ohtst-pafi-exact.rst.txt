@@ -1,3 +1,5 @@
+.. Written by meerkat from ohtst-pafi-exact.org
+
 ====================================
 Exact references for OH-TST and PAFI
 ====================================

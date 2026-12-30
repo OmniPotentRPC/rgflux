@@ -1,3 +1,5 @@
+.. Written by meerkat from oh-tst.org
+
 ===========================================
 Optimal hyperplanar transition state theory
 ===========================================
@@ -17,13 +19,11 @@ The module ``rgflux::ohtst`` takes any ``PointSurface``. It does not know what a
 
     A(p, ν) = -kT ln ∫ δ(ν · (q - p)) exp(-V(q) / kT) dq
 
-
 The rate is
 
 ::
 
     k = sqrt(kT / 2π) (Z_H / Z_R) exp(-(A‡ - A_H) / kT)
-
 
 with unit mass in mass-weighted coordinates. In Cartesian coordinates the flux mass along a normal ``n`` is ``1 / Σ nᵢ²/mᵢ`` (``flux_mass``). The paper's Eq. 24, ``μ = Σ mᵢ nᵢ²``, agrees with it only for equal masses, which is one reason everything here is mass-weighted.
 
@@ -86,7 +86,7 @@ The pieces
 
 - **Harmonic limit.** ``anharmonic_correction`` gives the first-order correction to harmonic TST, ``ln(k / k_HTST) = c₁ kT + O(kT²)``, and the first-order offset of the optimal plane, from Hessian actions and third and fourth directional derivatives at Gaussian probes. No full Hessian is formed.
 
-- **Restricted thermodynamic integration.** On a fixed plane, lambda thermodynamic integration (Kirkwood, J. Chem. Phys. 3, 300 (1935), https://doi.org/10.1063/1.1749657) estimates the anharmonic factor ``F_full - F_harm`` from the ensemble average ``⟨V_full - V_harm⟩_λ``. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: ``V_λ = (1-λ) V_harm + λ V_full``. The stable scalar observable is ``THERMODYNAMIC_DERIVATIVE`` (\`potential.full\ :sub:`minus`\ \ :sub:`harmonic`\\`). ``ThermodynamicDerivative`` evaluates it on any sampled configuration; ``ThermodynamicSurfaceSampler`` runs projected BAOAB on ``V_λ`` for analytic surfaces; ``ThermodynamicSampler`` attaches the observable to any ``HyperplaneSampler`` that returns positions; ``thermodynamic_integration`` and ``restricted_thermodynamic_integration`` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, ``LammpsSamplerConfig::with_thermodynamic_reference`` stores the Taylor model in the sampler coordinates. ``lammpc_session_md_set_thermodynamic_coupling`` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. ``lammpc_session_md_potential_energy`` supplies the unmixed ``V_full``.
+- **Restricted thermodynamic integration.** On a fixed plane, lambda thermodynamic integration (Kirkwood, J. Chem. Phys. 3, 300 (1935), https://doi.org/10.1063/1.1749657) estimates the anharmonic factor ``F_full - F_harm`` from the ensemble average ``⟨V_full - V_harm⟩_λ``. The coupling parameter λ mixes the full potential with a harmonic Taylor reference at a basin minimum or in-plane expansion point: ``V_λ = (1-λ) V_harm + λ V_full``. The stable scalar observable is ``THERMODYNAMIC_DERIVATIVE`` (\`potential.full\_minus\_harmonic\`). ``ThermodynamicDerivative`` evaluates it on any sampled configuration; ``ThermodynamicSurfaceSampler`` runs projected BAOAB on ``V_λ`` for analytic surfaces; ``ThermodynamicSampler`` attaches the observable to any ``HyperplaneSampler`` that returns positions; ``thermodynamic_integration`` and ``restricted_thermodynamic_integration`` integrate Gauss–Legendre nodes with the same equilibration and block means as the rest of OH-TST. The integral is the classical configurational free-energy difference on that fixed plane between the full potential and the Taylor polynomial. It is the anharmonic correction to a harmonic rate when that polynomial is the in-plane expansion the rate uses. The plane normal stays in the Hessian, and the samples are already constrained to the plane. For LAMMPS, ``LammpsSamplerConfig::with_thermodynamic_reference`` stores the Taylor model in the sampler coordinates. ``lammpc_session_md_set_thermodynamic_coupling`` receives the reference geometry, gradient, and symmetrized Hessian and adds the harmonic force in that frame. ``lammpc_session_md_potential_energy`` supplies the unmixed ``V_full``.
 
 A hop rate for diffusion
 ------------------------

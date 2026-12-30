@@ -1,3 +1,5 @@
+.. Written by meerkat from pafi.org
+
 ======================================
 PAFI: a free-energy profile and a rate
 ======================================

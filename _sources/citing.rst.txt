@@ -1,3 +1,5 @@
+.. Written by meerkat from citing.org
+
 =============
 Citing rgflux
 =============

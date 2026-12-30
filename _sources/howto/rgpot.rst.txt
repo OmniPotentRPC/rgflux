@@ -1,9 +1,11 @@
+.. Written by meerkat from rgpot.org
+
 ======================
 Use an rgpot potential
 ======================
 
 
-``rgsaddle`` and ``rgflux`` never ask what kind of potential a ``PointSurface`` wraps. This how-to wraps a real one from `rgpot <https://github.com/OmniPotentRPC/rgpot>`_, the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
+``rgsaddle`` and ``rgflux`` never ask what kind of potential a ``PointSurface`` wraps. This how-to wraps a real one from `rgpot <https://github.com/OmniPotentRPC/rgpot>`__, the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
 
 Which half of rgpot
 -------------------

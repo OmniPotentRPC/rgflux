@@ -1,3 +1,5 @@
+.. Written by meerkat from defect-pair-rates.org
+
 =====================
 Defect-pair hop rates
 =====================
@@ -36,13 +38,11 @@ The finite-temperature rate is
 
     k(T) = κ ν exp(-ΔF / kT)
 
-
 ``ΔF`` is the potential of mean force from the reactant hyperplane to the dividing surface, the maximum of the PAFI profile. ``ν`` is the reactant attempt frequency along the path tangent only,
 
 ::
 
     ν = (1 / 2π) sqrt( (τ · H τ) / m )
-
 
 with ``τ`` the unit tangent at the reactant and ``H`` the Cartesian Hessian. ``κ`` is the Bennett–Chandler transmission coefficient. In the harmonic limit ``ΔF`` holds the transverse vibrational entropy, and this expression agrees with Vineyard's rate when ``κ = 1``. Vineyard, J. Phys. Chem. Solids 3, 121 (1957), https://doi.org/10.1016/0022-3697(57)90059-8.
 
@@ -52,13 +52,11 @@ The comparison rate is the full Vineyard prefactor,
 
     k_h(T) = ν_h exp(-ΔE0 / kT),    ν_h = (∏ ν_min) / (∏ ν_sad),
 
-
 translations removed when the Hessian is the whole cell, the unstable eigenvalue left out of the saddle product. ``ΔE0`` is the potential difference, or the enthalpy difference when an external stress is set. The harmonic free-energy barrier implied by the same split is
 
 ::
 
     ΔF_h = ΔE0 - kT ln(ν_h / ν).
-
 
 ``ΔF - ΔF_h`` is the anharmonic excess. At equal mass, energy in eV and length in Å, ``angular_scale_rad_s`` turns ``sqrt(λ / m)`` into rad/s and the rates are in Hz. A caller in another unit system sets ``boltzmann``, ``mass`` and ``angular_scale``.
 
@@ -73,10 +71,21 @@ Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), https://doi.org/10.
 
     dF/ds = ⟨ (∇E · t) (1 - ψ) ⟩.
 
-
 The paper's ``ψ``, its Eq. (5), is ``1 - ψ`` here. ``PafiMeanForce::ReferenceCode``, the default, averages the first term of its Eq. (8), as LAMMPS ``fix pafi`` and Swinburne's public driver do. This force-only estimator integrates to the free energy of the flat hyperplanes, ``-kT ln ∫ δ((x - X) · t / |t|) exp(-E / kT) dx``. ``PafiMeanForce::PublishedEquation8`` adds the paper's second term, ``kT d/ds ln(|1 - ψ| / |X'|)``, evaluated analytically from ``X'``, ``X''``, and the one-sided ``X'''`` of the cubic spline; it refuses a sample when the Eq. (6) locality condition ``1 - ψ > 0`` fails. ``HyperplaneAverage::psi`` is the mean of ``ψ``. Sampling is overdamped Langevin (Brownian) dynamics in that plane, Eq. (9), stepped as in Leimkuhler and Matthews, Appl. Math. Res. Express 2013, 34 (2013), https://doi.org/10.1093/amrx/abs010, Eq. (3), the high-friction limit of their BAOAB step: the noise of a step is the sum of a new Gaussian draw and the draw of the step before. ``PafiIntegrator::EulerMaruyama`` is the paper's direct Eq. (9) discretization and the reference-code protocol. A step is still one force call. The parallel piece of the drift and of the noise is removed, the plane is restored after every step, and the center of mass can be held. A plane can hold more than one basin, and the walk can cross into another one. With ``max_jump`` set, 0.4 Å by default, the production run is cut into ``blocks`` stretches; the thermalized configuration and the end of every stretch are quenched in the plane, along the steepest-descent flow unless ``quench`` says otherwise, and compared with the plane minimum quenched from the path. One atom farther than ``max_jump`` from it means the walk has left the basin of the path, and that stretch is sampled again from the end of the last kept one; ``HyperplaneAverage::rejected`` counts them, and more than ``blocks`` is an error, since the plane then does not hold the walk in the basin. Swinburne and Marinica's reference code drops a trajectory whose minimum after sampling has moved more than its ``MaxJumpThresh`` of 0.4 Å the same way. Dropping stretches conditions the walk on staying in the basin for a whole stretch, which takes a little weight from near the ridge. The integral is the trapezoid rule. The standard error comes from block means whose block is at least twice the integrated autocorrelation time of the recorded series, propagated through the trapezoid weights. When ``target_error`` is set, planes are resampled and inverse-variance combined until the barrier error is at or below that target or ``max_rounds`` is spent. The dividing surface is the plane of maximum ``ΔF``. ``zero_temperature_barrier`` integrates ``∇E · X'`` along the spline, which is the energy along it and passes through the image energies; on a converged path that is the zero-temperature limit of the same integral. A finite-temperature rate is stored only when that limit reproduces ``ΔE0`` within ``zero_t_tol`` and the band force is under tolerance. The attempt frequency and the Bennett–Chandler normal take the same spline tangent.
 
 Hyperplanes normal to the chords between images do not form one family: the normal jumps at every image, so the planes on the two sides of an image differ and the curvature term is lost. Their average is the mean force on planes that no single free energy is the integral over.
+
+``pafi_frames`` puts one plane on every frame of a band and takes every choice the barrier could otherwise depend on from the band.
+The normal is the unit tangent of the parabola through the frame and its two neighbours, and ``dn/ds`` the same derivative of the normals; both are of second order in the spacing and the same planes for the band reversed.
+Each frame is relaxed in its plane to ``x*_k`` with energy ``E*_k``, and with ``g = (∇E · ν) (τ · ν - (x - X) · dν/ds)`` the profile is
+
+::
+
+    F_k = E*_k - E*_0 + Σ trapezoid(⟨g⟩ - g(x*)).
+
+At zero temperature the sum vanishes and the barrier is the energy of the in-plane minima whatever the spacing.
+With ``window`` at least 1 and ``max_jump`` set, a window whose chain leaves the basin of the path is dropped.
+The copper campaign of ``tests/mishin_cu.rs`` rates its near-shell classes this way.
 
 On a straight path ``ψ`` is zero and the estimator is the mean force. A one-dimensional barrier ``(1 - x²)²`` integrates to 1. A two-dimensional well ``(1 - x²)² + ½ k(x) y²`` with ``k = 1.5 + 0.5 x`` has the exact classical shift ``(kT / 2) ln(k(0) / k(-1))``. On its plane ``x = 0`` the walk is the harmonic mode ``k = 1.5`` in ``y``, and ``dF/ds = ⟨y²⟩ / 4 = kT / (4 k)``; at ``μ k dt = 1.2``, where the Euler–Maruyama step samples ``⟨y²⟩`` 2.5 times too wide, the sampled gradient is within four standard errors of it. A bent valley ``(1 - x²)² + ½ k (y - a (1 - x²))²`` with ``a = 0.5`` and ``k = 4``, at ``kT = 0.1`` on five images, has curved hyperplanes: on each of nine planes the sampled gradient matches the derivative of ``-kT ln Z`` of the spline hyperplanes by quadrature, which chord hyperplanes miss by up to 0.18. On the plane ``x = 0`` of ``h (y² - 1)² - b y + c x y`` with ``h = 0.4``, ``b = 0.1`` and ``c = 0.5``, at ``kT = 0.1``, the path sits in the upper of two wells, ``2 kT`` above the lower behind a ridge ``3 kT`` high, and ``∂E/∂x = c y`` tells them apart: with the basin test the gradient is ``c ⟨y⟩`` over the basin of the path by quadrature, and without it the walk falls into the lower well. Tilted to ``b = 0.55``, the upper well does not hold the walk for a stretch and the plane is refused. ``tests/pafi_analytic.rs`` checks all six, and that the spline reproduces a cubic and its reversal.
 
@@ -89,7 +98,6 @@ Bennett, in Algorithms for Chemical Computations, ACS Symposium Series 46, 63 (1
 
     κ(t) = ⟨ v_τ(0) θ(s(t)) ⟩ / ⟨ v_τ(0) θ(v_τ(0)) ⟩
 
-
 ``s(t) = (x(t) - x_surface) · τ`` and ``θ(s)`` is 1 on the product side of the surface. The numerator keeps the sign of the initial velocity. ``τ`` is the path tangent from the reactant toward the product, the direction of increasing arc length on a reactant-first path. A tangent that points the other way is reversed before the shot. The opposite normal is not tried, and a negative ``κ`` is not clamped into ``[0, 1]``. The reported ``κ`` is ``κ(t)`` at the requested plateau record, with a block standard error. A rate is formed only when ``κ`` lies in ``[0, 1]``.
 
 On the quartic ``V = (x² - 1)²`` the barrier curvature gives ``ω_b = 2`` at unit mass. Newtonian trajectories that start at the top with ``v > 0`` are still on the product side a short time later, so ``κ = 1``. With friction ``γ = 2``, Kramers, Physica 7, 284 (1940), https://doi.org/10.1016/S0031-8914(40)90098-2, gives
@@ -98,6 +106,9 @@ On the quartic ``V = (x² - 1)²`` the barrier curvature gives ``ω_b = 2`` at u
 
     κ = sqrt(1 + α²) - α,    α = γ / (2 ω_b) = 1/2,
 
+``pafi_transmission`` shoots the retained samples of the dividing plane forward and backward, and ``κ(t) = ⟨h_P(t) - h_P(-t)⟩``.
+``DefectPairConfig::transmission`` opts the defect-pair rates into it; the default ``None`` keeps the Bennett-Chandler shooting of ``DefectPairConfig::shooting``.
+``transmitted_pafi_rate`` multiplies a rate by ``κ`` and adds ``(κ_error / κ)²`` to the square of its logarithmic error.
 
 which is ``sqrt(5)/2 - 1/2 ≈ 0.618``. ``tests/bennett_kramers.rs`` compares the plateau of ``κ(t)`` with that value.
 
@@ -211,7 +222,7 @@ The lattice parameter in the table is from a zero-pressure Langevin run with the
     |   700 |          3.65747 |          3.655 |
     +-------+------------------+----------------+
 
-The slope matches Table 1 and the offset is 0.0005 to 0.0025 Å. Each entry is one 4000 step run (2000 discarded) with seed ``17 T + 11``, so it carries the scatter of a short run. At 600 K, eight seeds of that length (1 to 8) gave a spread of 0.0006 Å in the lattice parameter. That spread is smaller than the offsets at 300, 400, 600 and 700 K (0.00095, 0.00117, 0.00195 and 0.00247 Å, the differences of the two columns above) and larger only than the 500 K offset (0.00049 Å), so it does not show that the offsets are unresolved. The standard errors that ``npt_lattice`` reports for those runs, 0.00004 to 0.00013 Å, are smaller than that spread because the blocking estimate had not reached a plateau (``lattice_error_resolved`` is false); they are lower bounds. Only the 500 K run passes the pressure screen at 4000 steps (see the rgsaddle NPT lattice guide, `https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org <https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org>`_).
+The slope matches Table 1 and the offset is 0.0005 to 0.0025 Å. Each entry is one 4000 step run (2000 discarded) with seed ``17 T + 11``, so it carries the scatter of a short run. At 600 K, eight seeds of that length (1 to 8) gave a spread of 0.0006 Å in the lattice parameter. That spread is smaller than the offsets at 300, 400, 600 and 700 K (0.00095, 0.00117, 0.00195 and 0.00247 Å, the differences of the two columns above) and larger only than the 500 K offset (0.00049 Å), so it does not show that the offsets are unresolved. The standard errors that ``npt_lattice`` reports for those runs, 0.00004 to 0.00013 Å, are smaller than that spread because the blocking estimate had not reached a plateau (``lattice_error_resolved`` is false); they are lower bounds. Only the 500 K run passes the pressure screen at 4000 steps (see the rgsaddle NPT lattice guide, `https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org <https://github.com/OmniPotentRPC/rgsaddle/blob/develop/docs/orgmode/howto/npt-lattice.org>`__).
 
 To see what the run length leaves in ``a``, the 600 K system was run with eight seeds at 4000 steps and four seeds at 40000 steps, 2000 discarded in both, with the settings above. The means are 3.650662 Å (spread 0.000606 Å, standard error 0.000214 Å) and 3.650629 Å (spread 0.000161 Å, standard error 0.000081 Å). They differ by 0.00003 ± 0.00023 Å, so the run length leaves no bias that this comparison can resolve, and none of the four 40000 step runs misses the pressure screen. ``cargo test --release --test mishin_cu npt_lattice_run_length -- --ignored --nocapture`` repeats it.
 
@@ -223,33 +234,33 @@ Climbing L-BFGS follows the highest image. On the copper band that image was a c
 
 The path integral is the line integral of ∇E along the polyline through the images. A cubic spline between those images cut the corner off a curved saddle, and the rotation integral came out 14 meV low. On the polyline, ΔE0 and the zero-temperature integral differ by at most 0.0053 eV over 122 rated translation hops on the 8×8×8 cell. The free dumbbell's rotation was not found by the seeds used here, so its ΔF is still not stored.
 
-The free dumbbell translation on the 8×8×8 cell has ΔE0 = 0.090966 eV at the 500 K lattice and 0.094614 eV at the 300 K lattice. The zero-temperature integrals are 0.089934 eV and 0.093511 eV. PAFI gives ΔF(500 K) = 0.094013 ± 0.009186 eV, rate 1.442×10\ :sup:`11`\ Hz, and ΔF(300 K) = 0.092507 ± 0.005543 eV, rate 3.383×10\ :sup:`10`\ Hz. The rotation seeded from the ⟨110⟩ guess has ΔE0 = 0.233710 eV at 500 K (integral 0.226944 eV, 6.8 meV low, inside the gate) and ΔE0 = 0.236061 eV at 300 K (integral 0.231614 eV). ΔF(300 K) = 0.201437 ± 0.008689 eV, rate 4.597×10\ :sup:`8`\ Hz. ΔF(500 K) = 0.164418 ± 0.016586 eV; that error is above 0.01 eV, so the 500 K rotation rate is not within the requested tolerance.
+The free dumbbell translation on the 8×8×8 cell has ΔE0 = 0.090966 eV at the 500 K lattice and 0.094614 eV at the 300 K lattice. The zero-temperature integrals are 0.089934 eV and 0.093511 eV. PAFI gives ΔF(500 K) = 0.094013 ± 0.009186 eV, rate 1.442×10^11 Hz, and ΔF(300 K) = 0.092507 ± 0.005543 eV, rate 3.383×10^10 Hz. The rotation seeded from the ⟨110⟩ guess has ΔE0 = 0.233710 eV at 500 K (integral 0.226944 eV, 6.8 meV low, inside the gate) and ΔE0 = 0.236061 eV at 300 K (integral 0.231614 eV). ΔF(300 K) = 0.201437 ± 0.008689 eV, rate 4.597×10^8 Hz. ΔF(500 K) = 0.164418 ± 0.016586 eV; that error is above 0.01 eV, so the 500 K rotation rate is not within the requested tolerance.
 
 Away from the vacancy, same cell:
 
 .. table::
 
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
-    | shell / Å | orientation | T / K | ΔE0 / eV |     zero-T / eV | ΔF / eV             | rate / Hz            |
-    +===========+=============+=======+==========+=================+=====================+======================+
-    |     3.639 |         010 |   500 | 0.135159 |        0.135251 | 0.167277 ± 0.008010 | 1.257×10\ :sup:`10`\ |
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
-    |     3.639 |         010 |   300 | 0.152723 | band 0.022 eV/Å | not converged       | \                    |
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
-    |     4.456 |         100 |   500 | 0.097864 |        0.097406 | 0.103069 ± 0.006027 | not stored           |
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
-    |     4.456 |         100 |   300 | 0.102482 |        0.101183 | 0.096599 ± 0.004190 | not stored           |
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
-    |     5.146 |         001 |   500 | 0.095942 |        0.094687 | 0.100562 ± 0.007883 | 9.066×10\ :sup:`10`\ |
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
-    |     5.146 |         001 |   300 | 0.099501 |        0.098056 | 0.098318 ± 0.004404 | 1.405×10\ :sup:`10`\ |
-    +-----------+-------------+-------+----------+-----------------+---------------------+----------------------+
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
+    | shell / Å | orientation | T / K | ΔE0 / eV |     zero-T / eV | ΔF / eV             | rate / Hz   |
+    +===========+=============+=======+==========+=================+=====================+=============+
+    |     3.639 |         010 |   500 | 0.135159 |        0.135251 | 0.167277 ± 0.008010 | 1.257×10^10 |
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
+    |     3.639 |         010 |   300 | 0.152723 | band 0.022 eV/Å | not converged       | \           |
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
+    |     4.456 |         100 |   500 | 0.097864 |        0.097406 | 0.103069 ± 0.006027 | not stored  |
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
+    |     4.456 |         100 |   300 | 0.102482 |        0.101183 | 0.096599 ± 0.004190 | not stored  |
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
+    |     5.146 |         001 |   500 | 0.095942 |        0.094687 | 0.100562 ± 0.007883 | 9.066×10^10 |
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
+    |     5.146 |         001 |   300 | 0.099501 |        0.098056 | 0.098318 ± 0.004404 | 1.405×10^10 |
+    +-----------+-------------+-------+----------+-----------------+---------------------+-------------+
 
-The 4.456 Å attempt frequency is stored (2.132×10\ :sup:`12`\ Hz at 500 K, 2.150×10\ :sup:`12`\ Hz at 300 K). The transmission coefficient was not accepted, so ``rate_Hz`` is empty. A second away channel at 4.456 Å, ΔE0 = 0.0861 eV, was not sampled.
+The 4.456 Å attempt frequency is stored (2.132×10^12 Hz at 500 K, 2.150×10^12 Hz at 300 K). The transmission coefficient was not accepted, so ``rate_Hz`` is empty. A second away channel at 4.456 Å, ΔE0 = 0.0861 eV, was not sampled.
 
-Seeded dimers from the bound pair, at least 32 per orientation, find the short capture saddles. The earlier 0.41 eV and 0.49 eV figures were maxima on a band stretched across the whole 4 eV drop; they are not these saddles. At 2.573 Å, orientations 100 and 010 recombine on relaxation. Orientation 001 has index-1 saddles from −0.188 eV to +0.013 eV. The band on the +0.001178 eV saddle reaches 0.00193 eV/Å, the path integral is 0.000000 eV, and PAFI gives ΔF(500 K) = 0.020074 ± 0.006302 eV, κ = 0.396, rate 1.202×10\ :sup:`11`\ Hz. ΔF(300 K) = 0.011323 ± 0.003939 eV, κ = 0.402; the attempt frequency was not obtained, so that rate is empty. At 3.639 Å, orientation 010, one index-1 saddle is 0.124824 eV, the segment integral is 0.145100 eV, and the band force is 0.00857 eV/Å, above the 0.002 eV/Å target. Orientations 100 and 001 produced no recombination saddle in 32 seeds. At 4.456 Å, orientation 100, the index-1 saddles are 0.004516, 0.007719 and 0.016627 eV. The band on the lowest has integral 0.000041 eV and force 0.00809 eV/Å, so it is not converged. Orientation 010 produced no index-1 saddle. At 5.146 Å, orientation 100 recombines on relaxation. Orientation 001 has a converged saddle, ΔE0 = 0.071269 eV, integral 0.064164 eV, force 0.00155 eV/Å. PAFI gives ΔF(500 K) = 0.053000 ± 0.008588 eV, κ = 0.441, rate 2.809×10\ :sup:`11`\ Hz, and ΔF(300 K) = 0.054596 ± 0.005527 eV, κ = 0.441, rate 1.184×10\ :sup:`11`\ Hz. Against the stored away rates those ratios are 3.098 at 500 K and 8.430 at 300 K. The 3.639 Å away hop at 300 K is still not converged (ΔE0 = 0.152015 eV, band force 0.02909 eV/Å). Rows are ``benchmarks/defect_pair_local.csv``.
+Seeded dimers from the bound pair, at least 32 per orientation, find the short capture saddles. The earlier 0.41 eV and 0.49 eV figures were maxima on a band stretched across the whole 4 eV drop; they are not these saddles. At 2.573 Å, orientations 100 and 010 recombine on relaxation. Orientation 001 has index-1 saddles from −0.188 eV to +0.013 eV. The band on the +0.001178 eV saddle reaches 0.00193 eV/Å, the path integral is 0.000000 eV, and PAFI gives ΔF(500 K) = 0.020074 ± 0.006302 eV, κ = 0.396, rate 1.202×10^11 Hz. ΔF(300 K) = 0.011323 ± 0.003939 eV, κ = 0.402; the attempt frequency was not obtained, so that rate is empty. At 3.639 Å, orientation 010, one index-1 saddle is 0.124824 eV, the segment integral is 0.145100 eV, and the band force is 0.00857 eV/Å, above the 0.002 eV/Å target. Orientations 100 and 001 produced no recombination saddle in 32 seeds. At 4.456 Å, orientation 100, the index-1 saddles are 0.004516, 0.007719 and 0.016627 eV. The band on the lowest has integral 0.000041 eV and force 0.00809 eV/Å, so it is not converged. Orientation 010 produced no index-1 saddle. At 5.146 Å, orientation 100 recombines on relaxation. Orientation 001 has a converged saddle, ΔE0 = 0.071269 eV, integral 0.064164 eV, force 0.00155 eV/Å. PAFI gives ΔF(500 K) = 0.053000 ± 0.008588 eV, κ = 0.441, rate 2.809×10^11 Hz, and ΔF(300 K) = 0.054596 ± 0.005527 eV, κ = 0.441, rate 1.184×10^11 Hz. Against the stored away rates those ratios are 3.098 at 500 K and 8.430 at 300 K. The 3.639 Å away hop at 300 K is still not converged (ΔE0 = 0.152015 eV, band force 0.02909 eV/Å). Rows are ``benchmarks/defect_pair_local.csv``.
 
-The 4.456 Å away channels now have rates. At 500 K the 0.097864 eV barrier has ΔF = 0.105967 ± 0.009985 eV, κ = 0.318, rate 5.707×10\ :sup:`10`\ Hz, and a second copy of the same barrier has ΔF = 0.105276 ± 0.008774 eV, κ = 0.081, rate 1.482×10\ :sup:`10`\ Hz. The 0.086099 eV barrier has ΔF = 0.089060 ± 0.009150 eV, κ = 0.0146, rate 3.636×10\ :sup:`9`\ Hz, and a second copy has ΔF = 0.086222 ± 0.006931 eV, κ = 0.579, rate 1.542×10\ :sup:`11`\ Hz. The rotation at 500 K is ΔF = 0.186186 ± 0.010313 eV, rate 1.435×10\ :sup:`10`\ Hz. That error is 0.3 meV over the 0.01 eV target. The 3.639 Å away hop at 300 K did not converge: ΔE0 = 0.152723 eV and the band force is 0.02997 eV/Å. No capture rate was stored, so no capture-to-away ratio is reported. The rows are ``benchmarks/defect_pair_finish.csv``.
+The 4.456 Å away channels now have rates. At 500 K the 0.097864 eV barrier has ΔF = 0.105967 ± 0.009985 eV, κ = 0.318, rate 5.707×10^10 Hz, and a second copy of the same barrier has ΔF = 0.105276 ± 0.008774 eV, κ = 0.081, rate 1.482×10^10 Hz. The 0.086099 eV barrier has ΔF = 0.089060 ± 0.009150 eV, κ = 0.0146, rate 3.636×10^9 Hz, and a second copy has ΔF = 0.086222 ± 0.006931 eV, κ = 0.579, rate 1.542×10^11 Hz. The rotation at 500 K is ΔF = 0.186186 ± 0.010313 eV, rate 1.435×10^10 Hz. That error is 0.3 meV over the 0.01 eV target. The 3.639 Å away hop at 300 K did not converge: ΔE0 = 0.152723 eV and the band force is 0.02997 eV/Å. No capture rate was stored, so no capture-to-away ratio is reported. The rows are ``benchmarks/defect_pair_finish.csv``.
 
 Table 1 of the accepted manuscript, volumes in Ω, α-method then β-bar method. The prose of that manuscript says 5312 and 6924 atoms where the table says 5324 and 6912; 4n³ is 5324 and 6912.
 

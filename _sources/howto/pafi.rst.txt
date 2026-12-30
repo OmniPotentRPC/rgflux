@@ -1,3 +1,5 @@
+.. Written by meerkat from pafi.org
+
 =======================================
 Free-energy profile along a path (PAFI)
 =======================================
@@ -17,13 +19,11 @@ Let ``X(s)`` be the path with parameter ``s``. The hyperplane at ``s`` is
 
     (x - X(s)) · n = 0
 
-
 with ``n = X'(s)``, less its center-of-mass part when the center of mass is held. The module ``rgflux::pafi::cartesian`` samples the system confined to that plane at temperature ``T`` and averages
 
 ::
 
     dF/ds = ⟨ (∇E · n) (1 - ψ) ⟩,    ψ = (x - X) · X'' / |n|²
-
 
 The average is over the Boltzmann distribution on the plane. ``ψ`` corrects for the curvature of the path: the planes of a curved path converge on one side, and ``1 - ψ > 0`` is the condition that they do not cross where the system is sampled. The potential of mean force is the integral of ``dF/ds`` from the first plane. Its maximum is the free-energy barrier, and the plane of the maximum is the dividing surface.
 
@@ -276,10 +276,36 @@ The recorded gradients are a correlated series. After the equilibration test dro
 
     sqrt( var(block means) / number of blocks )
 
-
 with the variance over the block means, divided by one less than their number. So when ``τ`` is large, the blocks are longer and fewer than ``blocks``. Before returning an error estimate, the equilibration check also requires at least two complete blocks whose width is ``ceil(2 τ)``; otherwise it returns ``SaddleError::InsufficientEffectiveSamples`` with twice that width as the reported requirement. An accepted error can therefore still come from only a few block means. Read ``error`` together with ``n_eff``.
 
 With several passes, the gradients are combined by inverse variance, the errors as ``1 / sqrt(Σ 1/error²)``, ``samples`` and ``n_eff`` are summed, and ``tau`` is the largest of the passes. The ``equilibration`` report is that of the first pass.
+
+Planes on the frames
+--------------------
+
+``pafi_frames(&surface, &path, &config)`` puts one plane on every frame of ``path``.
+The normal of a frame is the unit tangent of the parabola through the frame and its two neighbours, so a reversed band gives the same planes.
+Each frame is relaxed in its plane to ``relax_tol``, and its chain starts at that minimum.
+The profile is the energy of those minima plus the trapezoid of the excess of the mean free-energy gradient over its value at the minimum, so the zero-temperature part does not depend on the spacing of the frames.
+``pafi_truncated`` does the same on planes that keep only the atoms carrying a share of the path; ``harmonic_mask_shift`` maps such a barrier back onto the full-tangent one when the transverse motion is harmonic.
+
+``PafiConfig::window`` above zero runs the windowed jump test: every ``window`` samples the chain is relaxed in its plane, and a window that ends further than ``max_jump`` from the minimum of the plane is dropped.
+A chain that keeps no window halves its window, up to four times.
+
+Transmission of the dividing plane
+----------------------------------
+
+``pafi_transmission(&surface, &profile, &planes, &plane, &shooting)`` shoots the configurations retained on the dividing plane forward and backward in time.
+``plane`` is the dividing plane: ``pafi_plane`` rebuilds it for a profile of ``pafi_profile``, and ``pafi_frame_transmission`` takes it from the ``FrameAverage`` of ``pafi_frames``.
+``transmitted_pafi_rate`` in ``rgflux::pair_network`` applies the coefficient to a rate.
+
+Ring-polymer centroid
+---------------------
+
+``rgflux::ring::RingPolymer`` turns a ``PointSurface`` into a ring of beads.
+``centroid_path`` repeats a physical path onto every bead, and ``pafi_profile`` on that path is the centroid potential of mean force.
+``bead_study`` repeats it at each bead count.
+Set ``fix_com = false`` on a ring of more than one bead.
 
 A sanity check at zero temperature
 ----------------------------------
@@ -308,6 +334,10 @@ Every reference is computed independently of the sampler: closed forms, quadratu
     | ``tests/pafi_analytic.rs``  | the potential on a line; quadrature of the transverse free energy; line quadrature on a bent valley; a harmonic plane in closed form; quadrature over a plane of two wells | the barrier on a line within 2e-3 of 1; on the widening well within 0.02 of ``1 + ½ kT ln 1.5`` and within four of its errors (at least 0.005); each plane of the bent valley within four errors plus 2e-3 of the derivative of its quadrature free energy; the harmonic plane at ``μ k dt = 1.2`` within four errors of ``kT / (4 k)``; the basin test holds the plane to the basin of the path, and the same plane without it is more than 0.25 above the quadrature |
     +-----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``tests/pafi_analytic.rs``  | cubics and parabolas                                                                                                                                                       | the spline reproduces a cubic and its first two derivatives to 1e-12, two frames are a line, three a parabola, and the reversed path is the same curve                                                                                                                                                                                                                                                                                                                 |
+    +-----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``tests/pafi_frames.rs``    | a ring of saddles; two basins on one plane; a masked harmonic well                                                                                                         | the frame barrier does not depend on the frame or the traversal; the jump test keeps the basin                                                                                                                                                                                                                                                                                                                                                                         |
+    +-----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+    | ``tests/ring_pafi.rs``      | closed-form centroid barriers                                                                                                                                              | the ring-polymer centroid potential of mean force                                                                                                                                                                                                                                                                                                                                                                                                                      |
     +-----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
     | ``tests/pafi_reference.rs`` | the reference PAFI code of Swinburne and Marinica                                                                                                                          | see below                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
     +-----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -343,6 +373,7 @@ Limits
 
 - The path is a spline through the frames. Frames that are far apart, or an unconverged band, give a curve and a set of planes that are not those of the minimum-energy path, and nothing in PAFI repairs that.
 
-- ``fix_com`` needs three entries per atom and at least two atoms; for any other vector it is ignored.
+- ``fix_com`` needs three entries per atom and at least two atoms; for any other vector it is ignored unless ``com_atoms`` names the atoms.
+  A ring polymer of more than one bead refuses it.
 
 - The in-plane quench of ``max_jump`` is a local test. It detects a walk in another basin of the plane.

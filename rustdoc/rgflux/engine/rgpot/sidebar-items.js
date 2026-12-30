@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["DEFAULT_RGPOT_BOX_EDGE"],"struct":["RgpotConfig","RgpotSurface"]};
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_RGPOT_BOX_EDGE"],"enum":["EamTableFormat"],"struct":["RgpotConfig","RgpotSurface"]};

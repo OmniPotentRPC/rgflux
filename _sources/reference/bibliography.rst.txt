@@ -1,3 +1,5 @@
+.. Written by meerkat from bibliography.org
+
 ============
 Bibliography
 ============

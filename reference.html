@@ -3,41 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reference - rgflux</title><link rel="shortcut icon" href="_static/favicon.svg"/><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="PAFI types" href="reference/pafi.html" /><link rel="prev" title="Exact references for OH-TST and PAFI" href="explanation/ohtst-pafi-exact.html" />
-      <link rel="canonical" href="https://rgflux.rgoswami.me/reference.html" /><script>
+      <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/meerkat-site.css?v=5295e955" />
+    <link rel="stylesheet" type="text/css" href="_static/meerkat-services.css?v=572dd5fb" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/fonts/atkinson-hyperlegible-next@5.3.1/index.css?v=2b35a5a9" />
+    <link rel="stylesheet" type="text/css" href="_static/fonts/atkinson-hyperlegible-next@5.3.1/wght-italic.css?v=9c735437" />
+    <link rel="stylesheet" type="text/css" href="_static/fonts/jetbrains-mono@5.3.1/index.css?v=8158df02" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=93236d34" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-}
+    <style>
+  :root {
+    --sy-f-text: "Atkinson Hyperlegible Next Variable", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+    --sy-f-heading: var(--sy-f-text);
+    --sy-f-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
 </style>
     
-  <meta property="og:type" content="website"/>
-  <meta property="og:url" content="https://rgflux.rgoswami.me/reference.html"/>
-  <meta property="og:title" content="Reference"/>
-    <meta name="twitter:card" content="summary"/>
-  <meta name="theme-color" content="#0B0B0A" />
-<meta name="color-scheme" content="dark light" />
-<!-- Snapper semantic line breaks reader toggle (TurtleTech ehf) -->
-<script defer src="https://snapper.turtletech.us/sembr.js"></script>
-<style>
-.seat-bar{font:0.82rem/1.4 system-ui,sans-serif;letter-spacing:0.04em;padding:0.45rem 0;border-bottom:1px solid #2a2824;margin:0 0 0.6rem;color:#b9b3a6}
-.seat-bar a{color:#e6a23c;text-decoration:none}
-</style></head>
-<body><nav class="seat-bar" aria-label="Seat"><a href="https://omnipotentrpc.github.io/rgmin/">rgmin</a>
- · <a href="https://omnipotentrpc.github.io/rgsaddle/">rgsaddle</a>
- · <a href="https://github.com/OmniPotentRPC/rgflux">rgflux</a>
- · <a href="https://github.com/OmniPotentRPC/rgpot">rgpot</a></nav><div class="sy-head">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend" />
+<link rel="canonical" href="https://rgflux.rgoswami.me/reference.html" />
+<meta property="og:url" content="https://rgflux.rgoswami.me/reference.html" />
+<meta property="og:title" content="Reference" />
+<meta name="twitter:title" content="Reference" />
+<meta property="og:description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend" />
+<meta name="twitter:description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="rgflux" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
+<script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
+</head>
+<body><div class="sy-head">
   <div class="sy-head-blur"></div>
   <div class="sy-head-inner sy-container mx-auto">
     <a class="sy-head-brand" href="index.html">
@@ -46,13 +47,61 @@
       <strong>rgflux</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started.html">Get started</a></li><li class="link"><a href="howto.html">How-to</a></li><li class="link"><a href="#">Reference</a></li><li class="link"><a href="explanation.html">Explanation</a></li><li class="link">
-          <a href="https://rgflux.rgoswami.me/rustdoc/rgflux/">
-            <span>Rust API</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link">
-          <a href="https://github.com/OmniPotentRPC/rgflux/tree/develop/src">
-            <span>Source</span><i class="i-lucide external-link"></i></a>
-        </li><li class="link"><a href="search.html">Search</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started.html">Get started</a></li><li class="link"><a href="tutorials/pafi.html">Tutorials</a></li><li class="link"><a href="howto.html">How-to</a></li><li class="link"><a href="#">Reference</a></li><li class="link"><a href="explanation.html">Explanation</a></li><li class="link"><a href="rustdoc/rgflux/index.html">Rust API</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-7" aria-controls="nav-children-7">
+            <span>Ecosystem</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-7" aria-labelledby="nav-trigger-7"><li><a href="https://research.rgoswami.me/software/">
+                <span>Research Portal</span>
+                <small>Research software catalog</small>
+              </a></li><li><a href="https://scimap.rgoswami.me/">
+                <span>SciMap</span>
+                <small>Research software and its dependencies</small>
+              </a></li><li><a href="https://eondocs.org/">
+                <span>eOn</span>
+                <small>Saddle searches on potential energy surfaces</small>
+              </a></li><li><a href="https://gpridge.rgoswami.me/">
+                <span>GPRidge</span>
+                <small>Gaussian-process minimum-energy paths and saddles</small>
+              </a></li><li><a href="https://rgpot.rgoswami.me/">
+                <span>rgpot</span>
+                <small>Universal RPC potential interface</small>
+              </a></li><li><a href="https://rgconf.rgoswami.me/">
+                <span>rgconf</span>
+                <small>Cap'n Proto configuration schema, 8-layer resolver, and RFC 9162 provenance</small>
+              </a></li><li><a href="https://rgdesc.rgoswami.me/">
+                <span>rgdesc</span>
+                <small>Differentiable atomistic structural descriptors and pullback geometry</small>
+              </a></li><li><a href="https://rgmin.rgoswami.me/">
+                <span>rgmin</span>
+                <small>Local first-order minimization over eindir objectives</small>
+              </a></li><li><a href="https://rgsaddle.rgoswami.me/">
+                <span>rgsaddle</span>
+                <small>Saddle-point band, minimum-mode, and IRC sessions over rgmin</small>
+              </a></li><li><a href="https://cpmdc.rgoswami.me/">
+                <span>cpmdc</span>
+                <small>Stable C ABI and Cap'n Proto interface for embedding OpenCPMD</small>
+              </a></li><li><a href="https://rgsafemath.rgoswami.me/">
+                <span>rgsafemath</span>
+                <small>Safe numeric helpers for scientific code</small>
+              </a></li><li><a href="https://docs.dseams.info/">
+                <span>d-SEAMS</span>
+                <small>Molecular structure analysis</small>
+              </a></li><li><a href="https://rgpycrumbs.rgoswami.me/">
+                <span>rgpycrumbs</span>
+                <small>Small Python helpers for scientific workflows</small>
+              </a></li><li><a href="https://chemparseplot.rgoswami.me/">
+                <span>chemparseplot</span>
+                <small>Parse and plot computational chemistry output</small>
+              </a></li><li><a href="https://anneal.rgoswami.me/">
+                <span>anneal</span>
+                <small>Simulated annealing utilities</small>
+              </a></li><li><a href="https://rsx.rgoswami.me/">
+                <span>rsx-rs</span>
+                <small>Streaming RAD-seq sex determination toolkit</small>
+              </a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -80,50 +129,49 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Start</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="getting-started.html">Getting started</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Tutorials</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
-<li class="toctree-l1"><a class="reference internal" href="tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="tutorials/pafi.html">PAFI: a free-energy profile and a rate</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="tutorials/oh-tst.html">OH-TST: plane optimisation to a rate</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">How-to guides</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="howto.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto.html">How-to guides</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="explanation.html">Explanation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="explanation.html">Explanation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="reference/pafi.html">PAFI types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="reference/ohtst.html">OH-TST types</a></li>
-<li class="toctree-l1"><a class="reference internal" href="reference/rust-api.html">Rust API (rustdoc)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="reference/bibliography.html">Bibliography</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="reference/ohtst.html">OH-TST types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="reference/rust-api.html">Rust API (rustdoc)</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="reference/bibliography.html">Bibliography</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="citing.html">Citing rgflux</a></li>
-<li class="toctree-l1"><a class="reference internal" href="contributing/index.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="citing.html">Citing rgflux</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="contributing/index.html">Contributing</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="changelog.html">Changelog</a></li>
 </ul>
-
         </div>
       </div>
     </div>
@@ -196,6 +244,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opes"><code class="docutils literal notranslate"><span class="pre">opes</span></code></a></li>
 <li><a class="reference internal" href="#pafi"><code class="docutils literal notranslate"><span class="pre">pafi</span></code></a></li>
 <li><a class="reference internal" href="#pair-network"><code class="docutils literal notranslate"><span class="pre">pair_network</span></code></a></li>
+<li><a class="reference internal" href="#ring"><code class="docutils literal notranslate"><span class="pre">ring</span></code></a></li>
 <li><a class="reference internal" href="#solid-prefactor"><code class="docutils literal notranslate"><span class="pre">solid_prefactor</span></code></a></li>
 <li><a class="reference internal" href="#stats"><code class="docutils literal notranslate"><span class="pre">stats</span></code></a></li>
 </ul>
@@ -225,8 +274,8 @@ data-aria-dark="Switch to auto color mode">
     </span>
   </span>
 </a><div class="edit-this-page">
-  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/reference.rst">Edit this page</a>
-</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  <a href="https://github.com/OmniPotentRPC/rgflux/blob/main/docs/orgmode/reference.org">Edit this page</a>
+</div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -272,67 +321,71 @@ data-aria-dark="Switch to auto color mode">
 <td><p><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trait, <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint</span></code>, <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">SurfaceVelocityPolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">StepReport</span></code>, <code class="docutils literal notranslate"><span class="pre">native</span></code> BAOAB/RATTLE backend, optional direct <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> backend, optional <code class="docutils literal notranslate"><span class="pre">md_session</span></code> backend over an external MD code, and <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> static PES wrapper</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stats</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ring</span></code></p></td>
+<td><p>Ring-polymer centroid sampling for PAFI (<code class="docutils literal notranslate"><span class="pre">RingPolymer</span></code>, <code class="docutils literal notranslate"><span class="pre">RingSettings</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid_hyperplane</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid_path</span></code>, <code class="docutils literal notranslate"><span class="pre">bead_study</span></code>)</p></td>
+<td><p>Implemented: <code class="docutils literal notranslate"><span class="pre">P</span></code> beads of one <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> as a single potential, centroid hyperplanes, and bead-count studies</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stats</span></code></p></td>
 <td><p>Batch means, effective sample size <code class="docutils literal notranslate"><span class="pre">n_eff</span></code>, and the tests of the correlation time and of stationarity</p></td>
 <td><p>Implemented for one series. <code class="docutils literal notranslate"><span class="pre">pafi</span></code> propagates the errors of its planes to the profile, the barrier and the rate</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler</span></code></p></td>
 <td><p>Engine-free reactive-flux estimator and <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trajectory shooter</p></td>
 <td><p>Implemented (including opt-in <code class="docutils literal notranslate"><span class="pre">KappaConfig::commit_checkpoints</span></code> early-commitment stopping)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::first_crossing</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::first_crossing</span></code></p></td>
 <td><p>Effective positive flux, the transmission coefficient from the first crossing of every trajectory (<code class="docutils literal notranslate"><span class="pre">estimate_first_crossing</span></code>, <code class="docutils literal notranslate"><span class="pre">shoot_first_crossing</span></code>)</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::end_state</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::end_state</span></code></p></td>
 <td><p>Transmission coefficient from the states that the ends of the shots quench to (<code class="docutils literal notranslate"><span class="pre">shoot_quenched_trajectories</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate_end_states</span></code>, <code class="docutils literal notranslate"><span class="pre">shoot_end_states</span></code>)</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::quench</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::quench</span></code></p></td>
 <td><p>Quench classifiers: a minimization on a surface or on the forces of an engine, and the state of the minimum it reaches (<code class="docutils literal notranslate"><span class="pre">Basins</span></code>, <code class="docutils literal notranslate"><span class="pre">QuenchConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">StateDistance</span></code>, <code class="docutils literal notranslate"><span class="pre">PermutationDistance</span></code>, <code class="docutils literal notranslate"><span class="pre">QuenchedTransitionRegion</span></code>)</p></td>
 <td><p>Implemented. The types are in <a class="reference internal" href="reference/ohtst.html"><span class="doc">OH-TST types</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa</span></code></p></td>
 <td><p>Kramers analytical barrier-recrossing factor and Bennett-Chandler surface shooting</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">kramers_transmission_coefficient</span></code> and the trajectory shooter are implemented; fixed-length shooting is the default, while opt-in early commitment requires consecutive samples beyond an explicit signed-distance threshold</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hyperplane</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hyperplane</span></code></p></td>
 <td><p>Constrained hyperplane sampling (<code class="docutils literal notranslate"><span class="pre">sample_hyperplane</span></code>), and the derivatives of the free energy with the offset and the tilt of the plane, the in-plane virial, and zero-variance control variates from its records (<code class="docutils literal notranslate"><span class="pre">plane_gradient</span></code>)</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pafi</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pafi</span></code></p></td>
 <td><p>Projected Average Force Integration along reaction paths (<code class="docutils literal notranslate"><span class="pre">PafiConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">FreeEnergyProfile</span></code>, <code class="docutils literal notranslate"><span class="pre">IntegralEstimate</span></code>, <code class="docutils literal notranslate"><span class="pre">MeanForceIntegral</span></code>, <code class="docutils literal notranslate"><span class="pre">HermiteIntegral</span></code>, <code class="docutils literal notranslate"><span class="pre">SimpsonIntegral</span></code>, <code class="docutils literal notranslate"><span class="pre">pafi_profile</span></code>, <code class="docutils literal notranslate"><span class="pre">pafi_profile_dyn</span></code>) and the fixed-cell two-group displacement scan (<code class="docutils literal notranslate"><span class="pre">group_displacement_scan</span></code>)</p></td>
 <td><p>Implemented: mass-metric spline planes with not-a-knot ends, zero-temperature trapezoid path-force check, burn-in and batch-means sampling per plane, adaptive rounds to a target error, cubic Hermite free-energy profile, global interpolant maximum, doubled-trapezoid reactant partition, projected reactant frequency, barrier, and normalized rate with log-space propagated errors; the two-group scan reuses the hyperplane sampler and the Hermite rule; the engine is restored on return</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ohtst</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ohtst</span></code></p></td>
 <td><p>Optimal hyperplanar TST: the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a <code class="docutils literal notranslate"><span class="pre">rgsaddle::PointSurface</span></code></p></td>
 <td><p>See <a class="reference internal" href="reference/ohtst.html"><span class="doc">OH-TST types</span></a> and <a class="reference internal" href="howto/oh-tst.html"><span class="doc">the OH-TST guide</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ffs</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ffs</span></code></p></td>
 <td><p>Forward Flux Sampling across ordered interfaces (<code class="docutils literal notranslate"><span class="pre">forward_flux_rate</span></code>), and the same rate from a flux and trial counts (<code class="docutils literal notranslate"><span class="pre">forward_flux_rate_from_counts</span></code>)</p></td>
 <td><p>Implemented: flux collection, staged trials, and uncertainty propagation; the counts entry point shares the rate product and uses the binomial stage error. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">opes</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">opes</span></code></p></td>
 <td><p>Multithermal OPES expanded-ensemble bias on the potential energy (<code class="docutils literal notranslate"><span class="pre">OpesMultithermal</span></code>, <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig</span></code>), biased <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> (<code class="docutils literal notranslate"><span class="pre">OpesMultithermalSurface</span></code>), <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> driver (<code class="docutils literal notranslate"><span class="pre">run_opes_multithermal</span></code>), PLUMED-compatible state files, and per-frame temperature reweighting (<code class="docutils literal notranslate"><span class="pre">MultithermalReweighting</span></code>)</p></td>
 <td><p>Implemented: PLUMED <code class="docutils literal notranslate"><span class="pre">OPES_EXPANDED</span></code> over <code class="docutils literal notranslate"><span class="pre">ECV_MULTITHERMAL</span></code> defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the <code class="docutils literal notranslate"><span class="pre">CALC_WORK</span></code> output are not implemented</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network</span></code></p></td>
 <td><p>Rejection-free kinetic Monte Carlo tables (<code class="docutils literal notranslate"><span class="pre">build_rate_table</span></code>, <code class="docutils literal notranslate"><span class="pre">RateTable</span></code>, <code class="docutils literal notranslate"><span class="pre">Walk</span></code>), exact passage times, committors, and stationary weights of the same network, its generator, and reversible rate estimates (<code class="docutils literal notranslate"><span class="pre">fit_reversible_rates</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_reversible_counts</span></code>)</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">npt</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">npt</span></code></p></td>
 <td><p>Lattice constant of a cubic crystal at constant temperature and pressure (<code class="docutils literal notranslate"><span class="pre">npt_lattice</span></code>, <code class="docutils literal notranslate"><span class="pre">NptConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">NptReport</span></code>)</p></td>
 <td><p>Implemented: Langevin dynamics with stochastic cell rescaling, or the Berendsen barostat for equilibration; isotropic cells of one mass</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference</span></code></p></td>
 <td><p>Vacancy mobility of copper beside Table II of Daw and Chandross (<code class="docutils literal notranslate"><span class="pre">published_copper_mobility</span></code>, <code class="docutils literal notranslate"><span class="pre">published_mobility_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">mobility_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">cu_vacancy_comparison</span></code>), and the lattice constant of copper from a run on a surface of the caller (<code class="docutils literal notranslate"><span class="pre">run_npt_lattice</span></code>)</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">error</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">error</span></code></p></td>
 <td><p>Shared <code class="docutils literal notranslate"><span class="pre">FluxError</span></code> enum and <code class="docutils literal notranslate"><span class="pre">From&lt;rgsaddle::SaddleError&gt;</span></code> conversion</p></td>
 <td><p>Implemented</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">config</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">config</span></code></p></td>
 <td><p>Internal <code class="docutils literal notranslate"><span class="pre">with_setters!</span></code> macro used by public configuration types</p></td>
 <td><p>Private module, so it has no importable public path; every generated public setter is listed in the inventory below</p></td>
 </tr>
@@ -377,7 +430,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa</span></code></p></td>
 <td><p>This page, <code class="docutils literal notranslate"><span class="pre">KappaConfig</span></code>, types and functions for reactive flux, first crossings and end states, Kramers function, and generated inventory; <code class="docutils literal notranslate"><span class="pre">Basins</span></code> and <code class="docutils literal notranslate"><span class="pre">QuenchConfig</span></code> in <a class="reference internal" href="reference/ohtst.html"><span class="doc">OH-TST types</span></a></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">howto.org</span></code>, <em>Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers</em>; <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>Reactive-flux recrossing (kappa and kappa::bennett:sub:`chandler`)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">howto.org</span></code>, <em>Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers</em>; <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>Reactive-flux recrossing (kappa and kappa::bennett_chandler)</em></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stats</span></code></p></td>
 <td><p>This page, constants, configuration, outputs, functions, and generated inventory</p></td>
@@ -389,7 +442,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference</span></code></p></td>
 <td><p>This page, copper vacancy mobility types and functions, and generated inventory</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>Copper vacancy mobility (cu:sub:`reference`)</em>; <a class="reference internal" href="howto/rgpot.html"><span class="doc">howto/rgpot</span></a> for a run on an embedded-atom table; <code class="docutils literal notranslate"><span class="pre">examples/cu_vacancy_adaptive.rs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>Copper vacancy mobility (cu_reference)</em>; <a class="reference internal" href="howto/rgpot.html"><span class="doc">howto/rgpot</span></a> for a run on an embedded-atom table; <code class="docutils literal notranslate"><span class="pre">examples/cu_vacancy_adaptive.rs</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine</span></code></p></td>
 <td><p>This page, features, configuration, traits, types, methods, constants, and generated inventory</p></td>
@@ -441,6 +494,10 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lammpc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dep:rgpot-core</span></code>, <code class="docutils literal notranslate"><span class="pre">dep:capnp</span></code></p></td>
 <td><p>Enables <code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcEngine</span></code>, <code class="docutils literal notranslate"><span class="pre">LammpcConfig</span></code>, and <code class="docutils literal notranslate"><span class="pre">MASS_VELOCITY_TO_EV</span></code> over <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> (<code class="docutils literal notranslate"><span class="pre">lammpc_session_*</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pafi-python</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dep:pyo3</span></code>, <code class="docutils literal notranslate"><span class="pre">dep:rgpot-pair</span></code></p></td>
+<td><p>Builds the <code class="docutils literal notranslate"><span class="pre">pafi-dimer-coverage</span></code> binary and the <code class="docutils literal notranslate"><span class="pre">pafi-vacancy-coverage</span></code> <code class="docutils literal notranslate"><span class="pre">pyo3</span></code> example and enables the NumPy/SciPy PAFI result-regeneration gate in <code class="docutils literal notranslate"><span class="pre">tests/pafi_coverage_gates.rs</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -511,7 +568,8 @@ data-aria-dark="Switch to auto color mode">
 </tbody>
 </table>
 </div>
-<p>Constructors and methods: <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint::new(normal,</span> <span class="pre">offset)</span></code>, <code class="docutils literal notranslate"><span class="pre">from_direction(direction,</span> <span class="pre">offset)</span></code>, <code class="docutils literal notranslate"><span class="pre">validate(&amp;self)</span></code>, and <code class="docutils literal notranslate"><span class="pre">signed_distance(&amp;self,</span> <span class="pre">positions)</span></code>.</p>
+<p>Constructors and methods: <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint::new(normal,</span> <span class="pre">offset)</span></code>, <code class="docutils literal notranslate"><span class="pre">from_direction(direction,</span> <span class="pre">offset)</span></code>, <code class="docutils literal notranslate"><span class="pre">validate(&amp;self)</span></code>, <code class="docutils literal notranslate"><span class="pre">signed_distance(&amp;self,</span> <span class="pre">positions)</span></code>, and the rigid-direction helpers <code class="docutils literal notranslate"><span class="pre">orthogonal_to</span></code>, <code class="docutils literal notranslate"><span class="pre">orthogonal_rate</span></code>, <code class="docutils literal notranslate"><span class="pre">orthonormal_basis</span></code> and <code class="docutils literal notranslate"><span class="pre">project_out</span></code>.
+<code class="docutils literal notranslate"><span class="pre">engine::RigidPlane</span></code> holds a <code class="docutils literal notranslate"><span class="pre">Hyperplane</span></code> together with the rigid directions it keeps fixed.</p>
 </section>
 <section id="engine-native-nativeconfig">
 <h3><code class="docutils literal notranslate"><span class="pre">engine::native::NativeConfig</span></code><a class="headerlink" href="#engine-native-nativeconfig" title="Link to this heading">#</a></h3>
@@ -892,7 +950,7 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sample_steps</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">40_000</span></code></p></td>
-<td><p>Production steps integrated on the hyperplane (<span class="math notranslate nohighlight">\(\ge 2\)</span>). At the default step a coupled harmonic force is still correlated after 4<sub>000</sub>steps</p></td>
+<td><p>Production steps integrated on the hyperplane (<span class="math notranslate nohighlight">\(\ge 2\)</span>). At the default step a coupled harmonic force is still correlated after 4_000 steps</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">retention_stride</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
@@ -1962,6 +2020,10 @@ field set is listed above.</p>
 <td><p>2</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">capi::bennett_chandler</span></code>, over <code class="docutils literal notranslate"><span class="pre">kappa::surface::bennett_chandler</span></code></p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rgflux_pafi_transmission_config_default</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_pafi_transmission</span></code></p></td>
+<td><p>3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">capi::pafi_transmission</span></code>, over <code class="docutils literal notranslate"><span class="pre">pafi::cartesian::pafi_transmission</span></code></p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1969,7 +2031,9 @@ field set is listed above.</p>
 </section>
 <section id="fortran">
 <h3>Fortran<a class="headerlink" href="#fortran" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">fortran/rgflux.f90</span></code> is the Fortran 2008 module <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> over that header: <code class="docutils literal notranslate"><span class="pre">pafi_handle</span></code> and <code class="docutils literal notranslate"><span class="pre">ohtst_handle</span></code> with finalizers, the config and result types, the status parameters, <code class="docutils literal notranslate"><span class="pre">abi_stamp</span></code>, <code class="docutils literal notranslate"><span class="pre">status_name</span></code>, <code class="docutils literal notranslate"><span class="pre">init_pafi_config</span></code>, <code class="docutils literal notranslate"><span class="pre">init_ohtst_config</span></code> and <code class="docutils literal notranslate"><span class="pre">uint64_bits</span></code>. Meson builds it with <code class="docutils literal notranslate"><span class="pre">-Dfortran=enabled</span></code>. See <a class="reference internal" href="howto/fortran.html"><span class="doc">howto/fortran</span></a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">fortran/rgflux.f90</span></code> is the Fortran 2008 module <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> over that header: <code class="docutils literal notranslate"><span class="pre">pafi_handle</span></code> and <code class="docutils literal notranslate"><span class="pre">ohtst_handle</span></code> with finalizers, the config and result types, the status parameters, <code class="docutils literal notranslate"><span class="pre">abi_stamp</span></code>, <code class="docutils literal notranslate"><span class="pre">status_name</span></code>, <code class="docutils literal notranslate"><span class="pre">init_pafi_config</span></code>, <code class="docutils literal notranslate"><span class="pre">init_ohtst_config</span></code>, <code class="docutils literal notranslate"><span class="pre">init_pafi_transmission_config</span></code>, <code class="docutils literal notranslate"><span class="pre">pafi_transmission</span></code> and <code class="docutils literal notranslate"><span class="pre">uint64_bits</span></code>.
+Meson builds it with <code class="docutils literal notranslate"><span class="pre">-Dfortran=enabled</span></code>.
+See <a class="reference internal" href="howto/fortran.html"><span class="doc">howto/fortran</span></a>.</p>
 <p>The optional <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> engine consumes, but does not re-export, the following
 <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> C ABI symbols:</p>
 <div class="table-wrapper docutils container">
@@ -2044,7 +2108,7 @@ Rust, equations, and literature citations.</p>
 stale, and refuses a hand-written count outside the block.</p>
 <section id="complete-qualified-rust-inventory">
 <h3>Complete qualified Rust inventory<a class="headerlink" href="#complete-qualified-rust-inventory" title="Link to this heading">#</a></h3>
-<p>This inventory lists 2375 qualified public item paths.</p>
+<p>This inventory lists 2507 qualified public item paths.</p>
 <section id="dynamicsengine">
 <h4><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code><a class="headerlink" href="#dynamicsengine" title="Link to this heading">#</a></h4>
 <ul class="simple">
@@ -2280,6 +2344,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxCaps::hyperplane_ti</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxCaps::ohtst</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxCaps::pafi</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxCaps::pafi_transmission</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxCaps::size</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::bennett_chandler_abi_stamp</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::bennett_chandler_create</span></code></p></li>
@@ -2307,6 +2372,8 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::pafi_result</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::pafi_run</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::pafi_set_config</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::pafi_transmission</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::pafi_transmission_config_default</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::reserved</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::size</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::abi::RgfluxOps::thermodynamic_derivative_observable</span></code></p></li>
@@ -2407,6 +2474,28 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::ohtst::RgfluxOhtstResult::shots</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::ohtst::RgfluxOhtstResult::unassigned</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::ohtst::RgfluxOhtstResult::version</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::blocks</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::check_every</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::commit</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::counting</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::friction</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::hold_excluded</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::seed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::shots</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::steps</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::thermal</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::time_step</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::version</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::dividing</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::evaluations</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::kappa</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::reactive</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::recrossed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::shots</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::unassigned</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::version</span></code></p></li>
 </ul>
 </section>
 <section id="conf">
@@ -2526,6 +2615,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::seed_fraction</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::shooting</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::temperatures</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::transmission</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_angular_scale</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_band</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_boltzmann</span></code></p></li>
@@ -2549,6 +2639,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_seed_fraction</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_shooting</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_temperatures</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_transmission</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::with_zero_t_tol</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DefectPairConfig::zero_t_tol</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::defect_pair::DimerSeed</span></code></p></li>
@@ -2735,10 +2826,22 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::new</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::normal</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::offset</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::orthogonal_rate</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::orthogonal_to</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::orthonormal_basis</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::project_out</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::signed_distance</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::validate</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::with_normal</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::HyperplaneConstraint::with_offset</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::normal</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::origin</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::plane</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::project</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::restore</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::rigid</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::RigidPlane::through</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::StepReport</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::StepReport::constraint_force</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::StepReport::constraint_metric</span></code></p></li>
@@ -2900,6 +3003,10 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::reflect_velocity_in_place</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::DEFAULT_RGPOT_BOX_EDGE</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::EamTableFormat</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::EamTableFormat::FinnisSinclair</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::EamTableFormat::Funcfl</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::EamTableFormat::Setfl</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotConfig</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotConfig::atomic_numbers</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotConfig::default</span></code></p></li>
@@ -2908,8 +3015,11 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotConfig::with_default_cell</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::energy_and_forces</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::from_eam_table_file</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::from_eam_table_memory</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::n_atoms</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::rgpot::RgpotSurface::new</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::engine::uniform_translations</span></code></p></li>
 </ul>
 </section>
 <section id="error">
@@ -3643,6 +3753,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::regression</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::retain</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::seed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::starts</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::stride</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::thermal</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::time_step</span></code></p></li>
@@ -3658,6 +3769,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_regression</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_retain</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_seed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_starts</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_stride</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_thermal</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::LangevinConfig::with_time_step</span></code></p></li>
@@ -3784,6 +3896,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_packed_gradient</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_torque</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::centroid_torque_error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::chain_samples</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::check_torque</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::directional</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::PlaneSample::effective_samples</span></code></p></li>
@@ -3957,6 +4070,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::kappa_of_t</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::reactive</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::recrossed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::scores</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::shots</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::time</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ohtst::TransmissionCoefficient::unassigned</span></code></p></li>
@@ -4297,6 +4411,23 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::BalancedBarriers::error</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::BalancedBarriers::forward</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::BalancedBarriers::reverse</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage::average</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage::energy</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage::jumps</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage::plane</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage::widest</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FrameAverage::zero</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePath</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePath::frame_planes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePath::frames</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePath::planes_on</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePath::truncated_planes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePlanes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePlanes::active</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePlanes::arcs</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePlanes::curvatures</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FramePlanes::normals</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FreeEnergyProfile</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FreeEnergyProfile::anchored</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::FreeEnergyProfile::arc</span></code></p></li>
@@ -4324,15 +4455,18 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::HyperplaneAverage::unconverged_quenches</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::blocks</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::com_atoms</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::default</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::fix_com</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::integrator</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::jump_tol</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::max_jump</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::max_rounds</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::mean_force</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::mobility</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::quench</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::region</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::relax_tol</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::retain</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::samples</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::seed</span></code></p></li>
@@ -4342,15 +4476,19 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::thermalize</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::time_step</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::trajectories</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::window</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_blocks</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_com_atoms</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_fix_com</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_integrator</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_jump_tol</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_max_jump</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_max_rounds</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_mean_force</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_mobility</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_quench</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_region</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_relax_tol</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_retain</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_samples</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_seed</span></code></p></li>
@@ -4360,6 +4498,7 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_thermalize</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_time_step</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_trajectories</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiConfig::with_window</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiIntegrator</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiIntegrator::EulerMaruyama</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::PafiIntegrator::LeimkuhlerMatthews</span></code></p></li>
@@ -4370,8 +4509,15 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::average_hyperplane</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::average_hyperplane_with_sampler</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::balanced_barriers</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::flat_hyperplane_gradient</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::harmonic_mask_shift</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::integrate_profile</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::pafi_frame_transmission</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::pafi_frames</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::pafi_plane</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::pafi_profile</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::pafi_transmission</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::pafi_truncated</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian::zero_temperature_barrier</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::estimate_spectral_tail</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pafi::estimate_spectral_tail_with_errors</span></code></p></li>
@@ -4450,12 +4596,67 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::SurrogateCalibration::shift</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::SurrogateCalibration::shift_error</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::SurrogateCalibration::spread</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::SurrogateCalibration::try_shift</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::SurrogateCalibration::try_shift_error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::SurrogateCalibration::try_spread</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::Vec3i</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::calibrate_surrogate</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::cubic_group</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::director</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::norm2</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::sensitivity_cover</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::pair_network::transmitted_pafi_rate</span></code></p></li>
+</ul>
+</section>
+<section id="ring">
+<h4><code class="docutils literal notranslate"><span class="pre">ring</span></code><a class="headerlink" href="#ring" title="Link to this heading">#</a></h4>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample::beads</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample::effective_samples</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample::profile</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample::step_error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample::tau</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::BeadSample::time_step</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout::Cartesian</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout::Cartesian::atoms</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout::NonCartesian</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout::Unknown</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout::Wrapped</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::CartesianLayout::fmt</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingCon</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingCon::beads</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingCon::masses</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingCon::orbit</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::action</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::beads</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::beta</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::dof</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::eval</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::excluded_modes</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::hbar</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::hessian_vector</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::layout</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::masses</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::new</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingPolymer::time_step</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::beta</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::default</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::hbar</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::masses</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::with_beta</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::with_hbar</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::RingSettings::with_masses</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::bead_study</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::centroid_hyperplane</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::centroid_path</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::collapsed</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::orbit_from_con</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::ring::ring_path_from_con</span></code></p></li>
 </ul>
 </section>
 <section id="solid-prefactor">
@@ -4579,19 +4780,21 @@ stale, and refuses a hand-written count outside the block.</p>
 </div>
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
-    <nav aria-label="Site services" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem .75rem;margin:1.5rem auto;padding:0 .5rem">
-      <a href="https://github.com/TurtleTech-ehf/meerkat" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="https://snapper.turtletech.us/community/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <a href="citing.html" style="display:inline-flex;align-items:center;min-height:44px;max-width:100%">
-        
-      </a>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em"><button type="button" class="sembr-toggle" aria-pressed="false" title="Toggle Snapper semantic line breaks (one sentence per line)">semantic line breaks: <span class="sembr-state">off</span></button></span>
-      <span style="color:var(--sy-c-text-weak);font-size:0.9em">provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TurtleTech ehf</a></span>
-    </nav>
+    <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
+  <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">
+    <img src="_static/badges/meerkat-badge.svg" alt="Tracked with Meerkat" width="188" height="36" loading="lazy">
+  </a>
+  <a href="citing.html">
+    <img src="_static/badges/ookcite-badge.svg" alt="Cite with OokCite" width="172" height="36" loading="lazy">
+  </a>
+  <a href="https://snapper.turtletech.us/community/">
+    <img src="_static/badges/snapper-badge.svg" alt="Read with Snapper" width="172" height="36" loading="lazy">
+  </a>
+  <button type="button" class="sembr-toggle" aria-pressed="false">
+    One sentence per line <span class="sembr-state">off</span>
+  </button>
+  <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
+</div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
       <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
   
@@ -4610,12 +4813,12 @@ stale, and refuses a hand-written count outside the block.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=acc74ff5"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="_static/copybutton.js?v=a5fa425f"></script>
+      <script src="_static/copybutton.js?v=fc97db16"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
       <script src="_static/shibuya.js?v=50760d75"></script>
-      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></body>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script></body>
 </html>
