@@ -36,10 +36,15 @@ OWN = frozenset(
         "rgsafemath-core",
     }
 )
-# rgsaddle 3.5.1 needs rgsafemath-core 0.14, and rgmin 2.2 and gauss-jacobi-quad
-# 0.6 need 0.12. rgflux passes no type of it from one to the other. Take this
-# out when all of them need the same release.
-SPLIT = frozenset({"rgsafemath-core"})
+# These crates may have two copies, because rgflux passes no type of them from
+# one user to the other. Take each out when all of them need the same release.
+# - rgsafemath-core: rgflux and rgsaddle 3.7 need 0.20, and rgmin 2.3 and
+#   gauss-jacobi-quad 0.6 need 0.12.
+# - eindir-core: rgsaddle 3 needs 0.6, and rgmin 2.3 and rgpot-core 4.1 need
+#   0.8. Two copies link only while one of them has no `capi` feature, which is
+#   the copy of rgsaddle. The build with the feature `rgpot` checks that.
+# - linkcell: rgsaddle 3 needs 0.8, and rgpot-core 4.1 needs 0.9.
+SPLIT = frozenset({"eindir-core", "linkcell", "rgsafemath-core"})
 VERSION = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?")
 TREE_LINE = re.compile(r"(?P<name>\S+) v(?P<version>\S+)(?P<rest>.*)")
 # `lammpc` links liblammpc. The duplicate check runs in the test job, which

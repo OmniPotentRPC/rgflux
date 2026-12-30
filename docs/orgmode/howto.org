@@ -940,7 +940,7 @@ With the feature =rgpot-session=, =engine::md_session::MdSessionEngine= leaves t
 
 #+begin_src console
 $ cargo add rgflux --features rgpot-session
-$ cargo add rgpot-core@3.8 --features profile
+$ cargo add rgpot-core@4.1 --features profile
 #+end_src
 
 =rgpot= builds the libraries. For =libnblib_engine.so=, run =engines/nblib/build_gromacs.sh PREFIX= in its checkout, which installs GROMACS with the =nblib= API, and configure =rgpot= with ~-Dwith_nblib=enabled -Dnblib_prefix=PREFIX~. That library takes a topology text. To read a GROMACS run input file, configure it with ~-Dnblib_source~ and ~-Dnblib_build~ as well, the source and build trees of that GROMACS. The [[https://rgpot.rgoswami.me/howto/engine-nblib.html][nblib page of rgpot]] has both recipes and the topology format.
