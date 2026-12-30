@@ -441,11 +441,46 @@ Both fits return a =BalanceTest=. Its statistic follows a chi-square law with on
 
 The mean first-passage times \(t_i\) solve \(\sum_j k_{ij}(t_i - t_j) = 1\) with \(t = 0\) on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of \(1\) and \(10^{-3}\) can return a negative time. =RateTable= eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs @@rst::cite:`grassmannRegenerativeAnalysis1985`@@. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number @@rst::cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`@@. The bound does not depend on the order of elimination, so the state that can create the fewest new rates goes first @@rst::cite:`markowitzEliminationForm1957`@@, which keeps a sparse network sparse. The classes of states that reach each other are the strongly connected components of the network, found by one depth-first search @@rst::cite:`tarjanDepthFirst1972`@@.
 
+** Capacity with guaranteed bounds
+
+In detailed balance the pair \(\{i,j\}\) has the conductance \(c_{ij} = p_i k_{ij} = p_j k_{ji}\), and the network is an electric one @@rst::cite:`doyleRandomWalks2000`@@. With \(h = 0\) on the states \(A\) and \(h = 1\) on the states \(B\), the energy \(E(h) = \sum_{\{i,j\}} c_{ij}(h_i - h_j)^2\) is smallest at the committor to \(B\). The minimum is the capacity \(C\), which is the equilibrium flux of reactive trajectories from \(A\) to \(B\), and gives the rate constant @@rst::cite:`metznerTransitionPath2009`@@
+
+\[
+k_{AB} = \frac{C}{\sum_i p_i\,(1-h_i)}.
+\]
+
+An iterative solver only shows that its residual is small, which says little about \(C\) when the conductances differ by many orders of magnitude. =CapacityBracket= instead bounds \(C\) from both sides for any trial \(h\), good or bad:
+
+- Dirichlet's principle gives the upper bound \(C \le E(h)\).
+- With the residual \(r_i = \sum_j c_{ij}(h_i - h_j)\) of the interior states, the excess \(E(h) - C\) is \(r^{\mathsf{T}} L^{-1} r\), where \(L\) is the matrix of the interior equations. Without the edges outside a spanning forest it can only be larger @@rst::cite:`bomanSupportTheory2003`@@, and on the forest it is a sum:
+
+  \[
+  C \ge E(h) - D, \qquad D = \sum_i \frac{S_i^2}{c_{e(i)}}.
+  \]
+
+  \(S_i\) is the sum of \(r\) over state \(i\) and all states behind it, seen from the boundary, and \(e(i)\) is the edge from \(i\) towards the boundary.
+- Taking \(S_i\) out of the flow on every edge \(e(i)\) leaves a flow \(f\) that is conserved in every interior state. With its total \(T\) into the network, Thomson's principle gives
+
+  \[
+  C \ge \frac{T^2}{\sum_e f_e^2/c_e}.
+  \]
+
+  This bound is positive for any \(f\) with \(T \ne 0\), also where \(E(h) - D\) is negative.
+
+Each operation is rounded outwards @@rst::cite:`rumpVerificationMethods2010`@@, so the bounds hold in floating-point arithmetic. They get narrow only when the forest carries the residual well, which is why =shortest_resistance_forest= takes the paths of least resistance @@rst::cite:`dijkstraNoteTwo1959`@@.
+
+=solve_capacity_pcg= improves \(h\) by preconditioned conjugate gradients @@rst::cite:`hestenesMethodsConjugate1952`@@ and stops on the width of these bounds, not on the residual. It computes the bounds once an estimate of \(D\) falls below the target. With =SpanningTree= that estimate is a number the iteration already has.
+
+=star_mesh_capacity_ledger= has no trial \(h\). Removing state \(k\) with the total conductance \(s_k = \sum_j c_{kj}\) adds \(c_{ik}c_{kj}/s_k\) between each two of its neighbours @@rst::cite:`rosenNewNetwork1924`@@, and nothing is ever subtracted. \(C\) never falls when a conductance rises (Rayleigh's monotonicity law @@rst::cite:`doyleRandomWalks2000`@@), and scales with a common factor of all of them. The relative rounding errors of all steps therefore add up to one number \(\rho\), and the computed value \(x\) gives \(x(1-\rho) \le C \le x/(1-\rho)\).
+
+A capacity of zero, when no path joins \(A\) and \(B\), has no relative accuracy. =solve_capacity_pcg= then ends with =certified= set to =false=, and =star_mesh_capacity_ledger= returns an error.
+
 ** Assumptions and scope
 
 - The states are memoryless: a state must forget how it was entered before it is left.
 - The table is static. Rebuild it when the environment, and with it a rate, changes.
 - Elimination takes \(O(n^3)\) operations in the worst case for \(n\) states.
+- The capacity needs detailed balance, and its bounds do not contain the errors of the rates.
 - =NetworkConfig::min_rate= drops negligible channels after parallel edges are summed. =RateTable::pruned_rates= reports what was dropped, and a balanced pair is dropped only as a whole.
 
 * Copper vacancy mobility (=cu_reference=)

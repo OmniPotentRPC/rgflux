@@ -30,6 +30,7 @@ Start with @@rst::doc:`Getting started <getting-started>`@@ for the install line
 | Averages over a temperature range from one run | Multithermal OPES | @@rst::ref:`OPES and reweighting <howto-opes>`@@ | @@rst::ref:`OPES <explain-opes>`@@ |
 | Hop rates of a defect pair | PAFI with Bennett-Chandler | @@rst::doc:`Defect-pair rates <howto/defect-pair-rates>`@@ | @@rst::ref:`PAFI <explain-pafi>`@@ |
 | Long-time kinetics of a network of states | Rejection-free kinetic Monte Carlo, exact passage times and committors | @@rst::ref:`Build a rate table <howto-network>`@@ | @@rst::ref:`Rate networks <explain-network>`@@ |
+| Equilibrium flux between two sets of states, with guaranteed bounds | Network capacity | @@rst::ref:`Bound the flux <howto-capacity>`@@ | @@rst::ref:`Rate networks <explain-network>`@@ |
 | Standard errors of correlated series | Batch means, effective sample size | @@rst::ref:`Diagnose a series <howto-stats>`@@ | @@rst::ref:`Diagnostics <explain-stats>`@@ |
 
 Potentials enter as an =rgsaddle::PointSurface=, an =eindir-core= objective (@@rst::ref:`how-to <howto-eindir>`@@), or an =rgpot= potential (@@rst::doc:`how-to <howto/rgpot>`@@). The unit conventions that hold across all of them are in @@rst::ref:`Units <explain-units>`@@.
