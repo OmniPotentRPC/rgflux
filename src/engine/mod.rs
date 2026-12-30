@@ -43,6 +43,9 @@ pub mod md_session;
 pub mod native;
 #[cfg(feature = "rgpot")]
 pub mod rgpot;
+mod rigid;
+
+pub use rigid::{RigidPlane, uniform_translations};
 
 use eindir_core::DifferentiableObjective;
 use ndarray::{Array1, ArrayView1};

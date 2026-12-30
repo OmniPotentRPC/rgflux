@@ -1159,3 +1159,62 @@ fn the_capture_likelihood_recovers_the_radius_of_simulated_walkers() {
         radii[best]
     );
 }
+
+#[test]
+fn unit_kappa_reproduces_network_numbers_bit_for_bit() {
+    use rgflux::defect_pair::{SiteOutcome, VolumeSite, kinetic_recombination_volume};
+    use rgflux::pair_network::transmitted_pafi_rate;
+    let original = vec![
+        VolumeSite {
+            id: "inner".into(),
+            count: 6.0,
+            outcome: SiteOutcome::Kinetic,
+            rates: vec![("recombined".into(), 9.0), ("outer".into(), 1.0)],
+        },
+        VolumeSite {
+            id: "outer".into(),
+            count: 12.0,
+            outcome: SiteOutcome::Kinetic,
+            rates: vec![("inner".into(), 1.0), ("escaped".into(), 1.0)],
+        },
+        VolumeSite {
+            id: "nearest".into(),
+            count: 12.0,
+            outcome: SiteOutcome::Spontaneous,
+            rates: Vec::new(),
+        },
+    ];
+    let corrected: Vec<VolumeSite> = original
+        .iter()
+        .map(|site| VolumeSite {
+            id: site.id.clone(),
+            count: site.count,
+            outcome: site.outcome,
+            rates: site
+                .rates
+                .iter()
+                .map(|(target, rate)| {
+                    let (rate, error) = transmitted_pafi_rate(*rate, 0.25, 1.0, 0.0).unwrap();
+                    assert_eq!(error.to_bits(), 0.25_f64.to_bits());
+                    (target.clone(), rate)
+                })
+                .collect(),
+        })
+        .collect();
+    for (before, after) in original.iter().zip(&corrected) {
+        for ((_, before), (_, after)) in before.rates.iter().zip(&after.rates) {
+            assert_eq!(before.to_bits(), after.to_bits());
+        }
+    }
+    let before = kinetic_recombination_volume(&original, 1.0).unwrap();
+    let after = kinetic_recombination_volume(&corrected, 1.0).unwrap();
+    assert_eq!(before.volume.to_bits(), after.volume.to_bits());
+    assert_eq!(before.total_sites.to_bits(), after.total_sites.to_bits());
+    for (before, after) in before.placements.iter().zip(&after.placements) {
+        assert_eq!(before.probability.to_bits(), after.probability.to_bits());
+    }
+
+    let (rate, error) = transmitted_pafi_rate(4.0, 0.3, 0.5, 0.1).unwrap();
+    assert_eq!(rate, 2.0);
+    assert!((error - 0.3_f64.hypot(0.2)).abs() < 1.0e-15);
+}

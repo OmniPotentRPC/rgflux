@@ -18,9 +18,10 @@ pub mod abi;
 pub mod bennett_chandler;
 pub mod hyperplane;
 pub mod ohtst;
+pub mod pafi_transmission;
 
 pub const RGFLUX_ABI_MAJOR: u32 = 1;
-pub const RGFLUX_ABI_MINOR: u32 = 2;
+pub const RGFLUX_ABI_MINOR: u32 = 3;
 pub const RGFLUX_OK: i32 = 0;
 pub const RGFLUX_NULL_SESSION: i32 = -1;
 pub const RGFLUX_NULL_SURFACE: i32 = -3;

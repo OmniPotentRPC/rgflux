@@ -1,0 +1,1 @@
+=bench/pafi/analyze.py= writes =results.json= with an indent of 1, which keeps the file below 1 MiB with the same data.

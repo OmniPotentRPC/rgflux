@@ -41,7 +41,8 @@ _Static_assert(offsetof(rgflux_caps_t, pafi) == 4, "caps.pafi");
 _Static_assert(offsetof(rgflux_caps_t, ohtst) == 8, "caps.ohtst");
 _Static_assert(offsetof(rgflux_caps_t, hyperplane_ti) == 12, "caps.hyperplane_ti");
 _Static_assert(offsetof(rgflux_caps_t, bennett_chandler) == 16, "caps.bennett_chandler");
-_Static_assert(sizeof(rgflux_caps_t) >= 20, "caps grows, never shrinks");
+_Static_assert(offsetof(rgflux_caps_t, pafi_transmission) == 20, "caps.pafi_transmission");
+_Static_assert(sizeof(rgflux_caps_t) >= 24, "caps grows, never shrinks");
 #define OPS_SLOT(member, index)                                                              \
   _Static_assert(offsetof(rgflux_ops_t, member) == 8 + (index) * sizeof(void (*)(void)), \
                  "rgflux_ops_t." #member)
@@ -74,7 +75,9 @@ OPS_SLOT(bennett_chandler_run, 24);
 OPS_SLOT(bennett_chandler_result, 25);
 OPS_SLOT(bennett_chandler_curve, 26);
 OPS_SLOT(bennett_chandler_free, 27);
-_Static_assert(sizeof(rgflux_ops_t) >= 8 + 28 * sizeof(void (*)(void)),
+OPS_SLOT(pafi_transmission_config_default, 28);
+OPS_SLOT(pafi_transmission, 29);
+_Static_assert(sizeof(rgflux_ops_t) >= 8 + 30 * sizeof(void (*)(void)),
                "ops grows, never shrinks");
 
 #define CHECK(cond)                                                            \
@@ -190,6 +193,7 @@ static void negotiate(void) {
   CHECK(caps.size == sizeof caps);
   CHECK(caps.pafi == 1 && caps.ohtst == 1);
   CHECK(caps.hyperplane_ti == 1 && caps.bennett_chandler == 1);
+  CHECK(caps.pafi_transmission == 1);
 
   rgflux_caps_t fewer;
   memset(&fewer, 0xff, sizeof fewer);
@@ -250,6 +254,8 @@ static void check_table(void *library) {
   SAME(bennett_chandler_result);
   SAME(bennett_chandler_curve);
   SAME(bennett_chandler_free);
+  SAME(pafi_transmission_config_default);
+  SAME(pafi_transmission);
 #undef SAME
 }
 

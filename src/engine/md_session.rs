@@ -5,8 +5,8 @@
 //! [`DynamicsEngine`], so every sampler of this crate runs on it. A session is
 //! a Rust type that implements [`MdSession`], or an engine library that exports
 //! `rgpot_md_session_engine_create`, opened with
-//! [`CAbiMdSession::open_engine`](rgpot_core::md_session::CAbiMdSession::open_engine).
-//! `rgpot` builds two such libraries:
+//! `rgpot_core::md_session::CAbiMdSession::open_engine`. `rgpot` builds two such
+//! libraries:
 //!
 //! | Library | `spec` | `options` |
 //! |---|---|---|

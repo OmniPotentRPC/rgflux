@@ -40,6 +40,10 @@ use super::ohtst::{
     rgflux_ohtst_create, rgflux_ohtst_curve, rgflux_ohtst_free, rgflux_ohtst_result,
     rgflux_ohtst_run, rgflux_ohtst_set_config,
 };
+use super::pafi_transmission::{
+    RgfluxPafiTransmissionConfig, RgfluxPafiTransmissionReport, rgflux_pafi_transmission,
+    rgflux_pafi_transmission_config_default,
+};
 use super::{
     RGFLUX_ABI_MISMATCH, RGFLUX_INVALID_PARAMETER, RGFLUX_NULL_REPORT, RGFLUX_NULL_SESSION,
     RGFLUX_NULL_SURFACE, RGFLUX_OK, RGFLUX_SHAPE, RGFLUX_SOLVER, RgfluxAbiStamp, RgfluxPafi,
@@ -70,6 +74,8 @@ pub struct RgfluxCaps {
     /// Bennett-Chandler shooting from given configurations:
     /// `rgflux_bennett_chandler_*`.
     pub bennett_chandler: u32,
+    /// PAFI transmission shooting: `rgflux_pafi_transmission` and `rgflux_pafi_transmission_config_default` (ABI minor 3).
+    pub pafi_transmission: u32,
 }
 
 /// The operations of this library, as function pointers.
@@ -223,13 +229,34 @@ pub struct RgfluxOps {
     >,
     /// `rgflux_bennett_chandler_free`.
     pub bennett_chandler_free: Option<unsafe extern "C" fn(*mut RgfluxBennettChandler)>,
+    /// `rgflux_pafi_transmission_config_default` (ABI minor 3).
+    pub pafi_transmission_config_default:
+        Option<unsafe extern "C" fn(*mut RgfluxPafiTransmissionConfig) -> i32>,
+    /// `rgflux_pafi_transmission` (ABI minor 3).
+    pub pafi_transmission: Option<RgfluxPafiTransmissionFn>,
 }
 
+/// The `rgflux_pafi_transmission` entry of [`RgfluxOps`].
+type RgfluxPafiTransmissionFn = unsafe extern "C" fn(
+    *const RgfluxPafiTransmissionConfig,
+    i64,
+    i64,
+    *const f64,
+    *const f64,
+    *const f64,
+    *const i64,
+    *const f64,
+    *const f64,
+    Option<RgfluxPointSurfaceFn>,
+    *mut c_void,
+    *mut RgfluxPafiTransmissionReport,
+) -> i32;
+
 /// Function pointers in [`RgfluxOps`].
-const OPERATIONS: usize = 28;
+const OPERATIONS: usize = 30;
 
 const _: () = {
-    assert!(size_of::<RgfluxCaps>() == 20);
+    assert!(size_of::<RgfluxCaps>() == 24);
     assert!(size_of::<RgfluxOps>() == 8 + OPERATIONS * size_of::<usize>());
 };
 
@@ -439,9 +466,10 @@ pub unsafe extern "C" fn rgflux_capabilities(out: *mut RgfluxCaps) -> i32 {
             ohtst: 1,
             hyperplane_ti: 1,
             bennett_chandler: 1,
+            pafi_transmission: 1,
         };
         let word = size_of::<u32>();
-        // SAFETY: the caller's contract; the struct is five `u32`.
+        // SAFETY: the caller's contract; the struct is six `u32`.
         unsafe {
             write_prefix(
                 out,
@@ -497,6 +525,8 @@ pub unsafe extern "C" fn rgflux_ops_get(out: *mut RgfluxOps) -> i32 {
             bennett_chandler_result: Some(rgflux_bennett_chandler_result),
             bennett_chandler_curve: Some(rgflux_bennett_chandler_curve),
             bennett_chandler_free: Some(rgflux_bennett_chandler_free),
+            pafi_transmission_config_default: Some(rgflux_pafi_transmission_config_default),
+            pafi_transmission: Some(rgflux_pafi_transmission),
         };
         let word = size_of::<u32>();
         // SAFETY: the caller's contract; the struct is two `u32` and then

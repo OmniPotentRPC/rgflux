@@ -43,7 +43,7 @@
 extern "C" {
 #endif
 #define RGFLUX_ABI_MAJOR 1u
-#define RGFLUX_ABI_MINOR 2u
+#define RGFLUX_ABI_MINOR 3u
 typedef struct { uint32_t major; uint32_t minor; } rgflux_version_t;
 #define RGFLUX_VERSION_INIT { RGFLUX_ABI_MAJOR, RGFLUX_ABI_MINOR }
 typedef struct {
@@ -318,6 +318,59 @@ rgflux_status_t rgflux_bennett_chandler_curve(const RgfluxBennettChandler *sessi
 void rgflux_bennett_chandler_free(RgfluxBennettChandler *session);
 
 /*
+ * PAFI transmission shooting (ABI minor 3).
+ *
+ * The plane with the largest free energy of a sampled PAFI band is shot
+ * forward and backward from the constrained samples kept on it.
+ */
+typedef struct {
+  rgflux_version_t version;
+  double thermal;
+  double friction;
+  double time_step;
+  int64_t steps;
+  int64_t check_every;
+  int64_t commit;
+  int64_t shots;
+  int64_t blocks;
+  uint64_t seed;
+  int32_t counting;       /* 0 Bennett-Chandler final, 1 first crossing */
+  int32_t hold_excluded;  /* C point callbacks expose no excluded modes */
+} rgflux_pafi_transmission_config_t;
+
+typedef struct {
+  rgflux_version_t version;
+  double kappa;
+  double error;
+  int64_t dividing;
+  int64_t shots;
+  int64_t unassigned;
+  int64_t reactive;
+  int64_t recrossed;
+  int64_t evaluations;
+} rgflux_pafi_transmission_report_t;
+
+/* Fill Bennett-Chandler defaults for PAFI transmission shooting. */
+rgflux_status_t rgflux_pafi_transmission_config_default(
+    rgflux_pafi_transmission_config_t *config);
+
+/*
+ * Select the maximum of free_energy and shoot the retained samples of that
+ * plane. start_offsets has n_planes + 1 entries; masses may be NULL. The
+ * config version must have this major and a minor from 3 up to the
+ * library's, otherwise the call returns RGFLUX_ABI_MISMATCH. A maximum at
+ * the first or last plane returns RGFLUX_INVALID_PARAMETER, since shots
+ * there have no state to end in on one side.
+ */
+rgflux_status_t rgflux_pafi_transmission(
+    const rgflux_pafi_transmission_config_t *config,
+    int64_t n_dof, int64_t n_planes, const double *free_energy,
+    const double *points, const double *normals, const int64_t *start_offsets,
+    const double *starts, const double *masses,
+    rgflux_point_surface_fn surface, void *user,
+    rgflux_pafi_transmission_report_t *report);
+
+/*
  * Capabilities and operations (ABI minor 2).
  *
  * The host sets `size` to the size of the struct as it compiled it. The
@@ -332,6 +385,7 @@ typedef struct {
   uint32_t ohtst;               /* 1 when rgflux_ohtst_* are supported */
   uint32_t hyperplane_ti;       /* 1 when rgflux_hyperplane_* are supported */
   uint32_t bennett_chandler;    /* 1 when rgflux_bennett_chandler_* are supported */
+  uint32_t pafi_transmission;   /* 1 when rgflux_pafi_transmission* are supported (ABI minor 3) */
 } rgflux_caps_t;
 
 /* Each member is the entry point of the same name with the rgflux_ prefix. */
@@ -377,6 +431,12 @@ typedef struct {
   rgflux_status_t (*bennett_chandler_curve)(const RgfluxBennettChandler *, double *, double *,
                                             int64_t, int64_t *);
   void (*bennett_chandler_free)(RgfluxBennettChandler *);
+  /* ABI minor 3. */
+  rgflux_status_t (*pafi_transmission_config_default)(rgflux_pafi_transmission_config_t *);
+  rgflux_status_t (*pafi_transmission)(
+      const rgflux_pafi_transmission_config_t *, int64_t, int64_t, const double *,
+      const double *, const double *, const int64_t *, const double *, const double *,
+      rgflux_point_surface_fn, void *, rgflux_pafi_transmission_report_t *);
 } rgflux_ops_t;
 
 rgflux_status_t rgflux_capabilities(rgflux_caps_t *out);

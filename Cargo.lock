@@ -561,7 +561,7 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cec71a7163922cfde6af8d9c1a8a628725d92a711f6b19b39eb949687a89b6cb"
 dependencies = [
- "rgsafemath-core",
+ "rgsafemath-core 0.12.0",
  "rustfft",
  "thiserror 1.0.69",
 ]
@@ -1179,6 +1179,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "pyo3"
+version = "0.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "700d18fa267b73b9b521fd7e13580e2f446916f176cacee1ab63fcc8191f1655"
+dependencies = [
+ "libc",
+ "once_cell",
+ "portable-atomic",
+ "pyo3-build-config",
+ "pyo3-ffi",
+ "pyo3-macros",
+]
+
+[[package]]
+name = "pyo3-build-config"
+version = "0.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b3fc0c4d08f6bb10e71fe39dfb9e2f59c6eb6854e22ec8092f50c69a4499adb"
+dependencies = [
+ "target-lexicon",
+]
+
+[[package]]
+name = "pyo3-ffi"
+version = "0.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dfc0b8e19df29aad7086cf977bb0c2a2f143e30567eb113e9cf72b62ca698330"
+dependencies = [
+ "libc",
+ "pyo3-build-config",
+]
+
+[[package]]
+name = "pyo3-macros"
+version = "0.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6100e8a4b5eba53afaa5ed078364851a0b2499c553a44c31026b929049b49dc6"
+dependencies = [
+ "proc-macro2",
+ "pyo3-macros-backend",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "pyo3-macros-backend"
+version = "0.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6143877a16e82b5a727b7127ff4cd86858a24a28d745d72f43e6f227c7b1bdb3"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "quick-error"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1411,7 +1468,7 @@ dependencies = [
 
 [[package]]
 name = "rgflux"
-version = "3.1.0"
+version = "3.2.0"
 dependencies = [
  "approx",
  "capnp",
@@ -1421,6 +1478,7 @@ dependencies = [
  "ndarray",
  "pkg-config",
  "proptest",
+ "pyo3",
  "rand 0.9.5",
  "rayon",
  "readcon-core",
@@ -1430,7 +1488,9 @@ dependencies = [
  "rgpot-core",
  "rgpot-pair",
  "rgsaddle",
- "rgsafemath-core",
+ "rgsafemath-core 0.20.6",
+ "serde",
+ "serde_json",
  "sha2",
  "thiserror 2.0.21",
 ]
@@ -1448,7 +1508,7 @@ dependencies = [
  "multiversion",
  "ndarray",
  "rand 0.9.5",
- "rgsafemath-core",
+ "rgsafemath-core 0.12.0",
  "thiserror 2.0.21",
 ]
 
@@ -1477,19 +1537,21 @@ dependencies = [
 
 [[package]]
 name = "rgsaddle"
-version = "3.2.0"
+version = "3.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b532591198f3f78762c90c6e10ac37d1e5387c95805508aa14350a469512533"
+checksum = "84c5086568c67b493af3069ac64cba8f602f95df88a95efc97ff53911b454922"
 dependencies = [
  "dlpk",
  "eindir-core",
  "either",
+ "libc",
  "linkcell",
  "minimage",
  "ndarray",
  "rayon",
+ "readcon-core",
  "rgmin",
- "rgsafemath-core",
+ "rgsafemath-core 0.20.6",
  "thiserror 2.0.21",
  "zerocopy",
 ]
@@ -1499,6 +1561,12 @@ name = "rgsafemath-core"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6cc4efdfba0fa86351d364f5c4a5f55ec799bef11985ba9276b6e434c4eda981"
+
+[[package]]
+name = "rgsafemath-core"
+version = "0.20.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d04a0c624418eda6db4bb3417b40ae2e6dbde8c9a5360f3e87a9565111bd0169"
 dependencies = [
  "ndarray",
 ]
@@ -1755,6 +1823,12 @@ dependencies = [
  "quote",
  "syn 3.0.10",
 ]
+
+[[package]]
+name = "target-lexicon"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "tempfile"

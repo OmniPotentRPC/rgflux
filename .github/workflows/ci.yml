@@ -44,6 +44,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - name: Clippy (default)
         run: cargo clippy --locked --all-targets -- -D warnings
       # `lammpc` links liblammpc, so it stays out of this job. The lammpc job
@@ -61,6 +63,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - name: Test (default)
         run: cargo test --locked --verbose
       # `lammpc` links liblammpc, so it stays out of this job. The lammpc job
@@ -69,6 +73,32 @@ jobs:
         run: cargo test --locked --features capi,rgpot,rgpot-session --verbose
       - name: Doc tests (library features)
         run: cargo test --locked --doc --features capi,rgpot,rgpot-session --verbose
+      - name: Install Python development headers and PAFI requirements
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y python3-dev python3-pip python3-venv
+          python3 -m venv "${RUNNER_TEMP}/pafi-venv"
+          "${RUNNER_TEMP}/pafi-venv/bin/python" -m pip install -r bench/pafi/requirements.txt
+          lib_dirs="$("${RUNNER_TEMP}/pafi-venv/bin/python" -c 'import sysconfig; print(":".join(dict.fromkeys(filter(None, (sysconfig.get_config_var("LIBPL"), sysconfig.get_config_var("LIBDIR"))))))')"
+          echo "${RUNNER_TEMP}/pafi-venv/bin" >> "$GITHUB_PATH"
+          echo "PAFI_PYTHON=${RUNNER_TEMP}/pafi-venv/bin/python" >> "$GITHUB_ENV"
+          echo "PYO3_PYTHON=${RUNNER_TEMP}/pafi-venv/bin/python" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=${lib_dirs}${LIBRARY_PATH:+:${LIBRARY_PATH}}" >> "$GITHUB_ENV"
+      - name: Clippy (PAFI Python)
+        run: cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session,pafi-python -- -D warnings
+      - name: Test (PAFI Python)
+        run: cargo test --locked --features pafi-python --verbose
+      - name: PAFI coverage gates
+        run: |
+          set -euo pipefail
+          cargo build --locked --bin pafi-dimer-coverage --example pafi-vacancy-coverage --features pafi-python
+          python3 bench/pafi/repro_zero_width_reactant_partition.py \
+            --native-bin target/debug/pafi-dimer-coverage
+          python3 bench/pafi/test_analyze.py
+          python3 bench/pafi/test_repro.py
+          python3 bench/pafi/analyze.py \
+            --validate-results bench/pafi/results.json
       - name: Public items are documented
         run: cargo rustdoc --locked --features capi,rgpot,rgpot-session -- -D missing_docs
       - name: Rustdoc builds without warnings
@@ -84,6 +114,8 @@ jobs:
           python3 ci/check_metadata.py
       - name: Dependencies resolve from crates.io with caret requirements and one copy
         run: python3 ci/check_dependency_pins.py
+      - name: Dependency pin unit tests
+        run: python3 -m unittest discover -s ci -p 'test_*.py'
 
   public-api-docs:
     runs-on: ubuntu-latest
@@ -94,6 +126,8 @@ jobs:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@6a52aad76a94a5fbc50d567bb5be24419801c1fb # nightly
       - run: sudo apt-get update && sudo apt-get install -y capnproto
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - run: cargo install cargo-public-api --version 0.52.0
       - name: Verify public API documentation inventory
         run: python3 ci/check_public_api_docs.py
@@ -172,6 +206,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - name: Clippy (library features)
         run: cargo clippy --locked --all-targets --features capi,rgpot,rgpot-session -- -D warnings
       - name: Test (library features)
@@ -197,13 +233,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Fetch the rgpot C++ core
+        run: echo "RGPOT_DIR=$(bash ci/fetch_rgpot_cpp.sh)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
       # Cargo steps use the default shell. Micromamba's capnproto package is
       # on PATH only in the login shell that builds lammpc. Install the
       # compiler the same way the docs jobs do.
-      - run: sudo apt-get update && sudo apt-get install -y capnproto
+      - run: sudo apt-get update && sudo apt-get install -y capnproto python3-dev
       - uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2
         with:
           environment-name: lammpc
@@ -243,6 +281,18 @@ jobs:
           meson setup build --prefix="${RUNNER_TEMP}/lammpc-install" -Dwith_tests=false -Dwith_lammps=true -Dlammps_root="$PWD/.lammps-install"
           meson compile -C build
           meson install -C build
+      - name: Install Python development headers and PAFI requirements
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y python3-dev python3-pip python3-venv
+          python3 -m venv "${RUNNER_TEMP}/pafi-venv"
+          "${RUNNER_TEMP}/pafi-venv/bin/python" -m pip install -r bench/pafi/requirements.txt
+          lib_dirs="$("${RUNNER_TEMP}/pafi-venv/bin/python" -c 'import sysconfig; print(":".join(dict.fromkeys(filter(None, (sysconfig.get_config_var("LIBPL"), sysconfig.get_config_var("LIBDIR"))))))')"
+          echo "${RUNNER_TEMP}/pafi-venv/bin" >> "$GITHUB_PATH"
+          echo "PAFI_PYTHON=${RUNNER_TEMP}/pafi-venv/bin/python" >> "$GITHUB_ENV"
+          echo "PYO3_PYTHON=${RUNNER_TEMP}/pafi-venv/bin/python" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=${lib_dirs}${LIBRARY_PATH:+:${LIBRARY_PATH}}" >> "$GITHUB_ENV"
       - name: Clippy (all features)
         env:
           LAMMPC_LIB_DIR: ${{ runner.temp }}/lammpc-install/lib/x86_64-linux-gnu

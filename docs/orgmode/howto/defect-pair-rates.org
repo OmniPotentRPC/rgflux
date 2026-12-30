@@ -49,6 +49,16 @@ The paper's =ψ=, its Eq. (5), is =1 - ψ= here. =PafiMeanForce::ReferenceCode=,
 
 Hyperplanes normal to the chords between images do not form one family: the normal jumps at every image, so the planes on the two sides of an image differ and the curvature term is lost. Their average is the mean force on planes that no single free energy is the integral over.
 
+=pafi_frames= puts one plane on every frame of a band and takes every choice the barrier could otherwise depend on from the band.
+The normal is the unit tangent of the parabola through the frame and its two neighbours, and =dn/ds= the same derivative of the normals; both are of second order in the spacing and the same planes for the band reversed.
+Each frame is relaxed in its plane to =x*_k= with energy =E*_k=, and with =g = (∇E · ν) (τ · ν - (x - X) · dν/ds)= the profile is
+
+: F_k = E*_k - E*_0 + Σ trapezoid(⟨g⟩ - g(x*)).
+
+At zero temperature the sum vanishes and the barrier is the energy of the in-plane minima whatever the spacing.
+With =window= at least 1 and =max_jump= set, a window whose chain leaves the basin of the path is dropped.
+The copper campaign of =tests/mishin_cu.rs= rates its near-shell classes this way.
+
 On a straight path =ψ= is zero and the estimator is the mean force. A one-dimensional barrier =(1 - x²)²= integrates to 1. A two-dimensional well =(1 - x²)² + ½ k(x) y²= with =k = 1.5 + 0.5 x= has the exact classical shift =(kT / 2) ln(k(0) / k(-1))=. On its plane =x = 0= the walk is the harmonic mode =k = 1.5= in =y=, and =dF/ds = ⟨y²⟩ / 4 = kT / (4 k)=; at =μ k dt = 1.2=, where the Euler–Maruyama step samples =⟨y²⟩= 2.5 times too wide, the sampled gradient is within four standard errors of it. A bent valley =(1 - x²)² + ½ k (y - a (1 - x²))²= with =a = 0.5= and =k = 4=, at =kT = 0.1= on five images, has curved hyperplanes: on each of nine planes the sampled gradient matches the derivative of =-kT ln Z= of the spline hyperplanes by quadrature, which chord hyperplanes miss by up to 0.18. On the plane =x = 0= of =h (y² - 1)² - b y + c x y= with =h = 0.4=, =b = 0.1= and =c = 0.5=, at =kT = 0.1=, the path sits in the upper of two wells, =2 kT= above the lower behind a ridge =3 kT= high, and =∂E/∂x = c y= tells them apart: with the basin test the gradient is =c ⟨y⟩= over the basin of the path by quadrature, and without it the walk falls into the lower well. Tilted to =b = 0.55=, the upper well does not hold the walk for a stretch and the plane is refused. =tests/pafi_analytic.rs= checks all six, and that the spline reproduces a cubic and its reversal.
 
 * Bennett–Chandler
@@ -61,6 +71,10 @@ Bennett, in Algorithms for Chemical Computations, ACS Symposium Series 46, 63 (1
 On the quartic =V = (x² - 1)²= the barrier curvature gives =ω_b = 2= at unit mass. Newtonian trajectories that start at the top with =v > 0= are still on the product side a short time later, so =κ = 1=. With friction =γ = 2=, Kramers, Physica 7, 284 (1940), doi:10.1016/S0031-8914(40)90098-2, gives
 
 : κ = sqrt(1 + α²) - α,    α = γ / (2 ω_b) = 1/2,
+
+=pafi_transmission= shoots the retained samples of the dividing plane forward and backward, and =κ(t) = ⟨h_P(t) - h_P(-t)⟩=.
+=DefectPairConfig::transmission= opts the defect-pair rates into it; the default =None= keeps the Bennett-Chandler shooting of =DefectPairConfig::shooting=.
+=transmitted_pafi_rate= multiplies a rate by =κ= and adds =(κ_error / κ)²= to the square of its logarithmic error.
 
 which is =sqrt(5)/2 - 1/2 ≈ 0.618=. =tests/bennett_kramers.rs= compares the plateau of =κ(t)= with that value.
 

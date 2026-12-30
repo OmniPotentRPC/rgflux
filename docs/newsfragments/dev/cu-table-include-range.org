@@ -1,0 +1,1 @@
+The rgpot howto includes the copper table surface and its gradient from =examples/cu_vacancy_adaptive.rs= again.

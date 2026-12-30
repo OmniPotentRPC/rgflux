@@ -6,6 +6,7 @@
 | Module | Scope | Status |
 |---+---+---|
 | =engine= | =DynamicsEngine= trait, =ForceSurface=, =EindirSurface=, =HyperplaneConstraint=, =ThermostatConfig=, =SurfaceVelocityPolicy=, =StepReport=, =native= BAOAB/RATTLE backend, optional direct =lammpc= backend, optional =md_session= backend over an external MD code, and =rgpot= static PES wrapper | Implemented |
+| =ring= | Ring-polymer centroid sampling for PAFI (=RingPolymer=, =RingSettings=, =centroid_hyperplane=, =centroid_path=, =bead_study=) | Implemented: =P= beads of one =PointSurface= as a single potential, centroid hyperplanes, and bead-count studies |
 | =stats= | Batch means, effective sample size =n_eff=, and the tests of the correlation time and of stationarity | Implemented for one series. =pafi= propagates the errors of its planes to the profile, the barrier and the rate |
 | =kappa::bennett_chandler= | Engine-free reactive-flux estimator and =DynamicsEngine= trajectory shooter | Implemented (including opt-in =KappaConfig::commit_checkpoints= early-commitment stopping) |
 | =kappa::first_crossing= | Effective positive flux, the transmission coefficient from the first crossing of every trajectory (=estimate_first_crossing=, =shoot_first_crossing=) | Implemented |
@@ -51,6 +52,7 @@
 | =rgpot-session= | =dep:rgpot-core=, =rgpot-core/profile= | Enables =engine::md_session::MdSessionEngine= over a session of =rgpot_core::md_session=. The build script of =rgpot-core= calls =capnp= |
 | =rgpot-md-session= | =rgpot-session= | The former name of =rgpot-session= |
 | =lammpc= | =dep:rgpot-core=, =dep:capnp= | Enables =engine::lammpc::LammpcEngine=, =LammpcConfig=, and =MASS_VELOCITY_TO_EV= over =liblammpc= (=lammpc_session_*=) |
+| =pafi-python= | =dep:pyo3=, =dep:rgpot-pair= | Builds the =pafi-dimer-coverage= binary and the =pafi-vacancy-coverage= =pyo3= example and enables the NumPy/SciPy PAFI result-regeneration gate in =tests/pafi_coverage_gates.rs= |
 
 * Configuration structs and field defaults
 
@@ -74,7 +76,8 @@ Method: =ThermostatConfig::thermal_energy(&self) -> Result<f64, FluxError>= vali
 | =normal= | =Array1<f64>= | =vec![1.0]= | Unit Euclidean normal \(\mathbf{n}\) (\(\lvert\lVert\mathbf{n}\rVert_2 - 1\rvert \le \text{UNIT\_NORMAL\_TOL}\)) oriented from reactant to product |
 | =offset= | =f64= | =0.0= | Scalar offset \(c\) in \(\sigma(\mathbf{x}) = \mathbf{n} \cdot \mathbf{x} - c = 0\) |
 
-Constructors and methods: =HyperplaneConstraint::new(normal, offset)=, =from_direction(direction, offset)=, =validate(&self)=, and =signed_distance(&self, positions)=.
+Constructors and methods: =HyperplaneConstraint::new(normal, offset)=, =from_direction(direction, offset)=, =validate(&self)=, =signed_distance(&self, positions)=, and the rigid-direction helpers =orthogonal_to=, =orthogonal_rate=, =orthonormal_basis= and =project_out=.
+=engine::RigidPlane= holds a =Hyperplane= together with the rigid directions it keeps fixed.
 
 ** =engine::native::NativeConfig=
 
@@ -471,12 +474,15 @@ With =capi=, the shared library =librgflux= exports =include/rgflux.h=. The guid
 | =rgflux_abi_compatible=, =rgflux_last_error=, =rgflux_version=, =rgflux_capabilities=, =rgflux_ops_get= | 2 | =capi::abi= |
 | =rgflux_hyperplane_abi_stamp=, =rgflux_hyperplane_sampler_create=, =rgflux_hyperplane_sampler_free=, =rgflux_hyperplane_thermodynamic_integration=, =rgflux_thermodynamic_derivative_observable= | 2 | =capi::hyperplane=, over =ohtst::thermodynamic_integration= |
 | =rgflux_bennett_chandler_abi_stamp=, =rgflux_bennett_chandler_create=, =_set_config=, =_run=, =_result=, =_curve=, =_free= | 2 | =capi::bennett_chandler=, over =kappa::surface::bennett_chandler= |
+| =rgflux_pafi_transmission_config_default=, =rgflux_pafi_transmission= | 3 | =capi::pafi_transmission=, over =pafi::cartesian::pafi_transmission= |
 
 The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in =rgsaddle.h=. =rgflux_ops_t= holds every function of the table except =rgflux_abi_stamp=, =rgflux_abi_compatible= and =rgflux_ops_get=, which a host resolves by name.
 
 ** Fortran
 
-=fortran/rgflux.f90= is the Fortran 2008 module =rgflux= over that header: =pafi_handle= and =ohtst_handle= with finalizers, the config and result types, the status parameters, =abi_stamp=, =status_name=, =init_pafi_config=, =init_ohtst_config= and =uint64_bits=. Meson builds it with =-Dfortran=enabled=. See @@rst::doc:`howto/fortran <howto/fortran>`@@.
+=fortran/rgflux.f90= is the Fortran 2008 module =rgflux= over that header: =pafi_handle= and =ohtst_handle= with finalizers, the config and result types, the status parameters, =abi_stamp=, =status_name=, =init_pafi_config=, =init_ohtst_config=, =init_pafi_transmission_config=, =pafi_transmission= and =uint64_bits=.
+Meson builds it with =-Dfortran=enabled=.
+See @@rst::doc:`howto/fortran <howto/fortran>`@@.
 
 The optional =lammpc= engine consumes, but does not re-export, the following
 =liblammpc= C ABI symbols:
@@ -539,7 +545,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2378 qualified public item paths.
+This inventory lists 2507 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -757,6 +763,7 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::capi::abi::RgfluxCaps::hyperplane_ti=
 - =rgflux::capi::abi::RgfluxCaps::ohtst=
 - =rgflux::capi::abi::RgfluxCaps::pafi=
+- =rgflux::capi::abi::RgfluxCaps::pafi_transmission=
 - =rgflux::capi::abi::RgfluxCaps::size=
 - =rgflux::capi::abi::RgfluxOps::bennett_chandler_abi_stamp=
 - =rgflux::capi::abi::RgfluxOps::bennett_chandler_create=
@@ -784,6 +791,8 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::capi::abi::RgfluxOps::pafi_result=
 - =rgflux::capi::abi::RgfluxOps::pafi_run=
 - =rgflux::capi::abi::RgfluxOps::pafi_set_config=
+- =rgflux::capi::abi::RgfluxOps::pafi_transmission=
+- =rgflux::capi::abi::RgfluxOps::pafi_transmission_config_default=
 - =rgflux::capi::abi::RgfluxOps::reserved=
 - =rgflux::capi::abi::RgfluxOps::size=
 - =rgflux::capi::abi::RgfluxOps::thermodynamic_derivative_observable=
@@ -884,6 +893,28 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::capi::ohtst::RgfluxOhtstResult::shots=
 - =rgflux::capi::ohtst::RgfluxOhtstResult::unassigned=
 - =rgflux::capi::ohtst::RgfluxOhtstResult::version=
+- =rgflux::capi::pafi_transmission=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::blocks=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::check_every=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::commit=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::counting=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::friction=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::hold_excluded=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::seed=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::shots=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::steps=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::thermal=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::time_step=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionConfig::version=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::dividing=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::error=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::evaluations=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::kappa=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::reactive=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::recrossed=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::shots=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::unassigned=
+- =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::version=
 
 *** =conf=
 
@@ -997,6 +1028,7 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::defect_pair::DefectPairConfig::seed_fraction=
 - =rgflux::defect_pair::DefectPairConfig::shooting=
 - =rgflux::defect_pair::DefectPairConfig::temperatures=
+- =rgflux::defect_pair::DefectPairConfig::transmission=
 - =rgflux::defect_pair::DefectPairConfig::with_angular_scale=
 - =rgflux::defect_pair::DefectPairConfig::with_band=
 - =rgflux::defect_pair::DefectPairConfig::with_boltzmann=
@@ -1020,6 +1052,7 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::defect_pair::DefectPairConfig::with_seed_fraction=
 - =rgflux::defect_pair::DefectPairConfig::with_shooting=
 - =rgflux::defect_pair::DefectPairConfig::with_temperatures=
+- =rgflux::defect_pair::DefectPairConfig::with_transmission=
 - =rgflux::defect_pair::DefectPairConfig::with_zero_t_tol=
 - =rgflux::defect_pair::DefectPairConfig::zero_t_tol=
 - =rgflux::defect_pair::DimerSeed=
@@ -1204,10 +1237,22 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::engine::HyperplaneConstraint::new=
 - =rgflux::engine::HyperplaneConstraint::normal=
 - =rgflux::engine::HyperplaneConstraint::offset=
+- =rgflux::engine::HyperplaneConstraint::orthogonal_rate=
+- =rgflux::engine::HyperplaneConstraint::orthogonal_to=
+- =rgflux::engine::HyperplaneConstraint::orthonormal_basis=
+- =rgflux::engine::HyperplaneConstraint::project_out=
 - =rgflux::engine::HyperplaneConstraint::signed_distance=
 - =rgflux::engine::HyperplaneConstraint::validate=
 - =rgflux::engine::HyperplaneConstraint::with_normal=
 - =rgflux::engine::HyperplaneConstraint::with_offset=
+- =rgflux::engine::RigidPlane=
+- =rgflux::engine::RigidPlane::normal=
+- =rgflux::engine::RigidPlane::origin=
+- =rgflux::engine::RigidPlane::plane=
+- =rgflux::engine::RigidPlane::project=
+- =rgflux::engine::RigidPlane::restore=
+- =rgflux::engine::RigidPlane::rigid=
+- =rgflux::engine::RigidPlane::through=
 - =rgflux::engine::StepReport=
 - =rgflux::engine::StepReport::constraint_force=
 - =rgflux::engine::StepReport::constraint_metric=
@@ -1369,6 +1414,10 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::engine::reflect_velocity_in_place=
 - =rgflux::engine::rgpot=
 - =rgflux::engine::rgpot::DEFAULT_RGPOT_BOX_EDGE=
+- =rgflux::engine::rgpot::EamTableFormat=
+- =rgflux::engine::rgpot::EamTableFormat::FinnisSinclair=
+- =rgflux::engine::rgpot::EamTableFormat::Funcfl=
+- =rgflux::engine::rgpot::EamTableFormat::Setfl=
 - =rgflux::engine::rgpot::RgpotConfig=
 - =rgflux::engine::rgpot::RgpotConfig::atomic_numbers=
 - =rgflux::engine::rgpot::RgpotConfig::default=
@@ -1377,8 +1426,11 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::engine::rgpot::RgpotConfig::with_default_cell=
 - =rgflux::engine::rgpot::RgpotSurface=
 - =rgflux::engine::rgpot::RgpotSurface::energy_and_forces=
+- =rgflux::engine::rgpot::RgpotSurface::from_eam_table_file=
+- =rgflux::engine::rgpot::RgpotSurface::from_eam_table_memory=
 - =rgflux::engine::rgpot::RgpotSurface::n_atoms=
 - =rgflux::engine::rgpot::RgpotSurface::new=
+- =rgflux::engine::uniform_translations=
 
 *** =error=
 
@@ -2415,6 +2467,7 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::ohtst::TransmissionCoefficient::kappa_of_t=
 - =rgflux::ohtst::TransmissionCoefficient::reactive=
 - =rgflux::ohtst::TransmissionCoefficient::recrossed=
+- =rgflux::ohtst::TransmissionCoefficient::scores=
 - =rgflux::ohtst::TransmissionCoefficient::shots=
 - =rgflux::ohtst::TransmissionCoefficient::time=
 - =rgflux::ohtst::TransmissionCoefficient::unassigned=
@@ -2751,6 +2804,23 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::pafi::cartesian::BalancedBarriers::error=
 - =rgflux::pafi::cartesian::BalancedBarriers::forward=
 - =rgflux::pafi::cartesian::BalancedBarriers::reverse=
+- =rgflux::pafi::cartesian::FrameAverage=
+- =rgflux::pafi::cartesian::FrameAverage::average=
+- =rgflux::pafi::cartesian::FrameAverage::energy=
+- =rgflux::pafi::cartesian::FrameAverage::jumps=
+- =rgflux::pafi::cartesian::FrameAverage::plane=
+- =rgflux::pafi::cartesian::FrameAverage::widest=
+- =rgflux::pafi::cartesian::FrameAverage::zero=
+- =rgflux::pafi::cartesian::FramePath=
+- =rgflux::pafi::cartesian::FramePath::frame_planes=
+- =rgflux::pafi::cartesian::FramePath::frames=
+- =rgflux::pafi::cartesian::FramePath::planes_on=
+- =rgflux::pafi::cartesian::FramePath::truncated_planes=
+- =rgflux::pafi::cartesian::FramePlanes=
+- =rgflux::pafi::cartesian::FramePlanes::active=
+- =rgflux::pafi::cartesian::FramePlanes::arcs=
+- =rgflux::pafi::cartesian::FramePlanes::curvatures=
+- =rgflux::pafi::cartesian::FramePlanes::normals=
 - =rgflux::pafi::cartesian::FreeEnergyProfile=
 - =rgflux::pafi::cartesian::FreeEnergyProfile::anchored=
 - =rgflux::pafi::cartesian::FreeEnergyProfile::arc=
@@ -2778,15 +2848,18 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::pafi::cartesian::HyperplaneAverage::unconverged_quenches=
 - =rgflux::pafi::cartesian::PafiConfig=
 - =rgflux::pafi::cartesian::PafiConfig::blocks=
+- =rgflux::pafi::cartesian::PafiConfig::com_atoms=
 - =rgflux::pafi::cartesian::PafiConfig::default=
 - =rgflux::pafi::cartesian::PafiConfig::fix_com=
 - =rgflux::pafi::cartesian::PafiConfig::integrator=
+- =rgflux::pafi::cartesian::PafiConfig::jump_tol=
 - =rgflux::pafi::cartesian::PafiConfig::max_jump=
 - =rgflux::pafi::cartesian::PafiConfig::max_rounds=
 - =rgflux::pafi::cartesian::PafiConfig::mean_force=
 - =rgflux::pafi::cartesian::PafiConfig::mobility=
 - =rgflux::pafi::cartesian::PafiConfig::quench=
 - =rgflux::pafi::cartesian::PafiConfig::region=
+- =rgflux::pafi::cartesian::PafiConfig::relax_tol=
 - =rgflux::pafi::cartesian::PafiConfig::retain=
 - =rgflux::pafi::cartesian::PafiConfig::samples=
 - =rgflux::pafi::cartesian::PafiConfig::seed=
@@ -2796,15 +2869,19 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::pafi::cartesian::PafiConfig::thermalize=
 - =rgflux::pafi::cartesian::PafiConfig::time_step=
 - =rgflux::pafi::cartesian::PafiConfig::trajectories=
+- =rgflux::pafi::cartesian::PafiConfig::window=
 - =rgflux::pafi::cartesian::PafiConfig::with_blocks=
+- =rgflux::pafi::cartesian::PafiConfig::with_com_atoms=
 - =rgflux::pafi::cartesian::PafiConfig::with_fix_com=
 - =rgflux::pafi::cartesian::PafiConfig::with_integrator=
+- =rgflux::pafi::cartesian::PafiConfig::with_jump_tol=
 - =rgflux::pafi::cartesian::PafiConfig::with_max_jump=
 - =rgflux::pafi::cartesian::PafiConfig::with_max_rounds=
 - =rgflux::pafi::cartesian::PafiConfig::with_mean_force=
 - =rgflux::pafi::cartesian::PafiConfig::with_mobility=
 - =rgflux::pafi::cartesian::PafiConfig::with_quench=
 - =rgflux::pafi::cartesian::PafiConfig::with_region=
+- =rgflux::pafi::cartesian::PafiConfig::with_relax_tol=
 - =rgflux::pafi::cartesian::PafiConfig::with_retain=
 - =rgflux::pafi::cartesian::PafiConfig::with_samples=
 - =rgflux::pafi::cartesian::PafiConfig::with_seed=
@@ -2814,6 +2891,7 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::pafi::cartesian::PafiConfig::with_thermalize=
 - =rgflux::pafi::cartesian::PafiConfig::with_time_step=
 - =rgflux::pafi::cartesian::PafiConfig::with_trajectories=
+- =rgflux::pafi::cartesian::PafiConfig::with_window=
 - =rgflux::pafi::cartesian::PafiIntegrator=
 - =rgflux::pafi::cartesian::PafiIntegrator::EulerMaruyama=
 - =rgflux::pafi::cartesian::PafiIntegrator::LeimkuhlerMatthews=
@@ -2824,8 +2902,15 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::pafi::cartesian::average_hyperplane=
 - =rgflux::pafi::cartesian::average_hyperplane_with_sampler=
 - =rgflux::pafi::cartesian::balanced_barriers=
+- =rgflux::pafi::cartesian::flat_hyperplane_gradient=
+- =rgflux::pafi::cartesian::harmonic_mask_shift=
 - =rgflux::pafi::cartesian::integrate_profile=
+- =rgflux::pafi::cartesian::pafi_frame_transmission=
+- =rgflux::pafi::cartesian::pafi_frames=
+- =rgflux::pafi::cartesian::pafi_plane=
 - =rgflux::pafi::cartesian::pafi_profile=
+- =rgflux::pafi::cartesian::pafi_transmission=
+- =rgflux::pafi::cartesian::pafi_truncated=
 - =rgflux::pafi::cartesian::zero_temperature_barrier=
 - =rgflux::pafi::estimate_spectral_tail=
 - =rgflux::pafi::estimate_spectral_tail_with_errors=
@@ -2902,12 +2987,65 @@ This inventory lists 2378 qualified public item paths.
 - =rgflux::pair_network::SurrogateCalibration::shift=
 - =rgflux::pair_network::SurrogateCalibration::shift_error=
 - =rgflux::pair_network::SurrogateCalibration::spread=
+- =rgflux::pair_network::SurrogateCalibration::try_shift=
+- =rgflux::pair_network::SurrogateCalibration::try_shift_error=
+- =rgflux::pair_network::SurrogateCalibration::try_spread=
 - =rgflux::pair_network::Vec3i=
 - =rgflux::pair_network::calibrate_surrogate=
 - =rgflux::pair_network::cubic_group=
 - =rgflux::pair_network::director=
 - =rgflux::pair_network::norm2=
 - =rgflux::pair_network::sensitivity_cover=
+- =rgflux::pair_network::transmitted_pafi_rate=
+
+*** =ring=
+
+- =rgflux::ring=
+- =rgflux::ring::BeadSample=
+- =rgflux::ring::BeadSample::beads=
+- =rgflux::ring::BeadSample::effective_samples=
+- =rgflux::ring::BeadSample::profile=
+- =rgflux::ring::BeadSample::step_error=
+- =rgflux::ring::BeadSample::tau=
+- =rgflux::ring::BeadSample::time_step=
+- =rgflux::ring::CartesianLayout=
+- =rgflux::ring::CartesianLayout::Cartesian=
+- =rgflux::ring::CartesianLayout::Cartesian::atoms=
+- =rgflux::ring::CartesianLayout::NonCartesian=
+- =rgflux::ring::CartesianLayout::Unknown=
+- =rgflux::ring::CartesianLayout::Wrapped=
+- =rgflux::ring::CartesianLayout::fmt=
+- =rgflux::ring::RingCon=
+- =rgflux::ring::RingCon::beads=
+- =rgflux::ring::RingCon::masses=
+- =rgflux::ring::RingCon::orbit=
+- =rgflux::ring::RingPolymer=
+- =rgflux::ring::RingPolymer::action=
+- =rgflux::ring::RingPolymer::beads=
+- =rgflux::ring::RingPolymer::beta=
+- =rgflux::ring::RingPolymer::dof=
+- =rgflux::ring::RingPolymer::eval=
+- =rgflux::ring::RingPolymer::excluded_modes=
+- =rgflux::ring::RingPolymer::hbar=
+- =rgflux::ring::RingPolymer::hessian_vector=
+- =rgflux::ring::RingPolymer::layout=
+- =rgflux::ring::RingPolymer::masses=
+- =rgflux::ring::RingPolymer::new=
+- =rgflux::ring::RingPolymer::time_step=
+- =rgflux::ring::RingSettings=
+- =rgflux::ring::RingSettings::beta=
+- =rgflux::ring::RingSettings::default=
+- =rgflux::ring::RingSettings::hbar=
+- =rgflux::ring::RingSettings::masses=
+- =rgflux::ring::RingSettings::with_beta=
+- =rgflux::ring::RingSettings::with_hbar=
+- =rgflux::ring::RingSettings::with_masses=
+- =rgflux::ring::bead_study=
+- =rgflux::ring::centroid_hyperplane=
+- =rgflux::ring::centroid_path=
+- =rgflux::ring::collapsed=
+- =rgflux::ring::orbit_from_con=
+- =rgflux::ring::ring_path_from_con=
 
 *** =solid_prefactor=
 

@@ -21,6 +21,7 @@ Optional Cargo features (for example `cargo add rgflux --features rgpot`, or `ca
 - `lammpc`: enables `engine::lammpc::LammpcEngine`, `LammpcConfig`, and `MASS_VELOCITY_TO_EV` over `liblammpc` (`lammpc_session_*`), and needs the `capnp` command-line tool at build time.
 - `readcon`: enables `ohtst::OccupancySites::from_con_frame` and `from_con`, which read the lattice sites and cell from a CON frame or file with `readcon-core`.
 - `readcon-db`: enables `ohtst::OccupancySites::from_corpus`, which reads them from a frame of a `readcon-db` corpus. It implies `readcon`.
+- `pafi-python`: builds the `pafi-dimer-coverage` binary and the `pafi-vacancy-coverage` `pyo3` benchmark example and runs the NumPy/SciPy PAFI result-regeneration gate in `tests/pafi_coverage_gates.rs` (`bench/pafi/requirements.txt`).
 
 ## Documentation
 
@@ -69,6 +70,8 @@ fn main() -> Result<(), rgflux::FluxError> {
 The default, `capi`, `rgpot`, and `rgpot-session` feature sets do not need an
 external MD library. `rgpot-session` needs the `capnp` command-line tool:
 
+The `rgpot` feature compiles rgpot's `EAMTablePot` for `RgpotSurface::from_eam_table_file` and `from_eam_table_memory`. Set `RGPOT_DIR` to the rgpot repository root or its `CppCore` directory, or run `ci/fetch_rgpot_cpp.sh`, which fetches the pin. When `RGPOT_DIR` is unset, the build uses that fetched tree when it is already at the pin, and otherwise reuses an existing cargo git checkout of the pin.
+
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
@@ -91,6 +94,7 @@ export LAMMPC_LIB_DIR=/path/to/lammpc/lib
 export LD_LIBRARY_PATH="/path/to/lammpc/lib:/path/to/lammps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
+bash ci/fetch_rgpot_cpp.sh
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
 ```
 

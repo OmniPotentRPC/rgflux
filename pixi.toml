@@ -32,7 +32,7 @@ platforms = ["linux-64", "osx-arm64"]
 [feature.docs.dependencies]
 capnproto = "*"
 emacs = ">=30"
-python = ">=3.12"
+python = ">=3.12,<3.16"
 rust = "1.97.*"
 
 [feature.docs.pypi-dependencies]
@@ -40,8 +40,16 @@ meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.1
 sphinxcontrib-bibtex = ">=2.6"
 
 [feature.docs.tasks]
-rustdoc = { cmd = "mkdir -p target/empty-libs && LAMMPC_LIB_DIR=\"$PWD/target/empty-libs\" cargo doc --locked --no-deps --all-features" }
 docbld = { cmd = "sphinx-build -W --keep-going -n docs/source docs/build", depends-on = ["rustdoc"] }
+
+[feature.docs.tasks.rustdoc]
+cmd = "bash ci/fetch_rgpot_cpp.sh && mkdir -p target/empty-libs && LAMMPC_LIB_DIR=\"$PWD/target/empty-libs\" cargo doc --locked --no-deps --all-features"
+
+# Remove with rand 0.10. rand 0.9 names a site that is gone:
+# https://github.com/rust-random/rand/pull/1692
+[feature.docs.tasks.rustdoc.env]
+RUSTC_BOOTSTRAP = "1"
+RUSTDOCFLAGS = "-Z unstable-options --extern-html-root-takes-precedence --extern-html-root-url rand=https://docs.rs/rand/0.9/ --extern-html-root-url rand_core=https://docs.rs/rand_core/0.9/"
 
 [environments]
 default = { solve-group = "default" }
