@@ -264,7 +264,7 @@ Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \
 | Field | Type | Default | Constraint / Meaning |
 |---|---|---|---|
 | =rel_tol= | =f64= | =1e-10= | Relative width \((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\) at which =solve_capacity_pcg= stops. Finite and above 0, else =InvalidConfig= |
-| =max_iters= | =usize= | =10_000= | Largest number of conjugate gradient iterations. With =0= the start vector is bounded and not changed |
+| =max_iters= | =usize= | =10_000= | Largest number of conjugate gradient iterations, those after a new start from the residual of \(h\) included. With =0= the start vector is bounded and not changed |
 | =check_period= | =usize= | =0= | Compute the bounds every =check_period= iterations. =0= computes them when an estimate of their width falls below the target, and then also tries the 113-bit bounds before the last iteration |
 | =preconditioner= | =CapacityPreconditioner= | =Jacobi= | =SpanningTree= is the better choice when the conductances span many orders of magnitude |
 
@@ -403,7 +403,7 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =network::fit_reversible_rates= | State count, =RateEdge= slice with errors on all edges or on none, and =NetworkConfig= | =ReversibleFit=, the weighted least-squares rates in detailed balance. Estimates the free energies when they are not given |
 | =network::fit_reversible_counts= | Residence time per state, =(from, to, jumps)= slice, and =NetworkConfig= | =ReversibleFit=, the maximum-likelihood reversible rates of the observed trajectories; example in =howto.org= |
 | =network::shortest_resistance_forest= | =CapacityNetwork= | =SpanningForest= along the paths of least total resistance \(\sum 1/c_e\) to the boundary. =NotConnected= when an interior vertex has no path to it |
-| =network::solve_capacity_pcg= | =CapacityNetwork=, =SpanningForest=, mutable start vector \(h\), and =CapacityPcgConfig= | =CapacitySolveResult=. Improves \(h\) in place until the bounds meet =rel_tol=. Running out of iterations is not an error: read =certified=. Runnable guide in =howto.org= |
+| =network::solve_capacity_pcg= | =CapacityNetwork=, =SpanningForest=, mutable start vector \(h\), and =CapacityPcgConfig= | =CapacitySolveResult=. Improves \(h\) in place until the bounds meet =rel_tol=. Running out of iterations, or of the accuracy of 64-bit numbers, is not an error: read =certified=. Runnable guide in =howto.org= |
 | =network::capacity_bracket_f64= | =CapacityNetwork=, any \(h\) with the boundary values, =SpanningForest=, and =compute_dual= | =CapacityBracket= in =f64= with outward rounding. =compute_dual= adds the bound from a conserved flow, which stays positive for a poor \(h\) |
 | =network::capacity_bracket_wide= | As =capacity_bracket_f64= | The same bounds in 113-bit arithmetic, for a width that =f64= rounding would dominate |
 | =network::star_mesh_capacity_ledger= | =CapacityNetwork= and =mixed_pivot= | =StarMeshCapacity= by elimination, with no start vector and no tolerance. =mixed_pivot= sums the pivots in 113 bits, for narrower bounds. =NonFinite= when a value leaves the normal range of =f64= or no path joins the low and the high side |
