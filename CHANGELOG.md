@@ -7,29 +7,124 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
-## [Unreleased]
+## [3.2.0] - 2026-12-30
+
+### Security
+
+- The =pafi-python= feature builds against PyO3 0.29, which fixes RUSTSEC-2026-0176 and RUSTSEC-2026-0177.
 
 ### Added
 
-- =rgflux::ring= samples a ring polymer with PAFI. =RingPolymer= wraps any =PointSurface=, =centroid_path= and =centroid_hyperplane= constrain the centroid, and =bead_study= repeats the profile at each bead count. With the =readcon= feature, =orbit_from_con= and =ring_path_from_con= read instanton orbits. =PafiConfig::com_atoms= names the atom count for centre-of-geometry removal.
-- =pafi_frames= and =pafi_truncated= sample one PAFI plane on every frame of a path, from =FramePath::frame_planes= and =FramePath::truncated_planes=.
-  Each frame is relaxed in its plane and the profile is integrated against the energy of those minima.
-  =FrameAverage= holds each result.
-  =PafiConfig::relax_tol=, =jump_tol= and =window= control the relaxation and the windowed jump test.
-  =flat_hyperplane_gradient= and =harmonic_mask_shift= give the flat-plane derivative and the shift between a masked and a full-tangent barrier.
-- =pafi_transmission= and =pafi_frame_transmission= shoot the dividing plane of a PAFI profile in both time directions.
-  =pafi_plane= rebuilds the spline plane.
-  =TransmissionCoefficient::scores= keeps the score of each shot, =transmitted_pafi_rate= applies =κ= to a rate, and =DefectPairConfig::transmission= opts the defect-pair rates into this shooting.
-- =HyperplaneConstraint= gains =orthogonal_to=, =orthogonal_rate=, =orthonormal_basis= and =project_out=.
-  =RigidPlane= and =uniform_translations= hold rigid directions beside a plane.
-- The C ABI exports =rgflux_pafi_transmission= and =rgflux_pafi_transmission_config_default= (ABI minor 3).
-  =rgflux_caps_t= and =rgflux_ops_t= grow at their end, and the Fortran module binds both.
-- =SurrogateCalibration::try_shift=, =try_shift_error= and =try_spread= check the feature row and the result.
+- =HyperplaneConstraint= gains =orthogonal_to=, =orthogonal_rate=, =orthonormal_basis= and =project_out=, and =RigidPlane= keeps a plane together with the rigid directions it drops.
+  =uniform_translations= builds the three uniform translations of a Cartesian cell.
+- =pafi_frames= samples one Projected Average Force Integrator (PAFI) plane on every frame of a band, with planes from =FramePath::frame_planes= (and =FramePath::truncated_planes= for truncated planes).
+  A frame's normal is the unit tangent of the parabola through it and its two neighbours in chord arc length, and its =dn/ds= the same derivative of the normals (=FramePlanes=).
+  Both are second order in the spacing, and a reversed band gives the same planes.
+  Each frame is relaxed in its plane to =relax_tol=, its chain starts at that minimum =x*_k=, and with =g = (∇E · n)(1 - ψ)= the profile is =F_k = E*_k - E*_0= plus the trapezoid of =⟨g⟩ - g(x*_k)=, so the zero-temperature part stays exact at any spacing.
+  =PafiConfig::max_jump=, =jump_tol= and =window= are the =MaxJumpThresh= test of Swinburne's PAFI: every =window= samples the chain is relaxed in its plane, and when an atom ends further than =max_jump= from the minimum of the plane, in the basin of another state that the plane also cuts, those samples are dropped and the chain goes back to where the last kept window ended.
+  A plane that keeps no window in its first pass halves its window and starts again, thermalizing in windows too, and goes on halving, up to four times, while it drops more windows than it keeps.
+  =FrameAverage= stores the =HyperplaneAverage= of each frame with its plane, the energy and =∇E · n= where its chain starts, the widest atom excursion, and the dropped windows.
+  =flat_hyperplane_gradient= and =harmonic_mask_shift= compute the flat-plane derivative and the shift between a masked and a full-tangent barrier.
+  =PafiConfig::window= above zero runs the same windowed chain in =average_hyperplane=, which counts the dropped windows in =HyperplaneAverage::rejected=.
+- =rgflux::network= adds complementary Dirichlet and Thomson capacity enclosures (=capacity_bracket_f64=, =capacity_bracket_wide=), adaptive preconditioned conjugate gradient stopping (=solve_capacity_pcg=), and subtraction-free star-mesh capacity ledgers (=star_mesh_capacity_ledger=) over =CapacityNetwork=.
+- =rgflux::ring= wraps any =PointSurface= as a ring polymer (=RingPolymer=), which is itself a =PointSurface=.
+  =pafi_profile= samples its centroid-hyperplane potential of mean force, the static centroid quantum transition state theory free energy, not a ring-polymer molecular dynamics rate.
+  =centroid_hyperplane= builds the centroid constraint as a =Hyperplane=.
+  The spring uses the caller's =beta=, =hbar= and real masses.
+  =bead_study= repeats the profile at each requested bead count, rejects time steps above the image-local Gershgorin stiffness bound, and reports the caller's effective step.
+  =centroid_path= repeats a physical path onto every bead.
+  With the =readcon= feature, =orbit_from_con= and =ring_path_from_con= read a =.con= of one frame per bead as an instanton orbit.
+  =PafiConfig::com_atoms= names the atom count for centre-of-geometry removal.
+  A ring of more than one bead refuses that removal.
+- Add =RgpotSurface::from_eam_table_file= and =RgpotSurface::from_eam_table_memory=, which construct an in-process =rgpot::EAMTablePot= from an Embedded Atom Method (EAM) DYNAMO table or from one-element tabulated arrays. Set =RGPOT_DIR= to the rgpot repository root or its =CppCore= directory, or run =ci/fetch_rgpot_cpp.sh=, which fetches the pin. When =RGPOT_DIR= is unset, the build uses that fetched tree when it is already at the pin, and otherwise reuses an existing cargo git checkout of the pin. =dr=, =drho= and =cutoff= must be finite and positive, knot values must be finite, and the bridge refuses an index =x*(1/step)+1= outside =int= range before =EAMTablePot= is constructed. Each density cubic is bounded by its Bernstein control points. A critical-point sample may raise that bound while leaving the control-point bound intact. Evaluation refuses a summed density whose place index exceeds =int= range, instead of returning a wrong finite energy.
+- PAFI rates now have a system-agnostic Bennett-Chandler correction: =pafi_transmission= shoots constrained-equilibrium samples retained on the maximum-free-energy plane, given as =dividing_plane=, in both time directions and reports =κ=, its block error, =TransmissionCoefficient::scores= for each shot and shot counts.
+  =pafi_plane= rebuilds the spline plane of =pafi_profile=, and =pafi_frame_transmission= takes the plane of =pafi_frames=.
+  =transmitted_pafi_rate= applies =κ= to a rate and its logarithmic error.
+  =DefectPairConfig::transmission= opts the defect-pair rates into this shooting; without it they keep =DefectPairConfig::shooting=.
+  =defect_pair_rates= and the V_iv near-shell ledger apply the same class =κ= to both directions and propagate =(σ_κ/κ)²= in the logarithmic rate draws.
+  The C ABI exposes the same operation as =rgflux_pafi_transmission= and =rgflux_pafi_transmission_config_default= (ABI minor 3), extending =rgflux_caps_t= and =rgflux_ops_t= at their end, and the Fortran module binds both.
+  It reads the config version first and answers =RGFLUX_ABI_MISMATCH= for another major or a minor outside 3 up to the library's, and it refuses a maximum at the first or last plane, as =pafi_transmission= does.
+
+  A 32-shot 300 K smoke calculation is recorded in =benchmarks/defect_pair_kappa_smoke.csv= for the isolated translation and the three highest-sensitivity near-shell classes.
+  These short estimates are diagnostics for BenchBot's full campaign, not converged rate data.
+
+### Changed
+
+- Depend on =rgsafemath-core= 0.20 and =rgsaddle= 3.7, and delegate 113-bit outward interval arithmetic in =network::capacity= to =rgsafemath_core::{Binary128, Binary128Interval}=.
 
 ### Fixed
 
-- =balanced_barriers= scales its inverse-variance weights by the smaller error, and =balanced_barriers= and =anchored_barriers= refuse a result that is not finite.
-- The near-shell hop classes that carry the weight of the copper V_iv have PAFI free-energy rates on own-frame planes in =benchmarks/defect_pair_network_pafi.csv=, and =benchmarks/defect_pair_network_sensitivity.csv= ranks the classes.
+- =balanced_barriers= weights its two barriers by inverse variances scaled by the smaller error, so small positive errors no longer overflow, and =balanced_barriers= and =anchored_barriers= refuse a result that is not finite.
+  =SurrogateCalibration::try_shift=, =try_shift_error= and =try_spread= check the feature row and the result; =shift=, =shift_error= and =spread= keep their signatures.
+- =pafi_frames= constrains the full path tangent.
+
+  Replacing that full path tangent with a masked normal defines a different plane, and that made the barrier depend on the share.
+  The chain samples the Euclidean measure on =(x - X) · ν = 0=.
+  With =τ = dX/dr= and =ν= the unit constraint normal, that free energy has
+
+  : dF/dr = ⟨ (∇E · ν) (τ · ν - (x - X) · dν/dr) ⟩.
+
+  When =ν= is the unit tangent and =r= its arc length, =τ · ν = 1= and this is the multiply form LAMMPS =fix pafi= averages, =⟨(∇E · n)(1 - ψ)⟩= (Swinburne and Marinica, Phys. Rev. Lett. 120, 135503 (2018), doi:10.1103/PhysRevLett.120.135503).
+  Truncating =τ= and renormalizing gives a different =ν=.
+  On a harmonic transverse well the two barriers differ by =(kT/2) ln[(c_s(τ)/c_s(ν))(c_m(ν)/c_m(τ))]=, with =c(n) = nᵀ H⁻¹ n= from =det(H restricted to n⊥) = det(H) c(n)=.
+  =harmonic_mask_shift= is that map.
+  This map requires both planes to pass through the same points.
+  A masked normal that is off the force direction lets the minimum slide off the path, and the energy of that slide is =E(path) - E(minimum)=.
+
+  A component of the normal along a rigid translation couples the plane to a uniform drift, so =HyperplaneConstraint::orthogonal_to= removes those directions by modified Gram-Schmidt and drops a row only inside Higham's =γ_d= roundoff bound.
+  The estimator uses the same unit normal.
+  The integrated autocorrelation time widens the error bar when more atoms are constrained and leaves the mean unchanged.
+
+  =pafi_truncated= builds the old truncated planes.
+  The rows already in =benchmarks/defect_pair_pafi_frames.csv= are that coordinate, including 84.2±4.8 meV on 65 atoms, 80.2±4.6 meV on 340, and 73.4±4.7 meV on 2678.
+
+  The full tangent gives 0.089813±0.011244 eV on a 257-atom Mishin cell with seven images and 400 samples at a step of 0.05.
+  Shares 0.90, 0.95 and 0.99 (on 20, 36 and 111 atoms) correct to 0.091104, 0.083510 and 0.087024 eV, inside three combined standard errors of that barrier.
+  Share 1 reproduces it, and every window was kept.
+- A PAFI plane sampled with the windowed chain scales the correction term =ψ= with the parameter of the path.
+  Without rigid directions to drop, a non-unit tangent kept its stored tangent and curvature as given, so rescaling the parameter by =k= changed =ψ= by =k²=.
+  The plane now takes its unit normal, =τ · ν= and =dν/ds= from the stored tangent whatever the directions, keeping the mean =ψ= invariant under parameter rescaling.
+- The PAFI barrier of the isolated translation no longer depends on the frame its band is built in or the way the band is traversed.
+  At 300 K the earlier estimator gave 86.2±5.0 meV in the frame of the campaign and 95.6 and 95.5 meV in two others, and the causes were in the method.
+  The plane of a frame was normal to the chord into it, so a band traversed the other way had other planes, and each plane was tilted by half the angle the path turned over that chord, which moves the thermal part of the barrier at first order.
+  The trapezoid of the full gradient over thirteen frames missed the zero-temperature barrier of 90.37 meV by 2 to 6 meV, by an amount that depended on the normal (84.3, 88.6 and 87.6 meV with the incoming chord, the outgoing chord and their bisector).
+  Near the saddle the planes also cut the basin of an interstitial 0.9 Å away and up to 85 meV below the minimum of the plane; a chain reached it within tens of time units and then averaged over it.
+  Normals on every atom let the elastic far field take up the projection while the defect slid back.
+  Chains also started cold, the Euler-Maruyama step widened the wells at first order in the step, and block means of short correlated series gave errors that were too small.
+  =pafi_frames= with the jump test removes each of these.
+  =benchmarks/defect_pair_pafi_frames.csv= rates the isolated translation at 300 K in the 13³ cell on the as-built band, on the same band traversed the other way, and on the bands to (3,-1,0) and (3,0,1), at overdamped steps of 0.1 and 0.2 with a mobility of 0.2, on the 340 atoms that carry 95 % of the summed squared steps.
+  The forward barriers are 77.1 to 85.3 meV at 0.1, a mean of 82.0±2.3 meV with χ² 1.4 on 3 degrees of freedom, and 78.2 to 95.5 meV at 0.2, a mean of 84.8±2.3 meV with χ² 9.9 on 3.
+  A second seed gives 83.1±5.6 meV, and all nine agree with χ² 12.1 on 8 about 83.4±1.6 meV.
+  The minima of the planes put the zero-temperature barrier at 92.1 meV.
+  =pafi_frames_agree_across_frames= checks the file, and =defect_pair_pafi_frames_planes.csv= stores every plane.
+  The campaign uses its own frame, like every class: 80.2±4.6 meV at 300 K. Planes give 84.2±4.8 meV on the 65 atoms carrying 90 % of the steps and 73.4±4.7 meV on the 2678 carrying 99 %, with the same noise as the campaign frame, so the barrier falls as a plane takes in more of the far field.
+- OH-TST pilots use the relative tolerance =SERIES_FLAT_TOL= (replacing the fixed 1e-30 variance floor) to detect constant records when computing correlation times and block widths.
+- The EAM table density bound no longer depends on the compiler when deciding whether a place index fits in an int.
+  Fused multiply-add lowered that bound by one ulp on Ubuntu 26.04's default =g++= for x86-64-v3. Those builds then accepted tables other builds refuse.
+  =eam_table_bound.cc= defines the bound and compiles with =-ffp-contract=off=.
+- Near-shell hop classes that dominate the copper V_iv now have PAFI free-energy rates beside those of the barrier-shift model.
+  =benchmarks/defect_pair_network_sensitivity.csv= ranks every hop class inside the census radius by =dV/d ln k= of the 30 Å cell-decay volume, by central differences of 0.1 in =ln k= on both directions of the class.
+  Classes are taken in that order until the first-order shift estimate =spread * sum |dV/d ln k|= over the rest is below the smaller Table 1 error (21, 15 and 10 Ω at 300, 500 and 700 K).
+  With the spread of 0.576 in =ln k= from the eight recorded PAFI rows that selects 18, 27 and 35 of 162, 166 and 166 classes.
+  Later passes rated 19 more classes at 300 K and 13 more at 700 K.
+  The largest sensitivities, 8.8, 10.3 and 10.4 Ω per unit =ln k=, are translations into the spontaneous (3,3,0) state.
+  =benchmarks/defect_pair_network_pafi.csv= records the rates: 37, 27 and 48 hop classes and the isolated translation and rotation at each temperature, all rated, in the 13³ cell on the Table 1 lattices.
+  Each class's saddle is searched again as in the network campaign.
+  A climbing band of thirteen images with energy-weighted springs joins the bound state, the verified dimer saddle (the band top for one class at 300 and one at 500 K) and the relaxed target basin; a band into recombination ends 0.3 Å past the saddle.
+  Bands are kept at a force of at most 0.01 eV/Å.
+  =pafi_frames= samples a plane on every frame of the band with the jump test, as for the isolated translation in =benchmarks/defect_pair_pafi_frames.csv= at the step of 0.2, until the barrier error is at most 0.2 kT, or four passes.
+  One path gives both directions: the forward barrier above the reactant and =FreeEnergyProfile::reverse_barrier= above the last plane, each with the attempt frequency from the curvature at its end.
+  A direction runs at =k_kind (nu/nu_iso) exp(-(F - F_iso)/kT)= against the isolated hop of the same kind.
+  The two barriers of a path should differ by the gap of its ends.
+  The isolated hop ends in a state equivalent to its start, and its forward barrier exceeds the back one by -0.0048, +0.0119 and -0.0011 eV translating and by -0.0236, -0.0394 and -0.0373 eV rotating; on the 31, 19 and 37 classes rated both ways the forward less the reverse barrier drifts from the zero-temperature gap of the ends by +0.018, +0.154 and -0.244 kT on average and 0.675, 0.617 and 0.605 kT in root mean square, a χ² of 36, 33 and 68 against their errors, where the earlier estimator gave 168, 79 and 135.
+  With that estimator four 300 K classes integrated again from the other end placed the drift past the dividing surface: the barriers read from the start of each integration agreed, and those read from its end did not.
+  =anchored_barriers= therefore keeps the forward barrier of each path and its error and puts the reverse barrier the zero-temperature gap below it, and the isolated hops take their forward barriers, so that a class and its reference are read alike.
+  The 6, 8 and 11 recombinations are rated one way only and keep their forward error.
+  Against the 37, 27 and 48 rated classes, one residual each from the mean over its directions, the barrier-shift model's =ln k= is off by 0.518, 0.372 and 0.440 in root mean square and by -0.1155, -0.0243 and -0.1370 on average, computed less model.
+  =calibrate_surrogate= fits that bias by weighted least squares with a Paule-Mandel scatter, -0.1902±0.0449, -0.0730±0.0458 and -0.1420±0.0602 with a scatter of 0.1994, 0.1303 and 0.3688.
+  Every class was rated again for =pafi_frames=: a first pass on 8 threads wrote 16 rows in 109.4 min, two of them 700 K classes with a plane that left the basin of the path in every window, and kept its 14 rated rows; with the window halving the other 104 jobs took 569.2 min.
+  The job time summed over the rows is 22.1, 18.7 and 44.2 h.
+- When a PAFI plane has not resolved its correlation time, =pafi_profile= still reports a reactant partition with no width if the sampled profile never rises above its first plane.
 
 ## [3.1.0] - 2026-12-25
 

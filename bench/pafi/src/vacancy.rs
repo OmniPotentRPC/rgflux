@@ -74,13 +74,11 @@ def evaluate(flat):
 "#
             ))
             .map_err(|error| pyo3::exceptions::PyValueError::new_err(error.to_string()))?;
-            let filename = CString::new("vacancy_surface.py").expect("literal");
-            let module_name = CString::new("vacancy_surface").expect("literal");
             let module = PyModule::from_code(
                 py,
                 source.as_c_str(),
-                filename.as_c_str(),
-                module_name.as_c_str(),
+                c"vacancy_surface.py",
+                c"vacancy_surface",
             )?;
             module.getattr("evaluate").map(Bound::unbind)
         })
