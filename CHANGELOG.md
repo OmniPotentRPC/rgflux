@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
+## [4.0.0] - 2026-12-30
+
+### Breaking
+
+- The default =preconditioner= of =CapacityPcgConfig= is =SpanningTree= instead of =Jacobi=. The defaults now also reach =rel_tol= on networks whose conductances span many orders of magnitude, where =Jacobi= could end with =certified= set to =false=. The bounds hold with either, and certified results agree within the same =rel_tol=, but their last digits, =iterations= and =checks= differ. To keep the old default, call =.with_preconditioner(CapacityPreconditioner::Jacobi)=. It can be faster on dense graphs and on large networks with conductances of similar size.
+- rgflux now uses rgmin 2.3, eindir-core 0.8 and rgpot-core 4.1. A program that uses rgflux with its feature =rgpot= together with rgmin 2.3 links again, and =EindirSurface= takes the objectives of rgmin 2.3. An objective built with eindir-core 0.6 no longer fits =EindirSurface=, and a potential of rgpot-core 3 no longer fits =RgpotSurface=.
+
+### Developer
+
+- =bench/pafi/analyze.py= writes =results.json= with an indent of 1, which keeps the file below 1 MiB with the same data.
+- CI runs =tests/ring_pafi.rs= in a release build. Its test =bead_study_tracks_the_partition_function= is compiled only without debug assertions, so no job ran it before.
+- The =public-api-docs= job fetches the rgpot sources with =ci/fetch_rgpot_cpp.sh= before it builds the inventory.
+- The =rustdoc= docs task fetches the rgpot sources with =ci/fetch_rgpot_cpp.sh= before it runs =cargo doc=.
+- The PAFI benchmark has a =Cargo.toml= beside its =Cargo.lock=, so the weekly dependency check covers both and =cargo build= replaces =build_native.py=. =serde_json= moves to 1.0.157, which closes three advisories.
+- The PAFI zero-width reactant-partition test runs only with =pafi-python=, the feature that builds =pafi-dimer-coverage=.
+  The EAM table test names the element type of its zero force array, so the library tests compile with every feature.
+  The documentation build copies rustdoc from =CARGO_TARGET_DIR= when that variable is set.
+- The dependency pin check allows two copies of =rgsafemath-core=, because =rgsaddle= and =rgmin= need different releases of it.
+- The dependency pin check now has unit tests for a rejected =[patch]= table.
+- The docs environment uses Python 3.12 through 3.15, which PyO3 0.29 can build against.
+  The retained reactant-partition error text in the PAFI coverage gates is compiled only with =pafi-python=.
+- The public API list in =docs/orgmode/reference.org= has the network capacity items of 3.2.0.
+- The reference, the how-to guide and the explanation cover the network capacity functions, with two examples that run in the tests.
+- The rgpot howto includes the copper table surface and its gradient from =examples/cu_vacancy_adaptive.rs= again.
+- The rustdoc of =md_session= and =rate= names items of rgpot-core and rgsaddle without a link.
+  Those links pointed at crates that the rgflux documentation does not build.
+
+### Fixed
+
+- =solve_capacity_pcg= no longer stops short of =rel_tol= because its updated residual has drifted from the residual of =h=. It compares the two when the bounds miss the tolerance, and starts again from the residual of =h= if they differ. Those iterations count towards =max_iters=. Before, it could end with =certified= set to =false= on groups of states with weak links between them, although a second call from the returned =h= met the tolerance.
+
+
 ## [3.2.0] - 2026-12-30
 
 ### Security
