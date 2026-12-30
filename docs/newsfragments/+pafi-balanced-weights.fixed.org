@@ -1,2 +1,0 @@
-=balanced_barriers= weights its two barriers by inverse variances scaled by the smaller error, so tiny positive errors no longer overflow, and =balanced_barriers= and =anchored_barriers= refuse a result that is not finite.
-=SurrogateCalibration::try_shift=, =try_shift_error= and =try_spread= check the feature row and the result; =shift=, =shift_error= and =spread= keep their signatures.

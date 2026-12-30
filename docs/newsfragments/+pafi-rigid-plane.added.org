@@ -1,2 +1,0 @@
-=HyperplaneConstraint= gains =orthogonal_to=, =orthogonal_rate=, =orthonormal_basis= and =project_out=, and =RigidPlane= keeps a plane together with the rigid directions it drops.
-=uniform_translations= builds the three uniform translations of a Cartesian cell.
