@@ -1,0 +1,3 @@
+# Large files that stay in the history, one blob on a line. A new one is refused.
+db928b4ff67a4e0be814af43e3de6f26e6f247a8 bench/pafi/results.json
+e85f101bcb59427b9ea9ce726ebfc201aa9350a1 bench/pafi/results.json
