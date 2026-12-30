@@ -86,13 +86,14 @@ pafi-python = ["dep:pyo3", "dep:rgpot-pair"]
 # `ci/check_dependency_pins.py` enforces this. rgmin follows the release
 # rgsaddle builds against, so the two share one copy of its types.
 rgsaddle = { version = "3.7", default-features = false }
-rgmin = { version = "2.2.1", default-features = false }
+rgmin = { version = "2.3", default-features = false }
 # The fractional wrap of the defect-pair and group-displacement modules.
 # rgsaddle and linkcell resolve the same release. Only the Rust API is used,
 # and without default features this library does not export its C functions.
 minimage = { version = "0.3.5", default-features = false }
-rgpot-core = { version = "3.8.0", optional = true }
-eindir-core = "0.6.0"
+rgpot-core = { version = "4.1.0", optional = true }
+# rgmin passes eindir-core types across its API, so the two move together.
+eindir-core = "0.8.1"
 ndarray = "0.17"
 # Compensated sums and dot products of the estimators and of the plane
 # sampler, and the angle between two plane normals.

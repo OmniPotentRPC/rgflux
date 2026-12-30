@@ -6,11 +6,11 @@ all-features = true
 
 [advisories]
 version = 2
-# Both crates come with rgconf 0.6; capnp also comes with rgpot-core 3.8 and
+# Both crates come with rgconf 0.6; capnp also comes with rgpot-core 4.1 and
 # is read directly by the `conf` and `lammpc` features. Remove an entry when
 # those versions move.
 ignore = [
-    { id = "RUSTSEC-2025-0143", reason = "capnp 0.20: safe code can only reach it by building a schema constant by hand, which no crate here does. The fix is in capnp 0.24, which rgconf 0.6 and rgpot-core 3.8 do not accept." },
+    { id = "RUSTSEC-2025-0143", reason = "capnp 0.20: safe code can only reach it by building a schema constant by hand, which no crate here does. The fix is in capnp 0.24, which rgconf 0.6 and rgpot-core 4.1 do not accept." },
     { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1: only its AVX-512 backend is affected, and 4.1 builds that backend with nightly compilers only." },
 ]
 
