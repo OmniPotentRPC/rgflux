@@ -545,7 +545,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2507 qualified public item paths.
+This inventory lists 2553 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -1834,6 +1834,38 @@ This inventory lists 2507 qualified public item paths.
 - =rgflux::network::BalanceTest::largest_shift=
 - =rgflux::network::BalanceTest::p_value=
 - =rgflux::network::BalanceTest::statistic=
+- =rgflux::network::CapacityBracket=
+- =rgflux::network::CapacityBracket::dual_defect_hi=
+- =rgflux::network::CapacityBracket::hi=
+- =rgflux::network::CapacityBracket::lo=
+- =rgflux::network::CapacityBracket::relative_ok=
+- =rgflux::network::CapacityBracket::relative_width=
+- =rgflux::network::CapacityBracket::thomson_lo=
+- =rgflux::network::CapacityNetwork=
+- =rgflux::network::CapacityNetwork::boundary=
+- =rgflux::network::CapacityNetwork::c=
+- =rgflux::network::CapacityNetwork::n=
+- =rgflux::network::CapacityNetwork::new=
+- =rgflux::network::CapacityNetwork::u=
+- =rgflux::network::CapacityNetwork::v=
+- =rgflux::network::CapacityPcgConfig=
+- =rgflux::network::CapacityPcgConfig::check_period=
+- =rgflux::network::CapacityPcgConfig::default=
+- =rgflux::network::CapacityPcgConfig::max_iters=
+- =rgflux::network::CapacityPcgConfig::preconditioner=
+- =rgflux::network::CapacityPcgConfig::rel_tol=
+- =rgflux::network::CapacityPcgConfig::with_check_period=
+- =rgflux::network::CapacityPcgConfig::with_max_iters=
+- =rgflux::network::CapacityPcgConfig::with_preconditioner=
+- =rgflux::network::CapacityPcgConfig::with_rel_tol=
+- =rgflux::network::CapacityPreconditioner=
+- =rgflux::network::CapacityPreconditioner::Jacobi=
+- =rgflux::network::CapacityPreconditioner::SpanningTree=
+- =rgflux::network::CapacitySolveResult=
+- =rgflux::network::CapacitySolveResult::bracket=
+- =rgflux::network::CapacitySolveResult::certified=
+- =rgflux::network::CapacitySolveResult::checks=
+- =rgflux::network::CapacitySolveResult::iterations=
 - =rgflux::network::Generator=
 - =rgflux::network::Generator::columns=
 - =rgflux::network::Generator::offsets=
@@ -1895,6 +1927,15 @@ This inventory lists 2507 qualified public item paths.
 - =rgflux::network::ReversibleFit::free_energies=
 - =rgflux::network::ReversibleFit::free_energy_errors=
 - =rgflux::network::ReversibleFit::test=
+- =rgflux::network::SpanningForest=
+- =rgflux::network::SpanningForest::parent_edge=
+- =rgflux::network::SpanningForest::postorder=
+- =rgflux::network::StarMeshCapacity=
+- =rgflux::network::StarMeshCapacity::fill_updates=
+- =rgflux::network::StarMeshCapacity::hi=
+- =rgflux::network::StarMeshCapacity::lo=
+- =rgflux::network::StarMeshCapacity::narrow_work=
+- =rgflux::network::StarMeshCapacity::wide_work=
 - =rgflux::network::StateKind=
 - =rgflux::network::StateKind::Absorbing=
 - =rgflux::network::StateKind::Active=
@@ -1912,8 +1953,13 @@ This inventory lists 2507 qualified public item paths.
 - =rgflux::network::WalkEnd::StepLimit=
 - =rgflux::network::WalkEnd::Trapped=
 - =rgflux::network::build_rate_table=
+- =rgflux::network::capacity_bracket_f64=
+- =rgflux::network::capacity_bracket_wide=
 - =rgflux::network::fit_reversible_counts=
 - =rgflux::network::fit_reversible_rates=
+- =rgflux::network::shortest_resistance_forest=
+- =rgflux::network::solve_capacity_pcg=
+- =rgflux::network::star_mesh_capacity_ledger=
 
 *** =npt=
 
