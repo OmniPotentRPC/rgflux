@@ -68,6 +68,7 @@
 //! - [`pair_network`]: symmetry-resolved kinetic network of a mobile defect
 //!   next to a fixed one.
 //! - [`solid_prefactor`]: Vineyard analysis on the atom-strain coordinate.
+//!   The module is [`rgsaddle::solid_prefactor`].
 //!
 //! ## Quick example
 //!
@@ -133,7 +134,7 @@ pub mod opes;
 pub mod pafi;
 pub mod pair_network;
 pub mod ring;
-pub mod solid_prefactor;
+pub use rgsaddle::solid_prefactor;
 pub mod stats;
 
 #[cfg(feature = "conf")]

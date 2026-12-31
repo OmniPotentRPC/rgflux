@@ -44,7 +44,7 @@ the Org files under `docs/orgmode/`.
 - `cu_reference`: the vacancy mobility of copper beside Table II of Daw and Chandross, <https://doi.org/10.1103/PhysRevMaterials.5.043603>. `run_npt_lattice` measures the lattice constant at a temperature on any `ForceSurface`, for example a table of the embedded-atom method read by `rgpot-core`, and `cu_vacancy_comparison` converts the total rate of a vacancy to a mobility with it.
 - `defect_pair`: saddles and finite-temperature rates of a defect pair.
 - `pair_network`: symmetry-resolved kinetic network of a mobile defect next to a fixed one.
-- `solid_prefactor`: Vineyard analysis on the atom-strain coordinate.
+- `solid_prefactor`: Vineyard analysis on the atom-strain coordinate. The module is `rgsaddle::solid_prefactor`.
 
 ## Quick example
 
