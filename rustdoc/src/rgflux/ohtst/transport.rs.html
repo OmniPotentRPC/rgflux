@@ -336,433 +336,443 @@
 <a href=#334 id=334 data-nosnippet>334</a>        };
 <a href=#335 id=335 data-nosnippet>335</a>        <span class="kw">let </span>l = inverse_root.dot(<span class="kw-2">&amp;</span>m_root).dot(<span class="kw-2">&amp;</span>inverse_root);
 <a href=#336 id=336 data-nosnippet>336</a>        <span class="kw">let </span>(values, <span class="kw">_</span>) = exact_eigh(l.view())<span class="question-mark">?</span>;
-<a href=#337 id=337 data-nosnippet>337</a>        size += <span class="number">2.0 </span>* values.iter().map(|x| x.ln().powi(<span class="number">2</span>)).sum::&lt;f64&gt;();
-<a href=#338 id=338 data-nosnippet>338</a>        <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="self">Self </span>{
-<a href=#339 id=339 data-nosnippet>339</a>            from: mean_a,
-<a href=#340 id=340 data-nosnippet>340</a>            to: mean_b,
-<a href=#341 id=341 data-nosnippet>341</a>            basis,
-<a href=#342 id=342 data-nosnippet>342</a>            excess: l - Array2::&lt;f64&gt;::eye(rank),
-<a href=#343 id=343 data-nosnippet>343</a>            size,
-<a href=#344 id=344 data-nosnippet>344</a>        }))
-<a href=#345 id=345 data-nosnippet>345</a>    }
-<a href=#346 id=346 data-nosnippet>346</a>}
-<a href=#347 id=347 data-nosnippet>347</a>
-<a href=#348 id=348 data-nosnippet>348</a><span class="kw">impl </span>Affine {
-<a href=#349 id=349 data-nosnippet>349</a>    <span class="doccomment">/// The Gaussian map from the samples `fit_a` of `a` to the samples
-<a href=#350 id=350 data-nosnippet>350</a>    /// `pulled` of `b` carried back onto `a`, shrunk toward the identity
-<a href=#351 id=351 data-nosnippet>351</a>    /// when [`GaussianTransport::shrink_to_rigid`] is set, or `None` when a
-<a href=#352 id=352 data-nosnippet>352</a>    /// fitted covariance is not positive definite.
-<a href=#353 id=353 data-nosnippet>353</a>    </span><span class="kw">fn </span>fit(
-<a href=#354 id=354 data-nosnippet>354</a>        gaussian: <span class="kw-2">&amp;</span>GaussianTransport,
-<a href=#355 id=355 data-nosnippet>355</a>        a: <span class="kw-2">&amp;</span>Hyperplane,
-<a href=#356 id=356 data-nosnippet>356</a>        held: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
-<a href=#357 id=357 data-nosnippet>357</a>        fit_a: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
-<a href=#358 id=358 data-nosnippet>358</a>        pulled: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
-<a href=#359 id=359 data-nosnippet>359</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt;, SaddleError&gt; {
-<a href=#360 id=360 data-nosnippet>360</a>        gaussian.check()<span class="question-mark">?</span>;
-<a href=#361 id=361 data-nosnippet>361</a>        <span class="kw">if </span>fit_a.len() &lt; <span class="number">2 </span>|| pulled.len() &lt; <span class="number">2 </span>{
-<a href=#362 id=362 data-nosnippet>362</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(SaddleError::Invalid(
-<a href=#363 id=363 data-nosnippet>363</a>                <span class="string">"a Gaussian transport map needs two fitting samples on each plane"</span>.into(),
-<a href=#364 id=364 data-nosnippet>364</a>            ));
-<a href=#365 id=365 data-nosnippet>365</a>        }
-<a href=#366 id=366 data-nosnippet>366</a>        <span class="kw">let </span><span class="kw-2">mut </span>constraints: Vec&lt;Array1&lt;f64&gt;&gt; = Vec::new();
-<a href=#367 id=367 data-nosnippet>367</a>        <span class="kw">for </span>direction <span class="kw">in </span>std::iter::once(a.normal().to_owned()).chain(held.iter().cloned()) {
-<a href=#368 id=368 data-nosnippet>368</a>            <span class="kw">let </span><span class="kw-2">mut </span>v = direction;
-<a href=#369 id=369 data-nosnippet>369</a>            project_out(<span class="kw-2">&amp;mut </span>v, <span class="kw-2">&amp;</span>constraints);
-<a href=#370 id=370 data-nosnippet>370</a>            <span class="kw">let </span>norm = v.dot(<span class="kw-2">&amp;</span>v).sqrt();
-<a href=#371 id=371 data-nosnippet>371</a>            <span class="kw">if </span>norm &gt; <span class="number">1.0e-10 </span>{
-<a href=#372 id=372 data-nosnippet>372</a>                constraints.push(v / norm);
-<a href=#373 id=373 data-nosnippet>373</a>            }
-<a href=#374 id=374 data-nosnippet>374</a>        }
-<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(change) = Change::fit(gaussian, <span class="kw-2">&amp;</span>constraints, fit_a, pulled)<span class="question-mark">? </span><span class="kw">else </span>{
-<a href=#376 id=376 data-nosnippet>376</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>);
-<a href=#377 id=377 data-nosnippet>377</a>        };
-<a href=#378 id=378 data-nosnippet>378</a>        <span class="kw">let </span>weight = <span class="kw">if </span>gaussian.shrink_to_rigid &amp;&amp; fit_a.len() &gt;= <span class="number">4 </span>&amp;&amp; pulled.len() &gt;= <span class="number">4 </span>{
-<a href=#379 id=379 data-nosnippet>379</a>            <span class="kw">let </span>counts = <span class="number">1.0 </span>/ fit_a.len() <span class="kw">as </span>f64 + <span class="number">1.0 </span>/ pulled.len() <span class="kw">as </span>f64;
-<a href=#380 id=380 data-nosnippet>380</a>            <span class="kw">let </span><span class="kw-2">mut </span>noise = Vec::with_capacity(<span class="number">2</span>);
-<a href=#381 id=381 data-nosnippet>381</a>            <span class="kw">for </span>set <span class="kw">in </span>[fit_a, pulled] {
-<a href=#382 id=382 data-nosnippet>382</a>                <span class="kw">let </span>(even, odd): (Vec&lt;Array1&lt;f64&gt;&gt;, Vec&lt;Array1&lt;f64&gt;&gt;) = (
-<a href=#383 id=383 data-nosnippet>383</a>                    set.iter().step_by(<span class="number">2</span>).cloned().collect(),
-<a href=#384 id=384 data-nosnippet>384</a>                    set.iter().skip(<span class="number">1</span>).step_by(<span class="number">2</span>).cloned().collect(),
-<a href=#385 id=385 data-nosnippet>385</a>                );
-<a href=#386 id=386 data-nosnippet>386</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(null) = Change::fit(gaussian, <span class="kw-2">&amp;</span>constraints, <span class="kw-2">&amp;</span>even, <span class="kw-2">&amp;</span>odd)<span class="question-mark">? </span>{
-<a href=#387 id=387 data-nosnippet>387</a>                    <span class="kw">let </span>halves = <span class="number">1.0 </span>/ even.len() <span class="kw">as </span>f64 + <span class="number">1.0 </span>/ odd.len() <span class="kw">as </span>f64;
-<a href=#388 id=388 data-nosnippet>388</a>                    noise.push(null.size * counts / halves);
-<a href=#389 id=389 data-nosnippet>389</a>                }
-<a href=#390 id=390 data-nosnippet>390</a>            }
-<a href=#391 id=391 data-nosnippet>391</a>            <span class="kw">if </span>noise.is_empty() || change.size &lt;= <span class="number">0.0 </span>{
-<a href=#392 id=392 data-nosnippet>392</a>                <span class="number">0.0
-<a href=#393 id=393 data-nosnippet>393</a>            </span>} <span class="kw">else </span>{
-<a href=#394 id=394 data-nosnippet>394</a>                <span class="kw">let </span>noise = noise.iter().sum::&lt;f64&gt;() / noise.len() <span class="kw">as </span>f64;
-<a href=#395 id=395 data-nosnippet>395</a>                (<span class="number">1.0 </span>- noise / change.size).max(<span class="number">0.0</span>)
-<a href=#396 id=396 data-nosnippet>396</a>            }
-<a href=#397 id=397 data-nosnippet>397</a>        } <span class="kw">else </span>{
-<a href=#398 id=398 data-nosnippet>398</a>            <span class="number">1.0
-<a href=#399 id=399 data-nosnippet>399</a>        </span>};
-<a href=#400 id=400 data-nosnippet>400</a>        <span class="self">Self</span>::shrunk(change, weight).map(<span class="prelude-val">Some</span>)
-<a href=#401 id=401 data-nosnippet>401</a>    }
-<a href=#402 id=402 data-nosnippet>402</a>
-<a href=#403 id=403 data-nosnippet>403</a>    <span class="doccomment">/// The map that carries `weight` of the fitted change: the mean shift
-<a href=#404 id=404 data-nosnippet>404</a>    /// scaled by it and `L` replaced by `I + weight (L - I)`.
-<a href=#405 id=405 data-nosnippet>405</a>    </span><span class="kw">fn </span>shrunk(change: Change, weight: f64) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, SaddleError&gt; {
-<a href=#406 id=406 data-nosnippet>406</a>        <span class="kw">let </span>rank = change.basis.nrows();
-<a href=#407 id=407 data-nosnippet>407</a>        <span class="kw">let </span>to = <span class="kw-2">&amp;</span>change.from + <span class="kw-2">&amp;</span>((<span class="kw-2">&amp;</span>change.to - <span class="kw-2">&amp;</span>change.from) * weight);
-<a href=#408 id=408 data-nosnippet>408</a>        <span class="kw">if </span>rank == <span class="number">0 </span>{
-<a href=#409 id=409 data-nosnippet>409</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="self">Self </span>{
-<a href=#410 id=410 data-nosnippet>410</a>                from: change.from,
-<a href=#411 id=411 data-nosnippet>411</a>                to,
-<a href=#412 id=412 data-nosnippet>412</a>                basis: change.basis,
-<a href=#413 id=413 data-nosnippet>413</a>                forward: Array2::zeros((<span class="number">0</span>, <span class="number">0</span>)),
-<a href=#414 id=414 data-nosnippet>414</a>                backward: Array2::zeros((<span class="number">0</span>, <span class="number">0</span>)),
-<a href=#415 id=415 data-nosnippet>415</a>                log_det: <span class="number">0.0</span>,
-<a href=#416 id=416 data-nosnippet>416</a>                weight,
-<a href=#417 id=417 data-nosnippet>417</a>            });
-<a href=#418 id=418 data-nosnippet>418</a>        }
-<a href=#419 id=419 data-nosnippet>419</a>        <span class="kw">let </span>(values, vectors) = exact_eigh(change.excess.view())<span class="question-mark">?</span>;
-<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">let </span>scaled = |f: <span class="kw-2">&amp;</span><span class="kw">dyn </span>Fn(f64) -&gt; f64| {
-<a href=#421 id=421 data-nosnippet>421</a>            <span class="kw">let </span><span class="kw-2">mut </span>out = vectors.clone();
-<a href=#422 id=422 data-nosnippet>422</a>            <span class="kw">for </span>(<span class="kw-2">mut </span>column, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>out.columns_mut().into_iter().zip(values.iter()) {
-<a href=#423 id=423 data-nosnippet>423</a>                column <span class="kw-2">*</span>= f(x);
-<a href=#424 id=424 data-nosnippet>424</a>            }
-<a href=#425 id=425 data-nosnippet>425</a>            out.dot(<span class="kw-2">&amp;</span>vectors.t())
-<a href=#426 id=426 data-nosnippet>426</a>        };
-<a href=#427 id=427 data-nosnippet>427</a>        <span class="prelude-val">Ok</span>(<span class="self">Self </span>{
-<a href=#428 id=428 data-nosnippet>428</a>            from: change.from,
-<a href=#429 id=429 data-nosnippet>429</a>            to,
-<a href=#430 id=430 data-nosnippet>430</a>            basis: change.basis,
-<a href=#431 id=431 data-nosnippet>431</a>            forward: scaled(<span class="kw-2">&amp;</span>|x| weight * x),
-<a href=#432 id=432 data-nosnippet>432</a>            backward: scaled(<span class="kw-2">&amp;</span>|x| <span class="number">1.0 </span>/ (<span class="number">1.0 </span>+ weight * x) - <span class="number">1.0</span>),
-<a href=#433 id=433 data-nosnippet>433</a>            log_det: values.iter().map(|x| (<span class="number">1.0 </span>+ weight * x).ln()).sum(),
-<a href=#434 id=434 data-nosnippet>434</a>            weight,
-<a href=#435 id=435 data-nosnippet>435</a>        })
-<a href=#436 id=436 data-nosnippet>436</a>    }
-<a href=#437 id=437 data-nosnippet>437</a>
-<a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">fn </span>apply(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span>Array1&lt;f64&gt;) -&gt; Array1&lt;f64&gt; {
-<a href=#439 id=439 data-nosnippet>439</a>        <span class="kw">let </span>y = q - <span class="kw-2">&amp;</span><span class="self">self</span>.from;
-<a href=#440 id=440 data-nosnippet>440</a>        <span class="kw">let </span>correction = <span class="self">self</span>.basis.t().dot(<span class="kw-2">&amp;</span><span class="self">self</span>.forward.dot(<span class="kw-2">&amp;</span><span class="self">self</span>.basis.dot(<span class="kw-2">&amp;</span>y)));
-<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.to + <span class="kw-2">&amp;</span>y + correction
-<a href=#442 id=442 data-nosnippet>442</a>    }
-<a href=#443 id=443 data-nosnippet>443</a>
-<a href=#444 id=444 data-nosnippet>444</a>    <span class="kw">fn </span>invert(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span>Array1&lt;f64&gt;) -&gt; Array1&lt;f64&gt; {
-<a href=#445 id=445 data-nosnippet>445</a>        <span class="kw">let </span>z = q - <span class="kw-2">&amp;</span><span class="self">self</span>.to;
-<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">let </span>correction = <span class="self">self</span>.basis.t().dot(<span class="kw-2">&amp;</span><span class="self">self</span>.backward.dot(<span class="kw-2">&amp;</span><span class="self">self</span>.basis.dot(<span class="kw-2">&amp;</span>z)));
-<a href=#447 id=447 data-nosnippet>447</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.from + <span class="kw-2">&amp;</span>z + correction
-<a href=#448 id=448 data-nosnippet>448</a>    }
-<a href=#449 id=449 data-nosnippet>449</a>}
+<a href=#337 id=337 data-nosnippet>337</a>        size += <span class="number">2.0
+<a href=#338 id=338 data-nosnippet>338</a>            </span>* values
+<a href=#339 id=339 data-nosnippet>339</a>                .iter()
+<a href=#340 id=340 data-nosnippet>340</a>                .map(|x| rgsafemath_core::ln_certified(<span class="kw-2">*</span>x).powi(<span class="number">2</span>))
+<a href=#341 id=341 data-nosnippet>341</a>                .sum::&lt;f64&gt;();
+<a href=#342 id=342 data-nosnippet>342</a>        <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="self">Self </span>{
+<a href=#343 id=343 data-nosnippet>343</a>            from: mean_a,
+<a href=#344 id=344 data-nosnippet>344</a>            to: mean_b,
+<a href=#345 id=345 data-nosnippet>345</a>            basis,
+<a href=#346 id=346 data-nosnippet>346</a>            excess: l - Array2::&lt;f64&gt;::eye(rank),
+<a href=#347 id=347 data-nosnippet>347</a>            size,
+<a href=#348 id=348 data-nosnippet>348</a>        }))
+<a href=#349 id=349 data-nosnippet>349</a>    }
+<a href=#350 id=350 data-nosnippet>350</a>}
+<a href=#351 id=351 data-nosnippet>351</a>
+<a href=#352 id=352 data-nosnippet>352</a><span class="kw">impl </span>Affine {
+<a href=#353 id=353 data-nosnippet>353</a>    <span class="doccomment">/// The Gaussian map from the samples `fit_a` of `a` to the samples
+<a href=#354 id=354 data-nosnippet>354</a>    /// `pulled` of `b` carried back onto `a`, shrunk toward the identity
+<a href=#355 id=355 data-nosnippet>355</a>    /// when [`GaussianTransport::shrink_to_rigid`] is set, or `None` when a
+<a href=#356 id=356 data-nosnippet>356</a>    /// fitted covariance is not positive definite.
+<a href=#357 id=357 data-nosnippet>357</a>    </span><span class="kw">fn </span>fit(
+<a href=#358 id=358 data-nosnippet>358</a>        gaussian: <span class="kw-2">&amp;</span>GaussianTransport,
+<a href=#359 id=359 data-nosnippet>359</a>        a: <span class="kw-2">&amp;</span>Hyperplane,
+<a href=#360 id=360 data-nosnippet>360</a>        held: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
+<a href=#361 id=361 data-nosnippet>361</a>        fit_a: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
+<a href=#362 id=362 data-nosnippet>362</a>        pulled: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
+<a href=#363 id=363 data-nosnippet>363</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt;, SaddleError&gt; {
+<a href=#364 id=364 data-nosnippet>364</a>        gaussian.check()<span class="question-mark">?</span>;
+<a href=#365 id=365 data-nosnippet>365</a>        <span class="kw">if </span>fit_a.len() &lt; <span class="number">2 </span>|| pulled.len() &lt; <span class="number">2 </span>{
+<a href=#366 id=366 data-nosnippet>366</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(SaddleError::Invalid(
+<a href=#367 id=367 data-nosnippet>367</a>                <span class="string">"a Gaussian transport map needs two fitting samples on each plane"</span>.into(),
+<a href=#368 id=368 data-nosnippet>368</a>            ));
+<a href=#369 id=369 data-nosnippet>369</a>        }
+<a href=#370 id=370 data-nosnippet>370</a>        <span class="kw">let </span><span class="kw-2">mut </span>constraints: Vec&lt;Array1&lt;f64&gt;&gt; = Vec::new();
+<a href=#371 id=371 data-nosnippet>371</a>        <span class="kw">for </span>direction <span class="kw">in </span>std::iter::once(a.normal().to_owned()).chain(held.iter().cloned()) {
+<a href=#372 id=372 data-nosnippet>372</a>            <span class="kw">let </span><span class="kw-2">mut </span>v = direction;
+<a href=#373 id=373 data-nosnippet>373</a>            project_out(<span class="kw-2">&amp;mut </span>v, <span class="kw-2">&amp;</span>constraints);
+<a href=#374 id=374 data-nosnippet>374</a>            <span class="kw">let </span>norm = v.dot(<span class="kw-2">&amp;</span>v).sqrt();
+<a href=#375 id=375 data-nosnippet>375</a>            <span class="kw">if </span>norm &gt; <span class="number">1.0e-10 </span>{
+<a href=#376 id=376 data-nosnippet>376</a>                constraints.push(v / norm);
+<a href=#377 id=377 data-nosnippet>377</a>            }
+<a href=#378 id=378 data-nosnippet>378</a>        }
+<a href=#379 id=379 data-nosnippet>379</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(change) = Change::fit(gaussian, <span class="kw-2">&amp;</span>constraints, fit_a, pulled)<span class="question-mark">? </span><span class="kw">else </span>{
+<a href=#380 id=380 data-nosnippet>380</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>);
+<a href=#381 id=381 data-nosnippet>381</a>        };
+<a href=#382 id=382 data-nosnippet>382</a>        <span class="kw">let </span>weight = <span class="kw">if </span>gaussian.shrink_to_rigid &amp;&amp; fit_a.len() &gt;= <span class="number">4 </span>&amp;&amp; pulled.len() &gt;= <span class="number">4 </span>{
+<a href=#383 id=383 data-nosnippet>383</a>            <span class="kw">let </span>counts = <span class="number">1.0 </span>/ fit_a.len() <span class="kw">as </span>f64 + <span class="number">1.0 </span>/ pulled.len() <span class="kw">as </span>f64;
+<a href=#384 id=384 data-nosnippet>384</a>            <span class="kw">let </span><span class="kw-2">mut </span>noise = Vec::with_capacity(<span class="number">2</span>);
+<a href=#385 id=385 data-nosnippet>385</a>            <span class="kw">for </span>set <span class="kw">in </span>[fit_a, pulled] {
+<a href=#386 id=386 data-nosnippet>386</a>                <span class="kw">let </span>(even, odd): (Vec&lt;Array1&lt;f64&gt;&gt;, Vec&lt;Array1&lt;f64&gt;&gt;) = (
+<a href=#387 id=387 data-nosnippet>387</a>                    set.iter().step_by(<span class="number">2</span>).cloned().collect(),
+<a href=#388 id=388 data-nosnippet>388</a>                    set.iter().skip(<span class="number">1</span>).step_by(<span class="number">2</span>).cloned().collect(),
+<a href=#389 id=389 data-nosnippet>389</a>                );
+<a href=#390 id=390 data-nosnippet>390</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(null) = Change::fit(gaussian, <span class="kw-2">&amp;</span>constraints, <span class="kw-2">&amp;</span>even, <span class="kw-2">&amp;</span>odd)<span class="question-mark">? </span>{
+<a href=#391 id=391 data-nosnippet>391</a>                    <span class="kw">let </span>halves = <span class="number">1.0 </span>/ even.len() <span class="kw">as </span>f64 + <span class="number">1.0 </span>/ odd.len() <span class="kw">as </span>f64;
+<a href=#392 id=392 data-nosnippet>392</a>                    noise.push(null.size * counts / halves);
+<a href=#393 id=393 data-nosnippet>393</a>                }
+<a href=#394 id=394 data-nosnippet>394</a>            }
+<a href=#395 id=395 data-nosnippet>395</a>            <span class="kw">if </span>noise.is_empty() || change.size &lt;= <span class="number">0.0 </span>{
+<a href=#396 id=396 data-nosnippet>396</a>                <span class="number">0.0
+<a href=#397 id=397 data-nosnippet>397</a>            </span>} <span class="kw">else </span>{
+<a href=#398 id=398 data-nosnippet>398</a>                <span class="kw">let </span>noise = noise.iter().sum::&lt;f64&gt;() / noise.len() <span class="kw">as </span>f64;
+<a href=#399 id=399 data-nosnippet>399</a>                (<span class="number">1.0 </span>- noise / change.size).max(<span class="number">0.0</span>)
+<a href=#400 id=400 data-nosnippet>400</a>            }
+<a href=#401 id=401 data-nosnippet>401</a>        } <span class="kw">else </span>{
+<a href=#402 id=402 data-nosnippet>402</a>            <span class="number">1.0
+<a href=#403 id=403 data-nosnippet>403</a>        </span>};
+<a href=#404 id=404 data-nosnippet>404</a>        <span class="self">Self</span>::shrunk(change, weight).map(<span class="prelude-val">Some</span>)
+<a href=#405 id=405 data-nosnippet>405</a>    }
+<a href=#406 id=406 data-nosnippet>406</a>
+<a href=#407 id=407 data-nosnippet>407</a>    <span class="doccomment">/// The map that carries `weight` of the fitted change: the mean shift
+<a href=#408 id=408 data-nosnippet>408</a>    /// scaled by it and `L` replaced by `I + weight (L - I)`.
+<a href=#409 id=409 data-nosnippet>409</a>    </span><span class="kw">fn </span>shrunk(change: Change, weight: f64) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, SaddleError&gt; {
+<a href=#410 id=410 data-nosnippet>410</a>        <span class="kw">let </span>rank = change.basis.nrows();
+<a href=#411 id=411 data-nosnippet>411</a>        <span class="kw">let </span>to = <span class="kw-2">&amp;</span>change.from + <span class="kw-2">&amp;</span>((<span class="kw-2">&amp;</span>change.to - <span class="kw-2">&amp;</span>change.from) * weight);
+<a href=#412 id=412 data-nosnippet>412</a>        <span class="kw">if </span>rank == <span class="number">0 </span>{
+<a href=#413 id=413 data-nosnippet>413</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="self">Self </span>{
+<a href=#414 id=414 data-nosnippet>414</a>                from: change.from,
+<a href=#415 id=415 data-nosnippet>415</a>                to,
+<a href=#416 id=416 data-nosnippet>416</a>                basis: change.basis,
+<a href=#417 id=417 data-nosnippet>417</a>                forward: Array2::zeros((<span class="number">0</span>, <span class="number">0</span>)),
+<a href=#418 id=418 data-nosnippet>418</a>                backward: Array2::zeros((<span class="number">0</span>, <span class="number">0</span>)),
+<a href=#419 id=419 data-nosnippet>419</a>                log_det: <span class="number">0.0</span>,
+<a href=#420 id=420 data-nosnippet>420</a>                weight,
+<a href=#421 id=421 data-nosnippet>421</a>            });
+<a href=#422 id=422 data-nosnippet>422</a>        }
+<a href=#423 id=423 data-nosnippet>423</a>        <span class="kw">let </span>(values, vectors) = exact_eigh(change.excess.view())<span class="question-mark">?</span>;
+<a href=#424 id=424 data-nosnippet>424</a>        <span class="kw">let </span>scaled = |f: <span class="kw-2">&amp;</span><span class="kw">dyn </span>Fn(f64) -&gt; f64| {
+<a href=#425 id=425 data-nosnippet>425</a>            <span class="kw">let </span><span class="kw-2">mut </span>out = vectors.clone();
+<a href=#426 id=426 data-nosnippet>426</a>            <span class="kw">for </span>(<span class="kw-2">mut </span>column, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>out.columns_mut().into_iter().zip(values.iter()) {
+<a href=#427 id=427 data-nosnippet>427</a>                column <span class="kw-2">*</span>= f(x);
+<a href=#428 id=428 data-nosnippet>428</a>            }
+<a href=#429 id=429 data-nosnippet>429</a>            out.dot(<span class="kw-2">&amp;</span>vectors.t())
+<a href=#430 id=430 data-nosnippet>430</a>        };
+<a href=#431 id=431 data-nosnippet>431</a>        <span class="prelude-val">Ok</span>(<span class="self">Self </span>{
+<a href=#432 id=432 data-nosnippet>432</a>            from: change.from,
+<a href=#433 id=433 data-nosnippet>433</a>            to,
+<a href=#434 id=434 data-nosnippet>434</a>            basis: change.basis,
+<a href=#435 id=435 data-nosnippet>435</a>            forward: scaled(<span class="kw-2">&amp;</span>|x| weight * x),
+<a href=#436 id=436 data-nosnippet>436</a>            backward: scaled(<span class="kw-2">&amp;</span>|x| <span class="number">1.0 </span>/ (<span class="number">1.0 </span>+ weight * x) - <span class="number">1.0</span>),
+<a href=#437 id=437 data-nosnippet>437</a>            log_det: values
+<a href=#438 id=438 data-nosnippet>438</a>                .iter()
+<a href=#439 id=439 data-nosnippet>439</a>                .map(|x| rgsafemath_core::ln_certified(<span class="number">1.0 </span>+ weight * x))
+<a href=#440 id=440 data-nosnippet>440</a>                .sum(),
+<a href=#441 id=441 data-nosnippet>441</a>            weight,
+<a href=#442 id=442 data-nosnippet>442</a>        })
+<a href=#443 id=443 data-nosnippet>443</a>    }
+<a href=#444 id=444 data-nosnippet>444</a>
+<a href=#445 id=445 data-nosnippet>445</a>    <span class="kw">fn </span>apply(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span>Array1&lt;f64&gt;) -&gt; Array1&lt;f64&gt; {
+<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">let </span>y = q - <span class="kw-2">&amp;</span><span class="self">self</span>.from;
+<a href=#447 id=447 data-nosnippet>447</a>        <span class="kw">let </span>correction = <span class="self">self</span>.basis.t().dot(<span class="kw-2">&amp;</span><span class="self">self</span>.forward.dot(<span class="kw-2">&amp;</span><span class="self">self</span>.basis.dot(<span class="kw-2">&amp;</span>y)));
+<a href=#448 id=448 data-nosnippet>448</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.to + <span class="kw-2">&amp;</span>y + correction
+<a href=#449 id=449 data-nosnippet>449</a>    }
 <a href=#450 id=450 data-nosnippet>450</a>
-<a href=#451 id=451 data-nosnippet>451</a><span class="kw">fn </span>project_out(v: <span class="kw-2">&amp;mut </span>Array1&lt;f64&gt;, directions: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]) {
-<a href=#452 id=452 data-nosnippet>452</a>    <span class="kw">for </span>d <span class="kw">in </span>directions {
-<a href=#453 id=453 data-nosnippet>453</a>        <span class="kw">let </span>c = d.dot(v);
-<a href=#454 id=454 data-nosnippet>454</a>        v.scaled_add(-c, d);
+<a href=#451 id=451 data-nosnippet>451</a>    <span class="kw">fn </span>invert(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span>Array1&lt;f64&gt;) -&gt; Array1&lt;f64&gt; {
+<a href=#452 id=452 data-nosnippet>452</a>        <span class="kw">let </span>z = q - <span class="kw-2">&amp;</span><span class="self">self</span>.to;
+<a href=#453 id=453 data-nosnippet>453</a>        <span class="kw">let </span>correction = <span class="self">self</span>.basis.t().dot(<span class="kw-2">&amp;</span><span class="self">self</span>.backward.dot(<span class="kw-2">&amp;</span><span class="self">self</span>.basis.dot(<span class="kw-2">&amp;</span>z)));
+<a href=#454 id=454 data-nosnippet>454</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.from + <span class="kw-2">&amp;</span>z + correction
 <a href=#455 id=455 data-nosnippet>455</a>    }
 <a href=#456 id=456 data-nosnippet>456</a>}
 <a href=#457 id=457 data-nosnippet>457</a>
-<a href=#458 id=458 data-nosnippet>458</a><span class="doccomment">/// The mean of `set` and its rows less the mean, off `constraints`.
-<a href=#459 id=459 data-nosnippet>459</a></span><span class="kw">fn </span>centred(set: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;], constraints: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]) -&gt; (Array1&lt;f64&gt;, Array2&lt;f64&gt;) {
-<a href=#460 id=460 data-nosnippet>460</a>    <span class="kw">let </span>n = set[<span class="number">0</span>].len();
-<a href=#461 id=461 data-nosnippet>461</a>    <span class="kw">let </span><span class="kw-2">mut </span>rows = Array2::zeros((set.len(), n));
-<a href=#462 id=462 data-nosnippet>462</a>    <span class="kw">for </span>(<span class="kw-2">mut </span>row, q) <span class="kw">in </span>rows.rows_mut().into_iter().zip(set) {
-<a href=#463 id=463 data-nosnippet>463</a>        row.assign(q);
-<a href=#464 id=464 data-nosnippet>464</a>    }
-<a href=#465 id=465 data-nosnippet>465</a>    <span class="kw">let </span>mean = rows.mean_axis(Axis(<span class="number">0</span>)).unwrap_or_else(|| Array1::zeros(n));
-<a href=#466 id=466 data-nosnippet>466</a>    <span class="kw">for </span><span class="kw-2">mut </span>row <span class="kw">in </span>rows.rows_mut() {
-<a href=#467 id=467 data-nosnippet>467</a>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="kw-2">&amp;</span>row - <span class="kw-2">&amp;</span>mean;
-<a href=#468 id=468 data-nosnippet>468</a>        project_out(<span class="kw-2">&amp;mut </span>v, constraints);
-<a href=#469 id=469 data-nosnippet>469</a>        row.assign(<span class="kw-2">&amp;</span>v);
-<a href=#470 id=470 data-nosnippet>470</a>    }
-<a href=#471 id=471 data-nosnippet>471</a>    (mean, rows)
-<a href=#472 id=472 data-nosnippet>472</a>}
-<a href=#473 id=473 data-nosnippet>473</a>
-<a href=#474 id=474 data-nosnippet>474</a><span class="doccomment">/// Up to `rank` leading eigenvectors, as rows, of the pooled covariance
-<a href=#475 id=475 data-nosnippet>475</a>/// `(YₐᵀYₐ/Nₐ + Y_bᵀY_b/N_b) / 2`, by subspace iteration and
-<a href=#476 id=476 data-nosnippet>476</a>/// Rayleigh–Ritz, orthogonal to `constraints`. Directions without variance
-<a href=#477 id=477 data-nosnippet>477</a>/// are dropped.
-<a href=#478 id=478 data-nosnippet>478</a></span><span class="kw">fn </span>leading_directions(
-<a href=#479 id=479 data-nosnippet>479</a>    ya: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;,
-<a href=#480 id=480 data-nosnippet>480</a>    yb: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;,
-<a href=#481 id=481 data-nosnippet>481</a>    rank: usize,
-<a href=#482 id=482 data-nosnippet>482</a>    constraints: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
-<a href=#483 id=483 data-nosnippet>483</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Array2&lt;f64&gt;, SaddleError&gt; {
-<a href=#484 id=484 data-nosnippet>484</a>    <span class="kw">let </span>n = ya.ncols();
-<a href=#485 id=485 data-nosnippet>485</a>    <span class="kw">if </span>rank == <span class="number">0 </span>{
-<a href=#486 id=486 data-nosnippet>486</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(Array2::zeros((<span class="number">0</span>, n)));
-<a href=#487 id=487 data-nosnippet>487</a>    }
-<a href=#488 id=488 data-nosnippet>488</a>    <span class="kw">let </span>width = (rank + <span class="number">4</span>).min(n - constraints.len());
-<a href=#489 id=489 data-nosnippet>489</a>    <span class="kw">let </span>apply = |v: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;| {
-<a href=#490 id=490 data-nosnippet>490</a>        <span class="kw">let </span>(na, nb) = (ya.nrows() <span class="kw">as </span>f64, yb.nrows() <span class="kw">as </span>f64);
-<a href=#491 id=491 data-nosnippet>491</a>        (ya.t().dot(<span class="kw-2">&amp;</span>ya.dot(v)) / na + yb.t().dot(<span class="kw-2">&amp;</span>yb.dot(v)) / nb) * <span class="number">0.5
-<a href=#492 id=492 data-nosnippet>492</a>    </span>};
-<a href=#493 id=493 data-nosnippet>493</a>    <span class="kw">let </span><span class="kw-2">mut </span>rng = Rng::new(<span class="number">0x9e37_79b9</span>);
-<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">let </span><span class="kw-2">mut </span>v = Array2::from_shape_fn((n, width), |<span class="kw">_</span>| rng.normal());
-<a href=#495 id=495 data-nosnippet>495</a>    v = orthonormal_columns(v, constraints);
-<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">8 </span>{
-<a href=#497 id=497 data-nosnippet>497</a>        v = orthonormal_columns(apply(<span class="kw-2">&amp;</span>v), constraints);
-<a href=#498 id=498 data-nosnippet>498</a>    }
-<a href=#499 id=499 data-nosnippet>499</a>    <span class="kw">let </span>cv = apply(<span class="kw-2">&amp;</span>v);
-<a href=#500 id=500 data-nosnippet>500</a>    <span class="kw">let </span>projected = v.t().dot(<span class="kw-2">&amp;</span>cv);
-<a href=#501 id=501 data-nosnippet>501</a>    <span class="kw">let </span>(values, vectors) = exact_eigh(projected.view())<span class="question-mark">?</span>;
-<a href=#502 id=502 data-nosnippet>502</a>    <span class="kw">let </span>scale = values.iter().fold(<span class="number">0.0_f64</span>, |m, x| m.max(x.abs()));
-<a href=#503 id=503 data-nosnippet>503</a>    <span class="kw">let </span>keep: Vec&lt;usize&gt; = (<span class="number">0</span>..values.len())
-<a href=#504 id=504 data-nosnippet>504</a>        .rev()
-<a href=#505 id=505 data-nosnippet>505</a>        .filter(|<span class="kw-2">&amp;</span>i| values[i] &gt; <span class="number">1.0e-12 </span>* scale)
-<a href=#506 id=506 data-nosnippet>506</a>        .take(rank)
-<a href=#507 id=507 data-nosnippet>507</a>        .collect();
-<a href=#508 id=508 data-nosnippet>508</a>    <span class="kw">let </span><span class="kw-2">mut </span>basis = Array2::zeros((keep.len(), n));
-<a href=#509 id=509 data-nosnippet>509</a>    <span class="kw">for </span>(row, <span class="kw-2">&amp;</span>i) <span class="kw">in </span>keep.iter().enumerate() {
-<a href=#510 id=510 data-nosnippet>510</a>        basis.row_mut(row).assign(<span class="kw-2">&amp;</span>v.dot(<span class="kw-2">&amp;</span>vectors.column(i)));
-<a href=#511 id=511 data-nosnippet>511</a>    }
-<a href=#512 id=512 data-nosnippet>512</a>    <span class="prelude-val">Ok</span>(basis)
-<a href=#513 id=513 data-nosnippet>513</a>}
-<a href=#514 id=514 data-nosnippet>514</a>
-<a href=#515 id=515 data-nosnippet>515</a><span class="doccomment">/// Modified Gram–Schmidt on the columns of `v` off `constraints`; columns
-<a href=#516 id=516 data-nosnippet>516</a>/// that vanish are dropped.
-<a href=#517 id=517 data-nosnippet>517</a></span><span class="kw">fn </span>orthonormal_columns(v: Array2&lt;f64&gt;, constraints: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]) -&gt; Array2&lt;f64&gt; {
-<a href=#518 id=518 data-nosnippet>518</a>    <span class="kw">let </span><span class="kw-2">mut </span>kept: Vec&lt;Array1&lt;f64&gt;&gt; = Vec::with_capacity(v.ncols());
-<a href=#519 id=519 data-nosnippet>519</a>    <span class="kw">for </span>column <span class="kw">in </span>v.columns() {
-<a href=#520 id=520 data-nosnippet>520</a>        <span class="kw">let </span><span class="kw-2">mut </span>c = column.to_owned();
-<a href=#521 id=521 data-nosnippet>521</a>        <span class="kw">let </span>size = c.dot(<span class="kw-2">&amp;</span>c).sqrt();
-<a href=#522 id=522 data-nosnippet>522</a>        project_out(<span class="kw-2">&amp;mut </span>c, constraints);
-<a href=#523 id=523 data-nosnippet>523</a>        project_out(<span class="kw-2">&amp;mut </span>c, <span class="kw-2">&amp;</span>kept);
-<a href=#524 id=524 data-nosnippet>524</a>        project_out(<span class="kw-2">&amp;mut </span>c, constraints);
-<a href=#525 id=525 data-nosnippet>525</a>        project_out(<span class="kw-2">&amp;mut </span>c, <span class="kw-2">&amp;</span>kept);
-<a href=#526 id=526 data-nosnippet>526</a>        <span class="kw">let </span>norm = c.dot(<span class="kw-2">&amp;</span>c).sqrt();
-<a href=#527 id=527 data-nosnippet>527</a>        <span class="kw">if </span>norm &gt; <span class="number">1.0e-10 </span>* size.max(f64::MIN_POSITIVE) {
-<a href=#528 id=528 data-nosnippet>528</a>            kept.push(c / norm);
-<a href=#529 id=529 data-nosnippet>529</a>        }
-<a href=#530 id=530 data-nosnippet>530</a>    }
-<a href=#531 id=531 data-nosnippet>531</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Array2::zeros((v.nrows(), kept.len()));
-<a href=#532 id=532 data-nosnippet>532</a>    <span class="kw">for </span>(<span class="kw-2">mut </span>column, c) <span class="kw">in </span>out.columns_mut().into_iter().zip(<span class="kw-2">&amp;</span>kept) {
-<a href=#533 id=533 data-nosnippet>533</a>        column.assign(c);
-<a href=#534 id=534 data-nosnippet>534</a>    }
-<a href=#535 id=535 data-nosnippet>535</a>    out
-<a href=#536 id=536 data-nosnippet>536</a>}
-<a href=#537 id=537 data-nosnippet>537</a>
-<a href=#538 id=538 data-nosnippet>538</a><span class="doccomment">/// `S^{1/2}`, `S^{-1/2}` and `ln det S` of a symmetric `S`, or `None` when
-<a href=#539 id=539 data-nosnippet>539</a>/// it is not positive definite.
-<a href=#540 id=540 data-nosnippet>540</a></span><span class="attr">#[allow(clippy::type_complexity)]
-<a href=#541 id=541 data-nosnippet>541</a></span><span class="kw">fn </span>roots(s: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;(Array2&lt;f64&gt;, Array2&lt;f64&gt;, f64)&gt;, SaddleError&gt; {
-<a href=#542 id=542 data-nosnippet>542</a>    <span class="kw">let </span>(values, vectors) = exact_eigh(s.view())<span class="question-mark">?</span>;
-<a href=#543 id=543 data-nosnippet>543</a>    <span class="kw">let </span>largest = values.iter().fold(<span class="number">0.0_f64</span>, |m, x| m.max(<span class="kw-2">*</span>x));
-<a href=#544 id=544 data-nosnippet>544</a>    <span class="kw">let </span>definite = largest &gt; <span class="number">0.0 </span>&amp;&amp; values.iter().all(|<span class="kw-2">&amp;</span>x| x &gt; <span class="number">1.0e-12 </span>* largest);
-<a href=#545 id=545 data-nosnippet>545</a>    <span class="kw">if </span>!definite {
-<a href=#546 id=546 data-nosnippet>546</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>);
-<a href=#547 id=547 data-nosnippet>547</a>    }
-<a href=#548 id=548 data-nosnippet>548</a>    <span class="kw">let </span>scaled = |power: f64| {
-<a href=#549 id=549 data-nosnippet>549</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = vectors.clone();
-<a href=#550 id=550 data-nosnippet>550</a>        <span class="kw">for </span>(<span class="kw-2">mut </span>column, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>out.columns_mut().into_iter().zip(values.iter()) {
-<a href=#551 id=551 data-nosnippet>551</a>            column <span class="kw-2">*</span>= x.powf(power);
-<a href=#552 id=552 data-nosnippet>552</a>        }
-<a href=#553 id=553 data-nosnippet>553</a>        out.dot(<span class="kw-2">&amp;</span>vectors.t())
-<a href=#554 id=554 data-nosnippet>554</a>    };
-<a href=#555 id=555 data-nosnippet>555</a>    <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>((
-<a href=#556 id=556 data-nosnippet>556</a>        scaled(<span class="number">0.5</span>),
-<a href=#557 id=557 data-nosnippet>557</a>        scaled(-<span class="number">0.5</span>),
-<a href=#558 id=558 data-nosnippet>558</a>        values.iter().map(|x| x.ln()).sum(),
-<a href=#559 id=559 data-nosnippet>559</a>    )))
-<a href=#560 id=560 data-nosnippet>560</a>}
-<a href=#561 id=561 data-nosnippet>561</a>
-<a href=#562 id=562 data-nosnippet>562</a><span class="attr">#[cfg(test)]
-<a href=#563 id=563 data-nosnippet>563</a></span><span class="kw">mod </span>tests {
-<a href=#564 id=564 data-nosnippet>564</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#565 id=565 data-nosnippet>565</a>    <span class="kw">use </span>ndarray::array;
-<a href=#566 id=566 data-nosnippet>566</a>
-<a href=#567 id=567 data-nosnippet>567</a>    <span class="attr">#[test]
-<a href=#568 id=568 data-nosnippet>568</a>    </span><span class="kw">fn </span>the_rigid_map_takes_one_plane_onto_the_other() {
-<a href=#569 id=569 data-nosnippet>569</a>        <span class="kw">let </span>a = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.2</span>, -<span class="number">0.4</span>, <span class="number">0.1</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.3</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#570 id=570 data-nosnippet>570</a>        <span class="kw">let </span>b = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.9</span>, <span class="number">0.2</span>, <span class="number">0.5</span>], <span class="macro">array!</span>[<span class="number">0.4</span>, <span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#571 id=571 data-nosnippet>571</a>        <span class="kw">let </span>held = [<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">1.0</span>]];
-<a href=#572 id=572 data-nosnippet>572</a>        <span class="kw">let </span>map = PlaneMap::rigid(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>held);
-<a href=#573 id=573 data-nosnippet>573</a>        <span class="kw">let </span>q = a.project(<span class="macro">array!</span>[<span class="number">1.3</span>, -<span class="number">0.2</span>, <span class="number">0.7</span>].view());
-<a href=#574 id=574 data-nosnippet>574</a>        <span class="kw">let </span>r = a.project(<span class="macro">array!</span>[-<span class="number">0.5</span>, <span class="number">0.8</span>, <span class="number">0.7</span>].view());
-<a href=#575 id=575 data-nosnippet>575</a>        <span class="kw">let </span>(tq, tr) = (map.forward(<span class="kw-2">&amp;</span>q), map.forward(<span class="kw-2">&amp;</span>r));
-<a href=#576 id=576 data-nosnippet>576</a>        <span class="macro">assert!</span>(b.distance(tq.view()).abs() &lt; <span class="number">1e-12</span>);
-<a href=#577 id=577 data-nosnippet>577</a>        <span class="macro">assert!</span>((tq[<span class="number">2</span>] - q[<span class="number">2</span>]).abs() &lt; <span class="number">1e-12</span>);
-<a href=#578 id=578 data-nosnippet>578</a>        <span class="kw">let </span>(d0, d1) = (<span class="kw-2">&amp;</span>q - <span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>tq - <span class="kw-2">&amp;</span>tr);
-<a href=#579 id=579 data-nosnippet>579</a>        <span class="macro">assert!</span>((d0.dot(<span class="kw-2">&amp;</span>d0) - d1.dot(<span class="kw-2">&amp;</span>d1)).abs() &lt; <span class="number">1e-12</span>);
-<a href=#580 id=580 data-nosnippet>580</a>        <span class="kw">let </span>back = map.backward(<span class="kw-2">&amp;</span>tq);
-<a href=#581 id=581 data-nosnippet>581</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>back - <span class="kw-2">&amp;</span>q).iter().all(|x| x.abs() &lt; <span class="number">1e-12</span>));
-<a href=#582 id=582 data-nosnippet>582</a>        <span class="kw">let </span>same = PlaneMap::rigid(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>held);
-<a href=#583 id=583 data-nosnippet>583</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>same.forward(<span class="kw-2">&amp;</span>q) - <span class="kw-2">&amp;</span>q).iter().all(|x| x.abs() &lt; <span class="number">1e-12</span>));
-<a href=#584 id=584 data-nosnippet>584</a>        <span class="macro">assert_eq!</span>(map.log_jacobian(), <span class="number">0.0</span>);
-<a href=#585 id=585 data-nosnippet>585</a>    }
-<a href=#586 id=586 data-nosnippet>586</a>
-<a href=#587 id=587 data-nosnippet>587</a>    <span class="doccomment">/// Exact draws from `N(0, Σ)` restricted to a plane `ν·q = d`.
-<a href=#588 id=588 data-nosnippet>588</a>    </span><span class="kw">fn </span>plane_draws(
-<a href=#589 id=589 data-nosnippet>589</a>        sigma: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;,
-<a href=#590 id=590 data-nosnippet>590</a>        plane: <span class="kw-2">&amp;</span>Hyperplane,
-<a href=#591 id=591 data-nosnippet>591</a>        count: usize,
-<a href=#592 id=592 data-nosnippet>592</a>        rng: <span class="kw-2">&amp;mut </span>Rng,
-<a href=#593 id=593 data-nosnippet>593</a>    ) -&gt; Vec&lt;Array1&lt;f64&gt;&gt; {
-<a href=#594 id=594 data-nosnippet>594</a>        <span class="kw">let </span>(values, vectors) = exact_eigh(sigma.view()).unwrap();
-<a href=#595 id=595 data-nosnippet>595</a>        <span class="kw">let </span>n = values.len();
-<a href=#596 id=596 data-nosnippet>596</a>        <span class="kw">let </span>nu = plane.normal().to_owned();
-<a href=#597 id=597 data-nosnippet>597</a>        <span class="kw">let </span>sn = sigma.dot(<span class="kw-2">&amp;</span>nu);
-<a href=#598 id=598 data-nosnippet>598</a>        <span class="kw">let </span>offset = nu.dot(<span class="kw-2">&amp;</span>plane.point());
-<a href=#599 id=599 data-nosnippet>599</a>        (<span class="number">0</span>..count)
-<a href=#600 id=600 data-nosnippet>600</a>            .map(|<span class="kw">_</span>| {
-<a href=#601 id=601 data-nosnippet>601</a>                <span class="kw">let </span>xi = Array1::from_shape_fn(n, |i| values[i].sqrt() * rng.normal());
-<a href=#602 id=602 data-nosnippet>602</a>                <span class="kw">let </span>z = vectors.dot(<span class="kw-2">&amp;</span>xi);
-<a href=#603 id=603 data-nosnippet>603</a>                <span class="kw-2">&amp;</span>z + <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>sn * ((offset - nu.dot(<span class="kw-2">&amp;</span>z)) / nu.dot(<span class="kw-2">&amp;</span>sn)))
-<a href=#604 id=604 data-nosnippet>604</a>            })
-<a href=#605 id=605 data-nosnippet>605</a>            .collect()
-<a href=#606 id=606 data-nosnippet>606</a>    }
-<a href=#607 id=607 data-nosnippet>607</a>
-<a href=#608 id=608 data-nosnippet>608</a>    <span class="doccomment">/// Between planes through a correlated Gaussian, the fitted map moves
-<a href=#609 id=609 data-nosnippet>609</a>    /// the sample moments of `a` onto those of `b`, inverts exactly, and
-<a href=#610 id=610 data-nosnippet>610</a>    /// its Jacobian is the determinant of the map along the plane.
-<a href=#611 id=611 data-nosnippet>611</a>    </span><span class="attr">#[test]
-<a href=#612 id=612 data-nosnippet>612</a>    </span><span class="kw">fn </span>the_gaussian_map_matches_the_moments_of_the_next_plane() {
-<a href=#613 id=613 data-nosnippet>613</a>        <span class="kw">let </span>k = <span class="macro">array!</span>[
-<a href=#614 id=614 data-nosnippet>614</a>            [<span class="number">1.0</span>, <span class="number">0.3</span>, <span class="number">0.1</span>, <span class="number">0.0</span>],
-<a href=#615 id=615 data-nosnippet>615</a>            [<span class="number">0.3</span>, <span class="number">2.0</span>, <span class="number">0.2</span>, <span class="number">0.1</span>],
-<a href=#616 id=616 data-nosnippet>616</a>            [<span class="number">0.1</span>, <span class="number">0.2</span>, <span class="number">0.5</span>, <span class="number">0.05</span>],
-<a href=#617 id=617 data-nosnippet>617</a>            [<span class="number">0.0</span>, <span class="number">0.1</span>, <span class="number">0.05</span>, <span class="number">3.0</span>]
-<a href=#618 id=618 data-nosnippet>618</a>        ];
-<a href=#619 id=619 data-nosnippet>619</a>        <span class="kw">let </span>(values, vectors) = exact_eigh(k.view()).unwrap();
-<a href=#620 id=620 data-nosnippet>620</a>        <span class="kw">let </span><span class="kw-2">mut </span>sigma = vectors.clone();
-<a href=#621 id=621 data-nosnippet>621</a>        <span class="kw">for </span>(<span class="kw-2">mut </span>column, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>sigma.columns_mut().into_iter().zip(values.iter()) {
-<a href=#622 id=622 data-nosnippet>622</a>            column /= x;
-<a href=#623 id=623 data-nosnippet>623</a>        }
-<a href=#624 id=624 data-nosnippet>624</a>        <span class="kw">let </span>sigma = sigma.dot(<span class="kw-2">&amp;</span>vectors.t());
-<a href=#625 id=625 data-nosnippet>625</a>        <span class="kw">let </span>a = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#626 id=626 data-nosnippet>626</a>        <span class="kw">let </span>b = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.3</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.5</span>, <span class="number">0.2</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#627 id=627 data-nosnippet>627</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Rng::new(<span class="number">11</span>);
-<a href=#628 id=628 data-nosnippet>628</a>        <span class="kw">let </span>fit_a = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>a, <span class="number">4000</span>, <span class="kw-2">&amp;mut </span>rng);
-<a href=#629 id=629 data-nosnippet>629</a>        <span class="kw">let </span>fit_b = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>b, <span class="number">4000</span>, <span class="kw-2">&amp;mut </span>rng);
-<a href=#630 id=630 data-nosnippet>630</a>        <span class="kw">let </span>exact = GaussianTransport::default()
-<a href=#631 id=631 data-nosnippet>631</a>            .with_rank(<span class="number">3</span>)
-<a href=#632 id=632 data-nosnippet>632</a>            .with_shrink_to_rigid(<span class="bool-val">false</span>);
-<a href=#633 id=633 data-nosnippet>633</a>        <span class="kw">let </span>map = PlaneMap::fit(<span class="kw-2">&amp;</span>exact.clone().into(), <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>fit_b).unwrap();
-<a href=#634 id=634 data-nosnippet>634</a>        <span class="macro">assert!</span>(!map.fallback);
-<a href=#635 id=635 data-nosnippet>635</a>        <span class="macro">assert_eq!</span>(map.weight(), <span class="number">1.0</span>);
-<a href=#636 id=636 data-nosnippet>636</a>        <span class="kw">let </span>shrunk = exact.with_shrink_to_rigid(<span class="bool-val">true</span>).into();
-<a href=#637 id=637 data-nosnippet>637</a>        <span class="kw">let </span>resolved = PlaneMap::fit(<span class="kw-2">&amp;</span>shrunk, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>fit_b).unwrap();
-<a href=#638 id=638 data-nosnippet>638</a>        <span class="macro">assert!</span>(resolved.weight() &gt; <span class="number">0.8</span>, <span class="string">"weight {}"</span>, resolved.weight());
-<a href=#639 id=639 data-nosnippet>639</a>
-<a href=#640 id=640 data-nosnippet>640</a>        <span class="kw">let </span>mapped: Vec&lt;Array1&lt;f64&gt;&gt; = fit_a.iter().map(|q| map.forward(q)).collect();
-<a href=#641 id=641 data-nosnippet>641</a>        <span class="macro">assert!</span>(mapped.iter().all(|q| b.distance(q.view()).abs() &lt; <span class="number">1e-12</span>));
-<a href=#642 id=642 data-nosnippet>642</a>        <span class="kw">let </span>mean = |set: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]| -&gt; Array1&lt;f64&gt; {
-<a href=#643 id=643 data-nosnippet>643</a>            set.iter().fold(Array1::zeros(<span class="number">4</span>), |acc, q| acc + q) / set.len() <span class="kw">as </span>f64
-<a href=#644 id=644 data-nosnippet>644</a>        };
-<a href=#645 id=645 data-nosnippet>645</a>        <span class="kw">let </span>covariance = |set: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]| -&gt; Array2&lt;f64&gt; {
-<a href=#646 id=646 data-nosnippet>646</a>            <span class="kw">let </span>m = mean(set);
-<a href=#647 id=647 data-nosnippet>647</a>            set.iter().fold(Array2::zeros((<span class="number">4</span>, <span class="number">4</span>)), |acc, q| {
-<a href=#648 id=648 data-nosnippet>648</a>                <span class="kw">let </span>d = (q - <span class="kw-2">&amp;</span>m).insert_axis(Axis(<span class="number">1</span>));
-<a href=#649 id=649 data-nosnippet>649</a>                acc + d.dot(<span class="kw-2">&amp;</span>d.t())
-<a href=#650 id=650 data-nosnippet>650</a>            }) / (set.len() - <span class="number">1</span>) <span class="kw">as </span>f64
-<a href=#651 id=651 data-nosnippet>651</a>        };
-<a href=#652 id=652 data-nosnippet>652</a>        <span class="kw">let </span>(got, want) = (covariance(<span class="kw-2">&amp;</span>mapped), covariance(<span class="kw-2">&amp;</span>fit_b));
-<a href=#653 id=653 data-nosnippet>653</a>        <span class="macro">assert!</span>(
-<a href=#654 id=654 data-nosnippet>654</a>            (<span class="kw-2">&amp;</span>mean(<span class="kw-2">&amp;</span>mapped) - <span class="kw-2">&amp;</span>mean(<span class="kw-2">&amp;</span>fit_b))
-<a href=#655 id=655 data-nosnippet>655</a>                .iter()
-<a href=#656 id=656 data-nosnippet>656</a>                .all(|v| v.abs() &lt; <span class="number">1e-12</span>)
-<a href=#657 id=657 data-nosnippet>657</a>        );
-<a href=#658 id=658 data-nosnippet>658</a>        <span class="macro">assert!</span>(
-<a href=#659 id=659 data-nosnippet>659</a>            (<span class="kw-2">&amp;</span>got - <span class="kw-2">&amp;</span>want).iter().all(|v| v.abs() &lt; <span class="number">1e-10</span>),
-<a href=#660 id=660 data-nosnippet>660</a>            <span class="string">"{got} {want}"
-<a href=#661 id=661 data-nosnippet>661</a>        </span>);
-<a href=#662 id=662 data-nosnippet>662</a>
-<a href=#663 id=663 data-nosnippet>663</a>        <span class="kw">let </span>q = <span class="kw-2">&amp;</span>fit_a[<span class="number">3</span>];
-<a href=#664 id=664 data-nosnippet>664</a>        <span class="kw">let </span>back = map.backward(<span class="kw-2">&amp;</span>map.forward(q));
-<a href=#665 id=665 data-nosnippet>665</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>back - q).iter().all(|v| v.abs() &lt; <span class="number">1e-12</span>));
-<a href=#666 id=666 data-nosnippet>666</a>
-<a href=#667 id=667 data-nosnippet>667</a>        <span class="comment">// The Jacobian on the plane, from a basis of each plane.
-<a href=#668 id=668 data-nosnippet>668</a>        </span><span class="kw">let </span>basis = |plane: <span class="kw-2">&amp;</span>Hyperplane| {
-<a href=#669 id=669 data-nosnippet>669</a>            <span class="kw">let </span><span class="kw-2">mut </span>rows = Vec::new();
-<a href=#670 id=670 data-nosnippet>670</a>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
-<a href=#671 id=671 data-nosnippet>671</a>                <span class="kw">let </span><span class="kw-2">mut </span>e = Array1::zeros(<span class="number">4</span>);
-<a href=#672 id=672 data-nosnippet>672</a>                e[i] = <span class="number">1.0</span>;
-<a href=#673 id=673 data-nosnippet>673</a>                <span class="kw">let </span>nu = plane.normal().to_owned();
-<a href=#674 id=674 data-nosnippet>674</a>                project_out(<span class="kw-2">&amp;mut </span>e, <span class="kw-2">&amp;</span>[nu]);
-<a href=#675 id=675 data-nosnippet>675</a>                project_out(<span class="kw-2">&amp;mut </span>e, <span class="kw-2">&amp;</span>rows);
-<a href=#676 id=676 data-nosnippet>676</a>                <span class="kw">let </span>norm = e.dot(<span class="kw-2">&amp;</span>e).sqrt();
-<a href=#677 id=677 data-nosnippet>677</a>                <span class="kw">if </span>norm &gt; <span class="number">1e-8 </span>{
-<a href=#678 id=678 data-nosnippet>678</a>                    rows.push(e / norm);
-<a href=#679 id=679 data-nosnippet>679</a>                }
-<a href=#680 id=680 data-nosnippet>680</a>            }
-<a href=#681 id=681 data-nosnippet>681</a>            rows
-<a href=#682 id=682 data-nosnippet>682</a>        };
-<a href=#683 id=683 data-nosnippet>683</a>        <span class="kw">let </span>(ea, eb) = (basis(<span class="kw-2">&amp;</span>a), basis(<span class="kw-2">&amp;</span>b));
-<a href=#684 id=684 data-nosnippet>684</a>        <span class="kw">let </span>h = <span class="number">1e-6</span>;
-<a href=#685 id=685 data-nosnippet>685</a>        <span class="kw">let </span><span class="kw-2">mut </span>jacobian = Array2::zeros((<span class="number">3</span>, <span class="number">3</span>));
-<a href=#686 id=686 data-nosnippet>686</a>        <span class="kw">for </span>(j, e) <span class="kw">in </span>ea.iter().enumerate() {
-<a href=#687 id=687 data-nosnippet>687</a>            <span class="kw">let </span>d = (map.forward(<span class="kw-2">&amp;</span>(q + <span class="kw-2">&amp;</span>(e * h))) - map.forward(<span class="kw-2">&amp;</span>(q - <span class="kw-2">&amp;</span>(e * h)))) / (<span class="number">2.0 </span>* h);
-<a href=#688 id=688 data-nosnippet>688</a>            <span class="kw">for </span>(i, f) <span class="kw">in </span>eb.iter().enumerate() {
-<a href=#689 id=689 data-nosnippet>689</a>                jacobian[(i, j)] = f.dot(<span class="kw-2">&amp;</span>d);
+<a href=#458 id=458 data-nosnippet>458</a><span class="kw">fn </span>project_out(v: <span class="kw-2">&amp;mut </span>Array1&lt;f64&gt;, directions: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]) {
+<a href=#459 id=459 data-nosnippet>459</a>    <span class="kw">for </span>d <span class="kw">in </span>directions {
+<a href=#460 id=460 data-nosnippet>460</a>        <span class="kw">let </span>c = d.dot(v);
+<a href=#461 id=461 data-nosnippet>461</a>        v.scaled_add(-c, d);
+<a href=#462 id=462 data-nosnippet>462</a>    }
+<a href=#463 id=463 data-nosnippet>463</a>}
+<a href=#464 id=464 data-nosnippet>464</a>
+<a href=#465 id=465 data-nosnippet>465</a><span class="doccomment">/// The mean of `set` and its rows less the mean, off `constraints`.
+<a href=#466 id=466 data-nosnippet>466</a></span><span class="kw">fn </span>centred(set: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;], constraints: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]) -&gt; (Array1&lt;f64&gt;, Array2&lt;f64&gt;) {
+<a href=#467 id=467 data-nosnippet>467</a>    <span class="kw">let </span>n = set[<span class="number">0</span>].len();
+<a href=#468 id=468 data-nosnippet>468</a>    <span class="kw">let </span><span class="kw-2">mut </span>rows = Array2::zeros((set.len(), n));
+<a href=#469 id=469 data-nosnippet>469</a>    <span class="kw">for </span>(<span class="kw-2">mut </span>row, q) <span class="kw">in </span>rows.rows_mut().into_iter().zip(set) {
+<a href=#470 id=470 data-nosnippet>470</a>        row.assign(q);
+<a href=#471 id=471 data-nosnippet>471</a>    }
+<a href=#472 id=472 data-nosnippet>472</a>    <span class="kw">let </span>mean = rows.mean_axis(Axis(<span class="number">0</span>)).unwrap_or_else(|| Array1::zeros(n));
+<a href=#473 id=473 data-nosnippet>473</a>    <span class="kw">for </span><span class="kw-2">mut </span>row <span class="kw">in </span>rows.rows_mut() {
+<a href=#474 id=474 data-nosnippet>474</a>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="kw-2">&amp;</span>row - <span class="kw-2">&amp;</span>mean;
+<a href=#475 id=475 data-nosnippet>475</a>        project_out(<span class="kw-2">&amp;mut </span>v, constraints);
+<a href=#476 id=476 data-nosnippet>476</a>        row.assign(<span class="kw-2">&amp;</span>v);
+<a href=#477 id=477 data-nosnippet>477</a>    }
+<a href=#478 id=478 data-nosnippet>478</a>    (mean, rows)
+<a href=#479 id=479 data-nosnippet>479</a>}
+<a href=#480 id=480 data-nosnippet>480</a>
+<a href=#481 id=481 data-nosnippet>481</a><span class="doccomment">/// Up to `rank` leading eigenvectors, as rows, of the pooled covariance
+<a href=#482 id=482 data-nosnippet>482</a>/// `(YₐᵀYₐ/Nₐ + Y_bᵀY_b/N_b) / 2`, by subspace iteration and
+<a href=#483 id=483 data-nosnippet>483</a>/// Rayleigh–Ritz, orthogonal to `constraints`. Directions without variance
+<a href=#484 id=484 data-nosnippet>484</a>/// are dropped.
+<a href=#485 id=485 data-nosnippet>485</a></span><span class="kw">fn </span>leading_directions(
+<a href=#486 id=486 data-nosnippet>486</a>    ya: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;,
+<a href=#487 id=487 data-nosnippet>487</a>    yb: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;,
+<a href=#488 id=488 data-nosnippet>488</a>    rank: usize,
+<a href=#489 id=489 data-nosnippet>489</a>    constraints: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;],
+<a href=#490 id=490 data-nosnippet>490</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Array2&lt;f64&gt;, SaddleError&gt; {
+<a href=#491 id=491 data-nosnippet>491</a>    <span class="kw">let </span>n = ya.ncols();
+<a href=#492 id=492 data-nosnippet>492</a>    <span class="kw">if </span>rank == <span class="number">0 </span>{
+<a href=#493 id=493 data-nosnippet>493</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(Array2::zeros((<span class="number">0</span>, n)));
+<a href=#494 id=494 data-nosnippet>494</a>    }
+<a href=#495 id=495 data-nosnippet>495</a>    <span class="kw">let </span>width = (rank + <span class="number">4</span>).min(n - constraints.len());
+<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">let </span>apply = |v: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;| {
+<a href=#497 id=497 data-nosnippet>497</a>        <span class="kw">let </span>(na, nb) = (ya.nrows() <span class="kw">as </span>f64, yb.nrows() <span class="kw">as </span>f64);
+<a href=#498 id=498 data-nosnippet>498</a>        (ya.t().dot(<span class="kw-2">&amp;</span>ya.dot(v)) / na + yb.t().dot(<span class="kw-2">&amp;</span>yb.dot(v)) / nb) * <span class="number">0.5
+<a href=#499 id=499 data-nosnippet>499</a>    </span>};
+<a href=#500 id=500 data-nosnippet>500</a>    <span class="kw">let </span><span class="kw-2">mut </span>rng = Rng::new(<span class="number">0x9e37_79b9</span>);
+<a href=#501 id=501 data-nosnippet>501</a>    <span class="kw">let </span><span class="kw-2">mut </span>v = Array2::from_shape_fn((n, width), |<span class="kw">_</span>| rng.normal());
+<a href=#502 id=502 data-nosnippet>502</a>    v = orthonormal_columns(v, constraints);
+<a href=#503 id=503 data-nosnippet>503</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">8 </span>{
+<a href=#504 id=504 data-nosnippet>504</a>        v = orthonormal_columns(apply(<span class="kw-2">&amp;</span>v), constraints);
+<a href=#505 id=505 data-nosnippet>505</a>    }
+<a href=#506 id=506 data-nosnippet>506</a>    <span class="kw">let </span>cv = apply(<span class="kw-2">&amp;</span>v);
+<a href=#507 id=507 data-nosnippet>507</a>    <span class="kw">let </span>projected = v.t().dot(<span class="kw-2">&amp;</span>cv);
+<a href=#508 id=508 data-nosnippet>508</a>    <span class="kw">let </span>(values, vectors) = exact_eigh(projected.view())<span class="question-mark">?</span>;
+<a href=#509 id=509 data-nosnippet>509</a>    <span class="kw">let </span>scale = values.iter().fold(<span class="number">0.0_f64</span>, |m, x| m.max(x.abs()));
+<a href=#510 id=510 data-nosnippet>510</a>    <span class="kw">let </span>keep: Vec&lt;usize&gt; = (<span class="number">0</span>..values.len())
+<a href=#511 id=511 data-nosnippet>511</a>        .rev()
+<a href=#512 id=512 data-nosnippet>512</a>        .filter(|<span class="kw-2">&amp;</span>i| values[i] &gt; <span class="number">1.0e-12 </span>* scale)
+<a href=#513 id=513 data-nosnippet>513</a>        .take(rank)
+<a href=#514 id=514 data-nosnippet>514</a>        .collect();
+<a href=#515 id=515 data-nosnippet>515</a>    <span class="kw">let </span><span class="kw-2">mut </span>basis = Array2::zeros((keep.len(), n));
+<a href=#516 id=516 data-nosnippet>516</a>    <span class="kw">for </span>(row, <span class="kw-2">&amp;</span>i) <span class="kw">in </span>keep.iter().enumerate() {
+<a href=#517 id=517 data-nosnippet>517</a>        basis.row_mut(row).assign(<span class="kw-2">&amp;</span>v.dot(<span class="kw-2">&amp;</span>vectors.column(i)));
+<a href=#518 id=518 data-nosnippet>518</a>    }
+<a href=#519 id=519 data-nosnippet>519</a>    <span class="prelude-val">Ok</span>(basis)
+<a href=#520 id=520 data-nosnippet>520</a>}
+<a href=#521 id=521 data-nosnippet>521</a>
+<a href=#522 id=522 data-nosnippet>522</a><span class="doccomment">/// Modified Gram–Schmidt on the columns of `v` off `constraints`; columns
+<a href=#523 id=523 data-nosnippet>523</a>/// that vanish are dropped.
+<a href=#524 id=524 data-nosnippet>524</a></span><span class="kw">fn </span>orthonormal_columns(v: Array2&lt;f64&gt;, constraints: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]) -&gt; Array2&lt;f64&gt; {
+<a href=#525 id=525 data-nosnippet>525</a>    <span class="kw">let </span><span class="kw-2">mut </span>kept: Vec&lt;Array1&lt;f64&gt;&gt; = Vec::with_capacity(v.ncols());
+<a href=#526 id=526 data-nosnippet>526</a>    <span class="kw">for </span>column <span class="kw">in </span>v.columns() {
+<a href=#527 id=527 data-nosnippet>527</a>        <span class="kw">let </span><span class="kw-2">mut </span>c = column.to_owned();
+<a href=#528 id=528 data-nosnippet>528</a>        <span class="kw">let </span>size = c.dot(<span class="kw-2">&amp;</span>c).sqrt();
+<a href=#529 id=529 data-nosnippet>529</a>        project_out(<span class="kw-2">&amp;mut </span>c, constraints);
+<a href=#530 id=530 data-nosnippet>530</a>        project_out(<span class="kw-2">&amp;mut </span>c, <span class="kw-2">&amp;</span>kept);
+<a href=#531 id=531 data-nosnippet>531</a>        project_out(<span class="kw-2">&amp;mut </span>c, constraints);
+<a href=#532 id=532 data-nosnippet>532</a>        project_out(<span class="kw-2">&amp;mut </span>c, <span class="kw-2">&amp;</span>kept);
+<a href=#533 id=533 data-nosnippet>533</a>        <span class="kw">let </span>norm = c.dot(<span class="kw-2">&amp;</span>c).sqrt();
+<a href=#534 id=534 data-nosnippet>534</a>        <span class="kw">if </span>norm &gt; <span class="number">1.0e-10 </span>* size.max(f64::MIN_POSITIVE) {
+<a href=#535 id=535 data-nosnippet>535</a>            kept.push(c / norm);
+<a href=#536 id=536 data-nosnippet>536</a>        }
+<a href=#537 id=537 data-nosnippet>537</a>    }
+<a href=#538 id=538 data-nosnippet>538</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Array2::zeros((v.nrows(), kept.len()));
+<a href=#539 id=539 data-nosnippet>539</a>    <span class="kw">for </span>(<span class="kw-2">mut </span>column, c) <span class="kw">in </span>out.columns_mut().into_iter().zip(<span class="kw-2">&amp;</span>kept) {
+<a href=#540 id=540 data-nosnippet>540</a>        column.assign(c);
+<a href=#541 id=541 data-nosnippet>541</a>    }
+<a href=#542 id=542 data-nosnippet>542</a>    out
+<a href=#543 id=543 data-nosnippet>543</a>}
+<a href=#544 id=544 data-nosnippet>544</a>
+<a href=#545 id=545 data-nosnippet>545</a><span class="doccomment">/// `S^{1/2}`, `S^{-1/2}` and `ln det S` of a symmetric `S`, or `None` when
+<a href=#546 id=546 data-nosnippet>546</a>/// it is not positive definite.
+<a href=#547 id=547 data-nosnippet>547</a></span><span class="attr">#[allow(clippy::type_complexity)]
+<a href=#548 id=548 data-nosnippet>548</a></span><span class="kw">fn </span>roots(s: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;(Array2&lt;f64&gt;, Array2&lt;f64&gt;, f64)&gt;, SaddleError&gt; {
+<a href=#549 id=549 data-nosnippet>549</a>    <span class="kw">let </span>(values, vectors) = exact_eigh(s.view())<span class="question-mark">?</span>;
+<a href=#550 id=550 data-nosnippet>550</a>    <span class="kw">let </span>largest = values.iter().fold(<span class="number">0.0_f64</span>, |m, x| m.max(<span class="kw-2">*</span>x));
+<a href=#551 id=551 data-nosnippet>551</a>    <span class="kw">let </span>definite = largest &gt; <span class="number">0.0 </span>&amp;&amp; values.iter().all(|<span class="kw-2">&amp;</span>x| x &gt; <span class="number">1.0e-12 </span>* largest);
+<a href=#552 id=552 data-nosnippet>552</a>    <span class="kw">if </span>!definite {
+<a href=#553 id=553 data-nosnippet>553</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>);
+<a href=#554 id=554 data-nosnippet>554</a>    }
+<a href=#555 id=555 data-nosnippet>555</a>    <span class="kw">let </span>scaled = |power: f64| {
+<a href=#556 id=556 data-nosnippet>556</a>        <span class="kw">let </span><span class="kw-2">mut </span>out = vectors.clone();
+<a href=#557 id=557 data-nosnippet>557</a>        <span class="kw">for </span>(<span class="kw-2">mut </span>column, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>out.columns_mut().into_iter().zip(values.iter()) {
+<a href=#558 id=558 data-nosnippet>558</a>            column <span class="kw-2">*</span>= rgsafemath_core::pow_certified(x, power);
+<a href=#559 id=559 data-nosnippet>559</a>        }
+<a href=#560 id=560 data-nosnippet>560</a>        out.dot(<span class="kw-2">&amp;</span>vectors.t())
+<a href=#561 id=561 data-nosnippet>561</a>    };
+<a href=#562 id=562 data-nosnippet>562</a>    <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>((
+<a href=#563 id=563 data-nosnippet>563</a>        scaled(<span class="number">0.5</span>),
+<a href=#564 id=564 data-nosnippet>564</a>        scaled(-<span class="number">0.5</span>),
+<a href=#565 id=565 data-nosnippet>565</a>        values
+<a href=#566 id=566 data-nosnippet>566</a>            .iter()
+<a href=#567 id=567 data-nosnippet>567</a>            .map(|x| rgsafemath_core::ln_certified(<span class="kw-2">*</span>x))
+<a href=#568 id=568 data-nosnippet>568</a>            .sum(),
+<a href=#569 id=569 data-nosnippet>569</a>    )))
+<a href=#570 id=570 data-nosnippet>570</a>}
+<a href=#571 id=571 data-nosnippet>571</a>
+<a href=#572 id=572 data-nosnippet>572</a><span class="attr">#[cfg(test)]
+<a href=#573 id=573 data-nosnippet>573</a></span><span class="kw">mod </span>tests {
+<a href=#574 id=574 data-nosnippet>574</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#575 id=575 data-nosnippet>575</a>    <span class="kw">use </span>ndarray::array;
+<a href=#576 id=576 data-nosnippet>576</a>
+<a href=#577 id=577 data-nosnippet>577</a>    <span class="attr">#[test]
+<a href=#578 id=578 data-nosnippet>578</a>    </span><span class="kw">fn </span>the_rigid_map_takes_one_plane_onto_the_other() {
+<a href=#579 id=579 data-nosnippet>579</a>        <span class="kw">let </span>a = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.2</span>, -<span class="number">0.4</span>, <span class="number">0.1</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.3</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#580 id=580 data-nosnippet>580</a>        <span class="kw">let </span>b = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.9</span>, <span class="number">0.2</span>, <span class="number">0.5</span>], <span class="macro">array!</span>[<span class="number">0.4</span>, <span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#581 id=581 data-nosnippet>581</a>        <span class="kw">let </span>held = [<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">1.0</span>]];
+<a href=#582 id=582 data-nosnippet>582</a>        <span class="kw">let </span>map = PlaneMap::rigid(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>held);
+<a href=#583 id=583 data-nosnippet>583</a>        <span class="kw">let </span>q = a.project(<span class="macro">array!</span>[<span class="number">1.3</span>, -<span class="number">0.2</span>, <span class="number">0.7</span>].view());
+<a href=#584 id=584 data-nosnippet>584</a>        <span class="kw">let </span>r = a.project(<span class="macro">array!</span>[-<span class="number">0.5</span>, <span class="number">0.8</span>, <span class="number">0.7</span>].view());
+<a href=#585 id=585 data-nosnippet>585</a>        <span class="kw">let </span>(tq, tr) = (map.forward(<span class="kw-2">&amp;</span>q), map.forward(<span class="kw-2">&amp;</span>r));
+<a href=#586 id=586 data-nosnippet>586</a>        <span class="macro">assert!</span>(b.distance(tq.view()).abs() &lt; <span class="number">1e-12</span>);
+<a href=#587 id=587 data-nosnippet>587</a>        <span class="macro">assert!</span>((tq[<span class="number">2</span>] - q[<span class="number">2</span>]).abs() &lt; <span class="number">1e-12</span>);
+<a href=#588 id=588 data-nosnippet>588</a>        <span class="kw">let </span>(d0, d1) = (<span class="kw-2">&amp;</span>q - <span class="kw-2">&amp;</span>r, <span class="kw-2">&amp;</span>tq - <span class="kw-2">&amp;</span>tr);
+<a href=#589 id=589 data-nosnippet>589</a>        <span class="macro">assert!</span>((d0.dot(<span class="kw-2">&amp;</span>d0) - d1.dot(<span class="kw-2">&amp;</span>d1)).abs() &lt; <span class="number">1e-12</span>);
+<a href=#590 id=590 data-nosnippet>590</a>        <span class="kw">let </span>back = map.backward(<span class="kw-2">&amp;</span>tq);
+<a href=#591 id=591 data-nosnippet>591</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>back - <span class="kw-2">&amp;</span>q).iter().all(|x| x.abs() &lt; <span class="number">1e-12</span>));
+<a href=#592 id=592 data-nosnippet>592</a>        <span class="kw">let </span>same = PlaneMap::rigid(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>held);
+<a href=#593 id=593 data-nosnippet>593</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>same.forward(<span class="kw-2">&amp;</span>q) - <span class="kw-2">&amp;</span>q).iter().all(|x| x.abs() &lt; <span class="number">1e-12</span>));
+<a href=#594 id=594 data-nosnippet>594</a>        <span class="macro">assert_eq!</span>(map.log_jacobian(), <span class="number">0.0</span>);
+<a href=#595 id=595 data-nosnippet>595</a>    }
+<a href=#596 id=596 data-nosnippet>596</a>
+<a href=#597 id=597 data-nosnippet>597</a>    <span class="doccomment">/// Exact draws from `N(0, Σ)` restricted to a plane `ν·q = d`.
+<a href=#598 id=598 data-nosnippet>598</a>    </span><span class="kw">fn </span>plane_draws(
+<a href=#599 id=599 data-nosnippet>599</a>        sigma: <span class="kw-2">&amp;</span>Array2&lt;f64&gt;,
+<a href=#600 id=600 data-nosnippet>600</a>        plane: <span class="kw-2">&amp;</span>Hyperplane,
+<a href=#601 id=601 data-nosnippet>601</a>        count: usize,
+<a href=#602 id=602 data-nosnippet>602</a>        rng: <span class="kw-2">&amp;mut </span>Rng,
+<a href=#603 id=603 data-nosnippet>603</a>    ) -&gt; Vec&lt;Array1&lt;f64&gt;&gt; {
+<a href=#604 id=604 data-nosnippet>604</a>        <span class="kw">let </span>(values, vectors) = exact_eigh(sigma.view()).unwrap();
+<a href=#605 id=605 data-nosnippet>605</a>        <span class="kw">let </span>n = values.len();
+<a href=#606 id=606 data-nosnippet>606</a>        <span class="kw">let </span>nu = plane.normal().to_owned();
+<a href=#607 id=607 data-nosnippet>607</a>        <span class="kw">let </span>sn = sigma.dot(<span class="kw-2">&amp;</span>nu);
+<a href=#608 id=608 data-nosnippet>608</a>        <span class="kw">let </span>offset = nu.dot(<span class="kw-2">&amp;</span>plane.point());
+<a href=#609 id=609 data-nosnippet>609</a>        (<span class="number">0</span>..count)
+<a href=#610 id=610 data-nosnippet>610</a>            .map(|<span class="kw">_</span>| {
+<a href=#611 id=611 data-nosnippet>611</a>                <span class="kw">let </span>xi = Array1::from_shape_fn(n, |i| values[i].sqrt() * rng.normal());
+<a href=#612 id=612 data-nosnippet>612</a>                <span class="kw">let </span>z = vectors.dot(<span class="kw-2">&amp;</span>xi);
+<a href=#613 id=613 data-nosnippet>613</a>                <span class="kw-2">&amp;</span>z + <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>sn * ((offset - nu.dot(<span class="kw-2">&amp;</span>z)) / nu.dot(<span class="kw-2">&amp;</span>sn)))
+<a href=#614 id=614 data-nosnippet>614</a>            })
+<a href=#615 id=615 data-nosnippet>615</a>            .collect()
+<a href=#616 id=616 data-nosnippet>616</a>    }
+<a href=#617 id=617 data-nosnippet>617</a>
+<a href=#618 id=618 data-nosnippet>618</a>    <span class="doccomment">/// Between planes through a correlated Gaussian, the fitted map moves
+<a href=#619 id=619 data-nosnippet>619</a>    /// the sample moments of `a` onto those of `b`, inverts exactly, and
+<a href=#620 id=620 data-nosnippet>620</a>    /// its Jacobian is the determinant of the map along the plane.
+<a href=#621 id=621 data-nosnippet>621</a>    </span><span class="attr">#[test]
+<a href=#622 id=622 data-nosnippet>622</a>    </span><span class="kw">fn </span>the_gaussian_map_matches_the_moments_of_the_next_plane() {
+<a href=#623 id=623 data-nosnippet>623</a>        <span class="kw">let </span>k = <span class="macro">array!</span>[
+<a href=#624 id=624 data-nosnippet>624</a>            [<span class="number">1.0</span>, <span class="number">0.3</span>, <span class="number">0.1</span>, <span class="number">0.0</span>],
+<a href=#625 id=625 data-nosnippet>625</a>            [<span class="number">0.3</span>, <span class="number">2.0</span>, <span class="number">0.2</span>, <span class="number">0.1</span>],
+<a href=#626 id=626 data-nosnippet>626</a>            [<span class="number">0.1</span>, <span class="number">0.2</span>, <span class="number">0.5</span>, <span class="number">0.05</span>],
+<a href=#627 id=627 data-nosnippet>627</a>            [<span class="number">0.0</span>, <span class="number">0.1</span>, <span class="number">0.05</span>, <span class="number">3.0</span>]
+<a href=#628 id=628 data-nosnippet>628</a>        ];
+<a href=#629 id=629 data-nosnippet>629</a>        <span class="kw">let </span>(values, vectors) = exact_eigh(k.view()).unwrap();
+<a href=#630 id=630 data-nosnippet>630</a>        <span class="kw">let </span><span class="kw-2">mut </span>sigma = vectors.clone();
+<a href=#631 id=631 data-nosnippet>631</a>        <span class="kw">for </span>(<span class="kw-2">mut </span>column, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>sigma.columns_mut().into_iter().zip(values.iter()) {
+<a href=#632 id=632 data-nosnippet>632</a>            column /= x;
+<a href=#633 id=633 data-nosnippet>633</a>        }
+<a href=#634 id=634 data-nosnippet>634</a>        <span class="kw">let </span>sigma = sigma.dot(<span class="kw-2">&amp;</span>vectors.t());
+<a href=#635 id=635 data-nosnippet>635</a>        <span class="kw">let </span>a = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#636 id=636 data-nosnippet>636</a>        <span class="kw">let </span>b = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.3</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.5</span>, <span class="number">0.2</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#637 id=637 data-nosnippet>637</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Rng::new(<span class="number">11</span>);
+<a href=#638 id=638 data-nosnippet>638</a>        <span class="kw">let </span>fit_a = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>a, <span class="number">4000</span>, <span class="kw-2">&amp;mut </span>rng);
+<a href=#639 id=639 data-nosnippet>639</a>        <span class="kw">let </span>fit_b = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>b, <span class="number">4000</span>, <span class="kw-2">&amp;mut </span>rng);
+<a href=#640 id=640 data-nosnippet>640</a>        <span class="kw">let </span>exact = GaussianTransport::default()
+<a href=#641 id=641 data-nosnippet>641</a>            .with_rank(<span class="number">3</span>)
+<a href=#642 id=642 data-nosnippet>642</a>            .with_shrink_to_rigid(<span class="bool-val">false</span>);
+<a href=#643 id=643 data-nosnippet>643</a>        <span class="kw">let </span>map = PlaneMap::fit(<span class="kw-2">&amp;</span>exact.clone().into(), <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>fit_b).unwrap();
+<a href=#644 id=644 data-nosnippet>644</a>        <span class="macro">assert!</span>(!map.fallback);
+<a href=#645 id=645 data-nosnippet>645</a>        <span class="macro">assert_eq!</span>(map.weight(), <span class="number">1.0</span>);
+<a href=#646 id=646 data-nosnippet>646</a>        <span class="kw">let </span>shrunk = exact.with_shrink_to_rigid(<span class="bool-val">true</span>).into();
+<a href=#647 id=647 data-nosnippet>647</a>        <span class="kw">let </span>resolved = PlaneMap::fit(<span class="kw-2">&amp;</span>shrunk, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>fit_b).unwrap();
+<a href=#648 id=648 data-nosnippet>648</a>        <span class="macro">assert!</span>(resolved.weight() &gt; <span class="number">0.8</span>, <span class="string">"weight {}"</span>, resolved.weight());
+<a href=#649 id=649 data-nosnippet>649</a>
+<a href=#650 id=650 data-nosnippet>650</a>        <span class="kw">let </span>mapped: Vec&lt;Array1&lt;f64&gt;&gt; = fit_a.iter().map(|q| map.forward(q)).collect();
+<a href=#651 id=651 data-nosnippet>651</a>        <span class="macro">assert!</span>(mapped.iter().all(|q| b.distance(q.view()).abs() &lt; <span class="number">1e-12</span>));
+<a href=#652 id=652 data-nosnippet>652</a>        <span class="kw">let </span>mean = |set: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]| -&gt; Array1&lt;f64&gt; {
+<a href=#653 id=653 data-nosnippet>653</a>            set.iter().fold(Array1::zeros(<span class="number">4</span>), |acc, q| acc + q) / set.len() <span class="kw">as </span>f64
+<a href=#654 id=654 data-nosnippet>654</a>        };
+<a href=#655 id=655 data-nosnippet>655</a>        <span class="kw">let </span>covariance = |set: <span class="kw-2">&amp;</span>[Array1&lt;f64&gt;]| -&gt; Array2&lt;f64&gt; {
+<a href=#656 id=656 data-nosnippet>656</a>            <span class="kw">let </span>m = mean(set);
+<a href=#657 id=657 data-nosnippet>657</a>            set.iter().fold(Array2::zeros((<span class="number">4</span>, <span class="number">4</span>)), |acc, q| {
+<a href=#658 id=658 data-nosnippet>658</a>                <span class="kw">let </span>d = (q - <span class="kw-2">&amp;</span>m).insert_axis(Axis(<span class="number">1</span>));
+<a href=#659 id=659 data-nosnippet>659</a>                acc + d.dot(<span class="kw-2">&amp;</span>d.t())
+<a href=#660 id=660 data-nosnippet>660</a>            }) / (set.len() - <span class="number">1</span>) <span class="kw">as </span>f64
+<a href=#661 id=661 data-nosnippet>661</a>        };
+<a href=#662 id=662 data-nosnippet>662</a>        <span class="kw">let </span>(got, want) = (covariance(<span class="kw-2">&amp;</span>mapped), covariance(<span class="kw-2">&amp;</span>fit_b));
+<a href=#663 id=663 data-nosnippet>663</a>        <span class="macro">assert!</span>(
+<a href=#664 id=664 data-nosnippet>664</a>            (<span class="kw-2">&amp;</span>mean(<span class="kw-2">&amp;</span>mapped) - <span class="kw-2">&amp;</span>mean(<span class="kw-2">&amp;</span>fit_b))
+<a href=#665 id=665 data-nosnippet>665</a>                .iter()
+<a href=#666 id=666 data-nosnippet>666</a>                .all(|v| v.abs() &lt; <span class="number">1e-12</span>)
+<a href=#667 id=667 data-nosnippet>667</a>        );
+<a href=#668 id=668 data-nosnippet>668</a>        <span class="macro">assert!</span>(
+<a href=#669 id=669 data-nosnippet>669</a>            (<span class="kw-2">&amp;</span>got - <span class="kw-2">&amp;</span>want).iter().all(|v| v.abs() &lt; <span class="number">1e-10</span>),
+<a href=#670 id=670 data-nosnippet>670</a>            <span class="string">"{got} {want}"
+<a href=#671 id=671 data-nosnippet>671</a>        </span>);
+<a href=#672 id=672 data-nosnippet>672</a>
+<a href=#673 id=673 data-nosnippet>673</a>        <span class="kw">let </span>q = <span class="kw-2">&amp;</span>fit_a[<span class="number">3</span>];
+<a href=#674 id=674 data-nosnippet>674</a>        <span class="kw">let </span>back = map.backward(<span class="kw-2">&amp;</span>map.forward(q));
+<a href=#675 id=675 data-nosnippet>675</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>back - q).iter().all(|v| v.abs() &lt; <span class="number">1e-12</span>));
+<a href=#676 id=676 data-nosnippet>676</a>
+<a href=#677 id=677 data-nosnippet>677</a>        <span class="comment">// The Jacobian on the plane, from a basis of each plane.
+<a href=#678 id=678 data-nosnippet>678</a>        </span><span class="kw">let </span>basis = |plane: <span class="kw-2">&amp;</span>Hyperplane| {
+<a href=#679 id=679 data-nosnippet>679</a>            <span class="kw">let </span><span class="kw-2">mut </span>rows = Vec::new();
+<a href=#680 id=680 data-nosnippet>680</a>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
+<a href=#681 id=681 data-nosnippet>681</a>                <span class="kw">let </span><span class="kw-2">mut </span>e = Array1::zeros(<span class="number">4</span>);
+<a href=#682 id=682 data-nosnippet>682</a>                e[i] = <span class="number">1.0</span>;
+<a href=#683 id=683 data-nosnippet>683</a>                <span class="kw">let </span>nu = plane.normal().to_owned();
+<a href=#684 id=684 data-nosnippet>684</a>                project_out(<span class="kw-2">&amp;mut </span>e, <span class="kw-2">&amp;</span>[nu]);
+<a href=#685 id=685 data-nosnippet>685</a>                project_out(<span class="kw-2">&amp;mut </span>e, <span class="kw-2">&amp;</span>rows);
+<a href=#686 id=686 data-nosnippet>686</a>                <span class="kw">let </span>norm = e.dot(<span class="kw-2">&amp;</span>e).sqrt();
+<a href=#687 id=687 data-nosnippet>687</a>                <span class="kw">if </span>norm &gt; <span class="number">1e-8 </span>{
+<a href=#688 id=688 data-nosnippet>688</a>                    rows.push(e / norm);
+<a href=#689 id=689 data-nosnippet>689</a>                }
 <a href=#690 id=690 data-nosnippet>690</a>            }
-<a href=#691 id=691 data-nosnippet>691</a>        }
-<a href=#692 id=692 data-nosnippet>692</a>        <span class="kw">let </span>det = jacobian[(<span class="number">0</span>, <span class="number">0</span>)]
-<a href=#693 id=693 data-nosnippet>693</a>            * (jacobian[(<span class="number">1</span>, <span class="number">1</span>)] * jacobian[(<span class="number">2</span>, <span class="number">2</span>)] - jacobian[(<span class="number">1</span>, <span class="number">2</span>)] * jacobian[(<span class="number">2</span>, <span class="number">1</span>)])
-<a href=#694 id=694 data-nosnippet>694</a>            - jacobian[(<span class="number">0</span>, <span class="number">1</span>)]
-<a href=#695 id=695 data-nosnippet>695</a>                * (jacobian[(<span class="number">1</span>, <span class="number">0</span>)] * jacobian[(<span class="number">2</span>, <span class="number">2</span>)] - jacobian[(<span class="number">1</span>, <span class="number">2</span>)] * jacobian[(<span class="number">2</span>, <span class="number">0</span>)])
-<a href=#696 id=696 data-nosnippet>696</a>            + jacobian[(<span class="number">0</span>, <span class="number">2</span>)]
-<a href=#697 id=697 data-nosnippet>697</a>                * (jacobian[(<span class="number">1</span>, <span class="number">0</span>)] * jacobian[(<span class="number">2</span>, <span class="number">1</span>)] - jacobian[(<span class="number">1</span>, <span class="number">1</span>)] * jacobian[(<span class="number">2</span>, <span class="number">0</span>)]);
-<a href=#698 id=698 data-nosnippet>698</a>        <span class="macro">assert!</span>(
-<a href=#699 id=699 data-nosnippet>699</a>            (det.abs().ln() - map.log_jacobian()).abs() &lt; <span class="number">1e-7</span>,
-<a href=#700 id=700 data-nosnippet>700</a>            <span class="string">"{} against {}"</span>,
-<a href=#701 id=701 data-nosnippet>701</a>            det.abs().ln(),
-<a href=#702 id=702 data-nosnippet>702</a>            map.log_jacobian()
-<a href=#703 id=703 data-nosnippet>703</a>        );
-<a href=#704 id=704 data-nosnippet>704</a>    }
-<a href=#705 id=705 data-nosnippet>705</a>
-<a href=#706 id=706 data-nosnippet>706</a>    <span class="doccomment">/// Two sample sets of one plane differ only by noise, which the
-<a href=#707 id=707 data-nosnippet>707</a>    /// shrinkage leaves to the rigid map, while a shift of a fifth of a
-<a href=#708 id=708 data-nosnippet>708</a>    /// standard deviation in every direction is resolved.
-<a href=#709 id=709 data-nosnippet>709</a>    </span><span class="attr">#[test]
-<a href=#710 id=710 data-nosnippet>710</a>    </span><span class="kw">fn </span>noise_is_left_to_the_rigid_map() {
-<a href=#711 id=711 data-nosnippet>711</a>        <span class="kw">let </span>n = <span class="number">24</span>;
-<a href=#712 id=712 data-nosnippet>712</a>        <span class="kw">let </span>sigma = Array2::from_diag(<span class="kw-2">&amp;</span>Array1::from_shape_fn(n, |i| <span class="number">0.5 </span>+ <span class="number">0.1 </span>* i <span class="kw">as </span>f64));
-<a href=#713 id=713 data-nosnippet>713</a>        <span class="kw">let </span><span class="kw-2">mut </span>normal = Array1::zeros(n);
-<a href=#714 id=714 data-nosnippet>714</a>        normal[<span class="number">0</span>] = <span class="number">1.0</span>;
-<a href=#715 id=715 data-nosnippet>715</a>        <span class="kw">let </span>a = Hyperplane::new(Array1::zeros(n), normal).unwrap();
-<a href=#716 id=716 data-nosnippet>716</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Rng::new(<span class="number">3</span>);
-<a href=#717 id=717 data-nosnippet>717</a>        <span class="kw">let </span>fit_a = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>a, <span class="number">128</span>, <span class="kw-2">&amp;mut </span>rng);
-<a href=#718 id=718 data-nosnippet>718</a>        <span class="kw">let </span>same = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>a, <span class="number">128</span>, <span class="kw-2">&amp;mut </span>rng);
-<a href=#719 id=719 data-nosnippet>719</a>        <span class="kw">let </span>transport = Transport::from(GaussianTransport::default().with_rank(<span class="number">8</span>));
-<a href=#720 id=720 data-nosnippet>720</a>        <span class="kw">let </span>null = PlaneMap::fit(<span class="kw-2">&amp;</span>transport, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>same).unwrap();
-<a href=#721 id=721 data-nosnippet>721</a>        <span class="kw">let </span>shift = Array1::from_shape_fn(n, |i| {
-<a href=#722 id=722 data-nosnippet>722</a>            <span class="kw">if </span>i == <span class="number">0 </span>{
-<a href=#723 id=723 data-nosnippet>723</a>                <span class="number">0.0
-<a href=#724 id=724 data-nosnippet>724</a>            </span>} <span class="kw">else </span>{
-<a href=#725 id=725 data-nosnippet>725</a>                <span class="number">0.2 </span>* sigma[(i, i)].sqrt()
-<a href=#726 id=726 data-nosnippet>726</a>            }
-<a href=#727 id=727 data-nosnippet>727</a>        });
-<a href=#728 id=728 data-nosnippet>728</a>        <span class="kw">let </span>moved: Vec&lt;Array1&lt;f64&gt;&gt; = same.iter().map(|q| q + <span class="kw-2">&amp;</span>shift).collect();
-<a href=#729 id=729 data-nosnippet>729</a>        <span class="kw">let </span>real = PlaneMap::fit(<span class="kw-2">&amp;</span>transport, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>moved).unwrap();
-<a href=#730 id=730 data-nosnippet>730</a>        <span class="macro">assert!</span>(null.weight() &lt; <span class="number">0.2</span>, <span class="string">"noise kept {}"</span>, null.weight());
-<a href=#731 id=731 data-nosnippet>731</a>        <span class="macro">assert!</span>(real.weight() &gt; <span class="number">0.5</span>, <span class="string">"shift kept {}"</span>, real.weight());
-<a href=#732 id=732 data-nosnippet>732</a>    }
-<a href=#733 id=733 data-nosnippet>733</a>
-<a href=#734 id=734 data-nosnippet>734</a>    <span class="doccomment">/// With rank zero only the means move, and identical fits give the
-<a href=#735 id=735 data-nosnippet>735</a>    /// identity in the plane.
-<a href=#736 id=736 data-nosnippet>736</a>    </span><span class="attr">#[test]
-<a href=#737 id=737 data-nosnippet>737</a>    </span><span class="kw">fn </span>a_rank_zero_map_only_shifts_the_mean() {
-<a href=#738 id=738 data-nosnippet>738</a>        <span class="kw">let </span>a = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">1.0</span>]).unwrap();
-<a href=#739 id=739 data-nosnippet>739</a>        <span class="kw">let </span>fit_a = <span class="macro">vec!</span>[
-<a href=#740 id=740 data-nosnippet>740</a>            <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>],
-<a href=#741 id=741 data-nosnippet>741</a>            <span class="macro">array!</span>[-<span class="number">1.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>],
-<a href=#742 id=742 data-nosnippet>742</a>            <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">2.0</span>, <span class="number">0.0</span>],
-<a href=#743 id=743 data-nosnippet>743</a>        ];
-<a href=#744 id=744 data-nosnippet>744</a>        <span class="kw">let </span>shifted: Vec&lt;Array1&lt;f64&gt;&gt; = fit_a.iter().map(|q| q + <span class="kw-2">&amp;</span><span class="macro">array!</span>[<span class="number">0.5</span>, <span class="number">0.0</span>, <span class="number">0.0</span>]).collect();
-<a href=#745 id=745 data-nosnippet>745</a>        <span class="kw">let </span>zero = Transport::from(GaussianTransport::default().with_rank(<span class="number">0</span>));
-<a href=#746 id=746 data-nosnippet>746</a>        <span class="kw">let </span>map = PlaneMap::fit(<span class="kw-2">&amp;</span>zero, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>shifted).unwrap();
-<a href=#747 id=747 data-nosnippet>747</a>        <span class="kw">let </span>q = <span class="macro">array!</span>[<span class="number">0.2</span>, <span class="number">0.3</span>, <span class="number">0.0</span>];
-<a href=#748 id=748 data-nosnippet>748</a>        <span class="macro">assert!</span>(
-<a href=#749 id=749 data-nosnippet>749</a>            (<span class="kw-2">&amp;</span>map.forward(<span class="kw-2">&amp;</span>q) - <span class="kw-2">&amp;</span><span class="macro">array!</span>[<span class="number">0.7</span>, <span class="number">0.3</span>, <span class="number">0.0</span>])
-<a href=#750 id=750 data-nosnippet>750</a>                .iter()
-<a href=#751 id=751 data-nosnippet>751</a>                .all(|v| v.abs() &lt; <span class="number">1e-14</span>)
-<a href=#752 id=752 data-nosnippet>752</a>        );
-<a href=#753 id=753 data-nosnippet>753</a>        <span class="macro">assert_eq!</span>(map.log_jacobian(), <span class="number">0.0</span>);
-<a href=#754 id=754 data-nosnippet>754</a>        <span class="kw">let </span>full = Transport::from(GaussianTransport::default());
-<a href=#755 id=755 data-nosnippet>755</a>        <span class="kw">let </span>same = PlaneMap::fit(<span class="kw-2">&amp;</span>full, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>fit_a).unwrap();
-<a href=#756 id=756 data-nosnippet>756</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>same.forward(<span class="kw-2">&amp;</span>q) - <span class="kw-2">&amp;</span>q).iter().all(|v| v.abs() &lt; <span class="number">1e-12</span>));
-<a href=#757 id=757 data-nosnippet>757</a>        <span class="macro">assert!</span>(same.log_jacobian().abs() &lt; <span class="number">1e-12</span>);
-<a href=#758 id=758 data-nosnippet>758</a>        <span class="kw">let </span>flat = <span class="macro">vec!</span>[<span class="macro">array!</span>[<span class="number">2.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[-<span class="number">2.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>]];
-<a href=#759 id=759 data-nosnippet>759</a>        <span class="kw">let </span>flat_b = <span class="macro">vec!</span>[<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">1.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">0.0</span>, -<span class="number">1.0</span>, <span class="number">0.0</span>]];
-<a href=#760 id=760 data-nosnippet>760</a>        <span class="kw">let </span>degenerate = PlaneMap::fit(<span class="kw-2">&amp;</span>full, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>flat, <span class="kw-2">&amp;</span>flat_b).unwrap();
-<a href=#761 id=761 data-nosnippet>761</a>        <span class="macro">assert!</span>(degenerate.fallback);
-<a href=#762 id=762 data-nosnippet>762</a>    }
-<a href=#763 id=763 data-nosnippet>763</a>}
+<a href=#691 id=691 data-nosnippet>691</a>            rows
+<a href=#692 id=692 data-nosnippet>692</a>        };
+<a href=#693 id=693 data-nosnippet>693</a>        <span class="kw">let </span>(ea, eb) = (basis(<span class="kw-2">&amp;</span>a), basis(<span class="kw-2">&amp;</span>b));
+<a href=#694 id=694 data-nosnippet>694</a>        <span class="kw">let </span>h = <span class="number">1e-6</span>;
+<a href=#695 id=695 data-nosnippet>695</a>        <span class="kw">let </span><span class="kw-2">mut </span>jacobian = Array2::zeros((<span class="number">3</span>, <span class="number">3</span>));
+<a href=#696 id=696 data-nosnippet>696</a>        <span class="kw">for </span>(j, e) <span class="kw">in </span>ea.iter().enumerate() {
+<a href=#697 id=697 data-nosnippet>697</a>            <span class="kw">let </span>d = (map.forward(<span class="kw-2">&amp;</span>(q + <span class="kw-2">&amp;</span>(e * h))) - map.forward(<span class="kw-2">&amp;</span>(q - <span class="kw-2">&amp;</span>(e * h)))) / (<span class="number">2.0 </span>* h);
+<a href=#698 id=698 data-nosnippet>698</a>            <span class="kw">for </span>(i, f) <span class="kw">in </span>eb.iter().enumerate() {
+<a href=#699 id=699 data-nosnippet>699</a>                jacobian[(i, j)] = f.dot(<span class="kw-2">&amp;</span>d);
+<a href=#700 id=700 data-nosnippet>700</a>            }
+<a href=#701 id=701 data-nosnippet>701</a>        }
+<a href=#702 id=702 data-nosnippet>702</a>        <span class="kw">let </span>det = jacobian[(<span class="number">0</span>, <span class="number">0</span>)]
+<a href=#703 id=703 data-nosnippet>703</a>            * (jacobian[(<span class="number">1</span>, <span class="number">1</span>)] * jacobian[(<span class="number">2</span>, <span class="number">2</span>)] - jacobian[(<span class="number">1</span>, <span class="number">2</span>)] * jacobian[(<span class="number">2</span>, <span class="number">1</span>)])
+<a href=#704 id=704 data-nosnippet>704</a>            - jacobian[(<span class="number">0</span>, <span class="number">1</span>)]
+<a href=#705 id=705 data-nosnippet>705</a>                * (jacobian[(<span class="number">1</span>, <span class="number">0</span>)] * jacobian[(<span class="number">2</span>, <span class="number">2</span>)] - jacobian[(<span class="number">1</span>, <span class="number">2</span>)] * jacobian[(<span class="number">2</span>, <span class="number">0</span>)])
+<a href=#706 id=706 data-nosnippet>706</a>            + jacobian[(<span class="number">0</span>, <span class="number">2</span>)]
+<a href=#707 id=707 data-nosnippet>707</a>                * (jacobian[(<span class="number">1</span>, <span class="number">0</span>)] * jacobian[(<span class="number">2</span>, <span class="number">1</span>)] - jacobian[(<span class="number">1</span>, <span class="number">1</span>)] * jacobian[(<span class="number">2</span>, <span class="number">0</span>)]);
+<a href=#708 id=708 data-nosnippet>708</a>        <span class="macro">assert!</span>(
+<a href=#709 id=709 data-nosnippet>709</a>            (det.abs().ln() - map.log_jacobian()).abs() &lt; <span class="number">1e-7</span>,
+<a href=#710 id=710 data-nosnippet>710</a>            <span class="string">"{} against {}"</span>,
+<a href=#711 id=711 data-nosnippet>711</a>            det.abs().ln(),
+<a href=#712 id=712 data-nosnippet>712</a>            map.log_jacobian()
+<a href=#713 id=713 data-nosnippet>713</a>        );
+<a href=#714 id=714 data-nosnippet>714</a>    }
+<a href=#715 id=715 data-nosnippet>715</a>
+<a href=#716 id=716 data-nosnippet>716</a>    <span class="doccomment">/// Two sample sets of one plane differ only by noise, which the
+<a href=#717 id=717 data-nosnippet>717</a>    /// shrinkage leaves to the rigid map, while a shift of a fifth of a
+<a href=#718 id=718 data-nosnippet>718</a>    /// standard deviation in every direction is resolved.
+<a href=#719 id=719 data-nosnippet>719</a>    </span><span class="attr">#[test]
+<a href=#720 id=720 data-nosnippet>720</a>    </span><span class="kw">fn </span>noise_is_left_to_the_rigid_map() {
+<a href=#721 id=721 data-nosnippet>721</a>        <span class="kw">let </span>n = <span class="number">24</span>;
+<a href=#722 id=722 data-nosnippet>722</a>        <span class="kw">let </span>sigma = Array2::from_diag(<span class="kw-2">&amp;</span>Array1::from_shape_fn(n, |i| <span class="number">0.5 </span>+ <span class="number">0.1 </span>* i <span class="kw">as </span>f64));
+<a href=#723 id=723 data-nosnippet>723</a>        <span class="kw">let </span><span class="kw-2">mut </span>normal = Array1::zeros(n);
+<a href=#724 id=724 data-nosnippet>724</a>        normal[<span class="number">0</span>] = <span class="number">1.0</span>;
+<a href=#725 id=725 data-nosnippet>725</a>        <span class="kw">let </span>a = Hyperplane::new(Array1::zeros(n), normal).unwrap();
+<a href=#726 id=726 data-nosnippet>726</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Rng::new(<span class="number">3</span>);
+<a href=#727 id=727 data-nosnippet>727</a>        <span class="kw">let </span>fit_a = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>a, <span class="number">128</span>, <span class="kw-2">&amp;mut </span>rng);
+<a href=#728 id=728 data-nosnippet>728</a>        <span class="kw">let </span>same = plane_draws(<span class="kw-2">&amp;</span>sigma, <span class="kw-2">&amp;</span>a, <span class="number">128</span>, <span class="kw-2">&amp;mut </span>rng);
+<a href=#729 id=729 data-nosnippet>729</a>        <span class="kw">let </span>transport = Transport::from(GaussianTransport::default().with_rank(<span class="number">8</span>));
+<a href=#730 id=730 data-nosnippet>730</a>        <span class="kw">let </span>null = PlaneMap::fit(<span class="kw-2">&amp;</span>transport, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>same).unwrap();
+<a href=#731 id=731 data-nosnippet>731</a>        <span class="kw">let </span>shift = Array1::from_shape_fn(n, |i| {
+<a href=#732 id=732 data-nosnippet>732</a>            <span class="kw">if </span>i == <span class="number">0 </span>{
+<a href=#733 id=733 data-nosnippet>733</a>                <span class="number">0.0
+<a href=#734 id=734 data-nosnippet>734</a>            </span>} <span class="kw">else </span>{
+<a href=#735 id=735 data-nosnippet>735</a>                <span class="number">0.2 </span>* sigma[(i, i)].sqrt()
+<a href=#736 id=736 data-nosnippet>736</a>            }
+<a href=#737 id=737 data-nosnippet>737</a>        });
+<a href=#738 id=738 data-nosnippet>738</a>        <span class="kw">let </span>moved: Vec&lt;Array1&lt;f64&gt;&gt; = same.iter().map(|q| q + <span class="kw-2">&amp;</span>shift).collect();
+<a href=#739 id=739 data-nosnippet>739</a>        <span class="kw">let </span>real = PlaneMap::fit(<span class="kw-2">&amp;</span>transport, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>moved).unwrap();
+<a href=#740 id=740 data-nosnippet>740</a>        <span class="macro">assert!</span>(null.weight() &lt; <span class="number">0.2</span>, <span class="string">"noise kept {}"</span>, null.weight());
+<a href=#741 id=741 data-nosnippet>741</a>        <span class="macro">assert!</span>(real.weight() &gt; <span class="number">0.5</span>, <span class="string">"shift kept {}"</span>, real.weight());
+<a href=#742 id=742 data-nosnippet>742</a>    }
+<a href=#743 id=743 data-nosnippet>743</a>
+<a href=#744 id=744 data-nosnippet>744</a>    <span class="doccomment">/// With rank zero only the means move, and identical fits give the
+<a href=#745 id=745 data-nosnippet>745</a>    /// identity in the plane.
+<a href=#746 id=746 data-nosnippet>746</a>    </span><span class="attr">#[test]
+<a href=#747 id=747 data-nosnippet>747</a>    </span><span class="kw">fn </span>a_rank_zero_map_only_shifts_the_mean() {
+<a href=#748 id=748 data-nosnippet>748</a>        <span class="kw">let </span>a = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">1.0</span>]).unwrap();
+<a href=#749 id=749 data-nosnippet>749</a>        <span class="kw">let </span>fit_a = <span class="macro">vec!</span>[
+<a href=#750 id=750 data-nosnippet>750</a>            <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>],
+<a href=#751 id=751 data-nosnippet>751</a>            <span class="macro">array!</span>[-<span class="number">1.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>],
+<a href=#752 id=752 data-nosnippet>752</a>            <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">2.0</span>, <span class="number">0.0</span>],
+<a href=#753 id=753 data-nosnippet>753</a>        ];
+<a href=#754 id=754 data-nosnippet>754</a>        <span class="kw">let </span>shifted: Vec&lt;Array1&lt;f64&gt;&gt; = fit_a.iter().map(|q| q + <span class="kw-2">&amp;</span><span class="macro">array!</span>[<span class="number">0.5</span>, <span class="number">0.0</span>, <span class="number">0.0</span>]).collect();
+<a href=#755 id=755 data-nosnippet>755</a>        <span class="kw">let </span>zero = Transport::from(GaussianTransport::default().with_rank(<span class="number">0</span>));
+<a href=#756 id=756 data-nosnippet>756</a>        <span class="kw">let </span>map = PlaneMap::fit(<span class="kw-2">&amp;</span>zero, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>shifted).unwrap();
+<a href=#757 id=757 data-nosnippet>757</a>        <span class="kw">let </span>q = <span class="macro">array!</span>[<span class="number">0.2</span>, <span class="number">0.3</span>, <span class="number">0.0</span>];
+<a href=#758 id=758 data-nosnippet>758</a>        <span class="macro">assert!</span>(
+<a href=#759 id=759 data-nosnippet>759</a>            (<span class="kw-2">&amp;</span>map.forward(<span class="kw-2">&amp;</span>q) - <span class="kw-2">&amp;</span><span class="macro">array!</span>[<span class="number">0.7</span>, <span class="number">0.3</span>, <span class="number">0.0</span>])
+<a href=#760 id=760 data-nosnippet>760</a>                .iter()
+<a href=#761 id=761 data-nosnippet>761</a>                .all(|v| v.abs() &lt; <span class="number">1e-14</span>)
+<a href=#762 id=762 data-nosnippet>762</a>        );
+<a href=#763 id=763 data-nosnippet>763</a>        <span class="macro">assert_eq!</span>(map.log_jacobian(), <span class="number">0.0</span>);
+<a href=#764 id=764 data-nosnippet>764</a>        <span class="kw">let </span>full = Transport::from(GaussianTransport::default());
+<a href=#765 id=765 data-nosnippet>765</a>        <span class="kw">let </span>same = PlaneMap::fit(<span class="kw-2">&amp;</span>full, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>fit_a, <span class="kw-2">&amp;</span>fit_a).unwrap();
+<a href=#766 id=766 data-nosnippet>766</a>        <span class="macro">assert!</span>((<span class="kw-2">&amp;</span>same.forward(<span class="kw-2">&amp;</span>q) - <span class="kw-2">&amp;</span>q).iter().all(|v| v.abs() &lt; <span class="number">1e-12</span>));
+<a href=#767 id=767 data-nosnippet>767</a>        <span class="macro">assert!</span>(same.log_jacobian().abs() &lt; <span class="number">1e-12</span>);
+<a href=#768 id=768 data-nosnippet>768</a>        <span class="kw">let </span>flat = <span class="macro">vec!</span>[<span class="macro">array!</span>[<span class="number">2.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[-<span class="number">2.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>]];
+<a href=#769 id=769 data-nosnippet>769</a>        <span class="kw">let </span>flat_b = <span class="macro">vec!</span>[<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">1.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">0.0</span>, -<span class="number">1.0</span>, <span class="number">0.0</span>]];
+<a href=#770 id=770 data-nosnippet>770</a>        <span class="kw">let </span>degenerate = PlaneMap::fit(<span class="kw-2">&amp;</span>full, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>flat, <span class="kw-2">&amp;</span>flat_b).unwrap();
+<a href=#771 id=771 data-nosnippet>771</a>        <span class="macro">assert!</span>(degenerate.fallback);
+<a href=#772 id=772 data-nosnippet>772</a>    }
+<a href=#773 id=773 data-nosnippet>773</a>}
 </code></pre></div></section><footer>
 <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
   <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">

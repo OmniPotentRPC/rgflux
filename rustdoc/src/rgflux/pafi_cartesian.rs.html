@@ -599,7 +599,7 @@
 <a href=#597 id=597 data-nosnippet>597</a>        (weight_f / total_weight) * forward.<span class="number">0 </span>+ (weight_r / total_weight) * (reverse.<span class="number">0 </span>+ end_gap);
 <a href=#598 id=598 data-nosnippet>598</a>    <span class="kw">let </span>reverse_out = mean - end_gap;
 <a href=#599 id=599 data-nosnippet>599</a>    <span class="kw">let </span>drift = forward.<span class="number">0 </span>- reverse.<span class="number">0 </span>- end_gap;
-<a href=#600 id=600 data-nosnippet>600</a>    <span class="kw">let </span>error = (min_error / total_weight.sqrt()).hypot(<span class="number">0.5 </span>* drift);
+<a href=#600 id=600 data-nosnippet>600</a>    <span class="kw">let </span>error = rgsafemath_core::hypot_certified(min_error / total_weight.sqrt(), <span class="number">0.5 </span>* drift);
 <a href=#601 id=601 data-nosnippet>601</a>    <span class="kw">if </span>![mean, reverse_out, error, drift]
 <a href=#602 id=602 data-nosnippet>602</a>        .iter()
 <a href=#603 id=603 data-nosnippet>603</a>        .all(|v| v.is_finite())

@@ -417,7 +417,7 @@
 <a href=#415 id=415 data-nosnippet>415</a>    }
 <a href=#416 id=416 data-nosnippet>416</a>
 <a href=#417 id=417 data-nosnippet>417</a>    <span class="kw">fn </span>wait(<span class="kw-2">&amp;</span><span class="self">self</span>, state: usize, u: f64) -&gt; f64 {
-<a href=#418 id=418 data-nosnippet>418</a>        -(-u).ln_1p() / <span class="self">self</span>.escape[state]
+<a href=#418 id=418 data-nosnippet>418</a>        -rgsafemath_core::ln1p_certified(-u) / <span class="self">self</span>.escape[state]
 <a href=#419 id=419 data-nosnippet>419</a>    }
 <a href=#420 id=420 data-nosnippet>420</a>
 <a href=#421 id=421 data-nosnippet>421</a>    <span class="doccomment">/// Start a trajectory in `start`.

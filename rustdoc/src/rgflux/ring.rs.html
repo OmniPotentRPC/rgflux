@@ -303,7 +303,7 @@
 <a href=#301 id=301 data-nosnippet>301</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="number">0.0</span>);
 <a href=#302 id=302 data-nosnippet>302</a>        }
 <a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">let </span>count = <span class="self">self</span>.beads.get() <span class="kw">as </span>f64;
-<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">let </span>sine = (PI * (<span class="self">self</span>.beads.get() / <span class="number">2</span>) <span class="kw">as </span>f64 / count).sin();
+<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">let </span>sine = rgsafemath_core::sin_certified(PI * (<span class="self">self</span>.beads.get() / <span class="number">2</span>) <span class="kw">as </span>f64 / count);
 <a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">let </span>spring =
 <a href=#306 id=306 data-nosnippet>306</a>            <span class="number">4.0 </span>* <span class="self">self</span>.masses[axis] * count / (<span class="self">self</span>.beta * <span class="self">self</span>.hbar).powi(<span class="number">2</span>) * sine * sine;
 <a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">if </span>!spring.is_finite() {

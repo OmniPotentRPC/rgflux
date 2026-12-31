@@ -570,7 +570,7 @@
 <a href=#568 id=568 data-nosnippet>568</a>        }
 <a href=#569 id=569 data-nosnippet>569</a>        free /= free_norm;
 <a href=#570 id=570 data-nosnippet>570</a>        <span class="kw">let </span>thermal = config.thermal.sqrt();
-<a href=#571 id=571 data-nosnippet>571</a>        <span class="kw">let </span>rayleigh = (-<span class="number">2.0 </span>* (<span class="number">1.0 </span>- rng.uniform()).ln()).sqrt();
+<a href=#571 id=571 data-nosnippet>571</a>        <span class="kw">let </span>rayleigh = (-<span class="number">2.0 </span>* rgsafemath_core::ln_certified(<span class="number">1.0 </span>- rng.uniform())).sqrt();
 <a href=#572 id=572 data-nosnippet>572</a>        <span class="kw">let </span><span class="kw-2">mut </span>velocity = <span class="kw-2">&amp;</span>drawn * thermal;
 <a href=#573 id=573 data-nosnippet>573</a>        velocity.scaled_add(rayleigh * thermal, <span class="kw-2">&amp;</span>free);
 <a href=#574 id=574 data-nosnippet>574</a>        velocity /= <span class="kw-2">&amp;</span><span class="self">self</span>.root;
@@ -599,7 +599,7 @@
 <a href=#597 id=597 data-nosnippet>597</a>        kick_half(velocity, gradient);
 <a href=#598 id=598 data-nosnippet>598</a>        x.scaled_add(<span class="number">0.5 </span>* h, velocity);
 <a href=#599 id=599 data-nosnippet>599</a>        <span class="kw">if </span>config.friction &gt; <span class="number">0.0 </span>{
-<a href=#600 id=600 data-nosnippet>600</a>            <span class="kw">let </span>decay = (-config.friction * h).exp();
+<a href=#600 id=600 data-nosnippet>600</a>            <span class="kw">let </span>decay = rgsafemath_core::exp_certified(-config.friction * h);
 <a href=#601 id=601 data-nosnippet>601</a>            <span class="kw">let </span>kick = (config.thermal * (<span class="number">1.0 </span>- decay * decay)).sqrt();
 <a href=#602 id=602 data-nosnippet>602</a>            scratch.iter_mut().for_each(|n| <span class="kw-2">*</span>n = rng.normal());
 <a href=#603 id=603 data-nosnippet>603</a>            project(scratch, held);

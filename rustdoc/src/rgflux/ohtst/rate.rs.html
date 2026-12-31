@@ -90,7 +90,7 @@
 <a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">let </span><span class="kw-2">mut </span>rate = <span class="self">self</span>.clone();
 <a href=#89 id=89 data-nosnippet>89</a>        rate.rate <span class="kw-2">*</span>= factor;
 <a href=#90 id=90 data-nosnippet>90</a>        rate.error <span class="kw-2">*</span>= factor;
-<a href=#91 id=91 data-nosnippet>91</a>        rate.log_rate += factor.ln();
+<a href=#91 id=91 data-nosnippet>91</a>        rate.log_rate += rgsafemath_core::ln_certified(factor);
 <a href=#92 id=92 data-nosnippet>92</a>        <span class="prelude-val">Ok</span>(rate)
 <a href=#93 id=93 data-nosnippet>93</a>    }
 <a href=#94 id=94 data-nosnippet>94</a>}
@@ -250,254 +250,255 @@
 <a href=#248 id=248 data-nosnippet>248</a>        </span>)));
 <a href=#249 id=249 data-nosnippet>249</a>    }
 <a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">let </span>flux = (kt / TAU).sqrt();
-<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span>log_rate = flux.ln() + value.ln() - work.work / kt;
-<a href=#252 id=252 data-nosnippet>252</a>    <span class="kw">let </span>log_rate_error = ((value_error / value).powi(<span class="number">2</span>) + (work.error / kt).powi(<span class="number">2</span>)).sqrt();
-<a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">let </span>rate = log_rate.exp();
-<a href=#254 id=254 data-nosnippet>254</a>    <span class="prelude-val">Ok</span>(OhTstRate {
-<a href=#255 id=255 data-nosnippet>255</a>        rate,
-<a href=#256 id=256 data-nosnippet>256</a>        error: rate * log_rate_error,
-<a href=#257 id=257 data-nosnippet>257</a>        log_rate,
-<a href=#258 id=258 data-nosnippet>258</a>        log_rate_error,
-<a href=#259 id=259 data-nosnippet>259</a>        flux,
-<a href=#260 id=260 data-nosnippet>260</a>        density: value,
-<a href=#261 id=261 data-nosnippet>261</a>        density_error: value_error,
-<a href=#262 id=262 data-nosnippet>262</a>        free_energy: work.work,
-<a href=#263 id=263 data-nosnippet>263</a>        free_energy_error: work.error,
-<a href=#264 id=264 data-nosnippet>264</a>    })
-<a href=#265 id=265 data-nosnippet>265</a>}
-<a href=#266 id=266 data-nosnippet>266</a>
-<a href=#267 id=267 data-nosnippet>267</a><span class="doccomment">/// The Bennett–Chandler transmission coefficient of a sampled plane, shot
-<a href=#268 id=268 data-nosnippet>268</a>/// along its normal from the configurations the sample retained (see
-<a href=#269 id=269 data-nosnippet>269</a>/// [`LangevinConfig::retain`](crate::ohtst::LangevinConfig::retain)). The
-<a href=#270 id=270 data-nosnippet>270</a>/// surface is the mass-weighted one the plane was sampled on, so every
-<a href=#271 id=271 data-nosnippet>271</a>/// degree of freedom has unit mass.
-<a href=#272 id=272 data-nosnippet>272</a></span><span class="kw">pub fn </span>plane_transmission&lt;S: PointSurface&gt;(
-<a href=#273 id=273 data-nosnippet>273</a>    surface: <span class="kw-2">&amp;</span>S,
-<a href=#274 id=274 data-nosnippet>274</a>    sample: <span class="kw-2">&amp;</span>PlaneSample,
-<a href=#275 id=275 data-nosnippet>275</a>    config: <span class="kw-2">&amp;</span>ShootingConfig,
-<a href=#276 id=276 data-nosnippet>276</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Transmission, SaddleError&gt; {
-<a href=#277 id=277 data-nosnippet>277</a>    <span class="kw">if </span>config.mass != <span class="number">1.0 </span>{
-<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(SaddleError::Invalid(
-<a href=#279 id=279 data-nosnippet>279</a>            <span class="string">"mass-weighted coordinates carry unit mass; set ShootingConfig::mass to 1"</span>.into(),
-<a href=#280 id=280 data-nosnippet>280</a>        ));
-<a href=#281 id=281 data-nosnippet>281</a>    }
-<a href=#282 id=282 data-nosnippet>282</a>    <span class="kw">if </span>sample.retained.is_empty() {
-<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(SaddleError::Invalid(
-<a href=#284 id=284 data-nosnippet>284</a>            <span class="string">"the plane sample kept no configurations; raise LangevinConfig::retain"</span>.into(),
-<a href=#285 id=285 data-nosnippet>285</a>        ));
-<a href=#286 id=286 data-nosnippet>286</a>    }
-<a href=#287 id=287 data-nosnippet>287</a>    bennett_chandler(
-<a href=#288 id=288 data-nosnippet>288</a>        surface,
-<a href=#289 id=289 data-nosnippet>289</a>        <span class="kw-2">&amp;</span>sample.retained,
-<a href=#290 id=290 data-nosnippet>290</a>        sample.plane.point(),
-<a href=#291 id=291 data-nosnippet>291</a>        sample.plane.normal(),
-<a href=#292 id=292 data-nosnippet>292</a>        config,
-<a href=#293 id=293 data-nosnippet>293</a>    )
-<a href=#294 id=294 data-nosnippet>294</a>}
-<a href=#295 id=295 data-nosnippet>295</a>
-<a href=#296 id=296 data-nosnippet>296</a><span class="attr">#[cfg(test)]
-<a href=#297 id=297 data-nosnippet>297</a></span><span class="kw">mod </span>tests {
-<a href=#298 id=298 data-nosnippet>298</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#299 id=299 data-nosnippet>299</a>    <span class="kw">use </span><span class="kw">crate</span>::ohtst::sample::{LangevinConfig, sample_plane};
-<a href=#300 id=300 data-nosnippet>300</a>    <span class="kw">use </span><span class="kw">crate</span>::ohtst::work::{WorkEstimate, WorkNode};
-<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">use </span>ndarray::ArrayView1;
-<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">use </span>ndarray::{Array1, array};
-<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">use </span>rgsaddle::flux_mass;
-<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">use </span>rgsaddle::minmode::PointSurface;
-<a href=#305 id=305 data-nosnippet>305</a>
-<a href=#306 id=306 data-nosnippet>306</a>    <span class="kw">fn </span>simpson(f: <span class="kw">impl </span>Fn(f64) -&gt; f64, a: f64, b: f64, steps: usize) -&gt; f64 {
-<a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">let </span>h = (b - a) / steps <span class="kw">as </span>f64;
-<a href=#308 id=308 data-nosnippet>308</a>        <span class="kw">let </span>samples: Vec&lt;f64&gt; = (<span class="number">0</span>..=steps).map(|i| f(a + i <span class="kw">as </span>f64 * h)).collect();
-<a href=#309 id=309 data-nosnippet>309</a>        rgsafemath_core::simpson_sum_certified(<span class="kw-2">&amp;</span>samples, h).expect(<span class="string">"equal Simpson spacing"</span>)
-<a href=#310 id=310 data-nosnippet>310</a>    }
-<a href=#311 id=311 data-nosnippet>311</a>
-<a href=#312 id=312 data-nosnippet>312</a>    <span class="doccomment">/// `⟨(n̂ · v)₊⟩` for `vᵢ ~ N(0, kT/mᵢ)` in two dimensions, with
-<a href=#313 id=313 data-nosnippet>313</a>    /// `n̂₀ &gt; 0`. The inner integral starts where `n̂ · v` turns positive, so
-<a href=#314 id=314 data-nosnippet>314</a>    /// both integrands are smooth.
-<a href=#315 id=315 data-nosnippet>315</a>    </span><span class="kw">fn </span>mean_positive_flux(normal: [f64; <span class="number">2</span>], masses: [f64; <span class="number">2</span>], kt: f64) -&gt; f64 {
-<a href=#316 id=316 data-nosnippet>316</a>        <span class="kw">let </span>c = normal[<span class="number">0</span>] * (kt / masses[<span class="number">0</span>]).sqrt();
-<a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">let </span>d = normal[<span class="number">1</span>] * (kt / masses[<span class="number">1</span>]).sqrt();
-<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">let </span>phi = |t: f64| (-<span class="number">0.5 </span>* t * t).exp() / TAU.sqrt();
-<a href=#319 id=319 data-nosnippet>319</a>        simpson(
-<a href=#320 id=320 data-nosnippet>320</a>            |b| {
-<a href=#321 id=321 data-nosnippet>321</a>                <span class="kw">let </span>lo = (-d * b / c).max(-<span class="number">12.0</span>);
-<a href=#322 id=322 data-nosnippet>322</a>                <span class="kw">if </span>lo &gt;= <span class="number">12.0 </span>{
-<a href=#323 id=323 data-nosnippet>323</a>                    <span class="number">0.0
-<a href=#324 id=324 data-nosnippet>324</a>                </span>} <span class="kw">else </span>{
-<a href=#325 id=325 data-nosnippet>325</a>                    phi(b) * simpson(|a| (c * a + d * b) * phi(a), lo, <span class="number">12.0</span>, <span class="number">2000</span>)
-<a href=#326 id=326 data-nosnippet>326</a>                }
-<a href=#327 id=327 data-nosnippet>327</a>            },
-<a href=#328 id=328 data-nosnippet>328</a>            -<span class="number">12.0</span>,
-<a href=#329 id=329 data-nosnippet>329</a>            <span class="number">12.0</span>,
-<a href=#330 id=330 data-nosnippet>330</a>            <span class="number">400</span>,
-<a href=#331 id=331 data-nosnippet>331</a>        )
-<a href=#332 id=332 data-nosnippet>332</a>    }
-<a href=#333 id=333 data-nosnippet>333</a>
-<a href=#334 id=334 data-nosnippet>334</a>    <span class="attr">#[test]
-<a href=#335 id=335 data-nosnippet>335</a>    </span><span class="kw">fn </span>transmission_is_one_on_the_separable_dividing_line() {
-<a href=#336 id=336 data-nosnippet>336</a>        <span class="kw">let </span>kt = <span class="number">0.2</span>;
-<a href=#337 id=337 data-nosnippet>337</a>        <span class="kw">let </span>config = LangevinConfig::default()
-<a href=#338 id=338 data-nosnippet>338</a>            .with_thermal(kt)
-<a href=#339 id=339 data-nosnippet>339</a>            .with_time_step(<span class="number">0.2</span>)
-<a href=#340 id=340 data-nosnippet>340</a>            .with_records(<span class="number">400</span>)
-<a href=#341 id=341 data-nosnippet>341</a>            .with_retain(<span class="number">64</span>);
-<a href=#342 id=342 data-nosnippet>342</a>        <span class="kw">let </span>shooting = ShootingConfig::default()
-<a href=#343 id=343 data-nosnippet>343</a>            .with_thermal(kt)
-<a href=#344 id=344 data-nosnippet>344</a>            .with_time_step(<span class="number">0.02</span>)
-<a href=#345 id=345 data-nosnippet>345</a>            .with_steps(<span class="number">300</span>)
-<a href=#346 id=346 data-nosnippet>346</a>            .with_record_every(<span class="number">50</span>)
-<a href=#347 id=347 data-nosnippet>347</a>            .with_shots(<span class="number">256</span>)
-<a href=#348 id=348 data-nosnippet>348</a>            .with_blocks(<span class="number">8</span>)
-<a href=#349 id=349 data-nosnippet>349</a>            .with_plateau_record(<span class="number">5</span>);
-<a href=#350 id=350 data-nosnippet>350</a>        <span class="kw">let </span>line = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw">let </span>sample = sample_plane(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>line, <span class="prelude-val">None</span>, <span class="kw-2">&amp;</span>config).unwrap();
-<a href=#352 id=352 data-nosnippet>352</a>        <span class="kw">let </span>kappa = plane_transmission(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>sample, <span class="kw-2">&amp;</span>shooting).unwrap();
-<a href=#353 id=353 data-nosnippet>353</a>        <span class="macro">assert!</span>((kappa.kappa - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-12 </span>&amp;&amp; kappa.error &lt; <span class="number">1e-12</span>);
-<a href=#354 id=354 data-nosnippet>354</a>        <span class="kw">let </span>tilted = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">0.5f64</span>.cos(), <span class="number">0.5f64</span>.sin()]).unwrap();
-<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">let </span>sample = sample_plane(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>tilted, <span class="prelude-val">None</span>, <span class="kw-2">&amp;</span>config).unwrap();
-<a href=#356 id=356 data-nosnippet>356</a>        <span class="kw">let </span>kappa = plane_transmission(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>sample, <span class="kw-2">&amp;</span>shooting).unwrap();
-<a href=#357 id=357 data-nosnippet>357</a>        <span class="macro">assert!</span>(kappa.kappa &lt; <span class="number">1.0 </span>- <span class="number">4.0 </span>* kappa.error, <span class="string">"{kappa:?}"</span>);
-<a href=#358 id=358 data-nosnippet>358</a>        <span class="kw">let </span>heavy = shooting.with_mass(<span class="number">2.0</span>);
-<a href=#359 id=359 data-nosnippet>359</a>        <span class="macro">assert!</span>(plane_transmission(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>sample, <span class="kw-2">&amp;</span>heavy).is_err());
-<a href=#360 id=360 data-nosnippet>360</a>    }
-<a href=#361 id=361 data-nosnippet>361</a>
-<a href=#362 id=362 data-nosnippet>362</a>    <span class="kw">struct </span>Bowl;
-<a href=#363 id=363 data-nosnippet>363</a>
-<a href=#364 id=364 data-nosnippet>364</a>    <span class="kw">impl </span>PointSurface <span class="kw">for </span>Bowl {
-<a href=#365 id=365 data-nosnippet>365</a>        <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
-<a href=#366 id=366 data-nosnippet>366</a>            <span class="prelude-val">Ok</span>((<span class="number">0.5 </span>* q.dot(<span class="kw-2">&amp;</span>q), q.to_owned()))
-<a href=#367 id=367 data-nosnippet>367</a>        }
-<a href=#368 id=368 data-nosnippet>368</a>    }
-<a href=#369 id=369 data-nosnippet>369</a>
-<a href=#370 id=370 data-nosnippet>370</a>    <span class="attr">#[test]
-<a href=#371 id=371 data-nosnippet>371</a>    </span><span class="kw">fn </span>rate_combines_density_and_work() {
-<a href=#372 id=372 data-nosnippet>372</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[-<span class="number">0.5</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#373 id=373 data-nosnippet>373</a>        <span class="kw">let </span>config = LangevinConfig::default().with_records(<span class="number">200</span>);
-<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">let </span>end = sample_plane(<span class="kw-2">&amp;</span>Bowl, <span class="kw-2">&amp;</span>plane, <span class="prelude-val">None</span>, <span class="kw-2">&amp;</span>config).unwrap();
-<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">let </span>node = WorkNode {
-<a href=#376 id=376 data-nosnippet>376</a>            leg: <span class="number">0</span>,
-<a href=#377 id=377 data-nosnippet>377</a>            s: <span class="number">0.0</span>,
-<a href=#378 id=378 data-nosnippet>378</a>            plane: plane.clone(),
-<a href=#379 id=379 data-nosnippet>379</a>            derivative: <span class="number">0.0</span>,
-<a href=#380 id=380 data-nosnippet>380</a>            error: <span class="number">0.0</span>,
-<a href=#381 id=381 data-nosnippet>381</a>            work: <span class="number">0.0</span>,
-<a href=#382 id=382 data-nosnippet>382</a>            bar_work: <span class="prelude-val">None</span>,
-<a href=#383 id=383 data-nosnippet>383</a>            overlap: <span class="prelude-val">None</span>,
-<a href=#384 id=384 data-nosnippet>384</a>            transport_weight: <span class="prelude-val">None</span>,
-<a href=#385 id=385 data-nosnippet>385</a>            mbar_work: <span class="prelude-val">None</span>,
-<a href=#386 id=386 data-nosnippet>386</a>        };
-<a href=#387 id=387 data-nosnippet>387</a>        <span class="kw">let </span>kt = <span class="number">0.5</span>;
-<a href=#388 id=388 data-nosnippet>388</a>        <span class="kw">let </span>work = ReversibleWork {
-<a href=#389 id=389 data-nosnippet>389</a>            work: <span class="number">3.0</span>,
-<a href=#390 id=390 data-nosnippet>390</a>            error: <span class="number">0.1</span>,
-<a href=#391 id=391 data-nosnippet>391</a>            estimate: WorkEstimate::Integration,
-<a href=#392 id=392 data-nosnippet>392</a>            integrated_work: <span class="number">3.0</span>,
-<a href=#393 id=393 data-nosnippet>393</a>            integrated_error: <span class="number">0.1</span>,
-<a href=#394 id=394 data-nosnippet>394</a>            nodes: <span class="macro">vec!</span>[node],
-<a href=#395 id=395 data-nosnippet>395</a>            end,
-<a href=#396 id=396 data-nosnippet>396</a>            evaluations: <span class="number">0</span>,
-<a href=#397 id=397 data-nosnippet>397</a>            thermal: kt,
-<a href=#398 id=398 data-nosnippet>398</a>            bar_work: <span class="prelude-val">None</span>,
-<a href=#399 id=399 data-nosnippet>399</a>            bar_error: <span class="prelude-val">None</span>,
-<a href=#400 id=400 data-nosnippet>400</a>            mbar_work: <span class="prelude-val">None</span>,
-<a href=#401 id=401 data-nosnippet>401</a>            mbar_error: <span class="prelude-val">None</span>,
-<a href=#402 id=402 data-nosnippet>402</a>            overlap: <span class="prelude-val">None</span>,
-<a href=#403 id=403 data-nosnippet>403</a>            warnings: Vec::new(),
-<a href=#404 id=404 data-nosnippet>404</a>        };
-<a href=#405 id=405 data-nosnippet>405</a>        <span class="kw">let </span>density = ReactantDensity {
-<a href=#406 id=406 data-nosnippet>406</a>            plane: plane.clone(),
-<a href=#407 id=407 data-nosnippet>407</a>            thermal: kt,
-<a href=#408 id=408 data-nosnippet>408</a>            density: <span class="number">0.4</span>,
-<a href=#409 id=409 data-nosnippet>409</a>            density_error: <span class="number">0.02</span>,
-<a href=#410 id=410 data-nosnippet>410</a>            crossing_density: <span class="number">0.4</span>,
-<a href=#411 id=411 data-nosnippet>411</a>            crossing_error: <span class="number">0.05</span>,
-<a href=#412 id=412 data-nosnippet>412</a>            behind: <span class="number">0.3</span>,
-<a href=#413 id=413 data-nosnippet>413</a>            tau: <span class="number">1.0</span>,
-<a href=#414 id=414 data-nosnippet>414</a>            records: <span class="number">1</span>,
-<a href=#415 id=415 data-nosnippet>415</a>            evaluations: <span class="number">0</span>,
-<a href=#416 id=416 data-nosnippet>416</a>            acceptance: <span class="number">1.0</span>,
-<a href=#417 id=417 data-nosnippet>417</a>            wall_hits: <span class="number">0</span>,
-<a href=#418 id=418 data-nosnippet>418</a>            last: <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>],
-<a href=#419 id=419 data-nosnippet>419</a>        };
-<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">let </span>rate = ohtst_rate(<span class="kw-2">&amp;</span>density, <span class="kw-2">&amp;</span>work).unwrap();
-<a href=#421 id=421 data-nosnippet>421</a>        <span class="kw">let </span>expected = (kt / TAU).sqrt() * <span class="number">0.4 </span>* (-<span class="number">3.0f64 </span>/ kt).exp();
-<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">let </span>half = Transmission {
-<a href=#423 id=423 data-nosnippet>423</a>            time: <span class="macro">vec!</span>[<span class="number">1.0</span>],
-<a href=#424 id=424 data-nosnippet>424</a>            kappa_of_t: <span class="macro">vec!</span>[<span class="number">0.5</span>],
-<a href=#425 id=425 data-nosnippet>425</a>            kappa: <span class="number">0.5</span>,
-<a href=#426 id=426 data-nosnippet>426</a>            error: <span class="number">0.05</span>,
-<a href=#427 id=427 data-nosnippet>427</a>            forward: <span class="number">1</span>,
-<a href=#428 id=428 data-nosnippet>428</a>        };
-<a href=#429 id=429 data-nosnippet>429</a>        <span class="kw">let </span>(transmitted, transmitted_error) = rate.transmitted(<span class="kw-2">&amp;</span>half);
-<a href=#430 id=430 data-nosnippet>430</a>        <span class="macro">assert!</span>((transmitted / expected - <span class="number">0.5</span>).abs() &lt; <span class="number">1e-12</span>);
-<a href=#431 id=431 data-nosnippet>431</a>        <span class="kw">let </span>relative = ((<span class="number">0.02f64 </span>/ <span class="number">0.4</span>).powi(<span class="number">2</span>) + (<span class="number">0.1f64 </span>/ kt).powi(<span class="number">2</span>) + <span class="number">0.1f64</span>.powi(<span class="number">2</span>)).sqrt();
-<a href=#432 id=432 data-nosnippet>432</a>        <span class="macro">assert!</span>((transmitted_error / transmitted - relative).abs() &lt; <span class="number">1e-12</span>);
-<a href=#433 id=433 data-nosnippet>433</a>        <span class="macro">assert!</span>((rate.rate / expected - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-12</span>);
-<a href=#434 id=434 data-nosnippet>434</a>        <span class="kw">let </span>sigma = ((<span class="number">0.02f64 </span>/ <span class="number">0.4</span>).powi(<span class="number">2</span>) + (<span class="number">0.1f64 </span>/ kt).powi(<span class="number">2</span>)).sqrt();
-<a href=#435 id=435 data-nosnippet>435</a>        <span class="macro">assert!</span>((rate.log_rate_error - sigma).abs() &lt; <span class="number">1e-12</span>);
-<a href=#436 id=436 data-nosnippet>436</a>        <span class="macro">assert!</span>((rate.error - expected * sigma).abs() &lt; <span class="number">1e-12 </span>* expected);
-<a href=#437 id=437 data-nosnippet>437</a>
-<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">let </span><span class="kw-2">mut </span>hot = density.clone();
-<a href=#439 id=439 data-nosnippet>439</a>        hot.thermal = <span class="number">0.6</span>;
-<a href=#440 id=440 data-nosnippet>440</a>        <span class="macro">assert!</span>(ohtst_rate(<span class="kw-2">&amp;</span>hot, <span class="kw-2">&amp;</span>work).is_err());
-<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw">let </span><span class="kw-2">mut </span>elsewhere = density.clone();
-<a href=#442 id=442 data-nosnippet>442</a>        elsewhere.plane = Hyperplane::new(<span class="macro">array!</span>[-<span class="number">0.4</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
-<a href=#443 id=443 data-nosnippet>443</a>        <span class="macro">assert!</span>(ohtst_rate(<span class="kw-2">&amp;</span>elsewhere, <span class="kw-2">&amp;</span>work).is_err());
-<a href=#444 id=444 data-nosnippet>444</a>        <span class="kw">let </span><span class="kw-2">mut </span>empty = density;
-<a href=#445 id=445 data-nosnippet>445</a>        empty.density = -<span class="number">0.01</span>;
-<a href=#446 id=446 data-nosnippet>446</a>        <span class="macro">assert!</span>(ohtst_rate(<span class="kw-2">&amp;</span>empty, <span class="kw-2">&amp;</span>work).is_err());
-<a href=#447 id=447 data-nosnippet>447</a>    }
-<a href=#448 id=448 data-nosnippet>448</a>
-<a href=#449 id=449 data-nosnippet>449</a>    <span class="attr">#[test]
-<a href=#450 id=450 data-nosnippet>450</a>    </span><span class="kw">fn </span>path_and_in_plane_counts_are_not_double_applied() {
-<a href=#451 id=451 data-nosnippet>451</a>        <span class="kw">let </span>base = OhTstRate {
-<a href=#452 id=452 data-nosnippet>452</a>            rate: <span class="number">2.0</span>,
-<a href=#453 id=453 data-nosnippet>453</a>            error: <span class="number">0.2</span>,
-<a href=#454 id=454 data-nosnippet>454</a>            log_rate: <span class="number">2.0f64</span>.ln(),
-<a href=#455 id=455 data-nosnippet>455</a>            log_rate_error: <span class="number">0.1</span>,
-<a href=#456 id=456 data-nosnippet>456</a>            flux: <span class="number">1.0</span>,
-<a href=#457 id=457 data-nosnippet>457</a>            density: <span class="number">1.0</span>,
-<a href=#458 id=458 data-nosnippet>458</a>            density_error: <span class="number">0.0</span>,
-<a href=#459 id=459 data-nosnippet>459</a>            free_energy: <span class="number">0.0</span>,
-<a href=#460 id=460 data-nosnippet>460</a>            free_energy_error: <span class="number">0.0</span>,
-<a href=#461 id=461 data-nosnippet>461</a>        };
-<a href=#462 id=462 data-nosnippet>462</a>        <span class="kw">let </span>twelve_paths = base
-<a href=#463 id=463 data-nosnippet>463</a>            .multiplied(<span class="kw-2">&amp;</span>RateMultiplicity::default().with_paths(<span class="number">12</span>))
-<a href=#464 id=464 data-nosnippet>464</a>            .unwrap();
-<a href=#465 id=465 data-nosnippet>465</a>        <span class="kw">let </span>twelve_regions = base
-<a href=#466 id=466 data-nosnippet>466</a>            .multiplied(<span class="kw-2">&amp;</span>RateMultiplicity::default().with_in_plane_images(<span class="number">12</span>))
-<a href=#467 id=467 data-nosnippet>467</a>            .unwrap();
-<a href=#468 id=468 data-nosnippet>468</a>        <span class="macro">assert_eq!</span>(twelve_paths.rate, twelve_regions.rate);
-<a href=#469 id=469 data-nosnippet>469</a>        <span class="macro">assert_eq!</span>(twelve_paths.error, twelve_regions.error);
-<a href=#470 id=470 data-nosnippet>470</a>        <span class="macro">assert_eq!</span>(twelve_paths.rate, <span class="number">24.0</span>);
-<a href=#471 id=471 data-nosnippet>471</a>    }
-<a href=#472 id=472 data-nosnippet>472</a>
-<a href=#473 id=473 data-nosnippet>473</a>    <span class="attr">#[test]
-<a href=#474 id=474 data-nosnippet>474</a>    </span><span class="kw">fn </span>flux_mass_is_the_marginal_of_the_normal_velocity() {
-<a href=#475 id=475 data-nosnippet>475</a>        <span class="kw">let </span>normal = [<span class="number">0.5f64</span>.sqrt(), <span class="number">0.5f64</span>.sqrt()];
-<a href=#476 id=476 data-nosnippet>476</a>        <span class="kw">let </span>masses = [<span class="number">1.0</span>, <span class="number">3.0</span>];
-<a href=#477 id=477 data-nosnippet>477</a>        <span class="kw">let </span>mu = flux_mass(<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">1.0</span>].view(), <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">3.0</span>].view()).unwrap();
-<a href=#478 id=478 data-nosnippet>478</a>        <span class="macro">assert!</span>((mu - <span class="number">1.5</span>).abs() &lt; <span class="number">1e-14</span>);
-<a href=#479 id=479 data-nosnippet>479</a>        <span class="kw">let </span>kt = <span class="number">0.7</span>;
-<a href=#480 id=480 data-nosnippet>480</a>        <span class="kw">let </span>flux = mean_positive_flux(normal, masses, kt);
-<a href=#481 id=481 data-nosnippet>481</a>        <span class="macro">assert!</span>((flux - (kt / (TAU * mu)).sqrt()).abs() &lt; <span class="number">1e-8</span>);
-<a href=#482 id=482 data-nosnippet>482</a>        <span class="kw">let </span>eq24: f64 = masses.iter().zip(normal).map(|(m, n)| m * n * n).sum();
-<a href=#483 id=483 data-nosnippet>483</a>        <span class="macro">assert!</span>((eq24 - <span class="number">2.0</span>).abs() &lt; <span class="number">1e-14</span>);
-<a href=#484 id=484 data-nosnippet>484</a>        <span class="macro">assert!</span>((flux - (kt / (TAU * eq24)).sqrt()).abs() &gt; <span class="number">1e-2</span>);
-<a href=#485 id=485 data-nosnippet>485</a>        <span class="kw">let </span>equal = flux_mass(<span class="macro">array!</span>[<span class="number">0.6</span>, <span class="number">0.8</span>].view(), <span class="macro">array!</span>[<span class="number">2.0</span>, <span class="number">2.0</span>].view()).unwrap();
-<a href=#486 id=486 data-nosnippet>486</a>        <span class="macro">assert!</span>((equal - <span class="number">2.0</span>).abs() &lt; <span class="number">1e-14</span>);
-<a href=#487 id=487 data-nosnippet>487</a>    }
-<a href=#488 id=488 data-nosnippet>488</a>
-<a href=#489 id=489 data-nosnippet>489</a>    <span class="doccomment">/// `V = -½ x² + y²`. It separates, so a trajectory that leaves the line
-<a href=#490 id=490 data-nosnippet>490</a>    /// `x = 0` never returns and `κ = 1` there.
-<a href=#491 id=491 data-nosnippet>491</a>    </span><span class="kw">struct </span>Barrier;
-<a href=#492 id=492 data-nosnippet>492</a>
-<a href=#493 id=493 data-nosnippet>493</a>    <span class="kw">impl </span>PointSurface <span class="kw">for </span>Barrier {
-<a href=#494 id=494 data-nosnippet>494</a>        <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
-<a href=#495 id=495 data-nosnippet>495</a>            <span class="prelude-val">Ok</span>((-<span class="number">0.5 </span>* q[<span class="number">0</span>] * q[<span class="number">0</span>] + q[<span class="number">1</span>] * q[<span class="number">1</span>], <span class="macro">array!</span>[-q[<span class="number">0</span>], <span class="number">2.0 </span>* q[<span class="number">1</span>]]))
-<a href=#496 id=496 data-nosnippet>496</a>        }
-<a href=#497 id=497 data-nosnippet>497</a>    }
-<a href=#498 id=498 data-nosnippet>498</a>}
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span>log_rate =
+<a href=#252 id=252 data-nosnippet>252</a>        rgsafemath_core::ln_certified(flux) + rgsafemath_core::ln_certified(value) - work.work / kt;
+<a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">let </span>log_rate_error = ((value_error / value).powi(<span class="number">2</span>) + (work.error / kt).powi(<span class="number">2</span>)).sqrt();
+<a href=#254 id=254 data-nosnippet>254</a>    <span class="kw">let </span>rate = rgsafemath_core::exp_certified(log_rate);
+<a href=#255 id=255 data-nosnippet>255</a>    <span class="prelude-val">Ok</span>(OhTstRate {
+<a href=#256 id=256 data-nosnippet>256</a>        rate,
+<a href=#257 id=257 data-nosnippet>257</a>        error: rate * log_rate_error,
+<a href=#258 id=258 data-nosnippet>258</a>        log_rate,
+<a href=#259 id=259 data-nosnippet>259</a>        log_rate_error,
+<a href=#260 id=260 data-nosnippet>260</a>        flux,
+<a href=#261 id=261 data-nosnippet>261</a>        density: value,
+<a href=#262 id=262 data-nosnippet>262</a>        density_error: value_error,
+<a href=#263 id=263 data-nosnippet>263</a>        free_energy: work.work,
+<a href=#264 id=264 data-nosnippet>264</a>        free_energy_error: work.error,
+<a href=#265 id=265 data-nosnippet>265</a>    })
+<a href=#266 id=266 data-nosnippet>266</a>}
+<a href=#267 id=267 data-nosnippet>267</a>
+<a href=#268 id=268 data-nosnippet>268</a><span class="doccomment">/// The Bennett–Chandler transmission coefficient of a sampled plane, shot
+<a href=#269 id=269 data-nosnippet>269</a>/// along its normal from the configurations the sample retained (see
+<a href=#270 id=270 data-nosnippet>270</a>/// [`LangevinConfig::retain`](crate::ohtst::LangevinConfig::retain)). The
+<a href=#271 id=271 data-nosnippet>271</a>/// surface is the mass-weighted one the plane was sampled on, so every
+<a href=#272 id=272 data-nosnippet>272</a>/// degree of freedom has unit mass.
+<a href=#273 id=273 data-nosnippet>273</a></span><span class="kw">pub fn </span>plane_transmission&lt;S: PointSurface&gt;(
+<a href=#274 id=274 data-nosnippet>274</a>    surface: <span class="kw-2">&amp;</span>S,
+<a href=#275 id=275 data-nosnippet>275</a>    sample: <span class="kw-2">&amp;</span>PlaneSample,
+<a href=#276 id=276 data-nosnippet>276</a>    config: <span class="kw-2">&amp;</span>ShootingConfig,
+<a href=#277 id=277 data-nosnippet>277</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Transmission, SaddleError&gt; {
+<a href=#278 id=278 data-nosnippet>278</a>    <span class="kw">if </span>config.mass != <span class="number">1.0 </span>{
+<a href=#279 id=279 data-nosnippet>279</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(SaddleError::Invalid(
+<a href=#280 id=280 data-nosnippet>280</a>            <span class="string">"mass-weighted coordinates carry unit mass; set ShootingConfig::mass to 1"</span>.into(),
+<a href=#281 id=281 data-nosnippet>281</a>        ));
+<a href=#282 id=282 data-nosnippet>282</a>    }
+<a href=#283 id=283 data-nosnippet>283</a>    <span class="kw">if </span>sample.retained.is_empty() {
+<a href=#284 id=284 data-nosnippet>284</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(SaddleError::Invalid(
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="string">"the plane sample kept no configurations; raise LangevinConfig::retain"</span>.into(),
+<a href=#286 id=286 data-nosnippet>286</a>        ));
+<a href=#287 id=287 data-nosnippet>287</a>    }
+<a href=#288 id=288 data-nosnippet>288</a>    bennett_chandler(
+<a href=#289 id=289 data-nosnippet>289</a>        surface,
+<a href=#290 id=290 data-nosnippet>290</a>        <span class="kw-2">&amp;</span>sample.retained,
+<a href=#291 id=291 data-nosnippet>291</a>        sample.plane.point(),
+<a href=#292 id=292 data-nosnippet>292</a>        sample.plane.normal(),
+<a href=#293 id=293 data-nosnippet>293</a>        config,
+<a href=#294 id=294 data-nosnippet>294</a>    )
+<a href=#295 id=295 data-nosnippet>295</a>}
+<a href=#296 id=296 data-nosnippet>296</a>
+<a href=#297 id=297 data-nosnippet>297</a><span class="attr">#[cfg(test)]
+<a href=#298 id=298 data-nosnippet>298</a></span><span class="kw">mod </span>tests {
+<a href=#299 id=299 data-nosnippet>299</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="kw">use </span><span class="kw">crate</span>::ohtst::sample::{LangevinConfig, sample_plane};
+<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">use </span><span class="kw">crate</span>::ohtst::work::{WorkEstimate, WorkNode};
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">use </span>ndarray::ArrayView1;
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">use </span>ndarray::{Array1, array};
+<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">use </span>rgsaddle::flux_mass;
+<a href=#305 id=305 data-nosnippet>305</a>    <span class="kw">use </span>rgsaddle::minmode::PointSurface;
+<a href=#306 id=306 data-nosnippet>306</a>
+<a href=#307 id=307 data-nosnippet>307</a>    <span class="kw">fn </span>simpson(f: <span class="kw">impl </span>Fn(f64) -&gt; f64, a: f64, b: f64, steps: usize) -&gt; f64 {
+<a href=#308 id=308 data-nosnippet>308</a>        <span class="kw">let </span>h = (b - a) / steps <span class="kw">as </span>f64;
+<a href=#309 id=309 data-nosnippet>309</a>        <span class="kw">let </span>samples: Vec&lt;f64&gt; = (<span class="number">0</span>..=steps).map(|i| f(a + i <span class="kw">as </span>f64 * h)).collect();
+<a href=#310 id=310 data-nosnippet>310</a>        rgsafemath_core::simpson_sum_certified(<span class="kw-2">&amp;</span>samples, h).expect(<span class="string">"equal Simpson spacing"</span>)
+<a href=#311 id=311 data-nosnippet>311</a>    }
+<a href=#312 id=312 data-nosnippet>312</a>
+<a href=#313 id=313 data-nosnippet>313</a>    <span class="doccomment">/// `⟨(n̂ · v)₊⟩` for `vᵢ ~ N(0, kT/mᵢ)` in two dimensions, with
+<a href=#314 id=314 data-nosnippet>314</a>    /// `n̂₀ &gt; 0`. The inner integral starts where `n̂ · v` turns positive, so
+<a href=#315 id=315 data-nosnippet>315</a>    /// both integrands are smooth.
+<a href=#316 id=316 data-nosnippet>316</a>    </span><span class="kw">fn </span>mean_positive_flux(normal: [f64; <span class="number">2</span>], masses: [f64; <span class="number">2</span>], kt: f64) -&gt; f64 {
+<a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">let </span>c = normal[<span class="number">0</span>] * (kt / masses[<span class="number">0</span>]).sqrt();
+<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">let </span>d = normal[<span class="number">1</span>] * (kt / masses[<span class="number">1</span>]).sqrt();
+<a href=#319 id=319 data-nosnippet>319</a>        <span class="kw">let </span>phi = |t: f64| (-<span class="number">0.5 </span>* t * t).exp() / TAU.sqrt();
+<a href=#320 id=320 data-nosnippet>320</a>        simpson(
+<a href=#321 id=321 data-nosnippet>321</a>            |b| {
+<a href=#322 id=322 data-nosnippet>322</a>                <span class="kw">let </span>lo = (-d * b / c).max(-<span class="number">12.0</span>);
+<a href=#323 id=323 data-nosnippet>323</a>                <span class="kw">if </span>lo &gt;= <span class="number">12.0 </span>{
+<a href=#324 id=324 data-nosnippet>324</a>                    <span class="number">0.0
+<a href=#325 id=325 data-nosnippet>325</a>                </span>} <span class="kw">else </span>{
+<a href=#326 id=326 data-nosnippet>326</a>                    phi(b) * simpson(|a| (c * a + d * b) * phi(a), lo, <span class="number">12.0</span>, <span class="number">2000</span>)
+<a href=#327 id=327 data-nosnippet>327</a>                }
+<a href=#328 id=328 data-nosnippet>328</a>            },
+<a href=#329 id=329 data-nosnippet>329</a>            -<span class="number">12.0</span>,
+<a href=#330 id=330 data-nosnippet>330</a>            <span class="number">12.0</span>,
+<a href=#331 id=331 data-nosnippet>331</a>            <span class="number">400</span>,
+<a href=#332 id=332 data-nosnippet>332</a>        )
+<a href=#333 id=333 data-nosnippet>333</a>    }
+<a href=#334 id=334 data-nosnippet>334</a>
+<a href=#335 id=335 data-nosnippet>335</a>    <span class="attr">#[test]
+<a href=#336 id=336 data-nosnippet>336</a>    </span><span class="kw">fn </span>transmission_is_one_on_the_separable_dividing_line() {
+<a href=#337 id=337 data-nosnippet>337</a>        <span class="kw">let </span>kt = <span class="number">0.2</span>;
+<a href=#338 id=338 data-nosnippet>338</a>        <span class="kw">let </span>config = LangevinConfig::default()
+<a href=#339 id=339 data-nosnippet>339</a>            .with_thermal(kt)
+<a href=#340 id=340 data-nosnippet>340</a>            .with_time_step(<span class="number">0.2</span>)
+<a href=#341 id=341 data-nosnippet>341</a>            .with_records(<span class="number">400</span>)
+<a href=#342 id=342 data-nosnippet>342</a>            .with_retain(<span class="number">64</span>);
+<a href=#343 id=343 data-nosnippet>343</a>        <span class="kw">let </span>shooting = ShootingConfig::default()
+<a href=#344 id=344 data-nosnippet>344</a>            .with_thermal(kt)
+<a href=#345 id=345 data-nosnippet>345</a>            .with_time_step(<span class="number">0.02</span>)
+<a href=#346 id=346 data-nosnippet>346</a>            .with_steps(<span class="number">300</span>)
+<a href=#347 id=347 data-nosnippet>347</a>            .with_record_every(<span class="number">50</span>)
+<a href=#348 id=348 data-nosnippet>348</a>            .with_shots(<span class="number">256</span>)
+<a href=#349 id=349 data-nosnippet>349</a>            .with_blocks(<span class="number">8</span>)
+<a href=#350 id=350 data-nosnippet>350</a>            .with_plateau_record(<span class="number">5</span>);
+<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw">let </span>line = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#352 id=352 data-nosnippet>352</a>        <span class="kw">let </span>sample = sample_plane(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>line, <span class="prelude-val">None</span>, <span class="kw-2">&amp;</span>config).unwrap();
+<a href=#353 id=353 data-nosnippet>353</a>        <span class="kw">let </span>kappa = plane_transmission(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>sample, <span class="kw-2">&amp;</span>shooting).unwrap();
+<a href=#354 id=354 data-nosnippet>354</a>        <span class="macro">assert!</span>((kappa.kappa - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-12 </span>&amp;&amp; kappa.error &lt; <span class="number">1e-12</span>);
+<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">let </span>tilted = Hyperplane::new(<span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">0.5f64</span>.cos(), <span class="number">0.5f64</span>.sin()]).unwrap();
+<a href=#356 id=356 data-nosnippet>356</a>        <span class="kw">let </span>sample = sample_plane(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>tilted, <span class="prelude-val">None</span>, <span class="kw-2">&amp;</span>config).unwrap();
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="kw">let </span>kappa = plane_transmission(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>sample, <span class="kw-2">&amp;</span>shooting).unwrap();
+<a href=#358 id=358 data-nosnippet>358</a>        <span class="macro">assert!</span>(kappa.kappa &lt; <span class="number">1.0 </span>- <span class="number">4.0 </span>* kappa.error, <span class="string">"{kappa:?}"</span>);
+<a href=#359 id=359 data-nosnippet>359</a>        <span class="kw">let </span>heavy = shooting.with_mass(<span class="number">2.0</span>);
+<a href=#360 id=360 data-nosnippet>360</a>        <span class="macro">assert!</span>(plane_transmission(<span class="kw-2">&amp;</span>Barrier, <span class="kw-2">&amp;</span>sample, <span class="kw-2">&amp;</span>heavy).is_err());
+<a href=#361 id=361 data-nosnippet>361</a>    }
+<a href=#362 id=362 data-nosnippet>362</a>
+<a href=#363 id=363 data-nosnippet>363</a>    <span class="kw">struct </span>Bowl;
+<a href=#364 id=364 data-nosnippet>364</a>
+<a href=#365 id=365 data-nosnippet>365</a>    <span class="kw">impl </span>PointSurface <span class="kw">for </span>Bowl {
+<a href=#366 id=366 data-nosnippet>366</a>        <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
+<a href=#367 id=367 data-nosnippet>367</a>            <span class="prelude-val">Ok</span>((<span class="number">0.5 </span>* q.dot(<span class="kw-2">&amp;</span>q), q.to_owned()))
+<a href=#368 id=368 data-nosnippet>368</a>        }
+<a href=#369 id=369 data-nosnippet>369</a>    }
+<a href=#370 id=370 data-nosnippet>370</a>
+<a href=#371 id=371 data-nosnippet>371</a>    <span class="attr">#[test]
+<a href=#372 id=372 data-nosnippet>372</a>    </span><span class="kw">fn </span>rate_combines_density_and_work() {
+<a href=#373 id=373 data-nosnippet>373</a>        <span class="kw">let </span>plane = Hyperplane::new(<span class="macro">array!</span>[-<span class="number">0.5</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">let </span>config = LangevinConfig::default().with_records(<span class="number">200</span>);
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">let </span>end = sample_plane(<span class="kw-2">&amp;</span>Bowl, <span class="kw-2">&amp;</span>plane, <span class="prelude-val">None</span>, <span class="kw-2">&amp;</span>config).unwrap();
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">let </span>node = WorkNode {
+<a href=#377 id=377 data-nosnippet>377</a>            leg: <span class="number">0</span>,
+<a href=#378 id=378 data-nosnippet>378</a>            s: <span class="number">0.0</span>,
+<a href=#379 id=379 data-nosnippet>379</a>            plane: plane.clone(),
+<a href=#380 id=380 data-nosnippet>380</a>            derivative: <span class="number">0.0</span>,
+<a href=#381 id=381 data-nosnippet>381</a>            error: <span class="number">0.0</span>,
+<a href=#382 id=382 data-nosnippet>382</a>            work: <span class="number">0.0</span>,
+<a href=#383 id=383 data-nosnippet>383</a>            bar_work: <span class="prelude-val">None</span>,
+<a href=#384 id=384 data-nosnippet>384</a>            overlap: <span class="prelude-val">None</span>,
+<a href=#385 id=385 data-nosnippet>385</a>            transport_weight: <span class="prelude-val">None</span>,
+<a href=#386 id=386 data-nosnippet>386</a>            mbar_work: <span class="prelude-val">None</span>,
+<a href=#387 id=387 data-nosnippet>387</a>        };
+<a href=#388 id=388 data-nosnippet>388</a>        <span class="kw">let </span>kt = <span class="number">0.5</span>;
+<a href=#389 id=389 data-nosnippet>389</a>        <span class="kw">let </span>work = ReversibleWork {
+<a href=#390 id=390 data-nosnippet>390</a>            work: <span class="number">3.0</span>,
+<a href=#391 id=391 data-nosnippet>391</a>            error: <span class="number">0.1</span>,
+<a href=#392 id=392 data-nosnippet>392</a>            estimate: WorkEstimate::Integration,
+<a href=#393 id=393 data-nosnippet>393</a>            integrated_work: <span class="number">3.0</span>,
+<a href=#394 id=394 data-nosnippet>394</a>            integrated_error: <span class="number">0.1</span>,
+<a href=#395 id=395 data-nosnippet>395</a>            nodes: <span class="macro">vec!</span>[node],
+<a href=#396 id=396 data-nosnippet>396</a>            end,
+<a href=#397 id=397 data-nosnippet>397</a>            evaluations: <span class="number">0</span>,
+<a href=#398 id=398 data-nosnippet>398</a>            thermal: kt,
+<a href=#399 id=399 data-nosnippet>399</a>            bar_work: <span class="prelude-val">None</span>,
+<a href=#400 id=400 data-nosnippet>400</a>            bar_error: <span class="prelude-val">None</span>,
+<a href=#401 id=401 data-nosnippet>401</a>            mbar_work: <span class="prelude-val">None</span>,
+<a href=#402 id=402 data-nosnippet>402</a>            mbar_error: <span class="prelude-val">None</span>,
+<a href=#403 id=403 data-nosnippet>403</a>            overlap: <span class="prelude-val">None</span>,
+<a href=#404 id=404 data-nosnippet>404</a>            warnings: Vec::new(),
+<a href=#405 id=405 data-nosnippet>405</a>        };
+<a href=#406 id=406 data-nosnippet>406</a>        <span class="kw">let </span>density = ReactantDensity {
+<a href=#407 id=407 data-nosnippet>407</a>            plane: plane.clone(),
+<a href=#408 id=408 data-nosnippet>408</a>            thermal: kt,
+<a href=#409 id=409 data-nosnippet>409</a>            density: <span class="number">0.4</span>,
+<a href=#410 id=410 data-nosnippet>410</a>            density_error: <span class="number">0.02</span>,
+<a href=#411 id=411 data-nosnippet>411</a>            crossing_density: <span class="number">0.4</span>,
+<a href=#412 id=412 data-nosnippet>412</a>            crossing_error: <span class="number">0.05</span>,
+<a href=#413 id=413 data-nosnippet>413</a>            behind: <span class="number">0.3</span>,
+<a href=#414 id=414 data-nosnippet>414</a>            tau: <span class="number">1.0</span>,
+<a href=#415 id=415 data-nosnippet>415</a>            records: <span class="number">1</span>,
+<a href=#416 id=416 data-nosnippet>416</a>            evaluations: <span class="number">0</span>,
+<a href=#417 id=417 data-nosnippet>417</a>            acceptance: <span class="number">1.0</span>,
+<a href=#418 id=418 data-nosnippet>418</a>            wall_hits: <span class="number">0</span>,
+<a href=#419 id=419 data-nosnippet>419</a>            last: <span class="macro">array!</span>[<span class="number">0.0</span>, <span class="number">0.0</span>],
+<a href=#420 id=420 data-nosnippet>420</a>        };
+<a href=#421 id=421 data-nosnippet>421</a>        <span class="kw">let </span>rate = ohtst_rate(<span class="kw-2">&amp;</span>density, <span class="kw-2">&amp;</span>work).unwrap();
+<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">let </span>expected = (kt / TAU).sqrt() * <span class="number">0.4 </span>* (-<span class="number">3.0f64 </span>/ kt).exp();
+<a href=#423 id=423 data-nosnippet>423</a>        <span class="kw">let </span>half = Transmission {
+<a href=#424 id=424 data-nosnippet>424</a>            time: <span class="macro">vec!</span>[<span class="number">1.0</span>],
+<a href=#425 id=425 data-nosnippet>425</a>            kappa_of_t: <span class="macro">vec!</span>[<span class="number">0.5</span>],
+<a href=#426 id=426 data-nosnippet>426</a>            kappa: <span class="number">0.5</span>,
+<a href=#427 id=427 data-nosnippet>427</a>            error: <span class="number">0.05</span>,
+<a href=#428 id=428 data-nosnippet>428</a>            forward: <span class="number">1</span>,
+<a href=#429 id=429 data-nosnippet>429</a>        };
+<a href=#430 id=430 data-nosnippet>430</a>        <span class="kw">let </span>(transmitted, transmitted_error) = rate.transmitted(<span class="kw-2">&amp;</span>half);
+<a href=#431 id=431 data-nosnippet>431</a>        <span class="macro">assert!</span>((transmitted / expected - <span class="number">0.5</span>).abs() &lt; <span class="number">1e-12</span>);
+<a href=#432 id=432 data-nosnippet>432</a>        <span class="kw">let </span>relative = ((<span class="number">0.02f64 </span>/ <span class="number">0.4</span>).powi(<span class="number">2</span>) + (<span class="number">0.1f64 </span>/ kt).powi(<span class="number">2</span>) + <span class="number">0.1f64</span>.powi(<span class="number">2</span>)).sqrt();
+<a href=#433 id=433 data-nosnippet>433</a>        <span class="macro">assert!</span>((transmitted_error / transmitted - relative).abs() &lt; <span class="number">1e-12</span>);
+<a href=#434 id=434 data-nosnippet>434</a>        <span class="macro">assert!</span>((rate.rate / expected - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-12</span>);
+<a href=#435 id=435 data-nosnippet>435</a>        <span class="kw">let </span>sigma = ((<span class="number">0.02f64 </span>/ <span class="number">0.4</span>).powi(<span class="number">2</span>) + (<span class="number">0.1f64 </span>/ kt).powi(<span class="number">2</span>)).sqrt();
+<a href=#436 id=436 data-nosnippet>436</a>        <span class="macro">assert!</span>((rate.log_rate_error - sigma).abs() &lt; <span class="number">1e-12</span>);
+<a href=#437 id=437 data-nosnippet>437</a>        <span class="macro">assert!</span>((rate.error - expected * sigma).abs() &lt; <span class="number">1e-12 </span>* expected);
+<a href=#438 id=438 data-nosnippet>438</a>
+<a href=#439 id=439 data-nosnippet>439</a>        <span class="kw">let </span><span class="kw-2">mut </span>hot = density.clone();
+<a href=#440 id=440 data-nosnippet>440</a>        hot.thermal = <span class="number">0.6</span>;
+<a href=#441 id=441 data-nosnippet>441</a>        <span class="macro">assert!</span>(ohtst_rate(<span class="kw-2">&amp;</span>hot, <span class="kw-2">&amp;</span>work).is_err());
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="kw">let </span><span class="kw-2">mut </span>elsewhere = density.clone();
+<a href=#443 id=443 data-nosnippet>443</a>        elsewhere.plane = Hyperplane::new(<span class="macro">array!</span>[-<span class="number">0.4</span>, <span class="number">0.0</span>], <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">0.0</span>]).unwrap();
+<a href=#444 id=444 data-nosnippet>444</a>        <span class="macro">assert!</span>(ohtst_rate(<span class="kw-2">&amp;</span>elsewhere, <span class="kw-2">&amp;</span>work).is_err());
+<a href=#445 id=445 data-nosnippet>445</a>        <span class="kw">let </span><span class="kw-2">mut </span>empty = density;
+<a href=#446 id=446 data-nosnippet>446</a>        empty.density = -<span class="number">0.01</span>;
+<a href=#447 id=447 data-nosnippet>447</a>        <span class="macro">assert!</span>(ohtst_rate(<span class="kw-2">&amp;</span>empty, <span class="kw-2">&amp;</span>work).is_err());
+<a href=#448 id=448 data-nosnippet>448</a>    }
+<a href=#449 id=449 data-nosnippet>449</a>
+<a href=#450 id=450 data-nosnippet>450</a>    <span class="attr">#[test]
+<a href=#451 id=451 data-nosnippet>451</a>    </span><span class="kw">fn </span>path_and_in_plane_counts_are_not_double_applied() {
+<a href=#452 id=452 data-nosnippet>452</a>        <span class="kw">let </span>base = OhTstRate {
+<a href=#453 id=453 data-nosnippet>453</a>            rate: <span class="number">2.0</span>,
+<a href=#454 id=454 data-nosnippet>454</a>            error: <span class="number">0.2</span>,
+<a href=#455 id=455 data-nosnippet>455</a>            log_rate: <span class="number">2.0f64</span>.ln(),
+<a href=#456 id=456 data-nosnippet>456</a>            log_rate_error: <span class="number">0.1</span>,
+<a href=#457 id=457 data-nosnippet>457</a>            flux: <span class="number">1.0</span>,
+<a href=#458 id=458 data-nosnippet>458</a>            density: <span class="number">1.0</span>,
+<a href=#459 id=459 data-nosnippet>459</a>            density_error: <span class="number">0.0</span>,
+<a href=#460 id=460 data-nosnippet>460</a>            free_energy: <span class="number">0.0</span>,
+<a href=#461 id=461 data-nosnippet>461</a>            free_energy_error: <span class="number">0.0</span>,
+<a href=#462 id=462 data-nosnippet>462</a>        };
+<a href=#463 id=463 data-nosnippet>463</a>        <span class="kw">let </span>twelve_paths = base
+<a href=#464 id=464 data-nosnippet>464</a>            .multiplied(<span class="kw-2">&amp;</span>RateMultiplicity::default().with_paths(<span class="number">12</span>))
+<a href=#465 id=465 data-nosnippet>465</a>            .unwrap();
+<a href=#466 id=466 data-nosnippet>466</a>        <span class="kw">let </span>twelve_regions = base
+<a href=#467 id=467 data-nosnippet>467</a>            .multiplied(<span class="kw-2">&amp;</span>RateMultiplicity::default().with_in_plane_images(<span class="number">12</span>))
+<a href=#468 id=468 data-nosnippet>468</a>            .unwrap();
+<a href=#469 id=469 data-nosnippet>469</a>        <span class="macro">assert_eq!</span>(twelve_paths.rate, twelve_regions.rate);
+<a href=#470 id=470 data-nosnippet>470</a>        <span class="macro">assert_eq!</span>(twelve_paths.error, twelve_regions.error);
+<a href=#471 id=471 data-nosnippet>471</a>        <span class="macro">assert_eq!</span>(twelve_paths.rate, <span class="number">24.0</span>);
+<a href=#472 id=472 data-nosnippet>472</a>    }
+<a href=#473 id=473 data-nosnippet>473</a>
+<a href=#474 id=474 data-nosnippet>474</a>    <span class="attr">#[test]
+<a href=#475 id=475 data-nosnippet>475</a>    </span><span class="kw">fn </span>flux_mass_is_the_marginal_of_the_normal_velocity() {
+<a href=#476 id=476 data-nosnippet>476</a>        <span class="kw">let </span>normal = [<span class="number">0.5f64</span>.sqrt(), <span class="number">0.5f64</span>.sqrt()];
+<a href=#477 id=477 data-nosnippet>477</a>        <span class="kw">let </span>masses = [<span class="number">1.0</span>, <span class="number">3.0</span>];
+<a href=#478 id=478 data-nosnippet>478</a>        <span class="kw">let </span>mu = flux_mass(<span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">1.0</span>].view(), <span class="macro">array!</span>[<span class="number">1.0</span>, <span class="number">3.0</span>].view()).unwrap();
+<a href=#479 id=479 data-nosnippet>479</a>        <span class="macro">assert!</span>((mu - <span class="number">1.5</span>).abs() &lt; <span class="number">1e-14</span>);
+<a href=#480 id=480 data-nosnippet>480</a>        <span class="kw">let </span>kt = <span class="number">0.7</span>;
+<a href=#481 id=481 data-nosnippet>481</a>        <span class="kw">let </span>flux = mean_positive_flux(normal, masses, kt);
+<a href=#482 id=482 data-nosnippet>482</a>        <span class="macro">assert!</span>((flux - (kt / (TAU * mu)).sqrt()).abs() &lt; <span class="number">1e-8</span>);
+<a href=#483 id=483 data-nosnippet>483</a>        <span class="kw">let </span>eq24: f64 = masses.iter().zip(normal).map(|(m, n)| m * n * n).sum();
+<a href=#484 id=484 data-nosnippet>484</a>        <span class="macro">assert!</span>((eq24 - <span class="number">2.0</span>).abs() &lt; <span class="number">1e-14</span>);
+<a href=#485 id=485 data-nosnippet>485</a>        <span class="macro">assert!</span>((flux - (kt / (TAU * eq24)).sqrt()).abs() &gt; <span class="number">1e-2</span>);
+<a href=#486 id=486 data-nosnippet>486</a>        <span class="kw">let </span>equal = flux_mass(<span class="macro">array!</span>[<span class="number">0.6</span>, <span class="number">0.8</span>].view(), <span class="macro">array!</span>[<span class="number">2.0</span>, <span class="number">2.0</span>].view()).unwrap();
+<a href=#487 id=487 data-nosnippet>487</a>        <span class="macro">assert!</span>((equal - <span class="number">2.0</span>).abs() &lt; <span class="number">1e-14</span>);
+<a href=#488 id=488 data-nosnippet>488</a>    }
+<a href=#489 id=489 data-nosnippet>489</a>
+<a href=#490 id=490 data-nosnippet>490</a>    <span class="doccomment">/// `V = -½ x² + y²`. It separates, so a trajectory that leaves the line
+<a href=#491 id=491 data-nosnippet>491</a>    /// `x = 0` never returns and `κ = 1` there.
+<a href=#492 id=492 data-nosnippet>492</a>    </span><span class="kw">struct </span>Barrier;
+<a href=#493 id=493 data-nosnippet>493</a>
+<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">impl </span>PointSurface <span class="kw">for </span>Barrier {
+<a href=#495 id=495 data-nosnippet>495</a>        <span class="kw">fn </span>eval(<span class="kw-2">&amp;</span><span class="self">self</span>, q: ArrayView1&lt;f64&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, Array1&lt;f64&gt;), SaddleError&gt; {
+<a href=#496 id=496 data-nosnippet>496</a>            <span class="prelude-val">Ok</span>((-<span class="number">0.5 </span>* q[<span class="number">0</span>] * q[<span class="number">0</span>] + q[<span class="number">1</span>] * q[<span class="number">1</span>], <span class="macro">array!</span>[-q[<span class="number">0</span>], <span class="number">2.0 </span>* q[<span class="number">1</span>]]))
+<a href=#497 id=497 data-nosnippet>497</a>        }
+<a href=#498 id=498 data-nosnippet>498</a>    }
+<a href=#499 id=499 data-nosnippet>499</a>}
 </code></pre></div></section><footer>
 <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
   <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">

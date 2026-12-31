@@ -35,7 +35,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="rgflux" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.0.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
 <script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
 </head>
 <body><div class="sy-head">
@@ -2201,7 +2201,7 @@ Rust, equations, and literature citations.</p>
 stale, and refuses a hand-written count outside the block.</p>
 <section id="complete-qualified-rust-inventory">
 <h3>Complete qualified Rust inventory<a class="headerlink" href="#complete-qualified-rust-inventory" title="Link to this heading">#</a></h3>
-<p>This inventory lists 2553 qualified public item paths.</p>
+<p>This inventory lists 2525 qualified public item paths.</p>
 <section id="dynamicsengine">
 <h4><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code><a class="headerlink" href="#dynamicsengine" title="Link to this heading">#</a></h4>
 <ul class="simple">
@@ -4802,34 +4802,6 @@ stale, and refuses a hand-written count outside the block.</p>
 <h4><code class="docutils literal notranslate"><span class="pre">solid_prefactor</span></code><a class="headerlink" href="#solid-prefactor" title="Link to this heading">#</a></h4>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessian</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessian::matrix</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessian::max_gradient</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::coordinate_step</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::default</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::new</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::stationary_tolerance</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::stress_step</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::with_coordinate_step</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::with_stationary_tolerance</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointHessianConfig::with_stress_step</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard::minimum_eigenvalues</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard::minimum_zero_modes</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard::prefactor_hz</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard::saddle_eigenvalues</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard::saddle_zero_modes</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyard::unstable_eigenvalue</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig::default</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig::mass_amu</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig::mode_tolerance</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig::new</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig::with_mass_amu</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::JointVineyardConfig::with_mode_tolerance</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::joint_hessian</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::solid_prefactor::joint_vineyard_prefactor</span></code></p></li>
 </ul>
 </section>
 <section id="stats">
@@ -4952,7 +4924,7 @@ stale, and refuses a hand-written count outside the block.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=3304f9e4"></script>
+      <script src="_static/documentation_options.js?v=42d1b3bd"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

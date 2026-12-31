@@ -185,7 +185,7 @@
 <a href=#183 id=183 data-nosnippet>183</a>    <span class="doccomment">/// `ln(k / k_HTST)` of the plane fixed at the saddle to first order,
 <a href=#184 id=184 data-nosnippet>184</a>    /// `(A‡ - A_R) kT`, and its error.
 <a href=#185 id=185 data-nosnippet>185</a>    </span><span class="kw">pub fn </span>fixed_log_ratio(<span class="kw-2">&amp;</span><span class="self">self</span>, kt: f64) -&gt; (f64, f64) {
-<a href=#186 id=186 data-nosnippet>186</a>        <span class="kw">let </span>error = <span class="self">self</span>.saddle_error.hypot(<span class="self">self</span>.reactant_error);
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="kw">let </span>error = rgsafemath_core::hypot_certified(<span class="self">self</span>.saddle_error, <span class="self">self</span>.reactant_error);
 <a href=#187 id=187 data-nosnippet>187</a>        ((<span class="self">self</span>.saddle - <span class="self">self</span>.reactant) * kt, error * kt)
 <a href=#188 id=188 data-nosnippet>188</a>    }
 <a href=#189 id=189 data-nosnippet>189</a>
@@ -279,7 +279,7 @@
 <a href=#277 id=277 data-nosnippet>277</a>        slope_error,
 <a href=#278 id=278 data-nosnippet>278</a>        curvature,
 <a href=#279 id=279 data-nosnippet>279</a>        coefficient: saddle_value - reactant - slope * slope / (<span class="number">8.0 </span>* curvature),
-<a href=#280 id=280 data-nosnippet>280</a>        coefficient_error: plane_error.hypot(reactant_error),
+<a href=#280 id=280 data-nosnippet>280</a>        coefficient_error: rgsafemath_core::hypot_certified(plane_error, reactant_error),
 <a href=#281 id=281 data-nosnippet>281</a>        evaluations,
 <a href=#282 id=282 data-nosnippet>282</a>    })
 <a href=#283 id=283 data-nosnippet>283</a>}
@@ -513,14 +513,14 @@
 <a href=#511 id=511 data-nosnippet>511</a>                ));
 <a href=#512 id=512 data-nosnippet>512</a>            }
 <a href=#513 id=513 data-nosnippet>513</a>            <span class="kw">let </span><span class="kw-2">mut </span>g = (d[l + <span class="number">1</span>] - d[l]) / (<span class="number">2.0 </span>* e[l]);
-<a href=#514 id=514 data-nosnippet>514</a>            <span class="kw">let </span><span class="kw-2">mut </span>r = g.hypot(<span class="number">1.0</span>);
+<a href=#514 id=514 data-nosnippet>514</a>            <span class="kw">let </span><span class="kw-2">mut </span>r = rgsafemath_core::hypot_certified(g, <span class="number">1.0</span>);
 <a href=#515 id=515 data-nosnippet>515</a>            g = d[last] - d[l] + e[l] / (g + r.copysign(g));
 <a href=#516 id=516 data-nosnippet>516</a>            <span class="kw">let </span>(<span class="kw-2">mut </span>s, <span class="kw-2">mut </span>c, <span class="kw-2">mut </span>p) = (<span class="number">1.0</span>, <span class="number">1.0</span>, <span class="number">0.0</span>);
 <a href=#517 id=517 data-nosnippet>517</a>            <span class="kw">let </span><span class="kw-2">mut </span>deflated = <span class="bool-val">false</span>;
 <a href=#518 id=518 data-nosnippet>518</a>            <span class="kw">for </span>i <span class="kw">in </span>(l..last).rev() {
 <a href=#519 id=519 data-nosnippet>519</a>                <span class="kw">let </span>f = s * e[i];
 <a href=#520 id=520 data-nosnippet>520</a>                <span class="kw">let </span>b = c * e[i];
-<a href=#521 id=521 data-nosnippet>521</a>                r = f.hypot(g);
+<a href=#521 id=521 data-nosnippet>521</a>                r = rgsafemath_core::hypot_certified(f, g);
 <a href=#522 id=522 data-nosnippet>522</a>                e[i + <span class="number">1</span>] = r;
 <a href=#523 id=523 data-nosnippet>523</a>                <span class="kw">if </span>r == <span class="number">0.0 </span>{
 <a href=#524 id=524 data-nosnippet>524</a>                    d[i + <span class="number">1</span>] -= p;

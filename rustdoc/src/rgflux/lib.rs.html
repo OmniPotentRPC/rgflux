@@ -70,86 +70,89 @@
 <a href=#68 id=68 data-nosnippet>68</a>//! - [`pair_network`]: symmetry-resolved kinetic network of a mobile defect
 <a href=#69 id=69 data-nosnippet>69</a>//!   next to a fixed one.
 <a href=#70 id=70 data-nosnippet>70</a>//! - [`solid_prefactor`]: Vineyard analysis on the atom-strain coordinate.
-<a href=#71 id=71 data-nosnippet>71</a>//!
-<a href=#72 id=72 data-nosnippet>72</a>//! ## Quick example
-<a href=#73 id=73 data-nosnippet>73</a>//!
-<a href=#74 id=74 data-nosnippet>74</a>//! ```rust
-<a href=#75 id=75 data-nosnippet>75</a>//! use rgflux::kappa::bennett_chandler::{
-<a href=#76 id=76 data-nosnippet>76</a>//!     BennettChandlerConfig, ReactiveTrajectory, Side, estimate_bennett_chandler,
-<a href=#77 id=77 data-nosnippet>77</a>//! };
-<a href=#78 id=78 data-nosnippet>78</a>//!
-<a href=#79 id=79 data-nosnippet>79</a>//! let trajectories = vec![
-<a href=#80 id=80 data-nosnippet>80</a>//!     ReactiveTrajectory::new(1.2, vec![Side::Product; 16])?,
-<a href=#81 id=81 data-nosnippet>81</a>//!     ReactiveTrajectory::new(-0.9, vec![Side::Reactant; 16])?,
-<a href=#82 id=82 data-nosnippet>82</a>//!     ReactiveTrajectory::new(0.8, vec![Side::Product; 16])?,
-<a href=#83 id=83 data-nosnippet>83</a>//! ];
-<a href=#84 id=84 data-nosnippet>84</a>//! let estimate = estimate_bennett_chandler(&amp;trajectories, &amp;BennettChandlerConfig::default())?;
-<a href=#85 id=85 data-nosnippet>85</a>//! assert_eq!(estimate.plateau, 1.0);
-<a href=#86 id=86 data-nosnippet>86</a>//! # Ok::&lt;(), rgflux::FluxError&gt;(())
-<a href=#87 id=87 data-nosnippet>87</a>//! ```
-<a href=#88 id=88 data-nosnippet>88</a>//!
-<a href=#89 id=89 data-nosnippet>89</a>//! ## References
-<a href=#90 id=90 data-nosnippet>90</a>//!
-<a href=#91 id=91 data-nosnippet>91</a>//! - Goswami, R. (2025). *Efficient Exploration of Chemical Kinetics*.
-<a href=#92 id=92 data-nosnippet>92</a>//!   arXiv:2510.21368. &lt;https://doi.org/10.48550/arXiv.2510.21368&gt;
-<a href=#93 id=93 data-nosnippet>93</a>//! - Goswami, R., Gunde, M., and Jónsson, H. (2026). *Enhanced climbing image
-<a href=#94 id=94 data-nosnippet>94</a>//!   nudged elastic band method with Hessian eigenmode alignment*. Frontiers
-<a href=#95 id=95 data-nosnippet>95</a>//!   in Chemistry, 14, 1807063. &lt;https://doi.org/10.3389/fchem.2026.1807063&gt;
-<a href=#96 id=96 data-nosnippet>96</a>//! - Goswami, R., and Jónsson, H. (2026). *Adaptive Pruning for Increased
-<a href=#97 id=97 data-nosnippet>97</a>//!   Robustness and Reduced Computational Overhead in Gaussian Process
-<a href=#98 id=98 data-nosnippet>98</a>//!   Accelerated Saddle Point Searches*. ChemPhysChem, 27, e202500730.
-<a href=#99 id=99 data-nosnippet>99</a>//!   &lt;https://doi.org/10.1002/cphc.202500730&gt;
-<a href=#100 id=100 data-nosnippet>100</a>//! - Goswami, R., Masterov, M., Kamath, S., Peña-Torres, A., and Jónsson, H.
-<a href=#101 id=101 data-nosnippet>101</a>//!   (2025). *Efficient Implementation of Gaussian Process Regression
-<a href=#102 id=102 data-nosnippet>102</a>//!   Accelerated Saddle Point Searches with Application to Molecular
-<a href=#103 id=103 data-nosnippet>103</a>//!   Reactions*. Journal of Chemical Theory and Computation, 21(16),
-<a href=#104 id=104 data-nosnippet>104</a>//!   7935-7943. &lt;https://doi.org/10.1021/acs.jctc.5c00866&gt;
-<a href=#105 id=105 data-nosnippet>105</a>//! - Goswami, R. (2026). *Reproducible orchestration of best practices for
-<a href=#106 id=106 data-nosnippet>106</a>//!   reaction path optimization with the nudged elastic band*. MethodsX, 16,
-<a href=#107 id=107 data-nosnippet>107</a>//!   103899. &lt;https://doi.org/10.1016/j.mex.2026.103899&gt;
-<a href=#108 id=108 data-nosnippet>108</a>//! - Invernizzi, M., Piaggi, P. M., and Parrinello, M. (2020). *Unified
-<a href=#109 id=109 data-nosnippet>109</a>//!   Approach to Enhanced Sampling*. Physical Review X, 10, 041034.
-<a href=#110 id=110 data-nosnippet>110</a>//!   &lt;https://doi.org/10.1103/PhysRevX.10.041034&gt;
-<a href=#111 id=111 data-nosnippet>111</a>//! - Daw, M. S., and Chandross, M. (2021). *Sluggish diffusion in random
-<a href=#112 id=112 data-nosnippet>112</a>//!   equimolar FCC alloys*. Physical Review Materials, 5(4), 043603.
-<a href=#113 id=113 data-nosnippet>113</a>//!   &lt;https://doi.org/10.1103/PhysRevMaterials.5.043603&gt;
-<a href=#114 id=114 data-nosnippet>114</a>
-<a href=#115 id=115 data-nosnippet>115</a></span><span class="attr">#![deny(missing_docs)]
-<a href=#116 id=116 data-nosnippet>116</a>
-<a href=#117 id=117 data-nosnippet>117</a>#[macro_use]
-<a href=#118 id=118 data-nosnippet>118</a></span><span class="kw">mod </span>config;
-<a href=#119 id=119 data-nosnippet>119</a><span class="kw">mod </span>parallel;
-<a href=#120 id=120 data-nosnippet>120</a>
-<a href=#121 id=121 data-nosnippet>121</a><span class="kw">pub mod </span>adaptive_ohtst;
-<a href=#122 id=122 data-nosnippet>122</a><span class="kw">pub mod </span>cu_reference;
-<a href=#123 id=123 data-nosnippet>123</a><span class="kw">pub mod </span>defect_pair;
-<a href=#124 id=124 data-nosnippet>124</a><span class="kw">pub mod </span>engine;
-<a href=#125 id=125 data-nosnippet>125</a><span class="kw">pub mod </span>error;
-<a href=#126 id=126 data-nosnippet>126</a><span class="kw">pub mod </span>ffs;
-<a href=#127 id=127 data-nosnippet>127</a><span class="kw">pub mod </span>hyperplane;
-<a href=#128 id=128 data-nosnippet>128</a><span class="kw">pub mod </span>kappa;
-<a href=#129 id=129 data-nosnippet>129</a><span class="kw">pub mod </span>network;
-<a href=#130 id=130 data-nosnippet>130</a><span class="kw">pub mod </span>npt;
-<a href=#131 id=131 data-nosnippet>131</a><span class="kw">pub mod </span>ohtst;
-<a href=#132 id=132 data-nosnippet>132</a><span class="kw">pub mod </span>opes;
-<a href=#133 id=133 data-nosnippet>133</a><span class="kw">pub mod </span>pafi;
-<a href=#134 id=134 data-nosnippet>134</a><span class="kw">pub mod </span>pair_network;
-<a href=#135 id=135 data-nosnippet>135</a><span class="kw">pub mod </span>ring;
-<a href=#136 id=136 data-nosnippet>136</a><span class="kw">pub mod </span>solid_prefactor;
-<a href=#137 id=137 data-nosnippet>137</a><span class="kw">pub mod </span>stats;
-<a href=#138 id=138 data-nosnippet>138</a>
-<a href=#139 id=139 data-nosnippet>139</a><span class="attr">#[cfg(feature = <span class="string">"conf"</span>)]
-<a href=#140 id=140 data-nosnippet>140</a></span><span class="kw">pub mod </span>conf;
+<a href=#71 id=71 data-nosnippet>71</a>//!   The module is [`rgsaddle::solid_prefactor`].
+<a href=#72 id=72 data-nosnippet>72</a>//!
+<a href=#73 id=73 data-nosnippet>73</a>//! ## Quick example
+<a href=#74 id=74 data-nosnippet>74</a>//!
+<a href=#75 id=75 data-nosnippet>75</a>//! ```rust
+<a href=#76 id=76 data-nosnippet>76</a>//! use rgflux::kappa::bennett_chandler::{
+<a href=#77 id=77 data-nosnippet>77</a>//!     BennettChandlerConfig, ReactiveTrajectory, Side, estimate_bennett_chandler,
+<a href=#78 id=78 data-nosnippet>78</a>//! };
+<a href=#79 id=79 data-nosnippet>79</a>//!
+<a href=#80 id=80 data-nosnippet>80</a>//! let trajectories = vec![
+<a href=#81 id=81 data-nosnippet>81</a>//!     ReactiveTrajectory::new(1.2, vec![Side::Product; 16])?,
+<a href=#82 id=82 data-nosnippet>82</a>//!     ReactiveTrajectory::new(-0.9, vec![Side::Reactant; 16])?,
+<a href=#83 id=83 data-nosnippet>83</a>//!     ReactiveTrajectory::new(0.8, vec![Side::Product; 16])?,
+<a href=#84 id=84 data-nosnippet>84</a>//! ];
+<a href=#85 id=85 data-nosnippet>85</a>//! let estimate = estimate_bennett_chandler(&amp;trajectories, &amp;BennettChandlerConfig::default())?;
+<a href=#86 id=86 data-nosnippet>86</a>//! assert_eq!(estimate.plateau, 1.0);
+<a href=#87 id=87 data-nosnippet>87</a>//! # Ok::&lt;(), rgflux::FluxError&gt;(())
+<a href=#88 id=88 data-nosnippet>88</a>//! ```
+<a href=#89 id=89 data-nosnippet>89</a>//!
+<a href=#90 id=90 data-nosnippet>90</a>//! ## References
+<a href=#91 id=91 data-nosnippet>91</a>//!
+<a href=#92 id=92 data-nosnippet>92</a>//! - Goswami, R. (2025). *Efficient Exploration of Chemical Kinetics*.
+<a href=#93 id=93 data-nosnippet>93</a>//!   arXiv:2510.21368. &lt;https://doi.org/10.48550/arXiv.2510.21368&gt;
+<a href=#94 id=94 data-nosnippet>94</a>//! - Goswami, R., Gunde, M., and Jónsson, H. (2026). *Enhanced climbing image
+<a href=#95 id=95 data-nosnippet>95</a>//!   nudged elastic band method with Hessian eigenmode alignment*. Frontiers
+<a href=#96 id=96 data-nosnippet>96</a>//!   in Chemistry, 14, 1807063. &lt;https://doi.org/10.3389/fchem.2026.1807063&gt;
+<a href=#97 id=97 data-nosnippet>97</a>//! - Goswami, R., and Jónsson, H. (2026). *Adaptive Pruning for Increased
+<a href=#98 id=98 data-nosnippet>98</a>//!   Robustness and Reduced Computational Overhead in Gaussian Process
+<a href=#99 id=99 data-nosnippet>99</a>//!   Accelerated Saddle Point Searches*. ChemPhysChem, 27, e202500730.
+<a href=#100 id=100 data-nosnippet>100</a>//!   &lt;https://doi.org/10.1002/cphc.202500730&gt;
+<a href=#101 id=101 data-nosnippet>101</a>//! - Goswami, R., Masterov, M., Kamath, S., Peña-Torres, A., and Jónsson, H.
+<a href=#102 id=102 data-nosnippet>102</a>//!   (2025). *Efficient Implementation of Gaussian Process Regression
+<a href=#103 id=103 data-nosnippet>103</a>//!   Accelerated Saddle Point Searches with Application to Molecular
+<a href=#104 id=104 data-nosnippet>104</a>//!   Reactions*. Journal of Chemical Theory and Computation, 21(16),
+<a href=#105 id=105 data-nosnippet>105</a>//!   7935-7943. &lt;https://doi.org/10.1021/acs.jctc.5c00866&gt;
+<a href=#106 id=106 data-nosnippet>106</a>//! - Goswami, R. (2026). *Reproducible orchestration of best practices for
+<a href=#107 id=107 data-nosnippet>107</a>//!   reaction path optimization with the nudged elastic band*. MethodsX, 16,
+<a href=#108 id=108 data-nosnippet>108</a>//!   103899. &lt;https://doi.org/10.1016/j.mex.2026.103899&gt;
+<a href=#109 id=109 data-nosnippet>109</a>//! - Invernizzi, M., Piaggi, P. M., and Parrinello, M. (2020). *Unified
+<a href=#110 id=110 data-nosnippet>110</a>//!   Approach to Enhanced Sampling*. Physical Review X, 10, 041034.
+<a href=#111 id=111 data-nosnippet>111</a>//!   &lt;https://doi.org/10.1103/PhysRevX.10.041034&gt;
+<a href=#112 id=112 data-nosnippet>112</a>//! - Daw, M. S., and Chandross, M. (2021). *Sluggish diffusion in random
+<a href=#113 id=113 data-nosnippet>113</a>//!   equimolar FCC alloys*. Physical Review Materials, 5(4), 043603.
+<a href=#114 id=114 data-nosnippet>114</a>//!   &lt;https://doi.org/10.1103/PhysRevMaterials.5.043603&gt;
+<a href=#115 id=115 data-nosnippet>115</a>
+<a href=#116 id=116 data-nosnippet>116</a></span><span class="attr">#![deny(missing_docs)]
+<a href=#117 id=117 data-nosnippet>117</a>#![cfg_attr(not(test), deny(clippy::disallowed_methods))]
+<a href=#118 id=118 data-nosnippet>118</a>#![cfg_attr(test, allow(clippy::disallowed_methods))]
+<a href=#119 id=119 data-nosnippet>119</a>
+<a href=#120 id=120 data-nosnippet>120</a>#[macro_use]
+<a href=#121 id=121 data-nosnippet>121</a></span><span class="kw">mod </span>config;
+<a href=#122 id=122 data-nosnippet>122</a><span class="kw">mod </span>parallel;
+<a href=#123 id=123 data-nosnippet>123</a>
+<a href=#124 id=124 data-nosnippet>124</a><span class="kw">pub mod </span>adaptive_ohtst;
+<a href=#125 id=125 data-nosnippet>125</a><span class="kw">pub mod </span>cu_reference;
+<a href=#126 id=126 data-nosnippet>126</a><span class="kw">pub mod </span>defect_pair;
+<a href=#127 id=127 data-nosnippet>127</a><span class="kw">pub mod </span>engine;
+<a href=#128 id=128 data-nosnippet>128</a><span class="kw">pub mod </span>error;
+<a href=#129 id=129 data-nosnippet>129</a><span class="kw">pub mod </span>ffs;
+<a href=#130 id=130 data-nosnippet>130</a><span class="kw">pub mod </span>hyperplane;
+<a href=#131 id=131 data-nosnippet>131</a><span class="kw">pub mod </span>kappa;
+<a href=#132 id=132 data-nosnippet>132</a><span class="kw">pub mod </span>network;
+<a href=#133 id=133 data-nosnippet>133</a><span class="kw">pub mod </span>npt;
+<a href=#134 id=134 data-nosnippet>134</a><span class="kw">pub mod </span>ohtst;
+<a href=#135 id=135 data-nosnippet>135</a><span class="kw">pub mod </span>opes;
+<a href=#136 id=136 data-nosnippet>136</a><span class="kw">pub mod </span>pafi;
+<a href=#137 id=137 data-nosnippet>137</a><span class="kw">pub mod </span>pair_network;
+<a href=#138 id=138 data-nosnippet>138</a><span class="kw">pub mod </span>ring;
+<a href=#139 id=139 data-nosnippet>139</a><span class="kw">pub use </span>rgsaddle::solid_prefactor;
+<a href=#140 id=140 data-nosnippet>140</a><span class="kw">pub mod </span>stats;
 <a href=#141 id=141 data-nosnippet>141</a>
-<a href=#142 id=142 data-nosnippet>142</a><span class="attr">#[cfg(feature = <span class="string">"capi"</span>)]
-<a href=#143 id=143 data-nosnippet>143</a>#[allow(missing_docs)]
-<a href=#144 id=144 data-nosnippet>144</a></span><span class="kw">pub mod </span>capi;
-<a href=#145 id=145 data-nosnippet>145</a>
-<a href=#146 id=146 data-nosnippet>146</a><span class="kw">pub use </span>engine::{
-<a href=#147 id=147 data-nosnippet>147</a>    DynamicsEngine, EindirSurface, ForceSurface, HyperplaneConstraint, StepReport,
-<a href=#148 id=148 data-nosnippet>148</a>    SurfaceVelocityPolicy, ThermostatConfig,
-<a href=#149 id=149 data-nosnippet>149</a>};
-<a href=#150 id=150 data-nosnippet>150</a><span class="kw">pub use </span>error::FluxError;
+<a href=#142 id=142 data-nosnippet>142</a><span class="attr">#[cfg(feature = <span class="string">"conf"</span>)]
+<a href=#143 id=143 data-nosnippet>143</a></span><span class="kw">pub mod </span>conf;
+<a href=#144 id=144 data-nosnippet>144</a>
+<a href=#145 id=145 data-nosnippet>145</a><span class="attr">#[cfg(feature = <span class="string">"capi"</span>)]
+<a href=#146 id=146 data-nosnippet>146</a>#[allow(missing_docs)]
+<a href=#147 id=147 data-nosnippet>147</a></span><span class="kw">pub mod </span>capi;
+<a href=#148 id=148 data-nosnippet>148</a>
+<a href=#149 id=149 data-nosnippet>149</a><span class="kw">pub use </span>engine::{
+<a href=#150 id=150 data-nosnippet>150</a>    DynamicsEngine, EindirSurface, ForceSurface, HyperplaneConstraint, StepReport,
+<a href=#151 id=151 data-nosnippet>151</a>    SurfaceVelocityPolicy, ThermostatConfig,
+<a href=#152 id=152 data-nosnippet>152</a>};
+<a href=#153 id=153 data-nosnippet>153</a><span class="kw">pub use </span>error::FluxError;
 </code></pre></div></section><footer>
 <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
   <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">

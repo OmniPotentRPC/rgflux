@@ -412,8 +412,8 @@
 <a href=#410 id=410 data-nosnippet>410</a>            <span class="string">"Cu comparison temperature must be finite and positive"</span>,
 <a href=#411 id=411 data-nosnippet>411</a>        ));
 <a href=#412 id=412 data-nosnippet>412</a>    }
-<a href=#413 id=413 data-nosnippet>413</a>    <span class="kw">let </span>mobility =
-<a href=#414 id=414 data-nosnippet>414</a>        published.m0_a2_per_ps * (-published.qm_ev / (BOLTZMANN_EV_PER_K * temperature_k)).exp();
+<a href=#413 id=413 data-nosnippet>413</a>    <span class="kw">let </span>mobility = published.m0_a2_per_ps
+<a href=#414 id=414 data-nosnippet>414</a>        * rgsafemath_core::exp_certified(-published.qm_ev / (BOLTZMANN_EV_PER_K * temperature_k));
 <a href=#415 id=415 data-nosnippet>415</a>    <span class="kw">if </span>mobility.is_finite() {
 <a href=#416 id=416 data-nosnippet>416</a>        <span class="prelude-val">Ok</span>(mobility)
 <a href=#417 id=417 data-nosnippet>417</a>    } <span class="kw">else </span>{

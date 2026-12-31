@@ -12,6 +12,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## \[4.1.0\] - 2026-12-31
+
+### Changed
+
+- The crate now pins `rgsafemath-core` 0.25 and routes certified elementary math and `ReproAcc` prefactor reductions through its 0.25 kernels.
+- `rgflux::solid_prefactor` is the module `rgsaddle::solid_prefactor`. Callers keep the same paths. The types are the types defined by `rgsaddle`.
+
+### Developer
+
+- The `policy` check names the two old versions of `bench/pafi/results.json` over 1 MiB in `.github/large-blobs.txt`. A new large file is still refused.
+
+
 ## \[4.0.0\] - 2026-12-31
 
 ### Breaking

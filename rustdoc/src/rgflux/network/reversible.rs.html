@@ -125,7 +125,7 @@
 <a href=#123 id=123 data-nosnippet>123</a><span class="doccomment">/// Rate of the reverse channel, `rate * exp(log_ratio)` with
 <a href=#124 id=124 data-nosnippet>124</a>/// `log_ratio &lt;= 0`.
 <a href=#125 id=125 data-nosnippet>125</a></span><span class="kw">fn </span>reverse_rate(rate: f64, log_ratio: f64) -&gt; <span class="prelude-ty">Result</span>&lt;f64, FluxError&gt; {
-<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">let </span>reverse = rate * log_ratio.exp();
+<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">let </span>reverse = rate * rgsafemath_core::exp_certified(log_ratio);
 <a href=#127 id=127 data-nosnippet>127</a>    <span class="kw">if </span>reverse &gt; <span class="number">0.0 </span>|| log_ratio == f64::NEG_INFINITY {
 <a href=#128 id=128 data-nosnippet>128</a>        <span class="prelude-val">Ok</span>(reverse)
 <a href=#129 id=129 data-nosnippet>129</a>    } <span class="kw">else </span>{
@@ -360,8 +360,8 @@
 <a href=#358 id=358 data-nosnippet>358</a>                chi_square.push(residual * residual / total);
 <a href=#359 id=359 data-nosnippet>359</a>                largest_shift = largest_shift.max(residual.abs() * share.max(s_backward / total));
 <a href=#360 id=360 data-nosnippet>360</a>                (
-<a href=#361 id=361 data-nosnippet>361</a>                    forward.rate * (-share * residual).exp(),
-<a href=#362 id=362 data-nosnippet>362</a>                    backward.rate * (residual * s_backward / total).exp(),
+<a href=#361 id=361 data-nosnippet>361</a>                    forward.rate * rgsafemath_core::exp_certified(-share * residual),
+<a href=#362 id=362 data-nosnippet>362</a>                    backward.rate * rgsafemath_core::exp_certified(residual * s_backward / total),
 <a href=#363 id=363 data-nosnippet>363</a>                    share,
 <a href=#364 id=364 data-nosnippet>364</a>                )
 <a href=#365 id=365 data-nosnippet>365</a>            }
@@ -425,9 +425,9 @@
 <a href=#423 id=423 data-nosnippet>423</a></span><span class="kw">fn </span>log_ratio(a: f64, b: f64) -&gt; f64 {
 <a href=#424 id=424 data-nosnippet>424</a>    <span class="kw">let </span>quotient = a / b;
 <a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">if </span>quotient.is_normal() {
-<a href=#426 id=426 data-nosnippet>426</a>        quotient.ln()
+<a href=#426 id=426 data-nosnippet>426</a>        rgsafemath_core::ln_certified(quotient)
 <a href=#427 id=427 data-nosnippet>427</a>    } <span class="kw">else </span>{
-<a href=#428 id=428 data-nosnippet>428</a>        a.ln() - b.ln()
+<a href=#428 id=428 data-nosnippet>428</a>        rgsafemath_core::ln_certified(a) - rgsafemath_core::ln_certified(b)
 <a href=#429 id=429 data-nosnippet>429</a>    }
 <a href=#430 id=430 data-nosnippet>430</a>}
 <a href=#431 id=431 data-nosnippet>431</a>
@@ -436,7 +436,7 @@
 <a href=#434 id=434 data-nosnippet>434</a>    <span class="kw">if </span>log_ratio &lt;= <span class="number">0.0 </span>{
 <a href=#435 id=435 data-nosnippet>435</a>        <span class="kw">return </span>reverse_rate(rate, log_ratio);
 <a href=#436 id=436 data-nosnippet>436</a>    }
-<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">let </span>reverse = rate * log_ratio.exp();
+<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">let </span>reverse = rate * rgsafemath_core::exp_certified(log_ratio);
 <a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">if </span>reverse.is_finite() {
 <a href=#439 id=439 data-nosnippet>439</a>        <span class="prelude-val">Ok</span>(reverse)
 <a href=#440 id=440 data-nosnippet>440</a>    } <span class="kw">else </span>{
@@ -549,7 +549,7 @@
 <a href=#547 id=547 data-nosnippet>547</a>            <span class="kw">let </span>log_weights: Vec&lt;f64&gt; = residence_times
 <a href=#548 id=548 data-nosnippet>548</a>                .iter()
 <a href=#549 id=549 data-nosnippet>549</a>                .zip(<span class="kw-2">&amp;</span>strengths)
-<a href=#550 id=550 data-nosnippet>550</a>                .map(|(time, strength)| time.ln() - strength)
+<a href=#550 id=550 data-nosnippet>550</a>                .map(|(time, strength)| rgsafemath_core::ln_certified(<span class="kw-2">*</span>time) - strength)
 <a href=#551 id=551 data-nosnippet>551</a>                .collect();
 <a href=#552 id=552 data-nosnippet>552</a>            <span class="prelude-val">Some</span>(Populations::new(
 <a href=#553 id=553 data-nosnippet>553</a>                <span class="kw-2">&amp;</span>log_weights,
@@ -584,10 +584,10 @@
 <a href=#582 id=582 data-nosnippet>582</a>        <span class="comment">// The exponent is never positive, so neither rate can overflow.
 <a href=#583 id=583 data-nosnippet>583</a>        </span><span class="kw">let </span>(time_low, time_high) = (residence_times[low], residence_times[high]);
 <a href=#584 id=584 data-nosnippet>584</a>        <span class="kw">let </span>(forward, backward) = <span class="kw">if </span>ratio &gt;= <span class="number">0.0 </span>{
-<a href=#585 id=585 data-nosnippet>585</a>            <span class="kw">let </span>forward = total / (time_low + time_high * (-ratio).exp());
+<a href=#585 id=585 data-nosnippet>585</a>            <span class="kw">let </span>forward = total / (time_low + time_high * rgsafemath_core::exp_certified(-ratio));
 <a href=#586 id=586 data-nosnippet>586</a>            (forward, reverse_rate(forward, -ratio)<span class="question-mark">?</span>)
 <a href=#587 id=587 data-nosnippet>587</a>        } <span class="kw">else </span>{
-<a href=#588 id=588 data-nosnippet>588</a>            <span class="kw">let </span>backward = total / (time_high + time_low * ratio.exp());
+<a href=#588 id=588 data-nosnippet>588</a>            <span class="kw">let </span>backward = total / (time_high + time_low * rgsafemath_core::exp_certified(ratio));
 <a href=#589 id=589 data-nosnippet>589</a>            (reverse_rate(backward, ratio)<span class="question-mark">?</span>, backward)
 <a href=#590 id=590 data-nosnippet>590</a>        };
 <a href=#591 id=591 data-nosnippet>591</a>        <span class="kw">if </span>!(forward.is_finite() &amp;&amp; backward.is_finite()) {
@@ -610,121 +610,127 @@
 <a href=#608 id=608 data-nosnippet>608</a>            }
 <a href=#609 id=609 data-nosnippet>609</a>        }
 <a href=#610 id=610 data-nosnippet>610</a>        <span class="comment">// u_low / u_high with u = T / p.
-<a href=#611 id=611 data-nosnippet>611</a>        </span><span class="kw">let </span>lead = time_low.ln() - time_high.ln() + ratio;
-<a href=#612 id=612 data-nosnippet>612</a>        <span class="kw">let </span>resistance = populations
-<a href=#613 id=613 data-nosnippet>613</a>            .as_ref()
-<a href=#614 id=614 data-nosnippet>614</a>            .map_or(<span class="number">0.0</span>, |estimated| estimated.pair_variances[at]);
-<a href=#615 id=615 data-nosnippet>615</a>        <span class="kw">let </span>spread = |other: f64| <span class="prelude-val">Some</span>(<span class="number">1.0 </span>/ total + other * other * resistance);
-<a href=#616 id=616 data-nosnippet>616</a>        <span class="kw">if </span>forward &gt; <span class="number">0.0 </span>{
-<a href=#617 id=617 data-nosnippet>617</a>            fitted.push(directed_edge(low, high, forward, spread(logistic(-lead)))<span class="question-mark">?</span>);
-<a href=#618 id=618 data-nosnippet>618</a>        }
-<a href=#619 id=619 data-nosnippet>619</a>        <span class="kw">if </span>backward &gt; <span class="number">0.0 </span>{
-<a href=#620 id=620 data-nosnippet>620</a>            fitted.push(directed_edge(high, low, backward, spread(logistic(lead)))<span class="question-mark">?</span>);
-<a href=#621 id=621 data-nosnippet>621</a>        }
-<a href=#622 id=622 data-nosnippet>622</a>    }
-<a href=#623 id=623 data-nosnippet>623</a>    fitted.sort_by_key(|edge| (edge.from, edge.to));
-<a href=#624 id=624 data-nosnippet>624</a>    <span class="kw">let </span>estimated = populations.as_ref().map_or(<span class="number">0</span>, |<span class="kw">_</span>| n - <span class="number">1</span>);
-<a href=#625 id=625 data-nosnippet>625</a>    <span class="prelude-val">Ok</span>(ReversibleFit {
-<a href=#626 id=626 data-nosnippet>626</a>        edges: fitted,
-<a href=#627 id=627 data-nosnippet>627</a>        free_energies,
-<a href=#628 id=628 data-nosnippet>628</a>        free_energy_errors: populations.map(|estimated| estimated.errors),
-<a href=#629 id=629 data-nosnippet>629</a>        test: BalanceTest::new(
-<a href=#630 id=630 data-nosnippet>630</a>            <span class="prelude-val">Some</span>(exact_sum_f64(<span class="kw-2">&amp;</span>deviance).max(<span class="number">0.0</span>)),
-<a href=#631 id=631 data-nosnippet>631</a>            constraints - estimated,
-<a href=#632 id=632 data-nosnippet>632</a>            largest_shift,
-<a href=#633 id=633 data-nosnippet>633</a>            completed,
-<a href=#634 id=634 data-nosnippet>634</a>        ),
-<a href=#635 id=635 data-nosnippet>635</a>    })
-<a href=#636 id=636 data-nosnippet>636</a>}
-<a href=#637 id=637 data-nosnippet>637</a>
-<a href=#638 id=638 data-nosnippet>638</a><span class="doccomment">/// `e^x / (1 + e^x)` to full relative accuracy for any `x`.
-<a href=#639 id=639 data-nosnippet>639</a></span><span class="kw">fn </span>logistic(x: f64) -&gt; f64 {
-<a href=#640 id=640 data-nosnippet>640</a>    <span class="number">1.0 </span>/ (<span class="number">1.0 </span>+ (-x).exp())
-<a href=#641 id=641 data-nosnippet>641</a>}
-<a href=#642 id=642 data-nosnippet>642</a>
-<a href=#643 id=643 data-nosnippet>643</a><span class="doccomment">/// Maximize `sum_{i&lt;j} N_ij ln s_ij + N_ji ln s_ji` with
-<a href=#644 id=644 data-nosnippet>644</a>/// `s_ij = e^{v_i} / (e^{v_i} + e^{v_j})` over `v` up to a constant, and
-<a href=#645 id=645 data-nosnippet>645</a>/// return the factored information at the maximum.
-<a href=#646 id=646 data-nosnippet>646</a>///
-<a href=#647 id=647 data-nosnippet>647</a>/// Both the score and the gain of a step are summed from differences within
-<a href=#648 id=648 data-nosnippet>648</a>/// each pair. A basin with many internal jumps and few across its border
-<a href=#649 id=649 data-nosnippet>649</a>/// moves as a whole at the end, and its internal terms are then zero instead
-<a href=#650 id=650 data-nosnippet>650</a>/// of cancelling.
-<a href=#651 id=651 data-nosnippet>651</a></span><span class="kw">fn </span>comparison_strengths(
-<a href=#652 id=652 data-nosnippet>652</a>    n: usize,
-<a href=#653 id=653 data-nosnippet>653</a>    pairs: <span class="kw-2">&amp;</span>[Pair&lt;f64&gt;],
-<a href=#654 id=654 data-nosnippet>654</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;f64&gt;, Elimination), FluxError&gt; {
-<a href=#655 id=655 data-nosnippet>655</a>    <span class="kw">const </span>STALLED: FluxError = FluxError::NotConverged(<span class="string">"populations of a reversible network"</span>);
-<a href=#656 id=656 data-nosnippet>656</a>    <span class="kw">const </span>UNRESOLVED: FluxError = FluxError::NonFinite(<span class="string">"information of the observed jumps"</span>);
-<a href=#657 id=657 data-nosnippet>657</a>    <span class="kw">let </span>jumps: Vec&lt;(usize, usize, f64, f64)&gt; = pairs
-<a href=#658 id=658 data-nosnippet>658</a>        .iter()
-<a href=#659 id=659 data-nosnippet>659</a>        .map(|pair| {
-<a href=#660 id=660 data-nosnippet>660</a>            <span class="kw">let </span>(forward, backward) = (pair.forward.unwrap_or(<span class="number">0.0</span>), pair.backward.unwrap_or(<span class="number">0.0</span>));
-<a href=#661 id=661 data-nosnippet>661</a>            (pair.low, pair.high, forward, backward)
-<a href=#662 id=662 data-nosnippet>662</a>        })
-<a href=#663 id=663 data-nosnippet>663</a>        .collect();
-<a href=#664 id=664 data-nosnippet>664</a>    <span class="kw">let </span><span class="kw-2">mut </span>strengths = <span class="macro">vec!</span>[<span class="number">0.0_f64</span>; n];
-<a href=#665 id=665 data-nosnippet>665</a>    <span class="kw">for _ in </span><span class="number">0</span>..MAX_NEWTON_STEPS {
-<a href=#666 id=666 data-nosnippet>666</a>        <span class="kw">let </span>shares: Vec&lt;(f64, f64)&gt; = jumps
-<a href=#667 id=667 data-nosnippet>667</a>            .iter()
-<a href=#668 id=668 data-nosnippet>668</a>            .map(|<span class="kw-2">&amp;</span>(i, j, ..)| {
-<a href=#669 id=669 data-nosnippet>669</a>                <span class="kw">let </span>lead = strengths[i] - strengths[j];
-<a href=#670 id=670 data-nosnippet>670</a>                (logistic(lead), logistic(-lead))
-<a href=#671 id=671 data-nosnippet>671</a>            })
-<a href=#672 id=672 data-nosnippet>672</a>            .collect();
-<a href=#673 id=673 data-nosnippet>673</a>        <span class="kw">let </span><span class="kw-2">mut </span>score = <span class="macro">vec!</span>[<span class="number">0.0</span>; n];
-<a href=#674 id=674 data-nosnippet>674</a>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>(i, j, forward, backward), <span class="kw-2">&amp;</span>(share, rest)) <span class="kw">in </span>jumps.iter().zip(<span class="kw-2">&amp;</span>shares) {
-<a href=#675 id=675 data-nosnippet>675</a>            <span class="kw">let </span>surplus = forward * rest - backward * share;
-<a href=#676 id=676 data-nosnippet>676</a>            score[i] += surplus;
-<a href=#677 id=677 data-nosnippet>677</a>            score[j] -= surplus;
-<a href=#678 id=678 data-nosnippet>678</a>        }
-<a href=#679 id=679 data-nosnippet>679</a>        <span class="kw">let </span>rows = symmetric_rows(
-<a href=#680 id=680 data-nosnippet>680</a>            n,
-<a href=#681 id=681 data-nosnippet>681</a>            jumps
-<a href=#682 id=682 data-nosnippet>682</a>                .iter()
-<a href=#683 id=683 data-nosnippet>683</a>                .zip(<span class="kw-2">&amp;</span>shares)
-<a href=#684 id=684 data-nosnippet>684</a>                .map(|(<span class="kw-2">&amp;</span>(i, j, forward, backward), <span class="kw-2">&amp;</span>(share, rest))| {
-<a href=#685 id=685 data-nosnippet>685</a>                    (i, j, (forward + backward) * share * rest)
-<a href=#686 id=686 data-nosnippet>686</a>                }),
-<a href=#687 id=687 data-nosnippet>687</a>        );
-<a href=#688 id=688 data-nosnippet>688</a>        <span class="kw">let </span>information = Elimination::recurrent(rows).map_err(|<span class="kw">_</span>| UNRESOLVED)<span class="question-mark">?</span>;
-<a href=#689 id=689 data-nosnippet>689</a>        <span class="kw">let </span><span class="kw-2">mut </span>step = score.clone();
-<a href=#690 id=690 data-nosnippet>690</a>        information.solve(<span class="kw-2">&amp;mut </span>step);
-<a href=#691 id=691 data-nosnippet>691</a>        <span class="comment">// Squared length of the step in standard errors.
-<a href=#692 id=692 data-nosnippet>692</a>        </span><span class="kw">let </span>decrement: f64 = score.iter().zip(<span class="kw-2">&amp;</span>step).map(|(g, d)| g * d).sum();
-<a href=#693 id=693 data-nosnippet>693</a>        <span class="kw">if </span>!decrement.is_finite() {
-<a href=#694 id=694 data-nosnippet>694</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(UNRESOLVED);
-<a href=#695 id=695 data-nosnippet>695</a>        }
-<a href=#696 id=696 data-nosnippet>696</a>        <span class="comment">// Newton's method squares the distance, so the step taken from here
-<a href=#697 id=697 data-nosnippet>697</a>        // leaves about 1e-12 standard errors.
-<a href=#698 id=698 data-nosnippet>698</a>        </span><span class="kw">let </span>last = decrement &lt;= <span class="number">1.0e-12</span>;
-<a href=#699 id=699 data-nosnippet>699</a>        <span class="kw">let </span>gain = |scale: f64| -&gt; f64 {
-<a href=#700 id=700 data-nosnippet>700</a>            jumps
-<a href=#701 id=701 data-nosnippet>701</a>                .iter()
-<a href=#702 id=702 data-nosnippet>702</a>                .zip(<span class="kw-2">&amp;</span>shares)
-<a href=#703 id=703 data-nosnippet>703</a>                .map(|(<span class="kw-2">&amp;</span>(i, j, forward, backward), <span class="kw-2">&amp;</span>(share, <span class="kw">_</span>))| {
-<a href=#704 id=704 data-nosnippet>704</a>                    <span class="kw">let </span>lead = scale * (step[i] - step[j]);
-<a href=#705 id=705 data-nosnippet>705</a>                    forward * lead - (forward + backward) * (share * lead.exp_m1()).ln_1p()
-<a href=#706 id=706 data-nosnippet>706</a>                })
-<a href=#707 id=707 data-nosnippet>707</a>                .sum()
-<a href=#708 id=708 data-nosnippet>708</a>        };
-<a href=#709 id=709 data-nosnippet>709</a>        <span class="kw">let </span><span class="kw-2">mut </span>scale = <span class="number">1.0</span>;
-<a href=#710 id=710 data-nosnippet>710</a>        <span class="kw">let </span>enough = |scale: f64| gain(scale) &gt; <span class="number">1.0e-4 </span>* scale * decrement;
-<a href=#711 id=711 data-nosnippet>711</a>        <span class="kw">while </span>!last &amp;&amp; !enough(scale) {
-<a href=#712 id=712 data-nosnippet>712</a>            scale <span class="kw-2">*</span>= <span class="number">0.5</span>;
-<a href=#713 id=713 data-nosnippet>713</a>            <span class="kw">if </span>scale &lt; <span class="number">1.0e-12 </span>{
-<a href=#714 id=714 data-nosnippet>714</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(STALLED);
-<a href=#715 id=715 data-nosnippet>715</a>            }
-<a href=#716 id=716 data-nosnippet>716</a>        }
-<a href=#717 id=717 data-nosnippet>717</a>        <span class="kw">for </span>(value, change) <span class="kw">in </span>strengths.iter_mut().zip(<span class="kw-2">&amp;</span>step) {
-<a href=#718 id=718 data-nosnippet>718</a>            <span class="kw-2">*</span>value += scale * change;
-<a href=#719 id=719 data-nosnippet>719</a>        }
-<a href=#720 id=720 data-nosnippet>720</a>        <span class="kw">if </span>last {
-<a href=#721 id=721 data-nosnippet>721</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>((strengths, information));
+<a href=#611 id=611 data-nosnippet>611</a>        </span><span class="kw">let </span>lead = rgsafemath_core::ln_certified(time_low)
+<a href=#612 id=612 data-nosnippet>612</a>            - rgsafemath_core::ln_certified(time_high)
+<a href=#613 id=613 data-nosnippet>613</a>            + ratio;
+<a href=#614 id=614 data-nosnippet>614</a>        <span class="kw">let </span>resistance = populations
+<a href=#615 id=615 data-nosnippet>615</a>            .as_ref()
+<a href=#616 id=616 data-nosnippet>616</a>            .map_or(<span class="number">0.0</span>, |estimated| estimated.pair_variances[at]);
+<a href=#617 id=617 data-nosnippet>617</a>        <span class="kw">let </span>spread = |other: f64| <span class="prelude-val">Some</span>(<span class="number">1.0 </span>/ total + other * other * resistance);
+<a href=#618 id=618 data-nosnippet>618</a>        <span class="kw">if </span>forward &gt; <span class="number">0.0 </span>{
+<a href=#619 id=619 data-nosnippet>619</a>            fitted.push(directed_edge(low, high, forward, spread(logistic(-lead)))<span class="question-mark">?</span>);
+<a href=#620 id=620 data-nosnippet>620</a>        }
+<a href=#621 id=621 data-nosnippet>621</a>        <span class="kw">if </span>backward &gt; <span class="number">0.0 </span>{
+<a href=#622 id=622 data-nosnippet>622</a>            fitted.push(directed_edge(high, low, backward, spread(logistic(lead)))<span class="question-mark">?</span>);
+<a href=#623 id=623 data-nosnippet>623</a>        }
+<a href=#624 id=624 data-nosnippet>624</a>    }
+<a href=#625 id=625 data-nosnippet>625</a>    fitted.sort_by_key(|edge| (edge.from, edge.to));
+<a href=#626 id=626 data-nosnippet>626</a>    <span class="kw">let </span>estimated = populations.as_ref().map_or(<span class="number">0</span>, |<span class="kw">_</span>| n - <span class="number">1</span>);
+<a href=#627 id=627 data-nosnippet>627</a>    <span class="prelude-val">Ok</span>(ReversibleFit {
+<a href=#628 id=628 data-nosnippet>628</a>        edges: fitted,
+<a href=#629 id=629 data-nosnippet>629</a>        free_energies,
+<a href=#630 id=630 data-nosnippet>630</a>        free_energy_errors: populations.map(|estimated| estimated.errors),
+<a href=#631 id=631 data-nosnippet>631</a>        test: BalanceTest::new(
+<a href=#632 id=632 data-nosnippet>632</a>            <span class="prelude-val">Some</span>(exact_sum_f64(<span class="kw-2">&amp;</span>deviance).max(<span class="number">0.0</span>)),
+<a href=#633 id=633 data-nosnippet>633</a>            constraints - estimated,
+<a href=#634 id=634 data-nosnippet>634</a>            largest_shift,
+<a href=#635 id=635 data-nosnippet>635</a>            completed,
+<a href=#636 id=636 data-nosnippet>636</a>        ),
+<a href=#637 id=637 data-nosnippet>637</a>    })
+<a href=#638 id=638 data-nosnippet>638</a>}
+<a href=#639 id=639 data-nosnippet>639</a>
+<a href=#640 id=640 data-nosnippet>640</a><span class="doccomment">/// `e^x / (1 + e^x)` to full relative accuracy for any `x`.
+<a href=#641 id=641 data-nosnippet>641</a></span><span class="kw">fn </span>logistic(x: f64) -&gt; f64 {
+<a href=#642 id=642 data-nosnippet>642</a>    <span class="number">1.0 </span>/ (<span class="number">1.0 </span>+ rgsafemath_core::exp_certified(-x))
+<a href=#643 id=643 data-nosnippet>643</a>}
+<a href=#644 id=644 data-nosnippet>644</a>
+<a href=#645 id=645 data-nosnippet>645</a><span class="doccomment">/// Maximize `sum_{i&lt;j} N_ij ln s_ij + N_ji ln s_ji` with
+<a href=#646 id=646 data-nosnippet>646</a>/// `s_ij = e^{v_i} / (e^{v_i} + e^{v_j})` over `v` up to a constant, and
+<a href=#647 id=647 data-nosnippet>647</a>/// return the factored information at the maximum.
+<a href=#648 id=648 data-nosnippet>648</a>///
+<a href=#649 id=649 data-nosnippet>649</a>/// Both the score and the gain of a step are summed from differences within
+<a href=#650 id=650 data-nosnippet>650</a>/// each pair. A basin with many internal jumps and few across its border
+<a href=#651 id=651 data-nosnippet>651</a>/// moves as a whole at the end, and its internal terms are then zero instead
+<a href=#652 id=652 data-nosnippet>652</a>/// of cancelling.
+<a href=#653 id=653 data-nosnippet>653</a></span><span class="kw">fn </span>comparison_strengths(
+<a href=#654 id=654 data-nosnippet>654</a>    n: usize,
+<a href=#655 id=655 data-nosnippet>655</a>    pairs: <span class="kw-2">&amp;</span>[Pair&lt;f64&gt;],
+<a href=#656 id=656 data-nosnippet>656</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;f64&gt;, Elimination), FluxError&gt; {
+<a href=#657 id=657 data-nosnippet>657</a>    <span class="kw">const </span>STALLED: FluxError = FluxError::NotConverged(<span class="string">"populations of a reversible network"</span>);
+<a href=#658 id=658 data-nosnippet>658</a>    <span class="kw">const </span>UNRESOLVED: FluxError = FluxError::NonFinite(<span class="string">"information of the observed jumps"</span>);
+<a href=#659 id=659 data-nosnippet>659</a>    <span class="kw">let </span>jumps: Vec&lt;(usize, usize, f64, f64)&gt; = pairs
+<a href=#660 id=660 data-nosnippet>660</a>        .iter()
+<a href=#661 id=661 data-nosnippet>661</a>        .map(|pair| {
+<a href=#662 id=662 data-nosnippet>662</a>            <span class="kw">let </span>(forward, backward) = (pair.forward.unwrap_or(<span class="number">0.0</span>), pair.backward.unwrap_or(<span class="number">0.0</span>));
+<a href=#663 id=663 data-nosnippet>663</a>            (pair.low, pair.high, forward, backward)
+<a href=#664 id=664 data-nosnippet>664</a>        })
+<a href=#665 id=665 data-nosnippet>665</a>        .collect();
+<a href=#666 id=666 data-nosnippet>666</a>    <span class="kw">let </span><span class="kw-2">mut </span>strengths = <span class="macro">vec!</span>[<span class="number">0.0_f64</span>; n];
+<a href=#667 id=667 data-nosnippet>667</a>    <span class="kw">for _ in </span><span class="number">0</span>..MAX_NEWTON_STEPS {
+<a href=#668 id=668 data-nosnippet>668</a>        <span class="kw">let </span>shares: Vec&lt;(f64, f64)&gt; = jumps
+<a href=#669 id=669 data-nosnippet>669</a>            .iter()
+<a href=#670 id=670 data-nosnippet>670</a>            .map(|<span class="kw-2">&amp;</span>(i, j, ..)| {
+<a href=#671 id=671 data-nosnippet>671</a>                <span class="kw">let </span>lead = strengths[i] - strengths[j];
+<a href=#672 id=672 data-nosnippet>672</a>                (logistic(lead), logistic(-lead))
+<a href=#673 id=673 data-nosnippet>673</a>            })
+<a href=#674 id=674 data-nosnippet>674</a>            .collect();
+<a href=#675 id=675 data-nosnippet>675</a>        <span class="kw">let </span><span class="kw-2">mut </span>score = <span class="macro">vec!</span>[<span class="number">0.0</span>; n];
+<a href=#676 id=676 data-nosnippet>676</a>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>(i, j, forward, backward), <span class="kw-2">&amp;</span>(share, rest)) <span class="kw">in </span>jumps.iter().zip(<span class="kw-2">&amp;</span>shares) {
+<a href=#677 id=677 data-nosnippet>677</a>            <span class="kw">let </span>surplus = forward * rest - backward * share;
+<a href=#678 id=678 data-nosnippet>678</a>            score[i] += surplus;
+<a href=#679 id=679 data-nosnippet>679</a>            score[j] -= surplus;
+<a href=#680 id=680 data-nosnippet>680</a>        }
+<a href=#681 id=681 data-nosnippet>681</a>        <span class="kw">let </span>rows = symmetric_rows(
+<a href=#682 id=682 data-nosnippet>682</a>            n,
+<a href=#683 id=683 data-nosnippet>683</a>            jumps
+<a href=#684 id=684 data-nosnippet>684</a>                .iter()
+<a href=#685 id=685 data-nosnippet>685</a>                .zip(<span class="kw-2">&amp;</span>shares)
+<a href=#686 id=686 data-nosnippet>686</a>                .map(|(<span class="kw-2">&amp;</span>(i, j, forward, backward), <span class="kw-2">&amp;</span>(share, rest))| {
+<a href=#687 id=687 data-nosnippet>687</a>                    (i, j, (forward + backward) * share * rest)
+<a href=#688 id=688 data-nosnippet>688</a>                }),
+<a href=#689 id=689 data-nosnippet>689</a>        );
+<a href=#690 id=690 data-nosnippet>690</a>        <span class="kw">let </span>information = Elimination::recurrent(rows).map_err(|<span class="kw">_</span>| UNRESOLVED)<span class="question-mark">?</span>;
+<a href=#691 id=691 data-nosnippet>691</a>        <span class="kw">let </span><span class="kw-2">mut </span>step = score.clone();
+<a href=#692 id=692 data-nosnippet>692</a>        information.solve(<span class="kw-2">&amp;mut </span>step);
+<a href=#693 id=693 data-nosnippet>693</a>        <span class="comment">// Squared length of the step in standard errors.
+<a href=#694 id=694 data-nosnippet>694</a>        </span><span class="kw">let </span>decrement: f64 = score.iter().zip(<span class="kw-2">&amp;</span>step).map(|(g, d)| g * d).sum();
+<a href=#695 id=695 data-nosnippet>695</a>        <span class="kw">if </span>!decrement.is_finite() {
+<a href=#696 id=696 data-nosnippet>696</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(UNRESOLVED);
+<a href=#697 id=697 data-nosnippet>697</a>        }
+<a href=#698 id=698 data-nosnippet>698</a>        <span class="comment">// Newton's method squares the distance, so the step taken from here
+<a href=#699 id=699 data-nosnippet>699</a>        // leaves about 1e-12 standard errors.
+<a href=#700 id=700 data-nosnippet>700</a>        </span><span class="kw">let </span>last = decrement &lt;= <span class="number">1.0e-12</span>;
+<a href=#701 id=701 data-nosnippet>701</a>        <span class="kw">let </span>gain = |scale: f64| -&gt; f64 {
+<a href=#702 id=702 data-nosnippet>702</a>            jumps
+<a href=#703 id=703 data-nosnippet>703</a>                .iter()
+<a href=#704 id=704 data-nosnippet>704</a>                .zip(<span class="kw-2">&amp;</span>shares)
+<a href=#705 id=705 data-nosnippet>705</a>                .map(|(<span class="kw-2">&amp;</span>(i, j, forward, backward), <span class="kw-2">&amp;</span>(share, <span class="kw">_</span>))| {
+<a href=#706 id=706 data-nosnippet>706</a>                    <span class="kw">let </span>lead = scale * (step[i] - step[j]);
+<a href=#707 id=707 data-nosnippet>707</a>                    forward * lead
+<a href=#708 id=708 data-nosnippet>708</a>                        - (forward + backward)
+<a href=#709 id=709 data-nosnippet>709</a>                            * rgsafemath_core::ln1p_certified(
+<a href=#710 id=710 data-nosnippet>710</a>                                share * rgsafemath_core::expm1_certified(lead),
+<a href=#711 id=711 data-nosnippet>711</a>                            )
+<a href=#712 id=712 data-nosnippet>712</a>                })
+<a href=#713 id=713 data-nosnippet>713</a>                .sum()
+<a href=#714 id=714 data-nosnippet>714</a>        };
+<a href=#715 id=715 data-nosnippet>715</a>        <span class="kw">let </span><span class="kw-2">mut </span>scale = <span class="number">1.0</span>;
+<a href=#716 id=716 data-nosnippet>716</a>        <span class="kw">let </span>enough = |scale: f64| gain(scale) &gt; <span class="number">1.0e-4 </span>* scale * decrement;
+<a href=#717 id=717 data-nosnippet>717</a>        <span class="kw">while </span>!last &amp;&amp; !enough(scale) {
+<a href=#718 id=718 data-nosnippet>718</a>            scale <span class="kw-2">*</span>= <span class="number">0.5</span>;
+<a href=#719 id=719 data-nosnippet>719</a>            <span class="kw">if </span>scale &lt; <span class="number">1.0e-12 </span>{
+<a href=#720 id=720 data-nosnippet>720</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(STALLED);
+<a href=#721 id=721 data-nosnippet>721</a>            }
 <a href=#722 id=722 data-nosnippet>722</a>        }
-<a href=#723 id=723 data-nosnippet>723</a>    }
-<a href=#724 id=724 data-nosnippet>724</a>    <span class="prelude-val">Err</span>(STALLED)
-<a href=#725 id=725 data-nosnippet>725</a>}
+<a href=#723 id=723 data-nosnippet>723</a>        <span class="kw">for </span>(value, change) <span class="kw">in </span>strengths.iter_mut().zip(<span class="kw-2">&amp;</span>step) {
+<a href=#724 id=724 data-nosnippet>724</a>            <span class="kw-2">*</span>value += scale * change;
+<a href=#725 id=725 data-nosnippet>725</a>        }
+<a href=#726 id=726 data-nosnippet>726</a>        <span class="kw">if </span>last {
+<a href=#727 id=727 data-nosnippet>727</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>((strengths, information));
+<a href=#728 id=728 data-nosnippet>728</a>        }
+<a href=#729 id=729 data-nosnippet>729</a>    }
+<a href=#730 id=730 data-nosnippet>730</a>    <span class="prelude-val">Err</span>(STALLED)
+<a href=#731 id=731 data-nosnippet>731</a>}
 </code></pre></div></section><footer>
 <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
   <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">

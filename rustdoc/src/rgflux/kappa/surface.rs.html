@@ -269,7 +269,7 @@
 <a href=#267 id=267 data-nosnippet>267</a>            velocity = <span class="kw-2">&amp;</span>velocity + <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>force * half);
 <a href=#268 id=268 data-nosnippet>268</a>            x = <span class="kw-2">&amp;</span>x + <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>velocity * (<span class="number">0.5 </span>* config.time_step));
 <a href=#269 id=269 data-nosnippet>269</a>            <span class="kw">if </span>config.friction &gt; <span class="number">0.0 </span>{
-<a href=#270 id=270 data-nosnippet>270</a>                <span class="kw">let </span>decay = (-config.friction * config.time_step).exp();
+<a href=#270 id=270 data-nosnippet>270</a>                <span class="kw">let </span>decay = rgsafemath_core::exp_certified(-config.friction * config.time_step);
 <a href=#271 id=271 data-nosnippet>271</a>                <span class="kw">let </span>noise = (config.thermal / config.mass * (<span class="number">1.0 </span>- decay * decay)).sqrt();
 <a href=#272 id=272 data-nosnippet>272</a>                <span class="kw">for </span>value <span class="kw">in </span>velocity.iter_mut() {
 <a href=#273 id=273 data-nosnippet>273</a>                    <span class="kw-2">*</span>value = decay * <span class="kw-2">*</span>value + noise * rng.normal();

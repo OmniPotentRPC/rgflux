@@ -442,145 +442,146 @@
 <a href=#440 id=440 data-nosnippet>440</a>    <span class="kw">let </span>first_time_se = batch_means(<span class="kw-2">&amp;</span>plateau_slice[..n_first], <span class="kw-2">&amp;</span>sub_cfg)<span class="question-mark">?</span>.standard_error;
 <a href=#441 id=441 data-nosnippet>441</a>    <span class="kw">let </span>second_time_se =
 <a href=#442 id=442 data-nosnippet>442</a>        batch_means(<span class="kw-2">&amp;</span>plateau_slice[(win_len - n_second)..], <span class="kw-2">&amp;</span>sub_cfg)<span class="question-mark">?</span>.standard_error;
-<a href=#443 id=443 data-nosnippet>443</a>    <span class="kw">let </span>total_se = first_time_se
-<a href=#444 id=444 data-nosnippet>444</a>        .hypot(second_time_se)
-<a href=#445 id=445 data-nosnippet>445</a>        .hypot(shift_est.standard_error);
-<a href=#446 id=446 data-nosnippet>446</a>
-<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">let </span>z_score = <span class="kw">if </span>diff &lt;= SERIES_FLAT_TOL * scale {
-<a href=#448 id=448 data-nosnippet>448</a>        <span class="number">0.0
-<a href=#449 id=449 data-nosnippet>449</a>    </span>} <span class="kw">else if </span>total_se &lt;= SERIES_FLAT_TOL * scale {
-<a href=#450 id=450 data-nosnippet>450</a>        f64::INFINITY
-<a href=#451 id=451 data-nosnippet>451</a>    } <span class="kw">else </span>{
-<a href=#452 id=452 data-nosnippet>452</a>        diff / total_se
-<a href=#453 id=453 data-nosnippet>453</a>    };
-<a href=#454 id=454 data-nosnippet>454</a>    <span class="kw">let </span>is_stationary = z_score &lt;= config.stats.max_z_score;
-<a href=#455 id=455 data-nosnippet>455</a>    <span class="kw">let </span>stationarity = StationarityReport {
-<a href=#456 id=456 data-nosnippet>456</a>        is_stationary,
-<a href=#457 id=457 data-nosnippet>457</a>        z_score,
-<a href=#458 id=458 data-nosnippet>458</a>        max_z_score: config.stats.max_z_score,
-<a href=#459 id=459 data-nosnippet>459</a>        drift_slope: raw_time_stat.drift_slope,
-<a href=#460 id=460 data-nosnippet>460</a>        first_mean: raw_time_stat.first_mean,
-<a href=#461 id=461 data-nosnippet>461</a>        second_mean: raw_time_stat.second_mean,
-<a href=#462 id=462 data-nosnippet>462</a>    };
-<a href=#463 id=463 data-nosnippet>463</a>
-<a href=#464 id=464 data-nosnippet>464</a>    <span class="kw">if </span>!stationarity.is_stationary {
-<a href=#465 id=465 data-nosnippet>465</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(FluxError::NonStationaryPlateau {
-<a href=#466 id=466 data-nosnippet>466</a>            z_score: stationarity.z_score,
-<a href=#467 id=467 data-nosnippet>467</a>            max_z_score: stationarity.max_z_score,
-<a href=#468 id=468 data-nosnippet>468</a>            drift_slope: stationarity.drift_slope,
-<a href=#469 id=469 data-nosnippet>469</a>        });
-<a href=#470 id=470 data-nosnippet>470</a>    }
-<a href=#471 id=471 data-nosnippet>471</a>
-<a href=#472 id=472 data-nosnippet>472</a>    <span class="kw">let </span>terms = trajectories.iter().map(|traj| {
-<a href=#473 id=473 data-nosnippet>473</a>        <span class="kw">let </span>theta_bar = traj.sides[win_start..win_end]
-<a href=#474 id=474 data-nosnippet>474</a>            .iter()
-<a href=#475 id=475 data-nosnippet>475</a>            .map(|s| s.indicator())
-<a href=#476 id=476 data-nosnippet>476</a>            .sum::&lt;f64&gt;()
-<a href=#477 id=477 data-nosnippet>477</a>            / (win_len <span class="kw">as </span>f64);
-<a href=#478 id=478 data-nosnippet>478</a>        <span class="kw">let </span>pos_ind = <span class="kw">if </span>traj.initial_normal_velocity &gt; <span class="number">0.0 </span>{
-<a href=#479 id=479 data-nosnippet>479</a>            <span class="number">1.0
-<a href=#480 id=480 data-nosnippet>480</a>        </span>} <span class="kw">else </span>{
-<a href=#481 id=481 data-nosnippet>481</a>            <span class="number">0.0
-<a href=#482 id=482 data-nosnippet>482</a>        </span>};
-<a href=#483 id=483 data-nosnippet>483</a>        (traj.initial_normal_velocity, theta_bar, pos_ind)
-<a href=#484 id=484 data-nosnippet>484</a>    });
-<a href=#485 id=485 data-nosnippet>485</a>    <span class="kw">let </span>batch_est = ratio_error(plateau, pos_flux_sum, terms, group, <span class="kw-2">&amp;</span>config.stats)<span class="question-mark">?</span>;
-<a href=#486 id=486 data-nosnippet>486</a>
-<a href=#487 id=487 data-nosnippet>487</a>    <span class="prelude-val">Ok</span>(BennettChandlerEstimate {
-<a href=#488 id=488 data-nosnippet>488</a>        kappa_t,
-<a href=#489 id=489 data-nosnippet>489</a>        plateau,
-<a href=#490 id=490 data-nosnippet>490</a>        standard_error: batch_est.standard_error,
-<a href=#491 id=491 data-nosnippet>491</a>        n_eff: batch_est.n_eff,
-<a href=#492 id=492 data-nosnippet>492</a>        plateau_window: (win_start, win_end),
-<a href=#493 id=493 data-nosnippet>493</a>        stationarity,
-<a href=#494 id=494 data-nosnippet>494</a>        positive_flux_count,
-<a href=#495 id=495 data-nosnippet>495</a>    })
-<a href=#496 id=496 data-nosnippet>496</a>}
-<a href=#497 id=497 data-nosnippet>497</a>
-<a href=#498 id=498 data-nosnippet>498</a><span class="doccomment">/// Block-averaged error of `ratio = sum_i(w_i s_i) / sum_i(w_i p_i)` from the
-<a href=#499 id=499 data-nosnippet>499</a>/// terms `(w_i, s_i, p_i)` in the order they were sampled, with `total` the
-<a href=#500 id=500 data-nosnippet>500</a>/// denominator.
-<a href=#501 id=501 data-nosnippet>501</a>///
-<a href=#502 id=502 data-nosnippet>502</a>/// The blocks average the linearized ratio. Its mean is `ratio`, and its
-<a href=#503 id=503 data-nosnippet>503</a>/// fluctuations hold the covariance of numerator and denominator. Unless
-<a href=#504 id=504 data-nosnippet>504</a>/// [`StatsConfig::batch_size`] is set, the width of a block is a multiple of
-<a href=#505 id=505 data-nosnippet>505</a>/// `group`, so terms that belong together stay together.
-<a href=#506 id=506 data-nosnippet>506</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>ratio_error(
-<a href=#507 id=507 data-nosnippet>507</a>    ratio: f64,
-<a href=#508 id=508 data-nosnippet>508</a>    total: f64,
-<a href=#509 id=509 data-nosnippet>509</a>    terms: <span class="kw">impl </span>ExactSizeIterator&lt;Item = (f64, f64, f64)&gt;,
-<a href=#510 id=510 data-nosnippet>510</a>    group: usize,
-<a href=#511 id=511 data-nosnippet>511</a>    stats: <span class="kw-2">&amp;</span>StatsConfig,
-<a href=#512 id=512 data-nosnippet>512</a>) -&gt; <span class="prelude-ty">Result</span>&lt;BatchEstimate, FluxError&gt; {
-<a href=#513 id=513 data-nosnippet>513</a>    <span class="kw">let </span>n = terms.len();
-<a href=#514 id=514 data-nosnippet>514</a>    <span class="kw">let </span>linearized: Vec&lt;f64&gt; = terms
-<a href=#515 id=515 data-nosnippet>515</a>        .map(|(weight, score, counted)| {
-<a href=#516 id=516 data-nosnippet>516</a>            ratio + (n <span class="kw">as </span>f64) * weight * (score - ratio * counted) / total
-<a href=#517 id=517 data-nosnippet>517</a>        })
-<a href=#518 id=518 data-nosnippet>518</a>        .collect();
-<a href=#519 id=519 data-nosnippet>519</a>    <span class="kw">if </span>group &gt; <span class="number">1 </span>&amp;&amp; stats.batch_size.is_none() &amp;&amp; n &gt;= <span class="number">2 </span>* group {
-<a href=#520 id=520 data-nosnippet>520</a>        <span class="kw">let </span>width = batch_means(<span class="kw-2">&amp;</span>linearized, stats)<span class="question-mark">?
-<a href=#521 id=521 data-nosnippet>521</a>            </span>.batch_size
-<a href=#522 id=522 data-nosnippet>522</a>            .next_multiple_of(group);
-<a href=#523 id=523 data-nosnippet>523</a>        <span class="kw">if </span>n / width &gt;= <span class="number">2 </span>{
-<a href=#524 id=524 data-nosnippet>524</a>            <span class="kw">return </span>batch_means(<span class="kw-2">&amp;</span>linearized, <span class="kw-2">&amp;</span>stats.clone().with_batch_size(width));
-<a href=#525 id=525 data-nosnippet>525</a>        }
-<a href=#526 id=526 data-nosnippet>526</a>    }
-<a href=#527 id=527 data-nosnippet>527</a>    batch_means(<span class="kw-2">&amp;</span>linearized, stats)
-<a href=#528 id=528 data-nosnippet>528</a>}
-<a href=#529 id=529 data-nosnippet>529</a>
-<a href=#530 id=530 data-nosnippet>530</a><span class="doccomment">/// Shoot reactive-flux trajectories from `initial_positions` on `dividing_surface`
-<a href=#531 id=531 data-nosnippet>531</a>/// using any [`DynamicsEngine`].
-<a href=#532 id=532 data-nosnippet>532</a>///
-<a href=#533 id=533 data-nosnippet>533</a>/// Early commitment is disabled by default. When explicitly enabled, each
-<a href=#534 id=534 data-nosnippet>534</a>/// half-trajectory ends once [`KappaConfig::commit_checkpoints`] consecutive
-<a href=#535 id=535 data-nosnippet>535</a>/// checkpoints are at least [`KappaConfig::commitment_distance`] into the same
-<a href=#536 id=536 data-nosnippet>536</a>/// side, copying that side into every remaining checkpoint up to
-<a href=#537 id=537 data-nosnippet>537</a>/// [`ShootingConfig::steps`].
-<a href=#538 id=538 data-nosnippet>538</a>///
-<a href=#539 id=539 data-nosnippet>539</a>/// This optimization is safe only when the distance identifies a thermalized
-<a href=#540 id=540 data-nosnippet>540</a>/// basin and the checkpoint window exceeds its relevant recrossing time. It can
-<a href=#541 id=541 data-nosnippet>541</a>/// otherwise hide a later return and bias the transmission coefficient.
-<a href=#542 id=542 data-nosnippet>542</a>///
-<a href=#543 id=543 data-nosnippet>543</a>/// Clears any active hyperplane constraint on `engine` for the free-flight shots
-<a href=#544 id=544 data-nosnippet>544</a>/// and restores it before returning.
-<a href=#545 id=545 data-nosnippet>545</a>///
-<a href=#546 id=546 data-nosnippet>546</a>/// # Errors
-<a href=#547 id=547 data-nosnippet>547</a>///
-<a href=#548 id=548 data-nosnippet>548</a>/// - [`FluxError::EmptyInput`] when `initial_positions` has zero rows.
-<a href=#549 id=549 data-nosnippet>549</a>/// - [`FluxError::Shape`] when `initial_positions.ncols()` or `dividing_surface.normal.len()`
-<a href=#550 id=550 data-nosnippet>550</a>///   differs from `engine.dof()`.
-<a href=#551 id=551 data-nosnippet>551</a>/// - [`FluxError::InvalidConfig`] when `dividing_surface` is not a unit plane,
-<a href=#552 id=552 data-nosnippet>552</a>///   `config.steps &lt; 4`, `config.time_step &lt;= 0` or non-finite,
-<a href=#553 id=553 data-nosnippet>553</a>///   `config.kappa.commit_checkpoints &gt; config.steps`, early commitment is
-<a href=#554 id=554 data-nosnippet>554</a>///   enabled with a non-positive `config.kappa.commitment_distance`, or early
-<a href=#555 id=555 data-nosnippet>555</a>///   commitment is disabled with a negative `config.kappa.commitment_distance`.
-<a href=#556 id=556 data-nosnippet>556</a>/// - [`FluxError::NonFinite`] when `initial_positions` contains non-finite
-<a href=#557 id=557 data-nosnippet>557</a>///   values or `config.kappa.commitment_distance` is non-finite.
-<a href=#558 id=558 data-nosnippet>558</a>/// - Any [`FluxError`] propagated by `engine`.
-<a href=#559 id=559 data-nosnippet>559</a></span><span class="kw">pub fn </span>shoot_reactive_trajectories&lt;E: DynamicsEngine + <span class="question-mark">?</span>Sized&gt;(
-<a href=#560 id=560 data-nosnippet>560</a>    engine: <span class="kw-2">&amp;mut </span>E,
-<a href=#561 id=561 data-nosnippet>561</a>    dividing_surface: <span class="kw-2">&amp;</span>HyperplaneConstraint,
-<a href=#562 id=562 data-nosnippet>562</a>    initial_positions: ArrayView2&lt;<span class="lifetime">'_</span>, f64&gt;,
-<a href=#563 id=563 data-nosnippet>563</a>    config: <span class="kw-2">&amp;</span>ShootingConfig,
-<a href=#564 id=564 data-nosnippet>564</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;ReactiveTrajectory&gt;, FluxError&gt; {
-<a href=#565 id=565 data-nosnippet>565</a>    shooting::trajectories(engine, dividing_surface, initial_positions, config, |<span class="kw">_</span>| {
-<a href=#566 id=566 data-nosnippet>566</a>        <span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>)
-<a href=#567 id=567 data-nosnippet>567</a>    })
-<a href=#568 id=568 data-nosnippet>568</a>}
-<a href=#569 id=569 data-nosnippet>569</a>
-<a href=#570 id=570 data-nosnippet>570</a><span class="doccomment">/// Shoot reactive-flux trajectories through `engine` and compute the
-<a href=#571 id=571 data-nosnippet>571</a>/// Bennett-Chandler transmission coefficient estimate.
-<a href=#572 id=572 data-nosnippet>572</a></span><span class="kw">pub fn </span>shoot_bennett_chandler&lt;E: DynamicsEngine + <span class="question-mark">?</span>Sized&gt;(
-<a href=#573 id=573 data-nosnippet>573</a>    engine: <span class="kw-2">&amp;mut </span>E,
-<a href=#574 id=574 data-nosnippet>574</a>    dividing_surface: <span class="kw-2">&amp;</span>HyperplaneConstraint,
-<a href=#575 id=575 data-nosnippet>575</a>    initial_positions: ArrayView2&lt;<span class="lifetime">'_</span>, f64&gt;,
-<a href=#576 id=576 data-nosnippet>576</a>    config: <span class="kw-2">&amp;</span>ShootingConfig,
-<a href=#577 id=577 data-nosnippet>577</a>) -&gt; <span class="prelude-ty">Result</span>&lt;BennettChandlerEstimate, FluxError&gt; {
-<a href=#578 id=578 data-nosnippet>578</a>    <span class="kw">let </span>trajectories =
-<a href=#579 id=579 data-nosnippet>579</a>        shoot_reactive_trajectories(engine, dividing_surface, initial_positions, config)<span class="question-mark">?</span>;
-<a href=#580 id=580 data-nosnippet>580</a>    estimate_bennett_chandler(<span class="kw-2">&amp;</span>trajectories, <span class="kw-2">&amp;</span>config.estimator)
-<a href=#581 id=581 data-nosnippet>581</a>}
+<a href=#443 id=443 data-nosnippet>443</a>    <span class="kw">let </span>total_se = rgsafemath_core::hypot_certified(
+<a href=#444 id=444 data-nosnippet>444</a>        rgsafemath_core::hypot_certified(first_time_se, second_time_se),
+<a href=#445 id=445 data-nosnippet>445</a>        shift_est.standard_error,
+<a href=#446 id=446 data-nosnippet>446</a>    );
+<a href=#447 id=447 data-nosnippet>447</a>
+<a href=#448 id=448 data-nosnippet>448</a>    <span class="kw">let </span>z_score = <span class="kw">if </span>diff &lt;= SERIES_FLAT_TOL * scale {
+<a href=#449 id=449 data-nosnippet>449</a>        <span class="number">0.0
+<a href=#450 id=450 data-nosnippet>450</a>    </span>} <span class="kw">else if </span>total_se &lt;= SERIES_FLAT_TOL * scale {
+<a href=#451 id=451 data-nosnippet>451</a>        f64::INFINITY
+<a href=#452 id=452 data-nosnippet>452</a>    } <span class="kw">else </span>{
+<a href=#453 id=453 data-nosnippet>453</a>        diff / total_se
+<a href=#454 id=454 data-nosnippet>454</a>    };
+<a href=#455 id=455 data-nosnippet>455</a>    <span class="kw">let </span>is_stationary = z_score &lt;= config.stats.max_z_score;
+<a href=#456 id=456 data-nosnippet>456</a>    <span class="kw">let </span>stationarity = StationarityReport {
+<a href=#457 id=457 data-nosnippet>457</a>        is_stationary,
+<a href=#458 id=458 data-nosnippet>458</a>        z_score,
+<a href=#459 id=459 data-nosnippet>459</a>        max_z_score: config.stats.max_z_score,
+<a href=#460 id=460 data-nosnippet>460</a>        drift_slope: raw_time_stat.drift_slope,
+<a href=#461 id=461 data-nosnippet>461</a>        first_mean: raw_time_stat.first_mean,
+<a href=#462 id=462 data-nosnippet>462</a>        second_mean: raw_time_stat.second_mean,
+<a href=#463 id=463 data-nosnippet>463</a>    };
+<a href=#464 id=464 data-nosnippet>464</a>
+<a href=#465 id=465 data-nosnippet>465</a>    <span class="kw">if </span>!stationarity.is_stationary {
+<a href=#466 id=466 data-nosnippet>466</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(FluxError::NonStationaryPlateau {
+<a href=#467 id=467 data-nosnippet>467</a>            z_score: stationarity.z_score,
+<a href=#468 id=468 data-nosnippet>468</a>            max_z_score: stationarity.max_z_score,
+<a href=#469 id=469 data-nosnippet>469</a>            drift_slope: stationarity.drift_slope,
+<a href=#470 id=470 data-nosnippet>470</a>        });
+<a href=#471 id=471 data-nosnippet>471</a>    }
+<a href=#472 id=472 data-nosnippet>472</a>
+<a href=#473 id=473 data-nosnippet>473</a>    <span class="kw">let </span>terms = trajectories.iter().map(|traj| {
+<a href=#474 id=474 data-nosnippet>474</a>        <span class="kw">let </span>theta_bar = traj.sides[win_start..win_end]
+<a href=#475 id=475 data-nosnippet>475</a>            .iter()
+<a href=#476 id=476 data-nosnippet>476</a>            .map(|s| s.indicator())
+<a href=#477 id=477 data-nosnippet>477</a>            .sum::&lt;f64&gt;()
+<a href=#478 id=478 data-nosnippet>478</a>            / (win_len <span class="kw">as </span>f64);
+<a href=#479 id=479 data-nosnippet>479</a>        <span class="kw">let </span>pos_ind = <span class="kw">if </span>traj.initial_normal_velocity &gt; <span class="number">0.0 </span>{
+<a href=#480 id=480 data-nosnippet>480</a>            <span class="number">1.0
+<a href=#481 id=481 data-nosnippet>481</a>        </span>} <span class="kw">else </span>{
+<a href=#482 id=482 data-nosnippet>482</a>            <span class="number">0.0
+<a href=#483 id=483 data-nosnippet>483</a>        </span>};
+<a href=#484 id=484 data-nosnippet>484</a>        (traj.initial_normal_velocity, theta_bar, pos_ind)
+<a href=#485 id=485 data-nosnippet>485</a>    });
+<a href=#486 id=486 data-nosnippet>486</a>    <span class="kw">let </span>batch_est = ratio_error(plateau, pos_flux_sum, terms, group, <span class="kw-2">&amp;</span>config.stats)<span class="question-mark">?</span>;
+<a href=#487 id=487 data-nosnippet>487</a>
+<a href=#488 id=488 data-nosnippet>488</a>    <span class="prelude-val">Ok</span>(BennettChandlerEstimate {
+<a href=#489 id=489 data-nosnippet>489</a>        kappa_t,
+<a href=#490 id=490 data-nosnippet>490</a>        plateau,
+<a href=#491 id=491 data-nosnippet>491</a>        standard_error: batch_est.standard_error,
+<a href=#492 id=492 data-nosnippet>492</a>        n_eff: batch_est.n_eff,
+<a href=#493 id=493 data-nosnippet>493</a>        plateau_window: (win_start, win_end),
+<a href=#494 id=494 data-nosnippet>494</a>        stationarity,
+<a href=#495 id=495 data-nosnippet>495</a>        positive_flux_count,
+<a href=#496 id=496 data-nosnippet>496</a>    })
+<a href=#497 id=497 data-nosnippet>497</a>}
+<a href=#498 id=498 data-nosnippet>498</a>
+<a href=#499 id=499 data-nosnippet>499</a><span class="doccomment">/// Block-averaged error of `ratio = sum_i(w_i s_i) / sum_i(w_i p_i)` from the
+<a href=#500 id=500 data-nosnippet>500</a>/// terms `(w_i, s_i, p_i)` in the order they were sampled, with `total` the
+<a href=#501 id=501 data-nosnippet>501</a>/// denominator.
+<a href=#502 id=502 data-nosnippet>502</a>///
+<a href=#503 id=503 data-nosnippet>503</a>/// The blocks average the linearized ratio. Its mean is `ratio`, and its
+<a href=#504 id=504 data-nosnippet>504</a>/// fluctuations hold the covariance of numerator and denominator. Unless
+<a href=#505 id=505 data-nosnippet>505</a>/// [`StatsConfig::batch_size`] is set, the width of a block is a multiple of
+<a href=#506 id=506 data-nosnippet>506</a>/// `group`, so terms that belong together stay together.
+<a href=#507 id=507 data-nosnippet>507</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>ratio_error(
+<a href=#508 id=508 data-nosnippet>508</a>    ratio: f64,
+<a href=#509 id=509 data-nosnippet>509</a>    total: f64,
+<a href=#510 id=510 data-nosnippet>510</a>    terms: <span class="kw">impl </span>ExactSizeIterator&lt;Item = (f64, f64, f64)&gt;,
+<a href=#511 id=511 data-nosnippet>511</a>    group: usize,
+<a href=#512 id=512 data-nosnippet>512</a>    stats: <span class="kw-2">&amp;</span>StatsConfig,
+<a href=#513 id=513 data-nosnippet>513</a>) -&gt; <span class="prelude-ty">Result</span>&lt;BatchEstimate, FluxError&gt; {
+<a href=#514 id=514 data-nosnippet>514</a>    <span class="kw">let </span>n = terms.len();
+<a href=#515 id=515 data-nosnippet>515</a>    <span class="kw">let </span>linearized: Vec&lt;f64&gt; = terms
+<a href=#516 id=516 data-nosnippet>516</a>        .map(|(weight, score, counted)| {
+<a href=#517 id=517 data-nosnippet>517</a>            ratio + (n <span class="kw">as </span>f64) * weight * (score - ratio * counted) / total
+<a href=#518 id=518 data-nosnippet>518</a>        })
+<a href=#519 id=519 data-nosnippet>519</a>        .collect();
+<a href=#520 id=520 data-nosnippet>520</a>    <span class="kw">if </span>group &gt; <span class="number">1 </span>&amp;&amp; stats.batch_size.is_none() &amp;&amp; n &gt;= <span class="number">2 </span>* group {
+<a href=#521 id=521 data-nosnippet>521</a>        <span class="kw">let </span>width = batch_means(<span class="kw-2">&amp;</span>linearized, stats)<span class="question-mark">?
+<a href=#522 id=522 data-nosnippet>522</a>            </span>.batch_size
+<a href=#523 id=523 data-nosnippet>523</a>            .next_multiple_of(group);
+<a href=#524 id=524 data-nosnippet>524</a>        <span class="kw">if </span>n / width &gt;= <span class="number">2 </span>{
+<a href=#525 id=525 data-nosnippet>525</a>            <span class="kw">return </span>batch_means(<span class="kw-2">&amp;</span>linearized, <span class="kw-2">&amp;</span>stats.clone().with_batch_size(width));
+<a href=#526 id=526 data-nosnippet>526</a>        }
+<a href=#527 id=527 data-nosnippet>527</a>    }
+<a href=#528 id=528 data-nosnippet>528</a>    batch_means(<span class="kw-2">&amp;</span>linearized, stats)
+<a href=#529 id=529 data-nosnippet>529</a>}
+<a href=#530 id=530 data-nosnippet>530</a>
+<a href=#531 id=531 data-nosnippet>531</a><span class="doccomment">/// Shoot reactive-flux trajectories from `initial_positions` on `dividing_surface`
+<a href=#532 id=532 data-nosnippet>532</a>/// using any [`DynamicsEngine`].
+<a href=#533 id=533 data-nosnippet>533</a>///
+<a href=#534 id=534 data-nosnippet>534</a>/// Early commitment is disabled by default. When explicitly enabled, each
+<a href=#535 id=535 data-nosnippet>535</a>/// half-trajectory ends once [`KappaConfig::commit_checkpoints`] consecutive
+<a href=#536 id=536 data-nosnippet>536</a>/// checkpoints are at least [`KappaConfig::commitment_distance`] into the same
+<a href=#537 id=537 data-nosnippet>537</a>/// side, copying that side into every remaining checkpoint up to
+<a href=#538 id=538 data-nosnippet>538</a>/// [`ShootingConfig::steps`].
+<a href=#539 id=539 data-nosnippet>539</a>///
+<a href=#540 id=540 data-nosnippet>540</a>/// This optimization is safe only when the distance identifies a thermalized
+<a href=#541 id=541 data-nosnippet>541</a>/// basin and the checkpoint window exceeds its relevant recrossing time. It can
+<a href=#542 id=542 data-nosnippet>542</a>/// otherwise hide a later return and bias the transmission coefficient.
+<a href=#543 id=543 data-nosnippet>543</a>///
+<a href=#544 id=544 data-nosnippet>544</a>/// Clears any active hyperplane constraint on `engine` for the free-flight shots
+<a href=#545 id=545 data-nosnippet>545</a>/// and restores it before returning.
+<a href=#546 id=546 data-nosnippet>546</a>///
+<a href=#547 id=547 data-nosnippet>547</a>/// # Errors
+<a href=#548 id=548 data-nosnippet>548</a>///
+<a href=#549 id=549 data-nosnippet>549</a>/// - [`FluxError::EmptyInput`] when `initial_positions` has zero rows.
+<a href=#550 id=550 data-nosnippet>550</a>/// - [`FluxError::Shape`] when `initial_positions.ncols()` or `dividing_surface.normal.len()`
+<a href=#551 id=551 data-nosnippet>551</a>///   differs from `engine.dof()`.
+<a href=#552 id=552 data-nosnippet>552</a>/// - [`FluxError::InvalidConfig`] when `dividing_surface` is not a unit plane,
+<a href=#553 id=553 data-nosnippet>553</a>///   `config.steps &lt; 4`, `config.time_step &lt;= 0` or non-finite,
+<a href=#554 id=554 data-nosnippet>554</a>///   `config.kappa.commit_checkpoints &gt; config.steps`, early commitment is
+<a href=#555 id=555 data-nosnippet>555</a>///   enabled with a non-positive `config.kappa.commitment_distance`, or early
+<a href=#556 id=556 data-nosnippet>556</a>///   commitment is disabled with a negative `config.kappa.commitment_distance`.
+<a href=#557 id=557 data-nosnippet>557</a>/// - [`FluxError::NonFinite`] when `initial_positions` contains non-finite
+<a href=#558 id=558 data-nosnippet>558</a>///   values or `config.kappa.commitment_distance` is non-finite.
+<a href=#559 id=559 data-nosnippet>559</a>/// - Any [`FluxError`] propagated by `engine`.
+<a href=#560 id=560 data-nosnippet>560</a></span><span class="kw">pub fn </span>shoot_reactive_trajectories&lt;E: DynamicsEngine + <span class="question-mark">?</span>Sized&gt;(
+<a href=#561 id=561 data-nosnippet>561</a>    engine: <span class="kw-2">&amp;mut </span>E,
+<a href=#562 id=562 data-nosnippet>562</a>    dividing_surface: <span class="kw-2">&amp;</span>HyperplaneConstraint,
+<a href=#563 id=563 data-nosnippet>563</a>    initial_positions: ArrayView2&lt;<span class="lifetime">'_</span>, f64&gt;,
+<a href=#564 id=564 data-nosnippet>564</a>    config: <span class="kw-2">&amp;</span>ShootingConfig,
+<a href=#565 id=565 data-nosnippet>565</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;ReactiveTrajectory&gt;, FluxError&gt; {
+<a href=#566 id=566 data-nosnippet>566</a>    shooting::trajectories(engine, dividing_surface, initial_positions, config, |<span class="kw">_</span>| {
+<a href=#567 id=567 data-nosnippet>567</a>        <span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>)
+<a href=#568 id=568 data-nosnippet>568</a>    })
+<a href=#569 id=569 data-nosnippet>569</a>}
+<a href=#570 id=570 data-nosnippet>570</a>
+<a href=#571 id=571 data-nosnippet>571</a><span class="doccomment">/// Shoot reactive-flux trajectories through `engine` and compute the
+<a href=#572 id=572 data-nosnippet>572</a>/// Bennett-Chandler transmission coefficient estimate.
+<a href=#573 id=573 data-nosnippet>573</a></span><span class="kw">pub fn </span>shoot_bennett_chandler&lt;E: DynamicsEngine + <span class="question-mark">?</span>Sized&gt;(
+<a href=#574 id=574 data-nosnippet>574</a>    engine: <span class="kw-2">&amp;mut </span>E,
+<a href=#575 id=575 data-nosnippet>575</a>    dividing_surface: <span class="kw-2">&amp;</span>HyperplaneConstraint,
+<a href=#576 id=576 data-nosnippet>576</a>    initial_positions: ArrayView2&lt;<span class="lifetime">'_</span>, f64&gt;,
+<a href=#577 id=577 data-nosnippet>577</a>    config: <span class="kw-2">&amp;</span>ShootingConfig,
+<a href=#578 id=578 data-nosnippet>578</a>) -&gt; <span class="prelude-ty">Result</span>&lt;BennettChandlerEstimate, FluxError&gt; {
+<a href=#579 id=579 data-nosnippet>579</a>    <span class="kw">let </span>trajectories =
+<a href=#580 id=580 data-nosnippet>580</a>        shoot_reactive_trajectories(engine, dividing_surface, initial_positions, config)<span class="question-mark">?</span>;
+<a href=#581 id=581 data-nosnippet>581</a>    estimate_bennett_chandler(<span class="kw-2">&amp;</span>trajectories, <span class="kw-2">&amp;</span>config.estimator)
+<a href=#582 id=582 data-nosnippet>582</a>}
 </code></pre></div></section><footer>
 <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
   <a href="https://scimap.rgoswami.me/reports/rgflux#adoption">

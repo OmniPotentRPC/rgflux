@@ -126,6 +126,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## \[4.1.0\] - 2026-12-31
+
+### Changed
+
+- The crate now pins `rgsafemath-core` 0.25 and routes certified elementary math and `ReproAcc` prefactor reductions through its 0.25 kernels.
+- `rgflux::solid_prefactor` is the module `rgsaddle::solid_prefactor`. Callers keep the same paths. The types are the types defined by `rgsaddle`.
+
+### Developer
+
+- The `policy` check names the two old versions of `bench/pafi/results.json` over 1 MiB in `.github/large-blobs.txt`. A new large file is still refused.
+
+
 ## \[4.0.0\] - 2026-12-31
 
 ### Breaking
@@ -4464,7 +4476,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2553 qualified public item paths.
+This inventory lists 2525 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -7015,34 +7027,6 @@ This inventory lists 2553 qualified public item paths.
 *** =solid_prefactor=
 
 - =rgflux::solid_prefactor=
-- =rgflux::solid_prefactor::JointHessian=
-- =rgflux::solid_prefactor::JointHessian::matrix=
-- =rgflux::solid_prefactor::JointHessian::max_gradient=
-- =rgflux::solid_prefactor::JointHessianConfig=
-- =rgflux::solid_prefactor::JointHessianConfig::coordinate_step=
-- =rgflux::solid_prefactor::JointHessianConfig::default=
-- =rgflux::solid_prefactor::JointHessianConfig::new=
-- =rgflux::solid_prefactor::JointHessianConfig::stationary_tolerance=
-- =rgflux::solid_prefactor::JointHessianConfig::stress_step=
-- =rgflux::solid_prefactor::JointHessianConfig::with_coordinate_step=
-- =rgflux::solid_prefactor::JointHessianConfig::with_stationary_tolerance=
-- =rgflux::solid_prefactor::JointHessianConfig::with_stress_step=
-- =rgflux::solid_prefactor::JointVineyard=
-- =rgflux::solid_prefactor::JointVineyard::minimum_eigenvalues=
-- =rgflux::solid_prefactor::JointVineyard::minimum_zero_modes=
-- =rgflux::solid_prefactor::JointVineyard::prefactor_hz=
-- =rgflux::solid_prefactor::JointVineyard::saddle_eigenvalues=
-- =rgflux::solid_prefactor::JointVineyard::saddle_zero_modes=
-- =rgflux::solid_prefactor::JointVineyard::unstable_eigenvalue=
-- =rgflux::solid_prefactor::JointVineyardConfig=
-- =rgflux::solid_prefactor::JointVineyardConfig::default=
-- =rgflux::solid_prefactor::JointVineyardConfig::mass_amu=
-- =rgflux::solid_prefactor::JointVineyardConfig::mode_tolerance=
-- =rgflux::solid_prefactor::JointVineyardConfig::new=
-- =rgflux::solid_prefactor::JointVineyardConfig::with_mass_amu=
-- =rgflux::solid_prefactor::JointVineyardConfig::with_mode_tolerance=
-- =rgflux::solid_prefactor::joint_hessian=
-- =rgflux::solid_prefactor::joint_vineyard_prefactor=
 
 *** =stats=
 

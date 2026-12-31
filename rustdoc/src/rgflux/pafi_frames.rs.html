@@ -210,7 +210,7 @@
 <a href=#208 id=208 data-nosnippet>208</a>            <span class="string">"PAFI mask compliances need a positive ratio at each end"</span>.into(),
 <a href=#209 id=209 data-nosnippet>209</a>        ));
 <a href=#210 id=210 data-nosnippet>210</a>    }
-<a href=#211 id=211 data-nosnippet>211</a>    <span class="prelude-val">Ok</span>(barrier + <span class="number">0.5 </span>* thermal * ratio.ln())
+<a href=#211 id=211 data-nosnippet>211</a>    <span class="prelude-val">Ok</span>(barrier + <span class="number">0.5 </span>* thermal * rgsafemath_core::ln_certified(ratio))
 <a href=#212 id=212 data-nosnippet>212</a>}
 <a href=#213 id=213 data-nosnippet>213</a>
 <a href=#214 id=214 data-nosnippet>214</a><span class="doccomment">/// Shoot the maximum-free-energy plane of a sampled PAFI profile.

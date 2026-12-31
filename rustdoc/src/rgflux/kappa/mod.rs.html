@@ -188,7 +188,7 @@
 <a href=#186 id=186 data-nosnippet>186</a>        ));
 <a href=#187 id=187 data-nosnippet>187</a>    }
 <a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>alpha = gamma / (<span class="number">2.0 </span>* barrier_frequency);
-<a href=#189 id=189 data-nosnippet>189</a>    <span class="prelude-val">Ok</span>(<span class="number">1.0 </span>/ (<span class="number">1.0_f64</span>.hypot(alpha) + alpha))
+<a href=#189 id=189 data-nosnippet>189</a>    <span class="prelude-val">Ok</span>(<span class="number">1.0 </span>/ (rgsafemath_core::hypot_certified(<span class="number">1.0</span>, alpha) + alpha))
 <a href=#190 id=190 data-nosnippet>190</a>}
 </code></pre></div></section><footer>
 <div class="meerkat-services" role="group" aria-label="Reading, citations and statistics">
