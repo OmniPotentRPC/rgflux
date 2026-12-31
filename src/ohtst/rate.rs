@@ -88,7 +88,7 @@ impl OhTstRate {
         let mut rate = self.clone();
         rate.rate *= factor;
         rate.error *= factor;
-        rate.log_rate += factor.ln();
+        rate.log_rate += rgsafemath_core::ln_certified(factor);
         Ok(rate)
     }
 }
@@ -248,9 +248,10 @@ pub fn ohtst_rate<D: PlaneDensity + ?Sized>(
         )));
     }
     let flux = (kt / TAU).sqrt();
-    let log_rate = flux.ln() + value.ln() - work.work / kt;
+    let log_rate =
+        rgsafemath_core::ln_certified(flux) + rgsafemath_core::ln_certified(value) - work.work / kt;
     let log_rate_error = ((value_error / value).powi(2) + (work.error / kt).powi(2)).sqrt();
-    let rate = log_rate.exp();
+    let rate = rgsafemath_core::exp_certified(log_rate);
     Ok(OhTstRate {
         rate,
         error: rate * log_rate_error,

@@ -123,7 +123,7 @@ fn log_population_ratio(
 /// Rate of the reverse channel, `rate * exp(log_ratio)` with
 /// `log_ratio <= 0`.
 fn reverse_rate(rate: f64, log_ratio: f64) -> Result<f64, FluxError> {
-    let reverse = rate * log_ratio.exp();
+    let reverse = rate * rgsafemath_core::exp_certified(log_ratio);
     if reverse > 0.0 || log_ratio == f64::NEG_INFINITY {
         Ok(reverse)
     } else {
@@ -358,8 +358,8 @@ pub fn fit_reversible_rates(
                 chi_square.push(residual * residual / total);
                 largest_shift = largest_shift.max(residual.abs() * share.max(s_backward / total));
                 (
-                    forward.rate * (-share * residual).exp(),
-                    backward.rate * (residual * s_backward / total).exp(),
+                    forward.rate * rgsafemath_core::exp_certified(-share * residual),
+                    backward.rate * rgsafemath_core::exp_certified(residual * s_backward / total),
                     share,
                 )
             }
@@ -423,9 +423,9 @@ pub fn fit_reversible_rates(
 fn log_ratio(a: f64, b: f64) -> f64 {
     let quotient = a / b;
     if quotient.is_normal() {
-        quotient.ln()
+        rgsafemath_core::ln_certified(quotient)
     } else {
-        a.ln() - b.ln()
+        rgsafemath_core::ln_certified(a) - rgsafemath_core::ln_certified(b)
     }
 }
 
@@ -434,7 +434,7 @@ fn implied_reverse(rate: f64, log_ratio: f64) -> Result<f64, FluxError> {
     if log_ratio <= 0.0 {
         return reverse_rate(rate, log_ratio);
     }
-    let reverse = rate * log_ratio.exp();
+    let reverse = rate * rgsafemath_core::exp_certified(log_ratio);
     if reverse.is_finite() {
         Ok(reverse)
     } else {
@@ -547,7 +547,7 @@ pub fn fit_reversible_counts(
             let log_weights: Vec<f64> = residence_times
                 .iter()
                 .zip(&strengths)
-                .map(|(time, strength)| time.ln() - strength)
+                .map(|(time, strength)| rgsafemath_core::ln_certified(*time) - strength)
                 .collect();
             Some(Populations::new(
                 &log_weights,
@@ -582,10 +582,10 @@ pub fn fit_reversible_counts(
         // The exponent is never positive, so neither rate can overflow.
         let (time_low, time_high) = (residence_times[low], residence_times[high]);
         let (forward, backward) = if ratio >= 0.0 {
-            let forward = total / (time_low + time_high * (-ratio).exp());
+            let forward = total / (time_low + time_high * rgsafemath_core::exp_certified(-ratio));
             (forward, reverse_rate(forward, -ratio)?)
         } else {
-            let backward = total / (time_high + time_low * ratio.exp());
+            let backward = total / (time_high + time_low * rgsafemath_core::exp_certified(ratio));
             (reverse_rate(backward, ratio)?, backward)
         };
         if !(forward.is_finite() && backward.is_finite()) {
@@ -608,7 +608,9 @@ pub fn fit_reversible_counts(
             }
         }
         // u_low / u_high with u = T / p.
-        let lead = time_low.ln() - time_high.ln() + ratio;
+        let lead = rgsafemath_core::ln_certified(time_low)
+            - rgsafemath_core::ln_certified(time_high)
+            + ratio;
         let resistance = populations
             .as_ref()
             .map_or(0.0, |estimated| estimated.pair_variances[at]);
@@ -637,7 +639,7 @@ pub fn fit_reversible_counts(
 
 /// `e^x / (1 + e^x)` to full relative accuracy for any `x`.
 fn logistic(x: f64) -> f64 {
-    1.0 / (1.0 + (-x).exp())
+    1.0 / (1.0 + rgsafemath_core::exp_certified(-x))
 }
 
 /// Maximize `sum_{i<j} N_ij ln s_ij + N_ji ln s_ji` with
@@ -702,7 +704,11 @@ fn comparison_strengths(
                 .zip(&shares)
                 .map(|(&(i, j, forward, backward), &(share, _))| {
                     let lead = scale * (step[i] - step[j]);
-                    forward * lead - (forward + backward) * (share * lead.exp_m1()).ln_1p()
+                    forward * lead
+                        - (forward + backward)
+                            * rgsafemath_core::ln1p_certified(
+                                share * rgsafemath_core::expm1_certified(lead),
+                            )
                 })
                 .sum()
         };

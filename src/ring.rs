@@ -301,7 +301,7 @@ impl<'a, S> RingPolymer<'a, S> {
             return Ok(0.0);
         }
         let count = self.beads.get() as f64;
-        let sine = (PI * (self.beads.get() / 2) as f64 / count).sin();
+        let sine = rgsafemath_core::sin_certified(PI * (self.beads.get() / 2) as f64 / count);
         let spring =
             4.0 * self.masses[axis] * count / (self.beta * self.hbar).powi(2) * sine * sine;
         if !spring.is_finite() {

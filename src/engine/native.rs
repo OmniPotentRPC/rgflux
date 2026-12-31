@@ -454,9 +454,9 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
         if self.thermostat.noise == ColoredNoise::SmartSampling {
             self.colored_noise(dt, kbt)?;
         } else if gamma > 0.0 {
-            let c1 = (-gamma * dt).exp();
+            let c1 = rgsafemath_core::exp_certified(-gamma * dt);
             let one_minus_c1_sq = {
-                let raw = -(-2.0 * gamma * dt).exp_m1();
+                let raw = -rgsafemath_core::expm1_certified(-2.0 * gamma * dt);
                 if raw < 0.0 { 0.0 } else { raw }
             };
             let thermal_kick = sample_maxwell_boltzmann_with_rng(

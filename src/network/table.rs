@@ -415,7 +415,7 @@ impl RateTable {
     }
 
     fn wait(&self, state: usize, u: f64) -> f64 {
-        -(-u).ln_1p() / self.escape[state]
+        -rgsafemath_core::ln1p_certified(-u) / self.escape[state]
     }
 
     /// Start a trajectory in `start`.

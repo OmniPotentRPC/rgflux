@@ -186,5 +186,5 @@ pub fn kramers_transmission_coefficient(
         ));
     }
     let alpha = gamma / (2.0 * barrier_frequency);
-    Ok(1.0 / (1.0_f64.hypot(alpha) + alpha))
+    Ok(1.0 / (rgsafemath_core::hypot_certified(1.0, alpha) + alpha))
 }

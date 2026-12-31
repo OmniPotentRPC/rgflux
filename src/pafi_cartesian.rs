@@ -597,7 +597,7 @@ pub fn balanced_barriers(
         (weight_f / total_weight) * forward.0 + (weight_r / total_weight) * (reverse.0 + end_gap);
     let reverse_out = mean - end_gap;
     let drift = forward.0 - reverse.0 - end_gap;
-    let error = (min_error / total_weight.sqrt()).hypot(0.5 * drift);
+    let error = rgsafemath_core::hypot_certified(min_error / total_weight.sqrt(), 0.5 * drift);
     if ![mean, reverse_out, error, drift]
         .iter()
         .all(|v| v.is_finite())

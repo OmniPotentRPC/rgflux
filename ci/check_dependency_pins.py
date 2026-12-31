@@ -37,10 +37,11 @@ OWN = frozenset(
     }
 )
 # Older releases that may stand beside the current one. rgpot-core 4.1 needs
-# linkcell 0.9, which needs minimage 0.3. It uses them only inside, so no
-# type of the older copy meets one of rgflux. Two copies of the current
-# release still fail. Remove this when rgpot-core has moved.
-BEHIND = {"linkcell": "0.9.", "minimage": "0.3."}
+# linkcell 0.9, which needs minimage 0.3, and rgmin 2.3.4 / rgsaddle 4.0 use
+# rgsafemath-core 0.20 internally. They use them only inside, so no type of
+# the older copy meets one of rgflux. Two copies of the current release still
+# fail. Remove each entry when its consumer has moved.
+BEHIND = {"linkcell": "0.9.", "minimage": "0.3.", "rgsafemath-core": "0.20."}
 VERSION = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?")
 TREE_LINE = re.compile(r"(?P<name>\S+) v(?P<version>\S+)(?P<rest>.*)")
 # `lammpc` links liblammpc. The duplicate check runs in the test job, which

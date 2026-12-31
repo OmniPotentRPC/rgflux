@@ -52,7 +52,10 @@ pub fn transmitted_pafi_rate(
     if kappa == 1.0 && kappa_error == 0.0 {
         return Ok((rate, log_error));
     }
-    Ok((kappa * rate, log_error.hypot(kappa_error / kappa)))
+    Ok((
+        kappa * rate,
+        rgsafemath_core::hypot_certified(log_error, kappa_error / kappa),
+    ))
 }
 
 /// Integer lattice vector.
@@ -597,7 +600,7 @@ impl SurrogateCalibration {
     /// Standard error of one more rate about its shifted surrogate:
     /// [`Self::shift_error`] and [`Self::scatter`] in quadrature.
     pub fn spread(&self, features: &[f64]) -> f64 {
-        self.shift_error(features).hypot(self.scatter)
+        rgsafemath_core::hypot_certified(self.shift_error(features), self.scatter)
     }
 
     fn check_features(&self, features: &[f64]) -> Result<(), SaddleError> {
@@ -642,7 +645,7 @@ impl SurrogateCalibration {
 
     /// [`Self::spread`] after the checks of [`Self::try_shift_error`].
     pub fn try_spread(&self, features: &[f64]) -> Result<f64, SaddleError> {
-        let error = self.try_shift_error(features)?.hypot(self.scatter);
+        let error = rgsafemath_core::hypot_certified(self.try_shift_error(features)?, self.scatter);
         if !error.is_finite() {
             return Err(SaddleError::NonFinite("calibration spread"));
         }

@@ -210,7 +210,8 @@ impl Rng {
     fn normal(&mut self) -> f64 {
         let u1 = 1.0 - self.uniform();
         let u2 = self.uniform();
-        (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+        (-2.0 * rgsafemath_core::ln_certified(u1)).sqrt()
+            * rgsafemath_core::cos_certified(std::f64::consts::TAU * u2)
     }
 }
 
@@ -641,7 +642,7 @@ where
         velocity = &velocity + &(&gradient * (-0.5 * dt / mass_amu));
         *positions = &*positions + &(&velocity * (0.5 * dt));
 
-        let damp = (-gamma * dt).exp();
+        let damp = rgsafemath_core::exp_certified(-gamma * dt);
         let noise = (thermal / mass_amu * (1.0 - damp * damp)).sqrt();
         for value in velocity.iter_mut() {
             *value = damp * *value + noise * rng.normal();
@@ -685,7 +686,7 @@ where
                 if !d_log_volume.is_finite() {
                     return Err(SaddleError::NonFinite("NPT barostat volume factor").into());
                 }
-                ((d_log_volume / 3.0).exp(), true)
+                (rgsafemath_core::exp_certified(d_log_volume / 3.0), true)
             }
             NptBarostat::Berendsen => {
                 let drive = config.target_pressure_ev_a3 - internal_pressure;
@@ -693,7 +694,7 @@ where
                 if !volume_factor.is_finite() || volume_factor <= 0.0 {
                     return Err(SaddleError::NonFinite("NPT barostat volume factor").into());
                 }
-                (volume_factor.cbrt(), false)
+                (rgsafemath_core::cbrt_certified(volume_factor), false)
             }
         };
         if !length_factor.is_finite() || length_factor <= 0.0 {
@@ -714,7 +715,8 @@ where
 
         let completed = step + 1;
         if completed > config.equilibration_steps {
-            let lattice = determinant(*cell).abs().cbrt() / config.repeats as f64;
+            let lattice =
+                rgsafemath_core::cbrt_certified(determinant(*cell).abs()) / config.repeats as f64;
             if !lattice.is_finite() {
                 return Err(SaddleError::NonFinite("NPT lattice sample").into());
             }

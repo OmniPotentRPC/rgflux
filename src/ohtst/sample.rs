@@ -588,7 +588,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                 })
             }
         };
-        let decay = (-config.friction * config.time_step).exp();
+        let decay = rgsafemath_core::exp_certified(-config.friction * config.time_step);
         let mut dynamics = Self {
             surface,
             held,
@@ -1015,7 +1015,8 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         let kinetic1 = 0.5 * dot(&tv_slice, &tv_slice);
         drop(tv_slice);
         let delta = energy1 + kinetic1 - self.energy - kinetic0;
-        let accept = delta <= 0.0 || self.rng.uniform() < (-delta / self.kt).exp();
+        let accept =
+            delta <= 0.0 || self.rng.uniform() < rgsafemath_core::exp_certified(-delta / self.kt);
         if accept {
             std::mem::swap(&mut self.q, &mut trial);
             std::mem::swap(&mut v, &mut trial_v);
@@ -2050,7 +2051,7 @@ impl TailSeries {
                 let second = BlockMean::new(second, blocks);
                 Drift::new(
                     (first.mean - second.mean).abs(),
-                    first.error.hypot(second.error),
+                    rgsafemath_core::hypot_certified(first.error, second.error),
                     first.blocks + second.blocks - 2,
                     refusal,
                     first.mean.abs().max(second.mean.abs()),
@@ -2113,7 +2114,7 @@ fn pilot_report(
     let error_a = iid_error_a * (2.0 * time(first)).max(1.0).sqrt();
     let error_b = iid_error_b * (2.0 * time(second)).max(1.0).sqrt();
     let drift = (mean_a - mean_b).abs();
-    let error = error_a.hypot(error_b);
+    let error = rgsafemath_core::hypot_certified(error_a, error_b);
     let sigma_multiple = (1.0 / false_rejection).sqrt();
     // Each record enters one of the two half-means (one addition). The
     // comparison then takes two absolute values, one maximum, and the

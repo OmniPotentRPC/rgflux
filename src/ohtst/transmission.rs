@@ -568,7 +568,7 @@ impl<'a, S: PointSurface> Shooter<'a, S> {
         }
         free /= free_norm;
         let thermal = config.thermal.sqrt();
-        let rayleigh = (-2.0 * (1.0 - rng.uniform()).ln()).sqrt();
+        let rayleigh = (-2.0 * rgsafemath_core::ln_certified(1.0 - rng.uniform())).sqrt();
         let mut velocity = &drawn * thermal;
         velocity.scaled_add(rayleigh * thermal, &free);
         velocity /= &self.root;
@@ -597,7 +597,7 @@ impl<'a, S: PointSurface> Shooter<'a, S> {
         kick_half(velocity, gradient);
         x.scaled_add(0.5 * h, velocity);
         if config.friction > 0.0 {
-            let decay = (-config.friction * h).exp();
+            let decay = rgsafemath_core::exp_certified(-config.friction * h);
             let kick = (config.thermal * (1.0 - decay * decay)).sqrt();
             scratch.iter_mut().for_each(|n| *n = rng.normal());
             project(scratch, held);

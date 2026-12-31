@@ -722,9 +722,10 @@ pub(crate) fn rattle_velocities_in_place(
 pub(crate) fn box_muller_pair(rng: &mut StdRng) -> (f64, f64) {
     let u1 = 1.0 - rng.random::<f64>();
     let u2 = rng.random::<f64>();
-    let r = (-2.0 * u1.ln()).sqrt();
+    let r = (-2.0 * rgsafemath_core::ln_certified(u1)).sqrt();
     let theta = 2.0 * std::f64::consts::PI * u2;
-    (r * theta.cos(), r * theta.sin())
+    let (s, c) = rgsafemath_core::sincos_certified(theta);
+    (r * c, r * s)
 }
 
 pub(crate) fn sample_maxwell_boltzmann_with_rng(

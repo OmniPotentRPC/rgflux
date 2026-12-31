@@ -267,7 +267,7 @@ pub fn bennett_chandler<S: PointSurface>(
             velocity = &velocity + &(&force * half);
             x = &x + &(&velocity * (0.5 * config.time_step));
             if config.friction > 0.0 {
-                let decay = (-config.friction * config.time_step).exp();
+                let decay = rgsafemath_core::exp_certified(-config.friction * config.time_step);
                 let noise = (config.thermal / config.mass * (1.0 - decay * decay)).sqrt();
                 for value in velocity.iter_mut() {
                     *value = decay * *value + noise * rng.normal();

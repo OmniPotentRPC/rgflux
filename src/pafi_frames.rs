@@ -208,7 +208,7 @@ pub fn harmonic_mask_shift(
             "PAFI mask compliances need a positive ratio at each end".into(),
         ));
     }
-    Ok(barrier + 0.5 * thermal * ratio.ln())
+    Ok(barrier + 0.5 * thermal * rgsafemath_core::ln_certified(ratio))
 }
 
 /// Shoot the maximum-free-energy plane of a sampled PAFI profile.

@@ -763,7 +763,8 @@ pub fn check_stationarity(
     let drift_slope = ols_slope(samples, mean);
 
     let diff = (first_est.mean - second_est.mean).abs();
-    let denom = first_est.standard_error.hypot(second_est.standard_error);
+    let denom =
+        rgsafemath_core::hypot_certified(first_est.standard_error, second_est.standard_error);
     let z_score = if denom <= SERIES_FLAT_TOL * scale {
         if diff <= SERIES_FLAT_TOL * scale {
             0.0
@@ -801,16 +802,17 @@ pub(crate) fn chi_square_survival(statistic: f64, degrees_of_freedom: usize) -> 
         (0.0, -y, 0.0)
     } else {
         // Gamma(3/2) = sqrt(pi) / 2.
-        let log_gamma = 0.5 * std::f64::consts::PI.ln() - std::f64::consts::LN_2;
+        let log_gamma =
+            0.5 * rgsafemath_core::ln_certified(std::f64::consts::PI) - std::f64::consts::LN_2;
         (
             rgsafemath_core::erfc_certified(y.sqrt()),
-            0.5 * y.ln() - y - log_gamma,
+            0.5 * rgsafemath_core::ln_certified(y) - y - log_gamma,
             0.5,
         )
     };
     for j in 1..=degrees_of_freedom / 2 {
-        total += log_term.exp();
-        log_term += (y / (j as f64 + order)).ln();
+        total += rgsafemath_core::exp_certified(log_term);
+        log_term += rgsafemath_core::ln_certified(y / (j as f64 + order));
     }
     total.min(1.0)
 }
