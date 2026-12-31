@@ -2987,7 +2987,7 @@ fn vineyard_frequency(
     let extra = (min_lambda.len() - sad_lambda.len()) as f64;
     log_ratio.add(-0.5 * extra * rgsafemath_core::ln_certified(mass));
     log_ratio.add(-extra * rgsafemath_core::ln_certified(2.0 * std::f64::consts::PI));
-    let frequency = rgsafemath_core::exp_certified(log_ratio.finish())
+    let frequency = rgsafemath_core::exp_certified(log_ratio.finalize())
         * rgsafemath_core::pow_certified(angular, extra);
     if !frequency.is_finite() || frequency <= 0.0 {
         return Err(SaddleError::NonFinite("Vineyard prefactor"));
