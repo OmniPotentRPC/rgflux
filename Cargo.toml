@@ -2,7 +2,7 @@
 name = "rgflux"
 version = "4.0.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.91.1"
 license = "MIT"
 description = "Rare-event kinetics over rgsaddle and rgmin: PAFI, OH-TST, hyperplane sampling, Bennett-Chandler recrossing, FFS and rate networks."
 repository = "https://github.com/OmniPotentRPC/rgflux"
@@ -85,12 +85,12 @@ pafi-python = ["dep:pyo3", "dep:rgpot-pair"]
 # patch releases. There is no `[patch.crates-io]` table.
 # `ci/check_dependency_pins.py` enforces this. rgmin follows the release
 # rgsaddle builds against, so the two share one copy of its types.
-rgsaddle = { version = "3.7", default-features = false }
-rgmin = { version = "2.3", default-features = false }
+rgsaddle = { version = "4.0", default-features = false }
+rgmin = { version = "2.3.4", default-features = false }
 # The fractional wrap of the defect-pair and group-displacement modules.
 # rgsaddle and linkcell resolve the same release. Only the Rust API is used,
 # and without default features this library does not export its C functions.
-minimage = { version = "0.3.5", default-features = false }
+minimage = { version = "0.4.0", default-features = false }
 rgpot-core = { version = "4.1.0", optional = true }
 # rgmin passes eindir-core types across its API, so the two move together.
 eindir-core = "0.8.1"
@@ -106,8 +106,8 @@ rand = "0.9"
 rgpot-pair = { version = "3.8.0", optional = true }
 thiserror = "2"
 capnp = { version = "0.20.6", optional = true }
-# The messages that the `conf` feature reads are the same in these releases.
-rgconf = { version = ">=0.6.0, <0.9.0", optional = true, features = ["capnp-wire"] }
+# Its messages are part of the API of `conf`. rgsaddle 4 reads the same release.
+rgconf = { version = "0.10.0", optional = true, features = ["capnp-wire"] }
 
 [dev-dependencies]
 approx = "0.5"

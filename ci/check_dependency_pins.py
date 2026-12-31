@@ -36,15 +36,11 @@ OWN = frozenset(
         "rgsafemath-core",
     }
 )
-# These crates may have two copies, because rgflux passes no type of them from
-# one user to the other. Take each out when all of them need the same release.
-# - rgsafemath-core: rgflux and rgsaddle 3.7 need 0.20, and rgmin 2.3 and
-#   gauss-jacobi-quad 0.6 need 0.12.
-# - eindir-core: rgsaddle 3 needs 0.6, and rgmin 2.3 and rgpot-core 4.1 need
-#   0.8. Two copies link only while one of them has no `capi` feature, which is
-#   the copy of rgsaddle. The build with the feature `rgpot` checks that.
-# - linkcell: rgsaddle 3 needs 0.8, and rgpot-core 4.1 needs 0.9.
-SPLIT = frozenset({"eindir-core", "linkcell", "rgsafemath-core"})
+# Older releases that may stand beside the current one. rgpot-core 4.1 needs
+# linkcell 0.9, which needs minimage 0.3. It uses them only inside, so no
+# type of the older copy meets one of rgflux. Two copies of the current
+# release still fail. Remove this when rgpot-core has moved.
+BEHIND = {"linkcell": "0.9.", "minimage": "0.3."}
 VERSION = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?")
 TREE_LINE = re.compile(r"(?P<name>\S+) v(?P<version>\S+)(?P<rest>.*)")
 # `lammpc` links liblammpc. The duplicate check runs in the test job, which
@@ -182,15 +178,19 @@ def tree_copies(where: Path, extra: list[str]) -> dict[str, set[tuple[str, str]]
     copies: dict[str, set[tuple[str, str]]] = {}
     for line in out.splitlines():
         m = TREE_LINE.fullmatch(line.strip())
-        if m is None:
+        if m is None or is_behind(m["name"], m["version"]):
             continue
         rest = m["rest"].replace("(*)", "").replace("(proc-macro)", "").strip()
         copies.setdefault(m["name"], set()).add((m["version"], rest.strip("()") or "crates.io"))
     return copies
 
 
+def is_behind(name: str, version: str) -> bool:
+    return name in BEHIND and version.startswith(BEHIND[name])
+
+
 def ours(name: str, sources: set[tuple[str, str]]) -> bool:
-    return name in OWN - SPLIT or any("://" in source for _, source in sources)
+    return name in OWN or any("://" in source for _, source in sources)
 
 
 def check_duplicates(where: Path, label: str, extra: list[str]) -> list[str]:

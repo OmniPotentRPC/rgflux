@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - The default =preconditioner= of =CapacityPcgConfig= is =SpanningTree= instead of =Jacobi=. The defaults now also reach =rel_tol= on networks whose conductances span many orders of magnitude, where =Jacobi= could end with =certified= set to =false=. The bounds hold with either, and certified results agree within the same =rel_tol=, but their last digits, =iterations= and =checks= differ. To keep the old default, call =.with_preconditioner(CapacityPreconditioner::Jacobi)=. It can be faster on dense graphs and on large networks with conductances of similar size.
-- rgflux now uses rgmin 2.3, eindir-core 0.8 and rgpot-core 4.1. A program that uses rgflux with its feature =rgpot= together with rgmin 2.3 links again, and =EindirSurface= takes the objectives of rgmin 2.3. An objective built with eindir-core 0.6 no longer fits =EindirSurface=, and a potential of rgpot-core 3 no longer fits =RgpotSurface=.
+- rgflux now uses rgsaddle 4, rgmin 2.3.4, eindir-core 0.8, minimage 0.4, rgpot-core 4.1 and rgconf 0.10, and needs Rust 1.91.1. Its functions take and return types of these crates, among them =PointSurface=, =Hyperplane= and =Cell=, so a program that names any of them needs these versions too. A program that uses rgflux with its feature =rgpot= together with rgmin 2.3 or later links again, and =EindirSurface= takes the objectives of that rgmin. An objective built with eindir-core 0.6 no longer fits =EindirSurface=, and a potential of rgpot-core 3 no longer fits =RgpotSurface=.
 
 ### Developer
 
@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The PAFI zero-width reactant-partition test runs only with =pafi-python=, the feature that builds =pafi-dimer-coverage=.
   The EAM table test names the element type of its zero force array, so the library tests compile with every feature.
   The documentation build copies rustdoc from =CARGO_TARGET_DIR= when that variable is set.
-- The dependency pin check allows two copies of =rgsafemath-core=, because =rgsaddle= and =rgmin= need different releases of it.
+- The dependency pin check accepts only one copy of =rgsafemath-core= and =eindir-core=, which rgsaddle 4 and rgmin 2.4 share. It lets linkcell 0.9 and minimage 0.3, which rgpot-core 4.1 uses inside, stand beside the current releases, and refuses any other second copy of the two.
 - The dependency pin check now has unit tests for a rejected =[patch]= table.
 - The docs environment uses Python 3.12 through 3.15, which PyO3 0.29 can build against.
   The retained reactant-partition error text in the PAFI coverage gates is compiled only with =pafi-python=.
