@@ -588,6 +588,51 @@ Passage times, committors, and stationary weights
 
 The mean first-passage times :math:`t_i` solve :math:`\sum_j k_{ij}(t_i - t_j) = 1` with :math:`t = 0` on the targets, and committors and stationary weights solve systems of the same form. Metastable networks make them ill-conditioned: assembled as a matrix, a network with rates of :math:`1` and :math:`10^{-3}` can return a negative time. ``RateTable`` eliminates the states on the off-diagonal rates and sums every pivot afresh, so no subtraction occurs :cite:`grassmannRegenerativeAnalysis1985`. Each entry of the result then has a relative error bounded by a polynomial in the number of states times the rounding unit, whatever the condition number :cite:`ocinneideEntrywisePerturbation1993,alfaSmallestEigenvalue2001`. The bound does not depend on the order of elimination, so the state that can create the fewest new rates goes first :cite:`markowitzEliminationForm1957`, which keeps a sparse network sparse. The classes of states that reach each other are the strongly connected components of the network, found by one depth-first search :cite:`tarjanDepthFirst1972`.
 
+Capacity with guaranteed bounds
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In detailed balance the pair :math:`\{i,j\}` has the conductance :math:`c_{ij} = p_i k_{ij} = p_j k_{ji}`, and the network is an electric one :cite:`doyleRandomWalks2000`. With :math:`h = 0` on the states :math:`A` and :math:`h = 1` on the states :math:`B`, the energy :math:`E(h) = \sum_{\{i,j\}} c_{ij}(h_i - h_j)^2` is smallest at the committor to :math:`B`. The minimum is the capacity :math:`C`, which is the equilibrium flux of reactive trajectories from :math:`A` to :math:`B`, and gives the rate constant :cite:`metznerTransitionPath2009`
+
+
+
+.. math::
+
+    k_{AB} = \frac{C}{\sum_i p_i\,(1-h_i)}.
+
+An iterative solver only shows that its residual is small, which says little about :math:`C` when the conductances differ by many orders of magnitude. ``CapacityBracket`` instead bounds :math:`C` from both sides for any trial :math:`h`, good or bad:
+
+- Dirichlet's principle gives the upper bound :math:`C \le E(h)`.
+
+- With the residual :math:`r_i = \sum_j c_{ij}(h_i - h_j)` of the interior states, the excess :math:`E(h) - C` is :math:`r^{\mathsf{T}} L^{-1} r`, where :math:`L` is the matrix of the interior equations. Without the edges outside a spanning forest it can only be larger :cite:`bomanSupportTheory2003`, and on the forest it is a sum:
+
+
+
+  .. math::
+
+      C \ge E(h) - D, \qquad D = \sum_i \frac{S_i^2}{c_{e(i)}}.
+
+  :math:`S_i` is the sum of :math:`r` over state :math:`i` and all states behind it, seen from the boundary, and :math:`e(i)` is the edge from :math:`i` towards the boundary.
+
+- Taking :math:`S_i` out of the flow on every edge :math:`e(i)` leaves a flow :math:`f` that is conserved in every interior state. With its total :math:`T` into the network, Thomson's principle gives
+
+
+
+  .. math::
+
+      C \ge \frac{T^2}{\sum_e f_e^2/c_e}.
+
+  This bound is positive for any :math:`f` with :math:`T \ne 0`, also where :math:`E(h) - D` is negative.
+
+Each operation is rounded outwards :cite:`rumpVerificationMethods2010`, so the bounds hold in floating-point arithmetic. They get narrow only when the forest carries the residual well, which is why ``shortest_resistance_forest`` takes the paths of least resistance :cite:`dijkstraNoteTwo1959`.
+
+``solve_capacity_pcg`` improves :math:`h` by preconditioned conjugate gradients :cite:`hestenesMethodsConjugate1952` and stops on the width of these bounds, not on the residual. It computes the bounds once an estimate of :math:`D` falls below the target. With ``SpanningTree`` that estimate is a number the iteration already has.
+
+The iteration updates its residual from step to step instead of computing it from :math:`h`. Rounding lets the two drift apart: with 50 dense groups joined by links of about :math:`10^{-12}`, the updated residual falls to zero while that of :math:`h` stays where it was after about 30 iterations. When the bounds miss the target, ``solve_capacity_pcg`` therefore computes the residual of :math:`h`, and starts again from it if the updated one has become much smaller. The iterations after that count towards ``max_iters``. When a new start no longer reduces the residual of :math:`h`, 64-bit numbers cannot improve :math:`h` further, and the solver ends with the bounds it has.
+
+``star_mesh_capacity_ledger`` has no trial :math:`h`. Removing state :math:`k` with the total conductance :math:`s_k = \sum_j c_{kj}` adds :math:`c_{ik}c_{kj}/s_k` between each two of its neighbours :cite:`rosenNewNetwork1924`, and nothing is ever subtracted. :math:`C` never falls when a conductance rises (Rayleigh's monotonicity law :cite:`doyleRandomWalks2000`), and scales with a common factor of all of them. The relative rounding errors of all steps therefore add up to one number :math:`\rho`, and the computed value :math:`x` gives :math:`x(1-\rho) \le C \le x/(1-\rho)`.
+
+A capacity of zero, when no path joins :math:`A` and :math:`B`, has no relative accuracy. ``solve_capacity_pcg`` then ends with ``certified`` set to ``false``, and ``star_mesh_capacity_ledger`` returns an error.
+
 Assumptions and scope
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -596,6 +641,8 @@ Assumptions and scope
 - The table is static. Rebuild it when the environment, and with it a rate, changes.
 
 - Elimination takes :math:`O(n^3)` operations in the worst case for :math:`n` states.
+
+- The capacity needs detailed balance, and its bounds do not contain the errors of the rates.
 
 - ``NetworkConfig::min_rate`` drops negligible channels after parallel edges are summed. ``RateTable::pruned_rates`` reports what was dropped, and a balanced pair is dropped only as a whole.
 

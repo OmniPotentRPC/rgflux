@@ -35,7 +35,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="rgflux" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.0.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
 <script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
 </head>
 <body><div class="sy-head">
@@ -201,6 +201,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pafi-paficonfig"><code class="docutils literal notranslate"><span class="pre">pafi::PafiConfig</span></code></a></li>
 <li><a class="reference internal" href="#pafi-freeenergyprofile"><code class="docutils literal notranslate"><span class="pre">pafi::FreeEnergyProfile</span></code></a></li>
 <li><a class="reference internal" href="#network-networkconfig-and-ratetableconfig"><code class="docutils literal notranslate"><span class="pre">network::NetworkConfig</span></code> and <code class="docutils literal notranslate"><span class="pre">RateTableConfig</span></code></a></li>
+<li><a class="reference internal" href="#network-capacitypcgconfig"><code class="docutils literal notranslate"><span class="pre">network::CapacityPcgConfig</span></code></a></li>
 <li><a class="reference internal" href="#opes-opesmultithermalconfig"><code class="docutils literal notranslate"><span class="pre">opes::OpesMultithermalConfig</span></code></a></li>
 <li><a class="reference internal" href="#opes-opesrunconfig"><code class="docutils literal notranslate"><span class="pre">opes::OpesRunConfig</span></code></a></li>
 </ul>
@@ -370,7 +371,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Implemented: PLUMED <code class="docutils literal notranslate"><span class="pre">OPES_EXPANDED</span></code> over <code class="docutils literal notranslate"><span class="pre">ECV_MULTITHERMAL</span></code> defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the <code class="docutils literal notranslate"><span class="pre">CALC_WORK</span></code> output are not implemented</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network</span></code></p></td>
-<td><p>Rejection-free kinetic Monte Carlo tables (<code class="docutils literal notranslate"><span class="pre">build_rate_table</span></code>, <code class="docutils literal notranslate"><span class="pre">RateTable</span></code>, <code class="docutils literal notranslate"><span class="pre">Walk</span></code>), exact passage times, committors, and stationary weights of the same network, its generator, and reversible rate estimates (<code class="docutils literal notranslate"><span class="pre">fit_reversible_rates</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_reversible_counts</span></code>)</p></td>
+<td><p>Rejection-free kinetic Monte Carlo tables (<code class="docutils literal notranslate"><span class="pre">build_rate_table</span></code>, <code class="docutils literal notranslate"><span class="pre">RateTable</span></code>, <code class="docutils literal notranslate"><span class="pre">Walk</span></code>), exact passage times, committors, and stationary weights of the same network, its generator, reversible rate estimates (<code class="docutils literal notranslate"><span class="pre">fit_reversible_rates</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_reversible_counts</span></code>), and guaranteed bounds on the capacity between two sets of states (<code class="docutils literal notranslate"><span class="pre">solve_capacity_pcg</span></code>, <code class="docutils literal notranslate"><span class="pre">star_mesh_capacity_ledger</span></code>)</p></td>
 <td><p>Implemented</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">npt</span></code></p></td>
@@ -426,7 +427,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network</span></code></p></td>
 <td><p>This page, network configuration, types, functions, and generated inventory</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">howto.org</span></code>, <em>Build a kinetic Monte Carlo rate table</em>; <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>Kinetic rate networks (network)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">howto.org</span></code>, <em>Build a kinetic Monte Carlo rate table</em> and, in it, <em>Bound the flux between two sets of states</em>; <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, <em>Kinetic rate networks (network)</em></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa</span></code></p></td>
 <td><p>This page, <code class="docutils literal notranslate"><span class="pre">KappaConfig</span></code>, types and functions for reactive flux, first crossings and end states, Kramers function, and generated inventory; <code class="docutils literal notranslate"><span class="pre">Basins</span></code> and <code class="docutils literal notranslate"><span class="pre">QuenchConfig</span></code> in <a class="reference internal" href="reference/ohtst.html"><span class="doc">OH-TST types</span></a></p></td>
@@ -1285,6 +1286,42 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
+<section id="network-capacitypcgconfig">
+<h3><code class="docutils literal notranslate"><span class="pre">network::CapacityPcgConfig</span></code><a class="headerlink" href="#network-capacitypcgconfig" title="Link to this heading">#</a></h3>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Constraint / Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rel_tol</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">f64</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-10</span></code></p></td>
+<td><p>Relative width <span class="math notranslate nohighlight">\((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\)</span> at which <code class="docutils literal notranslate"><span class="pre">solve_capacity_pcg</span></code> stops. Finite and above 0, else <code class="docutils literal notranslate"><span class="pre">InvalidConfig</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_iters</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10_000</span></code></p></td>
+<td><p>Largest number of conjugate gradient iterations, those after a new start from the residual of <span class="math notranslate nohighlight">\(h\)</span> included. With <code class="docutils literal notranslate"><span class="pre">0</span></code> the start vector is bounded and not changed</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">check_period</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Compute the bounds every <code class="docutils literal notranslate"><span class="pre">check_period</span></code> iterations. <code class="docutils literal notranslate"><span class="pre">0</span></code> computes them when an estimate of their width falls below the target, and then also tries the 113-bit bounds before the last iteration</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">preconditioner</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacityPreconditioner</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SpanningTree</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SpanningTree</span></code> also converges when the conductances span many orders of magnitude. <code class="docutils literal notranslate"><span class="pre">Jacobi</span></code> can be faster on dense graphs and on large networks with conductances of similar size, see <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="opes-opesmultithermalconfig">
 <h3><code class="docutils literal notranslate"><span class="pre">opes::OpesMultithermalConfig</span></code><a class="headerlink" href="#opes-opesmultithermalconfig" title="Link to this heading">#</a></h3>
 <p>Construct with <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig::range(temp_min,</span> <span class="pre">temp_max)</span></code>, <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig::set_all(temperatures)</span></code>, or <code class="docutils literal notranslate"><span class="pre">Default::default()</span></code> and the setters. <code class="docutils literal notranslate"><span class="pre">validate(&amp;self)</span></code> checks every rule below, and <code class="docutils literal notranslate"><span class="pre">OpesMultithermal::new</span></code> calls it.</p>
@@ -1616,39 +1653,75 @@ data-aria-dark="Switch to auto color mode">
 <td><p><code class="docutils literal notranslate"><span class="pre">statistic</span></code>, <code class="docutils literal notranslate"><span class="pre">degrees_of_freedom</span></code>, <code class="docutils literal notranslate"><span class="pre">p_value</span></code>, <code class="docutils literal notranslate"><span class="pre">largest_shift</span></code>, <code class="docutils literal notranslate"><span class="pre">completed</span></code></p></td>
 <td><p>Distance of the input from detailed balance. A small <code class="docutils literal notranslate"><span class="pre">p_value</span></code> means that the data contradict it</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::PublishedMobility</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacityNetwork</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">u</span></code>, <code class="docutils literal notranslate"><span class="pre">v</span></code>, <code class="docutils literal notranslate"><span class="pre">c</span></code>, <code class="docutils literal notranslate"><span class="pre">boundary</span></code> (<code class="docutils literal notranslate"><span class="pre">CapacityNetwork::new(n,</span> <span class="pre">u,</span> <span class="pre">v,</span> <span class="pre">c,</span> <span class="pre">boundary)</span></code>)</p></td>
+<td><p>Borrowed network of <code class="docutils literal notranslate"><span class="pre">n</span></code> vertices. Edge <code class="docutils literal notranslate"><span class="pre">e</span></code> joins <code class="docutils literal notranslate"><span class="pre">u[e]</span></code> and <code class="docutils literal notranslate"><span class="pre">v[e]</span></code> with the conductance <code class="docutils literal notranslate"><span class="pre">c[e]</span></code>, finite and above 0. Name a pair once; repeated pairs add up. <code class="docutils literal notranslate"><span class="pre">boundary</span></code> holds <code class="docutils literal notranslate"><span class="pre">0</span></code> (low), <code class="docutils literal notranslate"><span class="pre">1</span></code> (high), or <code class="docutils literal notranslate"><span class="pre">-1</span></code> (interior) for every vertex, and needs both a low and a high one</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::SpanningForest</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">parent_edge</span></code>, <code class="docutils literal notranslate"><span class="pre">postorder</span></code></p></td>
+<td><p>Forest that joins every interior vertex to the boundary: the edge towards the boundary (<code class="docutils literal notranslate"><span class="pre">None</span></code> on the boundary), and the interior vertices with each one before its parent. Any such forest gives valid bounds, and the bound functions refuse one that is not</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacityBracket</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lo</span></code>, <code class="docutils literal notranslate"><span class="pre">hi</span></code></p></td>
+<td><p>Bounds <span class="math notranslate nohighlight">\(\mathrm{lo} \le C \le \mathrm{hi}\)</span> on the capacity of the conductances as given, rounding included</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacityBracket</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dual_defect_hi</span></code>, <code class="docutils literal notranslate"><span class="pre">thomson_lo</span></code></p></td>
+<td><p>Upper bound on the <span class="math notranslate nohighlight">\(D\)</span> of <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code>, and the lower bound from a conserved flow. <code class="docutils literal notranslate"><span class="pre">thomson_lo</span></code> is <code class="docutils literal notranslate"><span class="pre">0.0</span></code> when that flow was not computed</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacityBracket</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">relative_width()</span></code>, <code class="docutils literal notranslate"><span class="pre">relative_ok(rel_tol)</span></code></p></td>
+<td><p>Upper bound on <span class="math notranslate nohighlight">\((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\)</span>, infinite while <code class="docutils literal notranslate"><span class="pre">lo</span></code> is 0, and whether the width meets a tolerance</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacityPreconditioner</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SpanningTree</span></code>, <code class="docutils literal notranslate"><span class="pre">Jacobi</span></code></p></td>
+<td><p>Exact solution on the forest, or division by the diagonal</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacitySolveResult</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bracket</span></code>, <code class="docutils literal notranslate"><span class="pre">iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">checks</span></code>, <code class="docutils literal notranslate"><span class="pre">certified</span></code></p></td>
+<td><p>Output of <code class="docutils literal notranslate"><span class="pre">solve_capacity_pcg</span></code>. <code class="docutils literal notranslate"><span class="pre">checks</span></code> counts the computed bounds. <code class="docutils literal notranslate"><span class="pre">bracket</span></code> holds also when <code class="docutils literal notranslate"><span class="pre">certified</span></code> is <code class="docutils literal notranslate"><span class="pre">false</span></code>, but is then wider than <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::StarMeshCapacity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lo</span></code>, <code class="docutils literal notranslate"><span class="pre">hi</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_updates</span></code></p></td>
+<td><p>Bounds from elimination, and the number of edges it added or changed</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::StarMeshCapacity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">narrow_work</span></code>, <code class="docutils literal notranslate"><span class="pre">wide_work</span></code></p></td>
+<td><p>Counted rounding errors, in units of <span class="math notranslate nohighlight">\(2^{-53}\)</span> and <span class="math notranslate nohighlight">\(2^{-113}\)</span>. <code class="docutils literal notranslate"><span class="pre">wide_work</span></code> is <code class="docutils literal notranslate"><span class="pre">0</span></code> without <code class="docutils literal notranslate"><span class="pre">mixed_pivot</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::PublishedMobility</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">doi</span></code>, <code class="docutils literal notranslate"><span class="pre">table</span></code>, <code class="docutils literal notranslate"><span class="pre">equation</span></code>, <code class="docutils literal notranslate"><span class="pre">m0_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">m0_unit</span></code>, <code class="docutils literal notranslate"><span class="pre">qm_ev</span></code>, <code class="docutils literal notranslate"><span class="pre">qm_unit</span></code>, <code class="docutils literal notranslate"><span class="pre">qm_sigma_ev</span></code>, <code class="docutils literal notranslate"><span class="pre">ln_m0_sigma</span></code>, <code class="docutils literal notranslate"><span class="pre">coordination</span></code></p></td>
 <td><p>Pure-Cu Table II comparison record from Daw and Chandross (2021) <span class="bibtex-citation" id="id1">[<a class="reference internal" href="reference/bibliography.html#id32" title="Murray S. Daw and Michael Chandross. Sluggish diffusion in random equimolar FCC alloys. Physical Review Materials, 5(4):043603, 2021. doi:10.1103/PhysRevMaterials.5.043603.">DC21</a>]</span> (DOI <code class="docutils literal notranslate"><span class="pre">10.1103/PhysRevMaterials.5.043603</span></code>, <span class="math notranslate nohighlight">\(M_0 = 190\,\text{Å}^2/\text{ps}\)</span>, <span class="math notranslate nohighlight">\(Q_m = 0.67\,\text{eV}\)</span>, <span class="math notranslate nohighlight">\(\sigma(Q_m) = 0.013\,\text{eV}\)</span>, <span class="math notranslate nohighlight">\(\sigma[\ln M_0] = 0.13\)</span>, <span class="math notranslate nohighlight">\(z = 12\)</span>)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::NptLatticeRecord</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::NptLatticeRecord</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">temperature_k()</span></code>, <code class="docutils literal notranslate"><span class="pre">lattice_angstrom()</span></code>, <code class="docutils literal notranslate"><span class="pre">standard_error_angstrom()</span></code>, <code class="docutils literal notranslate"><span class="pre">static_lattice_angstrom()</span></code>, <code class="docutils literal notranslate"><span class="pre">report()</span></code></p></td>
 <td><p>Lattice constant <span class="math notranslate nohighlight">\(a(T)\)</span> measured by <code class="docutils literal notranslate"><span class="pre">run_npt_lattice</span></code>, its standard error (<code class="docutils literal notranslate"><span class="pre">None</span></code> when the run is short against its correlation time, or under the Berendsen barostat), the lattice constant of the crystal at rest where the run started, and the <code class="docutils literal notranslate"><span class="pre">NptReport</span></code> of the run</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::MobilityComparison</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::MobilityComparison</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">temperature_k</span></code>, <code class="docutils literal notranslate"><span class="pre">lattice_angstrom</span></code>, <code class="docutils literal notranslate"><span class="pre">ours_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">ratio</span></code></p></td>
 <td><p>Computed mobility <span class="math notranslate nohighlight">\(M = \Gamma a^2 / z\)</span> alongside the Table II Arrhenius column and their ratio</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::BOLTZMANN_EV_PER_K</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::BOLTZMANN_EV_PER_K</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">f64</span></code> constant, 8.617333262145177e-5</p></td>
 <td><p>Boltzmann constant in eV/K, <span class="math notranslate nohighlight">\(k/e\)</span> from the exact SI values. The one definition in the crate</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::published_copper_mobility</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::published_copper_mobility</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">()</span> <span class="pre">-&gt;</span> <span class="pre">Result&lt;PublishedMobility,</span> <span class="pre">FluxError&gt;</span></code></p></td>
 <td><p>Parse and validate the packaged Table II record for pure Cu</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::published_mobility_a2_per_ps</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::published_mobility_a2_per_ps</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(temperature_k)</span> <span class="pre">-&gt;</span> <span class="pre">Result&lt;f64,</span> <span class="pre">FluxError&gt;</span></code></p></td>
 <td><p>Evaluate <span class="math notranslate nohighlight">\(M_0 \exp(-Q_m / k_{\mathrm{B}}T)\)</span> in Å²/ps from the packaged Table II record</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::mobility_a2_per_ps</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::mobility_a2_per_ps</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(total_rate_hz,</span> <span class="pre">lattice_angstrom,</span> <span class="pre">coordination)</span> <span class="pre">-&gt;</span> <span class="pre">Option&lt;f64&gt;</span></code></p></td>
 <td><p>Convert a total hop rate <span class="math notranslate nohighlight">\(\Gamma\)</span> (Hz) to <span class="math notranslate nohighlight">\(\Gamma a^2 / z / 10^{12}\)</span> in Å²/ps</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::run_npt_lattice</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::run_npt_lattice</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(surface,</span> <span class="pre">temperature_k,</span> <span class="pre">config:</span> <span class="pre">NptConfig)</span> <span class="pre">-&gt;</span> <span class="pre">Result&lt;NptLatticeRecord,</span> <span class="pre">FluxError&gt;</span></code></p></td>
 <td><p>Constant-pressure run of <span class="math notranslate nohighlight">\(4n^3\)</span> copper atoms on a <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, with <span class="math notranslate nohighlight">\(n\)</span> = <code class="docutils literal notranslate"><span class="pre">NptConfig::repeats</span></code>. The pressure comes from energies, so a surface without a stress will do; a step costs four evaluations. A crystal that melts or holds a defect is refused</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::cu_vacancy_comparison</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::cu_vacancy_comparison</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(total_rate_hz,</span> <span class="pre">lattice:</span> <span class="pre">&amp;NptLatticeRecord)</span> <span class="pre">-&gt;</span> <span class="pre">Result&lt;MobilityComparison,</span> <span class="pre">FluxError&gt;</span></code></p></td>
 <td><p>Compare the total rate of a vacancy with Table II at the temperature and the lattice constant of a run</p></td>
 </tr>
@@ -1773,6 +1846,26 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::fit_reversible_counts</span></code></p></td>
 <td><p>Residence time per state, <code class="docutils literal notranslate"><span class="pre">(from,</span> <span class="pre">to,</span> <span class="pre">jumps)</span></code> slice, and <code class="docutils literal notranslate"><span class="pre">NetworkConfig</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ReversibleFit</span></code>, the maximum-likelihood reversible rates of the observed trajectories; example in <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::shortest_resistance_forest</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SpanningForest</span></code> along the paths of least total resistance <span class="math notranslate nohighlight">\(\sum 1/c_e\)</span> to the boundary. <code class="docutils literal notranslate"><span class="pre">NotConnected</span></code> when an interior vertex has no path to it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::solve_capacity_pcg</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code>, <code class="docutils literal notranslate"><span class="pre">SpanningForest</span></code>, mutable start vector <span class="math notranslate nohighlight">\(h\)</span>, and <code class="docutils literal notranslate"><span class="pre">CapacityPcgConfig</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacitySolveResult</span></code>. Improves <span class="math notranslate nohighlight">\(h\)</span> in place until the bounds meet <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code>. Running out of iterations, or of the accuracy of 64-bit numbers, is not an error: read <code class="docutils literal notranslate"><span class="pre">certified</span></code>. Runnable guide in <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::capacity_bracket_f64</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code>, any <span class="math notranslate nohighlight">\(h\)</span> with the boundary values, <code class="docutils literal notranslate"><span class="pre">SpanningForest</span></code>, and <code class="docutils literal notranslate"><span class="pre">compute_dual</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacityBracket</span></code> in <code class="docutils literal notranslate"><span class="pre">f64</span></code> with outward rounding. <code class="docutils literal notranslate"><span class="pre">compute_dual</span></code> adds the bound from a conserved flow, which stays positive for a poor <span class="math notranslate nohighlight">\(h\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::capacity_bracket_wide</span></code></p></td>
+<td><p>As <code class="docutils literal notranslate"><span class="pre">capacity_bracket_f64</span></code></p></td>
+<td><p>The same bounds in 113-bit arithmetic, for a width that <code class="docutils literal notranslate"><span class="pre">f64</span></code> rounding would dominate</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::star_mesh_capacity_ledger</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code> and <code class="docutils literal notranslate"><span class="pre">mixed_pivot</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">StarMeshCapacity</span></code> by elimination, with no start vector and no tolerance. <code class="docutils literal notranslate"><span class="pre">mixed_pivot</span></code> sums the pivots in 113 bits, for narrower bounds. <code class="docutils literal notranslate"><span class="pre">NonFinite</span></code> when a value leaves the normal range of <code class="docutils literal notranslate"><span class="pre">f64</span></code> or no path joins the low and the high side</p></td>
 </tr>
 </tbody>
 </table>
@@ -1964,11 +2057,11 @@ field set is listed above.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">InvalidEdge</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">from</span></code>, <code class="docutils literal notranslate"><span class="pre">to</span></code>, <code class="docutils literal notranslate"><span class="pre">reason</span></code></p></td>
-<td><p>An edge or jump count of <code class="docutils literal notranslate"><span class="pre">network</span></code> leaves the network, leads from a state to itself, or carries a value that is negative or not finite</p></td>
+<td><p>An edge or jump count of <code class="docutils literal notranslate"><span class="pre">network</span></code> leaves the network, leads from a state to itself, or carries a value that is negative or not finite. A conductance of a <code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code> must also not be zero</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NotConnected</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">context</span></code>, <code class="docutils literal notranslate"><span class="pre">parts</span></code></p></td>
-<td><p>A result of <code class="docutils literal notranslate"><span class="pre">network</span></code> is not unique because the states fall into <code class="docutils literal notranslate"><span class="pre">parts</span></code> separate groups</p></td>
+<td><p>A result of <code class="docutils literal notranslate"><span class="pre">network</span></code> is not unique because the states fall into <code class="docutils literal notranslate"><span class="pre">parts</span></code> separate groups, or an interior vertex of a <code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code> has no path to a boundary vertex</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NotConverged</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&amp;'static</span> <span class="pre">str</span></code></p></td>
@@ -2108,7 +2201,7 @@ Rust, equations, and literature citations.</p>
 stale, and refuses a hand-written count outside the block.</p>
 <section id="complete-qualified-rust-inventory">
 <h3>Complete qualified Rust inventory<a class="headerlink" href="#complete-qualified-rust-inventory" title="Link to this heading">#</a></h3>
-<p>This inventory lists 2507 qualified public item paths.</p>
+<p>This inventory lists 2553 qualified public item paths.</p>
 <section id="dynamicsengine">
 <h4><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code><a class="headerlink" href="#dynamicsengine" title="Link to this heading">#</a></h4>
 <ul class="simple">
@@ -3433,6 +3526,38 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::BalanceTest::largest_shift</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::BalanceTest::p_value</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::BalanceTest::statistic</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket::dual_defect_hi</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket::hi</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket::lo</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket::relative_ok</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket::relative_width</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityBracket::thomson_lo</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork::boundary</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork::c</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork::n</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork::new</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork::u</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityNetwork::v</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::check_period</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::default</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::max_iters</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::preconditioner</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::rel_tol</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::with_check_period</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::with_max_iters</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::with_preconditioner</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPcgConfig::with_rel_tol</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPreconditioner</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPreconditioner::Jacobi</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacityPreconditioner::SpanningTree</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacitySolveResult</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacitySolveResult::bracket</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacitySolveResult::certified</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacitySolveResult::checks</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::CapacitySolveResult::iterations</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::Generator</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::Generator::columns</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::Generator::offsets</span></code></p></li>
@@ -3494,6 +3619,15 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::ReversibleFit::free_energies</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::ReversibleFit::free_energy_errors</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::ReversibleFit::test</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::SpanningForest</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::SpanningForest::parent_edge</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::SpanningForest::postorder</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StarMeshCapacity</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StarMeshCapacity::fill_updates</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StarMeshCapacity::hi</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StarMeshCapacity::lo</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StarMeshCapacity::narrow_work</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StarMeshCapacity::wide_work</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StateKind</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StateKind::Absorbing</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::StateKind::Active</span></code></p></li>
@@ -3511,8 +3645,13 @@ stale, and refuses a hand-written count outside the block.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::WalkEnd::StepLimit</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::WalkEnd::Trapped</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::build_rate_table</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::capacity_bracket_f64</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::capacity_bracket_wide</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::fit_reversible_counts</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::fit_reversible_rates</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::shortest_resistance_forest</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::solve_capacity_pcg</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rgflux::network::star_mesh_capacity_ledger</span></code></p></li>
 </ul>
 </section>
 <section id="npt">
@@ -4813,7 +4952,7 @@ stale, and refuses a hand-written count outside the block.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="_static/documentation_options.js?v=3304f9e4"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

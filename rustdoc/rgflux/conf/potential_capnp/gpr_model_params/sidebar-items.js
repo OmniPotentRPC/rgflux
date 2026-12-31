@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["FitObjective","PosteriorSolver","PriorMean","Process"],"struct":["Builder","Owned","Pipeline","Reader"]};

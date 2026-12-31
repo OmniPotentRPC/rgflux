@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Operation","PeriodicSupport"],"struct":["Builder","Owned","Pipeline","Reader"]};
+window.SIDEBAR_ITEMS = {"enum":["OpenAxisSupport","Operation","PeriodicSupport"],"struct":["Builder","Owned","Pipeline","Reader"]};

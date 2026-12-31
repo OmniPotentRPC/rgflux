@@ -35,7 +35,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="rgflux" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"3.2.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/#webpage","name":"rgflux","description":"Rare-event kinetics over rgsaddle and rgmin","url":"https://rgflux.rgoswami.me/","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.0.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/#webpage","name":"rgflux","description":"Rare-event kinetics over rgsaddle and rgmin","url":"https://rgflux.rgoswami.me/","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}}]}</script>
 <script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
 </head>
 <body><div class="sy-head">
@@ -303,7 +303,12 @@ data-aria-dark="Switch to auto color mode">
 <td><p><a class="reference internal" href="howto.html#howto-network"><span class="std std-ref">Build a rate table</span></a></p></td>
 <td><p><a class="reference internal" href="explanation.html#explain-network"><span class="std std-ref">Rate networks</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>Standard errors of correlated series</p></td>
+<tr class="row-even"><td><p>Equilibrium flux between two sets of states, with guaranteed bounds</p></td>
+<td><p>Network capacity</p></td>
+<td><p><a class="reference internal" href="howto.html#howto-capacity"><span class="std std-ref">Bound the flux</span></a></p></td>
+<td><p><a class="reference internal" href="explanation.html#explain-network"><span class="std std-ref">Rate networks</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Standard errors of correlated series</p></td>
 <td><p>Batch means, effective sample size</p></td>
 <td><p><a class="reference internal" href="howto.html#howto-stats"><span class="std std-ref">Diagnose a series</span></a></p></td>
 <td><p><a class="reference internal" href="explanation.html#explain-stats"><span class="std std-ref">Diagnostics</span></a></p></td>
@@ -379,7 +384,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="_static/documentation_options.js?v=3304f9e4"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

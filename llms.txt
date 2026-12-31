@@ -11,7 +11,7 @@
 - [Explanation](https://rgflux.rgoswami.me/explanation.html): Saddle-point searches in rgsaddle and local or Riemannian minimizers in rgmin query static energy and gradient surfaces
 - [Exact references for OH-TST and PAFI](https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html): This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed.
 - [PAFI, OH-TST and harmonic TST](https://rgflux.rgoswami.me/explanation/pafi-ohtst.html): Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the
-- [Getting started](https://rgflux.rgoswami.me/getting-started.html): rgflux is a Rust library with edition 2024 and a minimum supported Rust version of 1.89. cargo add rgflux installs the crates.io release.
+- [Getting started](https://rgflux.rgoswami.me/getting-started.html): rgflux is a Rust library with edition 2024 and a minimum supported Rust version of 1.91.1. cargo add rgflux installs the crates.io release.
 - [How-to guides](https://rgflux.rgoswami.me/howto.html): Construct a HyperplaneConstraint from a direction vector and scalar offset c, configure HyperplaneConfig, and call hyperplane::sample_hyperplane over any
 - [Use the rate and free-energy methods from C](https://rgflux.rgoswami.me/howto/c-abi.html): include/rgflux.h (ABI 1.3) exports PAFI, OH-TST transmission, lambda integration on a fixed hyperplane, Bennett-Chandler shooting and PAFI transmission
 - [Defect-pair hop rates](https://rgflux.rgoswami.me/howto/defect-pair-rates.html): defect_pair_rates takes any PointSurface, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name.
