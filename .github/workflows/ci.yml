@@ -117,6 +117,19 @@ jobs:
       - name: Dependency pin unit tests
         run: python3 -m unittest discover -s ci -p 'test_*.py'
 
+  # Tests under `cfg(not(debug_assertions))` are not compiled by the other jobs.
+  # Name each test file that has one here: `git grep debug_assertions tests`.
+  test-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+      - name: Test (release-only tests)
+        run: cargo test --locked --release --test ring_pafi --verbose
+
   public-api-docs:
     runs-on: ubuntu-latest
     steps:

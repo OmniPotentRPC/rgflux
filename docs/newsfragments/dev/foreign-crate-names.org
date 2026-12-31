@@ -1,2 +1,0 @@
-The rustdoc of =md_session= and =rate= names items of rgpot-core and rgsaddle without a link.
-Those links pointed at crates that the rgflux documentation does not build.

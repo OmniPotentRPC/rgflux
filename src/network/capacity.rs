@@ -231,7 +231,9 @@ impl CapacityBracket {
 pub enum CapacityPreconditioner {
     /// Exact spanning-forest inverse (`M = L_T`).
     SpanningTree,
-    /// Diagonal (Jacobi) preconditioner (`M = diag(L)`).
+    /// Diagonal (Jacobi) preconditioner (`M = diag(L)`). Needs fewer
+    /// iterations on many dense graphs and on large networks with
+    /// conductances of similar size.
     Jacobi,
 }
 
@@ -253,7 +255,8 @@ pub struct CapacityPcgConfig {
     pub check_period: usize,
     /// Preconditioner choice.
     ///
-    /// Default: [`CapacityPreconditioner::Jacobi`].
+    /// Default: [`CapacityPreconditioner::SpanningTree`], which also converges
+    /// when the conductances span many orders of magnitude.
     pub preconditioner: CapacityPreconditioner,
 }
 
@@ -263,7 +266,7 @@ impl Default for CapacityPcgConfig {
             rel_tol: 1.0e-10,
             max_iters: 10_000,
             check_period: 0,
-            preconditioner: CapacityPreconditioner::Jacobi,
+            preconditioner: CapacityPreconditioner::SpanningTree,
         }
     }
 }
@@ -929,13 +932,59 @@ fn tree_energy_proxy(
     d
 }
 
+fn apply_preconditioner(
+    net: &CapacityNetwork<'_>,
+    forest: &SpanningForest,
+    preconditioner: CapacityPreconditioner,
+    diag: &[f64],
+    r: &[f64],
+    z: &mut [f64],
+) {
+    match preconditioner {
+        CapacityPreconditioner::SpanningTree => apply_tree_precond(net, forest, r, z),
+        CapacityPreconditioner::Jacobi => {
+            for ((zi, &ri), &di) in z.iter_mut().zip(r).zip(diag) {
+                *zi = ri / di;
+            }
+        }
+    }
+}
+
+/// `r = -L h` on the free nodes, `0` on the boundary.
+fn true_residual(net: &CapacityNetwork<'_>, h: &[f64], r: &mut [f64]) {
+    laplacian_matvec(net, h, r);
+    for entry in r {
+        *entry = -*entry;
+    }
+}
+
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(&x, &y)| x * y).sum()
+}
+
+/// The updated residual has drifted from `-L h` when its tree energy is below
+/// the energy of `-L h` by more than this factor.
+const RESIDUAL_DRIFT: f64 = 4.0;
+
+/// A restart has gained something when the tree energy of `-L h` fell at
+/// least by this factor since the restart before it.
+const RESTART_GAIN: f64 = 0.5;
+
 /// Goal-driven preconditioned conjugate gradient solver with certified
 /// complementary Dirichlet / Thomson stopping.
 ///
 /// Updates the trial potential `h` in place (boundary entries remain exact)
-/// and stops only when an outward bracket ([`capacity_bracket_f64`] or
+/// and stops when an outward bracket ([`capacity_bracket_f64`] or
 /// [`capacity_bracket_wide`] fallback) rigorously achieves
 /// `(hi - lo)_up <= (rel_tol * lo)_down`, or when `config.max_iters` is reached.
+///
+/// The iteration updates its residual instead of computing it from `h`, and
+/// rounding can separate the two. When a bracket misses the tolerance, the
+/// solver compares them and restarts from the residual of `h` if they
+/// differ. Iterations after a restart count towards `config.max_iters`. When a
+/// restart no longer reduces the residual of `h`, binary64 is exhausted: the
+/// solver stops, and `certified` tells whether the last bracket meets the
+/// tolerance.
 pub fn solve_capacity_pcg(
     net: &CapacityNetwork<'_>,
     forest: &SpanningForest,
@@ -989,29 +1038,20 @@ pub fn solve_capacity_pcg(
     let mut p = vec![0.0_f64; n];
     let mut ap = vec![0.0_f64; n];
     let mut tz = vec![0.0_f64; n];
+    let mut fresh = vec![0.0_f64; n];
 
-    laplacian_matvec(net, h, &mut r);
-    for entry in &mut r {
-        *entry = -*entry;
-    }
-    match config.preconditioner {
-        CapacityPreconditioner::SpanningTree => {
-            apply_tree_precond(net, forest, &r, &mut z);
-        }
-        CapacityPreconditioner::Jacobi => {
-            for i in 0..n {
-                z[i] = r[i] / diag[i];
-            }
-        }
-    }
+    true_residual(net, h, &mut r);
+    apply_preconditioner(net, forest, config.preconditioner, &diag, &r, &mut z);
     p.copy_from_slice(&z);
-    let mut rho: f64 = r.iter().zip(&z).map(|(&a, &b)| a * b).sum();
+    let mut rho = dot(&r, &z);
+    let mut restart_energy = f64::INFINITY;
     let mut iterations = 0_usize;
 
     for it in 0..=config.max_iters {
         iterations = it;
-        let stop_due_to_state = it == config.max_iters || !rho.is_finite() || rho <= 0.0;
-        let mut check_now = it > 0 && stop_due_to_state;
+        let exhausted = it == config.max_iters;
+        let stalled = !(rho > 0.0 && rho.is_finite());
+        let mut check_now = it > 0 && (exhausted || stalled);
         let mut proxy = 0.0_f64;
         if config.check_period > 0 {
             if it > 0 && it % config.check_period == 0 {
@@ -1065,19 +1105,41 @@ pub fn solve_capacity_pcg(
             } else {
                 checks += 1;
             }
-            if stop_due_to_state {
-                break;
-            }
         }
-        if stop_due_to_state {
+        if exhausted {
             break;
         }
 
-        laplacian_matvec(net, &p, &mut ap);
-        let den: f64 = p.iter().zip(&ap).map(|(&a, &b)| a * b).sum();
-        if !(den > 0.0 && den.is_finite()) {
-            break;
+        let mut den = 0.0_f64;
+        if !stalled {
+            laplacian_matvec(net, &p, &mut ap);
+            den = dot(&p, &ap);
         }
+        let broken = !(den > 0.0 && den.is_finite());
+        if check_now || broken {
+            true_residual(net, h, &mut fresh);
+            let energy = tree_energy_proxy(net, forest, &fresh, &mut tz);
+            let updated = tree_energy_proxy(net, forest, &r, &mut tz);
+            if broken || energy > RESIDUAL_DRIFT * updated {
+                let gained =
+                    energy > 0.0 && energy.is_finite() && energy <= RESTART_GAIN * restart_energy;
+                if !gained {
+                    break;
+                }
+                restart_energy = energy;
+                trigger = config.rel_tol * scale;
+                r.copy_from_slice(&fresh);
+                apply_preconditioner(net, forest, config.preconditioner, &diag, &r, &mut z);
+                p.copy_from_slice(&z);
+                rho = dot(&r, &z);
+                laplacian_matvec(net, &p, &mut ap);
+                den = dot(&p, &ap);
+                if !(rho > 0.0 && rho.is_finite() && den > 0.0 && den.is_finite()) {
+                    break;
+                }
+            }
+        }
+
         let alpha = rho / den;
         for i in 0..n {
             if boundary[i] == -1 {
@@ -1085,21 +1147,9 @@ pub fn solve_capacity_pcg(
                 r[i] -= alpha * ap[i];
             }
         }
-        match config.preconditioner {
-            CapacityPreconditioner::SpanningTree => {
-                apply_tree_precond(net, forest, &r, &mut z);
-            }
-            CapacityPreconditioner::Jacobi => {
-                for i in 0..n {
-                    z[i] = r[i] / diag[i];
-                }
-            }
-        }
+        apply_preconditioner(net, forest, config.preconditioner, &diag, &r, &mut z);
         let old = rho;
-        rho = r.iter().zip(&z).map(|(&a, &b)| a * b).sum();
-        if old == 0.0 {
-            break;
-        }
+        rho = dot(&r, &z);
         let beta = rho / old;
         for i in 0..n {
             p[i] = z[i] + beta * p[i];
@@ -1424,6 +1474,93 @@ mod tests {
         );
         let rel_err = (0.5 * (wide.lo + wide.hi) - exact_approx).abs() / exact_approx;
         assert!(rel_err < 1.0e-12);
+    }
+
+    #[test]
+    fn default_config_certifies_a_25_link_chain() {
+        let links = 25_usize;
+        let n = links + 1;
+        let u: Vec<usize> = (0..links).collect();
+        let v: Vec<usize> = (1..n).collect();
+        let c: Vec<f64> = (0..links).map(|k| 10.0_f64.powi(-3 * k as i32)).collect();
+        let mut b = vec![-1_i8; n];
+        b[0] = 1;
+        b[n - 1] = 0;
+        let net = CapacityNetwork::new(n, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
+        let mut h = vec![0.0_f64; n];
+        h[0] = 1.0;
+
+        let cfg = CapacityPcgConfig::default();
+        assert_eq!(cfg.preconditioner, CapacityPreconditioner::SpanningTree);
+        let res = solve_capacity_pcg(&net, &forest, &mut h, &cfg).expect("pcg");
+        assert!(res.certified, "{res:?}");
+        let exact = 1.0 / c.iter().map(|ck| 1.0 / ck).sum::<f64>();
+        assert!(res.bracket.lo <= exact * (1.0 + 1.0e-14));
+        assert!(exact * (1.0 - 1.0e-14) <= res.bracket.hi);
+    }
+
+    /// `(u, v, c)` of 50 complete groups of five states, with three links of
+    /// about `1e-12` from each group to the next.
+    fn basin_network() -> (Vec<usize>, Vec<usize>, Vec<f64>) {
+        let (groups, size) = (50_usize, 5_usize);
+        let (mut u, mut v, mut c) = (Vec::new(), Vec::new(), Vec::new());
+        let mut link = |a: usize, b: usize, scale: f64| {
+            let spread = (u.len() * 37 % 101) as f64 / 101.0;
+            u.push(a);
+            v.push(b);
+            c.push(scale * (0.5 + spread));
+        };
+        for start in (0..groups * size).step_by(size) {
+            for i in 0..size {
+                for j in i + 1..size {
+                    link(start + i, start + j, 1.0);
+                }
+            }
+            if start + size < groups * size {
+                for i in 0..3 {
+                    link(start + i, start + size + (2 * i + 1) % size, 1.0e-12);
+                }
+            }
+        }
+        (u, v, c)
+    }
+
+    #[test]
+    fn basins_with_weak_links_are_certified_after_a_restart() {
+        let (u, v, c) = basin_network();
+        let n = 250;
+        let mut b = vec![-1_i8; n];
+        b[0] = 1;
+        b[n - 1] = 0;
+        let net = CapacityNetwork::new(n, &u, &v, &c, &b);
+        let forest = shortest_resistance_forest(&net).expect("forest");
+        let exact = star_mesh_capacity_ledger(&net, true).expect("ledger");
+        let start = || {
+            let mut h = vec![0.0_f64; n];
+            h[0] = 1.0;
+            h
+        };
+        let cfg = CapacityPcgConfig::default();
+
+        for period in [0, 5] {
+            let res =
+                solve_capacity_pcg(&net, &forest, &mut start(), &cfg.with_check_period(period))
+                    .expect("pcg");
+            assert!(res.certified, "period {period}: {res:?}");
+            assert!(res.iterations < 100, "period {period}: {res:?}");
+            assert!(res.bracket.lo <= exact.hi && exact.lo <= res.bracket.hi);
+        }
+
+        let short =
+            solve_capacity_pcg(&net, &forest, &mut start(), &cfg.with_max_iters(12)).expect("pcg");
+        assert!(!short.certified && short.iterations == 12, "{short:?}");
+
+        let res = solve_capacity_pcg(&net, &forest, &mut start(), &cfg.with_rel_tol(1.0e-18))
+            .expect("pcg");
+        assert!(!res.certified, "{res:?}");
+        assert!(res.iterations < 500, "{res:?}");
+        assert!(res.bracket.lo <= exact.hi && exact.lo <= res.bracket.hi);
     }
 
     #[test]

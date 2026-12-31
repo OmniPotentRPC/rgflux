@@ -3,19 +3,19 @@
 
 * Install
 
-=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.89. =cargo add rgflux= installs the crates.io release. A git install pins a commit with =--rev <commit>= so Cargo does not resolve the default branch @@rst::cite:`goswamiEfficientExploration2025`@@:
+=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.91.1. =cargo add rgflux= installs the crates.io release. A git install pins a commit with =--rev <commit>= so Cargo does not resolve the default branch @@rst::cite:`goswamiEfficientExploration2025`@@:
 
 #+begin_src console
 $ cargo add rgflux
 $ cargo add rgflux --git https://github.com/OmniPotentRPC/rgflux --rev <commit>
 #+end_src
 
-=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 3.2 and =rgmin= 2.2.1, both with default features off). The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
+=rgsaddle= and =rgmin= are required from crates.io with the caret requirements in this repository's =Cargo.toml= (=rgsaddle= 4.0 and =rgmin= 2.3.4, both with default features off). The examples on this site also use =ndarray=, and =rgsaddle= for the =PointSurface= trait that a custom potential implements:
 
 #+begin_src console
 $ cargo add ndarray@0.17
-$ cargo add rgsaddle@3.2 --no-default-features
-$ cargo add rgmin@2.2.1 --no-default-features
+$ cargo add rgsaddle@4.0 --no-default-features
+$ cargo add rgmin@2.3.4 --no-default-features
 #+end_src
 
 The optional engines are Cargo features:

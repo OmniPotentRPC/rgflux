@@ -18,7 +18,7 @@
 | =ohtst= | Optimal hyperplanar TST: the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a =rgsaddle::PointSurface= | See @@rst::doc:`OH-TST types <reference/ohtst>`@@ and @@rst::doc:`the OH-TST guide <howto/oh-tst>`@@ |
 | =ffs= | Forward Flux Sampling across ordered interfaces (=forward_flux_rate=), and the same rate from a flux and trial counts (=forward_flux_rate_from_counts=) | Implemented: flux collection, staged trials, and uncertainty propagation; the counts entry point shares the rate product and uses the binomial stage error. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it |
 | =opes= | Multithermal OPES expanded-ensemble bias on the potential energy (=OpesMultithermal=, =OpesMultithermalConfig=), biased =ForceSurface= (=OpesMultithermalSurface=), =DynamicsEngine= driver (=run_opes_multithermal=), PLUMED-compatible state files, and per-frame temperature reweighting (=MultithermalReweighting=) | Implemented: PLUMED =OPES_EXPANDED= over =ECV_MULTITHERMAL= defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the =CALC_WORK= output are not implemented |
-| =network= | Rejection-free kinetic Monte Carlo tables (=build_rate_table=, =RateTable=, =Walk=), exact passage times, committors, and stationary weights of the same network, its generator, and reversible rate estimates (=fit_reversible_rates=, =fit_reversible_counts=) | Implemented |
+| =network= | Rejection-free kinetic Monte Carlo tables (=build_rate_table=, =RateTable=, =Walk=), exact passage times, committors, and stationary weights of the same network, its generator, reversible rate estimates (=fit_reversible_rates=, =fit_reversible_counts=), and guaranteed bounds on the capacity between two sets of states (=solve_capacity_pcg=, =star_mesh_capacity_ledger=) | Implemented |
 | =npt= | Lattice constant of a cubic crystal at constant temperature and pressure (=npt_lattice=, =NptConfig=, =NptReport=) | Implemented: Langevin dynamics with stochastic cell rescaling, or the Berendsen barostat for equilibration; isotropic cells of one mass |
 | =cu_reference= | Vacancy mobility of copper beside Table II of Daw and Chandross (=published_copper_mobility=, =published_mobility_a2_per_ps=, =mobility_a2_per_ps=, =cu_vacancy_comparison=), and the lattice constant of copper from a run on a surface of the caller (=run_npt_lattice=) | Implemented |
 | =error= | Shared =FluxError= enum and =From<rgsaddle::SaddleError>= conversion | Implemented |
@@ -33,7 +33,7 @@
 | =hyperplane= | This page, =HyperplaneConfig=, =PlaneGradientConfig=, =HyperplaneSample=, functions, and generated inventory; =PlaneSample= and =GradientRegression= in @@rst::doc:`OH-TST types <reference/ohtst>`@@ | =howto.org=, /Sample holonomic hyperplane mean forces and configurations/; =explanation.org=, /Holonomic hyperplane sampling/ |
 | =ffs= | This page, =FfsConfig=, =FfsEstimate=, =InterfaceCounts=, =FfsCountsEstimate=, =LOG_NORMAL_95=, and generated inventory | =howto.org=, /Compute a transition rate with direct Forward Flux Sampling/; =explanation.org=, /Forward Flux Sampling (FFS)/ |
 | =opes= | This page, =OpesMultithermalConfig=, =OpesRunConfig=, output types, functions, and generated inventory | =howto.org=, /Sample a temperature range with multithermal OPES and reweight frames/; =explanation.org=, /Multithermal OPES (opes)/ |
-| =network= | This page, network configuration, types, functions, and generated inventory | =howto.org=, /Build a kinetic Monte Carlo rate table/; =explanation.org=, /Kinetic rate networks (network)/ |
+| =network= | This page, network configuration, types, functions, and generated inventory | =howto.org=, /Build a kinetic Monte Carlo rate table/ and, in it, /Bound the flux between two sets of states/; =explanation.org=, /Kinetic rate networks (network)/ |
 | =kappa= | This page, =KappaConfig=, types and functions for reactive flux, first crossings and end states, Kramers function, and generated inventory; =Basins= and =QuenchConfig= in @@rst::doc:`OH-TST types <reference/ohtst>`@@ | =howto.org=, /Shoot Bennett-Chandler reactive-flux trajectories and compare with Kramers/; =explanation.org=, /Reactive-flux recrossing (kappa and kappa::bennett_chandler)/ |
 | =stats= | This page, constants, configuration, outputs, functions, and generated inventory | =howto.org=, /Diagnose correlated samples with batch means, effective sample size, and Geweke windows/; =explanation.org=, /Correlated time-series diagnostics (stats)/ |
 | =npt= | The generated inventory; fields and defaults in @@rst::doc:`howto/npt-lattice <howto/npt-lattice>`@@ | @@rst::doc:`howto/npt-lattice <howto/npt-lattice>`@@; =examples/npt_lattice.rs= |
@@ -259,6 +259,15 @@ Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \
 | =RateTableConfig= | =max_steps= | =usize= | =100_000= | Maximum kMC steps per trajectory (\(\ge 1\)) |
 | =RateTableConfig= | =seed= | =u64= | =1= | Deterministic PRNG seed for event selection and residence-time draws |
 
+** =network::CapacityPcgConfig=
+
+| Field | Type | Default | Constraint / Meaning |
+|---|---|---|---|
+| =rel_tol= | =f64= | =1e-10= | Relative width \((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\) at which =solve_capacity_pcg= stops. Finite and above 0, else =InvalidConfig= |
+| =max_iters= | =usize= | =10_000= | Largest number of conjugate gradient iterations, those after a new start from the residual of \(h\) included. With =0= the start vector is bounded and not changed |
+| =check_period= | =usize= | =0= | Compute the bounds every =check_period= iterations. =0= computes them when an estimate of their width falls below the target, and then also tries the 113-bit bounds before the last iteration |
+| =preconditioner= | =CapacityPreconditioner= | =SpanningTree= | =SpanningTree= also converges when the conductances span many orders of magnitude. =Jacobi= can be faster on dense graphs and on large networks with conductances of similar size, see =howto.org= |
+
 ** =opes::OpesMultithermalConfig=
 
 Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultithermalConfig::set_all(temperatures)=, or =Default::default()= and the setters. =validate(&self)= checks every rule below, and =OpesMultithermal::new= calls it.
@@ -343,6 +352,15 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =network::StateKind= | =Active=, =Absorbing=, =Frozen=, =Isolated= | What a state can do. A =Frozen= state lost all its exits to =min_rate= |
 | =network::ReversibleFit= | =edges=, =free_energies=, =free_energy_errors=, =test= | Output of the reversible fits. The edges hold both directions of every pair, with =log_error= when the input had errors |
 | =network::BalanceTest= | =statistic=, =degrees_of_freedom=, =p_value=, =largest_shift=, =completed= | Distance of the input from detailed balance. A small =p_value= means that the data contradict it |
+| =network::CapacityNetwork= | =n=, =u=, =v=, =c=, =boundary= (=CapacityNetwork::new(n, u, v, c, boundary)=) | Borrowed network of =n= vertices. Edge =e= joins =u[e]= and =v[e]= with the conductance =c[e]=, finite and above 0. Name a pair once; repeated pairs add up. =boundary= holds =0= (low), =1= (high), or =-1= (interior) for every vertex, and needs both a low and a high one |
+| =network::SpanningForest= | =parent_edge=, =postorder= | Forest that joins every interior vertex to the boundary: the edge towards the boundary (=None= on the boundary), and the interior vertices with each one before its parent. Any such forest gives valid bounds, and the bound functions refuse one that is not |
+| =network::CapacityBracket= | =lo=, =hi= | Bounds \(\mathrm{lo} \le C \le \mathrm{hi}\) on the capacity of the conductances as given, rounding included |
+| =network::CapacityBracket= | =dual_defect_hi=, =thomson_lo= | Upper bound on the \(D\) of =explanation.org=, and the lower bound from a conserved flow. =thomson_lo= is =0.0= when that flow was not computed |
+| =network::CapacityBracket= | =relative_width()=, =relative_ok(rel_tol)= | Upper bound on \((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\), infinite while =lo= is 0, and whether the width meets a tolerance |
+| =network::CapacityPreconditioner= | =SpanningTree=, =Jacobi= | Exact solution on the forest, or division by the diagonal |
+| =network::CapacitySolveResult= | =bracket=, =iterations=, =checks=, =certified= | Output of =solve_capacity_pcg=. =checks= counts the computed bounds. =bracket= holds also when =certified= is =false=, but is then wider than =rel_tol= |
+| =network::StarMeshCapacity= | =lo=, =hi=, =fill_updates= | Bounds from elimination, and the number of edges it added or changed |
+| =network::StarMeshCapacity= | =narrow_work=, =wide_work= | Counted rounding errors, in units of \(2^{-53}\) and \(2^{-113}\). =wide_work= is =0= without =mixed_pivot= |
 | =cu_reference::PublishedMobility= | =doi=, =table=, =equation=, =m0_a2_per_ps=, =m0_unit=, =qm_ev=, =qm_unit=, =qm_sigma_ev=, =ln_m0_sigma=, =coordination= | Pure-Cu Table II comparison record from Daw and Chandross (2021) @@rst::cite:`dawSluggishDiffusion2021`@@ (DOI =10.1103/PhysRevMaterials.5.043603=, \(M_0 = 190\,\text{Å}^2/\text{ps}\), \(Q_m = 0.67\,\text{eV}\), \(\sigma(Q_m) = 0.013\,\text{eV}\), \(\sigma[\ln M_0] = 0.13\), \(z = 12\)) |
 | =cu_reference::NptLatticeRecord= | =temperature_k()=, =lattice_angstrom()=, =standard_error_angstrom()=, =static_lattice_angstrom()=, =report()= | Lattice constant \(a(T)\) measured by =run_npt_lattice=, its standard error (=None= when the run is short against its correlation time, or under the Berendsen barostat), the lattice constant of the crystal at rest where the run started, and the =NptReport= of the run |
 | =cu_reference::MobilityComparison= | =temperature_k=, =lattice_angstrom=, =ours_a2_per_ps=, =reference_a2_per_ps=, =ratio= | Computed mobility \(M = \Gamma a^2 / z\) alongside the Table II Arrhenius column and their ratio |
@@ -384,6 +402,11 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =network::build_rate_table= | State count, =RateEdge= slice, and =NetworkConfig= | =RateTable=; equations in =explanation.org=, runnable guide in =howto.org= |
 | =network::fit_reversible_rates= | State count, =RateEdge= slice with errors on all edges or on none, and =NetworkConfig= | =ReversibleFit=, the weighted least-squares rates in detailed balance. Estimates the free energies when they are not given |
 | =network::fit_reversible_counts= | Residence time per state, =(from, to, jumps)= slice, and =NetworkConfig= | =ReversibleFit=, the maximum-likelihood reversible rates of the observed trajectories; example in =howto.org= |
+| =network::shortest_resistance_forest= | =CapacityNetwork= | =SpanningForest= along the paths of least total resistance \(\sum 1/c_e\) to the boundary. =NotConnected= when an interior vertex has no path to it |
+| =network::solve_capacity_pcg= | =CapacityNetwork=, =SpanningForest=, mutable start vector \(h\), and =CapacityPcgConfig= | =CapacitySolveResult=. Improves \(h\) in place until the bounds meet =rel_tol=. Running out of iterations, or of the accuracy of 64-bit numbers, is not an error: read =certified=. Runnable guide in =howto.org= |
+| =network::capacity_bracket_f64= | =CapacityNetwork=, any \(h\) with the boundary values, =SpanningForest=, and =compute_dual= | =CapacityBracket= in =f64= with outward rounding. =compute_dual= adds the bound from a conserved flow, which stays positive for a poor \(h\) |
+| =network::capacity_bracket_wide= | As =capacity_bracket_f64= | The same bounds in 113-bit arithmetic, for a width that =f64= rounding would dominate |
+| =network::star_mesh_capacity_ledger= | =CapacityNetwork= and =mixed_pivot= | =StarMeshCapacity= by elimination, with no start vector and no tolerance. =mixed_pivot= sums the pivots in 113 bits, for narrower bounds. =NonFinite= when a value leaves the normal range of =f64= or no path joins the low and the high side |
 
 ** Engine trait and concrete methods
 
@@ -455,8 +478,8 @@ field set is listed above.
 | =Lammpc= | =String= | Error returned by the =lammpc_session_*= C ABI or Cap'n Proto message decoding. After a null session recreate, later fallible methods and force evaluation return a synthetic =Lammpc= error saying the engine is poisoned. Infallible getters =positions=, =velocities=, =masses=, =dof=, =cell=, =thermostat=, =constraint= and =kinetic_energy= return the last accepted state |
 | =InvalidLammpcCommand= | =field= | Command text contains a NUL, newline, carriage return, semicolon, or non-ASCII text. On =extra_setup=, =LammpcEngine::new= returns this error for a NUL, a newline, a carriage return, a semicolon, or non-ASCII text before the forbidden-word scan. =shell;touch= and a line that splits =shell= across a newline return =InvalidLammpcCommand=. After that scan finds no forbidden word, the same error is returned for a quote, =$=, =&=, =#=, an ASCII control other than tab, or a first word other than =neighbor=, =neigh_modify=, =comm_modify= or =pair_modify= |
 | =ForbiddenLammpcDirective= | =field=, =directive= | An =extra_setup= line that passed the command-text check and then contains =if=, =partition=, =shell=, =jump=, =python=, =label= or =next= as a word returns this error. =include= does too, except as the =neigh_modify= keyword followed by a group id. This scan runs after the command-text check and before the quote, =$=, =&=, =#=, ASCII-control, and first-word checks. Lines that reach it include =shell touch=, =SHELL touch=, =include setup.in=, =if 1 then shell=, =label a=, =shell#touch= and =if 1 then "shell touch X"=. A semicolon or a newline is rejected before this scan, so those lines do not return =ForbiddenLammpcDirective= |
-| =InvalidEdge= | =index=, =from=, =to=, =reason= | An edge or jump count of =network= leaves the network, leads from a state to itself, or carries a value that is negative or not finite |
-| =NotConnected= | =context=, =parts= | A result of =network= is not unique because the states fall into =parts= separate groups |
+| =InvalidEdge= | =index=, =from=, =to=, =reason= | An edge or jump count of =network= leaves the network, leads from a state to itself, or carries a value that is negative or not finite. A conductance of a =CapacityNetwork= must also not be zero |
+| =NotConnected= | =context=, =parts= | A result of =network= is not unique because the states fall into =parts= separate groups, or an interior vertex of a =CapacityNetwork= has no path to a boundary vertex |
 | =NotConverged= | =&'static str= | An iteration stopped before it reached its tolerance |
 | =Unimplemented= | =&'static str= | Reserved for an entry point without an implementation. No function of this version returns it |
 
@@ -545,7 +568,7 @@ stale, and refuses a hand-written count outside the block.
 ** Complete qualified Rust inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2507 qualified public item paths.
+This inventory lists 2553 qualified public item paths.
 
 *** =DynamicsEngine=
 
@@ -1834,6 +1857,38 @@ This inventory lists 2507 qualified public item paths.
 - =rgflux::network::BalanceTest::largest_shift=
 - =rgflux::network::BalanceTest::p_value=
 - =rgflux::network::BalanceTest::statistic=
+- =rgflux::network::CapacityBracket=
+- =rgflux::network::CapacityBracket::dual_defect_hi=
+- =rgflux::network::CapacityBracket::hi=
+- =rgflux::network::CapacityBracket::lo=
+- =rgflux::network::CapacityBracket::relative_ok=
+- =rgflux::network::CapacityBracket::relative_width=
+- =rgflux::network::CapacityBracket::thomson_lo=
+- =rgflux::network::CapacityNetwork=
+- =rgflux::network::CapacityNetwork::boundary=
+- =rgflux::network::CapacityNetwork::c=
+- =rgflux::network::CapacityNetwork::n=
+- =rgflux::network::CapacityNetwork::new=
+- =rgflux::network::CapacityNetwork::u=
+- =rgflux::network::CapacityNetwork::v=
+- =rgflux::network::CapacityPcgConfig=
+- =rgflux::network::CapacityPcgConfig::check_period=
+- =rgflux::network::CapacityPcgConfig::default=
+- =rgflux::network::CapacityPcgConfig::max_iters=
+- =rgflux::network::CapacityPcgConfig::preconditioner=
+- =rgflux::network::CapacityPcgConfig::rel_tol=
+- =rgflux::network::CapacityPcgConfig::with_check_period=
+- =rgflux::network::CapacityPcgConfig::with_max_iters=
+- =rgflux::network::CapacityPcgConfig::with_preconditioner=
+- =rgflux::network::CapacityPcgConfig::with_rel_tol=
+- =rgflux::network::CapacityPreconditioner=
+- =rgflux::network::CapacityPreconditioner::Jacobi=
+- =rgflux::network::CapacityPreconditioner::SpanningTree=
+- =rgflux::network::CapacitySolveResult=
+- =rgflux::network::CapacitySolveResult::bracket=
+- =rgflux::network::CapacitySolveResult::certified=
+- =rgflux::network::CapacitySolveResult::checks=
+- =rgflux::network::CapacitySolveResult::iterations=
 - =rgflux::network::Generator=
 - =rgflux::network::Generator::columns=
 - =rgflux::network::Generator::offsets=
@@ -1895,6 +1950,15 @@ This inventory lists 2507 qualified public item paths.
 - =rgflux::network::ReversibleFit::free_energies=
 - =rgflux::network::ReversibleFit::free_energy_errors=
 - =rgflux::network::ReversibleFit::test=
+- =rgflux::network::SpanningForest=
+- =rgflux::network::SpanningForest::parent_edge=
+- =rgflux::network::SpanningForest::postorder=
+- =rgflux::network::StarMeshCapacity=
+- =rgflux::network::StarMeshCapacity::fill_updates=
+- =rgflux::network::StarMeshCapacity::hi=
+- =rgflux::network::StarMeshCapacity::lo=
+- =rgflux::network::StarMeshCapacity::narrow_work=
+- =rgflux::network::StarMeshCapacity::wide_work=
 - =rgflux::network::StateKind=
 - =rgflux::network::StateKind::Absorbing=
 - =rgflux::network::StateKind::Active=
@@ -1912,8 +1976,13 @@ This inventory lists 2507 qualified public item paths.
 - =rgflux::network::WalkEnd::StepLimit=
 - =rgflux::network::WalkEnd::Trapped=
 - =rgflux::network::build_rate_table=
+- =rgflux::network::capacity_bracket_f64=
+- =rgflux::network::capacity_bracket_wide=
 - =rgflux::network::fit_reversible_counts=
 - =rgflux::network::fit_reversible_rates=
+- =rgflux::network::shortest_resistance_forest=
+- =rgflux::network::solve_capacity_pcg=
+- =rgflux::network::star_mesh_capacity_ledger=
 
 *** =npt=
 

@@ -344,6 +344,142 @@ A small =p_value= means that the data contradict detailed balance. The network
 is then driven, or one of its processes is mis-sampled, and the fitted rates
 hide it.
 
+** Bound the flux between two sets of states
+:PROPERTIES:
+:CUSTOM_ID: howto-capacity
+:END:
+
+In detailed balance every pair of states has one conductance,
+\(c_{ij} = p_i k_{ij} = p_j k_{ji}\). The capacity between a set \(A\) and a
+set \(B\),
+
+\[
+ C = \min_h \sum_{\{i,j\}} c_{ij}\,(h_i - h_j)^2,
+ \qquad h = 0 \text{ on } A, \quad h = 1 \text{ on } B,
+\]
+
+is the number of reactive passages from \(A\) to \(B\) per unit time at equilibrium,
+and the \(h\) of the minimum is the committor to \(B\)
+@@rst::cite:`metznerTransitionPath2009,doyleRandomWalks2000`@@.
+=solve_capacity_pcg= returns a lower and an upper bound on \(C\) that hold for
+the conductances you pass, with every rounding error included:
+
+1. List each pair of states once with its conductance, and label the states:
+   =0= for \(A\), =1= for \(B\), =-1= for the rest.
+2. Build a forest with =shortest_resistance_forest=. The lower bound needs it.
+3. Start from an \(h\) with the exact values 0 and 1 on \(A\) and \(B\). The
+   other entries may be any finite numbers.
+4. Read =certified= before you use the result. The solver returns =Ok= also
+   when it stops before it meets =rel_tol=.
+
+The default preconditioner, =SpanningTree=, suits rates of activated processes,
+which span many orders of magnitude. On such a network =Jacobi= can use up
+=max_iters= and end with =certified= set to =false=. But =Jacobi= needs fewer
+iterations, and so less time, on dense graphs with uneven conductances and on
+large lattices and random graphs whose conductances have a similar size. The
+table gives the times to =rel_tol= 1e-10 on one core:
+
+| Network | States | Largest over smallest conductance | =Jacobi= (ms) | =SpanningTree= (ms) |
+|---------+--------+-----------------------------------+---------------+---------------------|
+| Every pair of states linked | 1000 | up to \(e^{40}\) | 39 | 524 |
+| Every pair of states linked | 300 | up to \(e^{10}\) | 3.1 | 39 |
+| Random graph, 4 links per state | 20,000 | 1 | 17 | 89 |
+| Cubic lattice | 10,648 | 1 | 23 | 98 |
+| Square lattice | 14,400 | 1 | 88 | 168 |
+
+Both give valid bounds, so you can try =Jacobi= with
+=.with_preconditioner(CapacityPreconditioner::Jacobi)= and read =certified=.
+
+#+begin_src rust
+use rgflux::network::{
+    CapacityNetwork, CapacityPcgConfig, NetworkConfig, RateEdge, build_rate_table,
+    capacity_bracket_f64, shortest_resistance_forest, solve_capacity_pcg,
+};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    // Free energies of four states and of the barriers between them, in k_B T.
+    let free = [0.0_f64, 2.0, 1.0, -1.0];
+    let barriers = [
+        (0, 1, 6.0_f64),
+        (0, 2, 7.0),
+        (1, 2, 4.0),
+        (1, 3, 8.0),
+        (2, 3, 6.5),
+    ];
+    let partition: f64 = free.iter().map(|f| (-f).exp()).sum();
+
+    // k_ij = exp(F_i - G_ij), so p_i k_ij = exp(-G_ij) / Z in both directions.
+    let (mut u, mut v, mut c, mut edges) = (vec![], vec![], vec![], vec![]);
+    for (i, j, barrier) in barriers {
+        u.push(i);
+        v.push(j);
+        c.push((-barrier).exp() / partition);
+        edges.push(RateEdge::new(i, j, (free[i] - barrier).exp())?);
+        edges.push(RateEdge::new(j, i, (free[j] - barrier).exp())?);
+    }
+
+    // From state 0 to state 3.
+    let labels = [0, -1, -1, 1];
+    let network = CapacityNetwork::new(4, &u, &v, &c, &labels);
+    let forest = shortest_resistance_forest(&network)?;
+    let config = CapacityPcgConfig::default().with_rel_tol(1.0e-12);
+    let mut h = [0.0, 0.0, 0.0, 1.0];
+    let result = solve_capacity_pcg(&network, &forest, &mut h, &config)?;
+    assert!(result.certified);
+    assert!(result.bracket.relative_width() <= 1.0e-12);
+
+    // The same flux from the exact committors of the rate table.
+    let table = build_rate_table(4, &edges, &NetworkConfig::default())?;
+    let committors = table.committors(&[0], &[3])?;
+    let weights = table.stationary_distribution()?;
+    let flux: f64 = (1..4)
+        .map(|j| weights[0] * table.rate(0, j) * committors[j])
+        .sum();
+    assert!((flux / result.bracket.hi - 1.0).abs() < 1.0e-12);
+
+    // Any other h gives bounds too. They are only wider.
+    let guess = [0.0, 0.3, 0.4, 1.0];
+    let rough = capacity_bracket_f64(&network, &guess, &forest, true)?;
+    assert!(rough.lo <= result.bracket.lo && result.bracket.hi <= rough.hi);
+    assert!(rough.relative_width() < 0.1);
+    Ok(())
+}
+#+end_src
+
+The bounds do not contain the errors of the rates themselves. The capacity
+never falls when a conductance rises, so solve once with all conductances at
+their lower limits and once at their upper limits to cover those.
+
+For a small network, =star_mesh_capacity_ledger= needs no forest, start vector,
+or tolerance. It removes one state after the other
+@@rst::cite:`rosenNewNetwork1924`@@ and counts its rounding errors. Here a chain
+of 25 links has conductances from 1 down to \(10^{-72}\):
+
+#+begin_src rust
+use rgflux::network::{CapacityNetwork, star_mesh_capacity_ledger};
+
+fn main() -> Result<(), rgflux::FluxError> {
+    let links = 25_usize;
+    let u: Vec<usize> = (0..links).collect();
+    let v: Vec<usize> = (1..=links).collect();
+    let c: Vec<f64> = (0..links).map(|k| 10.0_f64.powi(-3 * k as i32)).collect();
+    let mut labels = vec![-1; links + 1];
+    labels[0] = 1;
+    labels[links] = 0;
+
+    let network = CapacityNetwork::new(labels.len(), &u, &v, &c, &labels);
+    let capacity = star_mesh_capacity_ledger(&network, true)?;
+    // Links in series: the resistances add up.
+    let exact = 1.0 / c.iter().map(|c| 1.0 / c).sum::<f64>();
+    assert!(capacity.lo < exact && exact < capacity.hi);
+    assert!((capacity.hi - capacity.lo) / capacity.lo < 1.0e-13);
+    Ok(())
+}
+#+end_src
+
+Elimination adds edges between the neighbours of each removed state, so on a
+large network with many cycles =solve_capacity_pcg= is the faster of the two.
+
 * Compute a transition rate with direct Forward Flux Sampling (FFS)
 :PROPERTIES:
 :CUSTOM_ID: howto-ffs
@@ -940,7 +1076,7 @@ With the feature =rgpot-session=, =engine::md_session::MdSessionEngine= leaves t
 
 #+begin_src console
 $ cargo add rgflux --features rgpot-session
-$ cargo add rgpot-core@3.8 --features profile
+$ cargo add rgpot-core@4.1 --features profile
 #+end_src
 
 =rgpot= builds the libraries. For =libnblib_engine.so=, run =engines/nblib/build_gromacs.sh PREFIX= in its checkout, which installs GROMACS with the =nblib= API, and configure =rgpot= with ~-Dwith_nblib=enabled -Dnblib_prefix=PREFIX~. That library takes a topology text. To read a GROMACS run input file, configure it with ~-Dnblib_source~ and ~-Dnblib_build~ as well, the source and build trees of that GROMACS. The [[https://rgpot.rgoswami.me/howto/engine-nblib.html][nblib page of rgpot]] has both recipes and the topology format.

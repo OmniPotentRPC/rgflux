@@ -42,17 +42,21 @@ class PatchTableTest(unittest.TestCase):
 
 
 class DuplicateTest(unittest.TestCase):
-    def duplicates(self, name: str) -> list[str]:
-        tree = f"{name} v0.12.1\n\n{name} v0.14.1\n"
+    def duplicates(self, name: str, old: str = "0.12.1") -> list[str]:
+        tree = f"{name} v{old}\n\n{name} v0.14.1\n"
         with mock.patch.object(check_dependency_pins, "cargo", lambda args, cwd: tree):
             return check_duplicates(ROOT, ".", [])
 
     def test_second_copy_is_reported(self) -> None:
-        errors = self.duplicates("rgmin")
-        self.assertTrue(any("more than one copy of rgmin" in e for e in errors), errors)
+        for name in ("eindir-core", "linkcell", "rgmin", "rgsafemath-core"):
+            errors = self.duplicates(name)
+            self.assertTrue(any(f"more than one copy of {name}" in e for e in errors), errors)
 
-    def test_split_crate_may_have_two_copies(self) -> None:
-        self.assertEqual(self.duplicates("rgsafemath-core"), [])
+    def test_only_the_older_release_may_stand_beside(self) -> None:
+        self.assertEqual(self.duplicates("linkcell", "0.9.0"), [])
+        self.assertEqual(self.duplicates("minimage", "0.3.6"), [])
+        self.assertTrue(self.duplicates("linkcell", "0.8.9"))
+        self.assertTrue(self.duplicates("rgmin", "0.9.0"))
 
 
 if __name__ == "__main__":

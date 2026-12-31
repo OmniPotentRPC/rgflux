@@ -1,1 +1,0 @@
-=Cargo.lock= takes =rgsaddle= 3.5.1. The dependency pin check allows two copies of =rgsafemath-core=, because =rgsaddle= 3.5.1 needs 0.14 and =rgmin= 2.2 needs 0.12.

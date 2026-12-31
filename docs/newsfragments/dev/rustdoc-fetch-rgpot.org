@@ -1,1 +1,0 @@
-The =rustdoc= docs task fetches the rgpot sources with =ci/fetch_rgpot_cpp.sh= before it runs =cargo doc=.
