@@ -1,1 +1,0 @@
-The reference, the how-to guide and the explanation cover the network capacity functions, with two examples that run in the tests.

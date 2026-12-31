@@ -1,1 +1,0 @@
-The dependency pin check now has unit tests for a rejected =[patch]= table.

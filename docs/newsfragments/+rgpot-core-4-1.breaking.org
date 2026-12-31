@@ -1,1 +1,0 @@
-rgflux now uses rgmin 2.3, eindir-core 0.8 and rgpot-core 4.1. A program that uses rgflux with its feature =rgpot= together with rgmin 2.3 links again, and =EindirSurface= takes the objectives of rgmin 2.3. An objective built with eindir-core 0.6 no longer fits =EindirSurface=, and a potential of rgpot-core 3 no longer fits =RgpotSurface=.

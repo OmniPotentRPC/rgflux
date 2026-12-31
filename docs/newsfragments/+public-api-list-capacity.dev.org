@@ -1,1 +1,0 @@
-The public API list in =docs/orgmode/reference.org= has the network capacity items of 3.2.0.
