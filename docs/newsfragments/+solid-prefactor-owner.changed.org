@@ -1,3 +1,0 @@
-=rgflux::solid_prefactor= is the module =rgsaddle::solid_prefactor=.
-Callers keep the same paths.
-The types are the types defined by =rgsaddle=.

@@ -1,1 +1,0 @@
-The =policy= check names the two old versions of =bench/pafi/results.json= over 1 MiB in =.github/large-blobs.txt=. A new large file is still refused.

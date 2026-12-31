@@ -55,8 +55,10 @@ class DuplicateTest(unittest.TestCase):
     def test_only_the_older_release_may_stand_beside(self) -> None:
         self.assertEqual(self.duplicates("linkcell", "0.9.0"), [])
         self.assertEqual(self.duplicates("minimage", "0.3.6"), [])
+        self.assertEqual(self.duplicates("rgsafemath-core", "0.20.6"), [])
         self.assertTrue(self.duplicates("linkcell", "0.8.9"))
         self.assertTrue(self.duplicates("rgmin", "0.9.0"))
+        self.assertTrue(self.duplicates("rgsafemath-core", "0.19.0"))
 
 
 if __name__ == "__main__":
