@@ -55,6 +55,11 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    env:
+      # Three feature sets share one target directory. With full debug info it
+      # grows past the disk of the runner. Line tables keep file and line in
+      # backtraces.
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -116,6 +121,9 @@ jobs:
         run: python3 ci/check_dependency_pins.py
       - name: Dependency pin unit tests
         run: python3 -m unittest discover -s ci -p 'test_*.py'
+      - name: Disk space left
+        if: always()
+        run: df -h / && du -sh target
 
   # Tests under `cfg(not(debug_assertions))` are not compiled by the other jobs.
   # Name each test file that has one here: `git grep debug_assertions tests`.
