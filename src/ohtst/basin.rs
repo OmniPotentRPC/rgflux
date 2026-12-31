@@ -427,7 +427,7 @@ pub fn basin_density<S: PointSurface>(
         result = integrate(&knots, ends, kt)?;
     }
 
-    let density = (-result.log_integral).exp();
+    let density = rgsafemath_core::exp_certified(-result.log_integral);
     if !(density.is_finite() && density > 0.0) {
         return Err(SaddleError::NonFinite("basin integral"));
     }
@@ -607,7 +607,10 @@ fn quadrature(
         .collect();
     let tail_reduced: Vec<f64> = tails
         .iter()
-        .map(|&(index, at)| -(spline.primitive(at) - origin) / kt + (kt / f[index].abs()).ln())
+        .map(|&(index, at)| {
+            -(spline.primitive(at) - origin) / kt
+                + rgsafemath_core::ln_certified(kt / f[index].abs())
+        })
         .collect();
     let shift = reduced
         .iter()
@@ -617,9 +620,12 @@ fn quadrature(
     let weights: Vec<f64> = nodes
         .iter()
         .zip(&reduced)
-        .map(|(&(_, w), r)| w * (r - shift).exp())
+        .map(|(&(_, w), r)| w * rgsafemath_core::exp_certified(r - shift))
         .collect();
-    let tail_weights: Vec<f64> = tail_reduced.iter().map(|r| (r - shift).exp()).collect();
+    let tail_weights: Vec<f64> = tail_reduced
+        .iter()
+        .map(|r| rgsafemath_core::exp_certified(r - shift))
+        .collect();
     let total = weights.iter().sum::<f64>() + tail_weights.iter().sum::<f64>();
     if !(total.is_finite() && total > 0.0) {
         return Err(SaddleError::NonFinite("basin integral"));
@@ -631,7 +637,7 @@ fn quadrature(
         tails,
         tail_weights,
         total,
-        log_integral: shift + total.ln(),
+        log_integral: shift + rgsafemath_core::ln_certified(total),
         window: [lo, hi],
     })
 }

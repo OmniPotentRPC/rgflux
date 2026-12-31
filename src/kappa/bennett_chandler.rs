@@ -440,9 +440,10 @@ pub(super) fn estimate_flux_ratio(
     let first_time_se = batch_means(&plateau_slice[..n_first], &sub_cfg)?.standard_error;
     let second_time_se =
         batch_means(&plateau_slice[(win_len - n_second)..], &sub_cfg)?.standard_error;
-    let total_se = first_time_se
-        .hypot(second_time_se)
-        .hypot(shift_est.standard_error);
+    let total_se = rgsafemath_core::hypot_certified(
+        rgsafemath_core::hypot_certified(first_time_se, second_time_se),
+        shift_est.standard_error,
+    );
 
     let z_score = if diff <= SERIES_FLAT_TOL * scale {
         0.0

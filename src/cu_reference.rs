@@ -410,8 +410,8 @@ fn mobility_at(published: &PublishedMobility, temperature_k: f64) -> Result<f64,
             "Cu comparison temperature must be finite and positive",
         ));
     }
-    let mobility =
-        published.m0_a2_per_ps * (-published.qm_ev / (BOLTZMANN_EV_PER_K * temperature_k)).exp();
+    let mobility = published.m0_a2_per_ps
+        * rgsafemath_core::exp_certified(-published.qm_ev / (BOLTZMANN_EV_PER_K * temperature_k));
     if mobility.is_finite() {
         Ok(mobility)
     } else {

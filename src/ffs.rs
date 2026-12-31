@@ -531,10 +531,11 @@ pub fn forward_flux_rate_from_counts(
     let (standard_error, lower, upper) = if log_rate_variance.is_finite() {
         let spread = log_rate_variance.sqrt();
         if rate > 0.0 {
+            let ln_rate = rgsafemath_core::ln_certified(rate);
             (
                 rate * spread,
-                (rate.ln() - LOG_NORMAL_95 * spread).exp(),
-                (rate.ln() + LOG_NORMAL_95 * spread).exp(),
+                rgsafemath_core::exp_certified(ln_rate - LOG_NORMAL_95 * spread),
+                rgsafemath_core::exp_certified(ln_rate + LOG_NORMAL_95 * spread),
             )
         } else {
             (rate * spread, 0.0, f64::INFINITY)

@@ -113,6 +113,8 @@
 //!   <https://doi.org/10.1103/PhysRevMaterials.5.043603>
 
 #![deny(missing_docs)]
+#![cfg_attr(not(test), deny(clippy::disallowed_methods))]
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 #[macro_use]
 mod config;

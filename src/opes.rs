@@ -551,11 +551,12 @@ impl OpesMultithermal {
         let mut sum = 0.0_f64;
         let mut der_sum = 0.0_f64;
         for (d, df) in self.der.iter().zip(&self.delta_f) {
-            let add = (-(d * energy) + df / self.kbt - diff_max).exp();
+            let add = rgsafemath_core::exp_certified(-(d * energy) + df / self.kbt - diff_max);
             sum += add;
             der_sum -= d * add;
         }
-        let bias = -self.kbt * (diff_max + (sum / self.delta_f.len() as f64).ln());
+        let bias =
+            -self.kbt * (diff_max + rgsafemath_core::ln_certified(sum / self.delta_f.len() as f64));
         let force = self.kbt * der_sum / sum;
         if !bias.is_finite() || !force.is_finite() {
             return Err(FluxError::NonFinite("OPES bias"));
@@ -639,14 +640,21 @@ impl OpesMultithermal {
         let kbt = self.kbt;
         let mut delta_f: Vec<f64> = der.iter().map(|d| kbt * (d * obs[0])).collect();
         for (t, &energy) in obs.iter().enumerate().skip(1) {
-            let ln_t = (t as f64).ln();
-            let shrink = (-1.0 / (1.0 + t as f64)).ln_1p();
+            let ln_t = rgsafemath_core::ln_certified(t as f64);
+            let shrink = rgsafemath_core::ln1p_certified(-1.0 / (1.0 + t as f64));
             for (df, d) in delta_f.iter_mut().zip(&der) {
                 let diff = -(d * energy) + *df / kbt - ln_t;
                 if diff > 0.0 {
-                    *df -= kbt * (diff + (-diff).exp().ln_1p() + shrink);
+                    *df -= kbt
+                        * (diff
+                            + rgsafemath_core::ln1p_certified(rgsafemath_core::exp_certified(
+                                -diff,
+                            ))
+                            + shrink);
                 } else {
-                    *df -= kbt * (diff.exp().ln_1p() + shrink);
+                    *df -= kbt
+                        * (rgsafemath_core::ln1p_certified(rgsafemath_core::exp_certified(diff))
+                            + shrink);
                 }
             }
         }
@@ -669,14 +677,15 @@ impl OpesMultithermal {
             "OPES update counter overflows u64",
         ))?;
         let kbt = self.kbt;
-        let ln_prev = (counter as f64 - 1.0).ln();
+        let ln_prev = rgsafemath_core::ln_certified(counter as f64 - 1.0);
         let arg = (bias - self.rct) / kbt - ln_prev;
         let increment = if arg > 0.0 {
-            kbt * (arg + (-arg).exp().ln_1p())
+            kbt * (arg + rgsafemath_core::ln1p_certified(rgsafemath_core::exp_certified(-arg)))
         } else {
-            kbt * arg.exp().ln_1p()
+            kbt * rgsafemath_core::ln1p_certified(rgsafemath_core::exp_certified(arg))
         };
-        let rct = self.rct + (increment + kbt * (-1.0 / counter as f64).ln_1p());
+        let rct =
+            self.rct + (increment + kbt * rgsafemath_core::ln1p_certified(-1.0 / counter as f64));
         if !rct.is_finite() {
             return Err(FluxError::NonFinite("OPES updated rct"));
         }
@@ -687,9 +696,16 @@ impl OpesMultithermal {
             .map(|(&df, d)| {
                 let diff = -(d * energy) + (bias - self.rct + df) / kbt - ln_prev;
                 if diff > 0.0 {
-                    df + (increment - kbt * (diff + (-diff).exp().ln_1p()))
+                    df + (increment
+                        - kbt
+                            * (diff
+                                + rgsafemath_core::ln1p_certified(rgsafemath_core::exp_certified(
+                                    -diff,
+                                ))))
                 } else {
-                    df + (increment - kbt * diff.exp().ln_1p())
+                    df + (increment
+                        - kbt
+                            * rgsafemath_core::ln1p_certified(rgsafemath_core::exp_certified(diff)))
                 }
             })
             .collect();
@@ -1153,9 +1169,15 @@ fn ladder_steps(
                     "geometric OPES spacing needs positive inverse temperatures",
                 ));
             }
-            let (ln_lo, ln_hi) = (lo.ln(), hi.ln());
+            let (ln_lo, ln_hi) = (
+                rgsafemath_core::ln_certified(lo),
+                rgsafemath_core::ln_certified(hi),
+            );
             (0..steps)
-                .map(|k| (ln_lo + k as f64 * (ln_hi - ln_lo) / last).exp() - shift)
+                .map(|k| {
+                    rgsafemath_core::exp_certified(ln_lo + k as f64 * (ln_hi - ln_lo) / last)
+                        - shift
+                })
                 .collect()
         }
         TemperatureSpacing::LinearInverse => (0..steps)
@@ -1222,7 +1244,7 @@ fn neff_fraction(delta: f64, obs: &[f64]) -> f64 {
     let mut sum_w = 0.0_f64;
     let mut sum_w2 = 0.0_f64;
     for &u in obs {
-        let w = (-delta * (u - shift)).exp();
+        let w = rgsafemath_core::exp_certified(-delta * (u - shift));
         sum_w += w;
         sum_w2 += w * w;
     }
@@ -1841,7 +1863,7 @@ impl MultithermalReweighting {
         let max = weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let mut sum = 0.0_f64;
         for w in weights.iter_mut() {
-            *w = (*w - max).exp();
+            *w = rgsafemath_core::exp_certified(*w - max);
             sum += *w;
         }
         for w in weights.iter_mut() {

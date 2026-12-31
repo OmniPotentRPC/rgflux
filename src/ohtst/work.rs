@@ -661,8 +661,8 @@ fn bennett(forward: &[f64], reverse: &[f64]) -> Result<(f64, f64), SaddleError> 
         ));
     }
     let (nf, nr) = (forward.len() as f64, reverse.len() as f64);
-    let m = (nf / nr).ln();
-    let fermi = |x: f64| 1.0 / (1.0 + x.exp());
+    let m = rgsafemath_core::ln_certified(nf / nr);
+    let fermi = |x: f64| 1.0 / (1.0 + rgsafemath_core::exp_certified(x));
     let balance = |df: f64| -> f64 {
         let left: f64 = forward.iter().map(|w| fermi(m + w - df)).sum();
         let right: f64 = reverse.iter().map(|w| fermi(-m + w + df)).sum();

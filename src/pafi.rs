@@ -1856,7 +1856,7 @@ const DERIVATIVE_WINDOW: usize = 5;
 /// displacement vector, so a translation of every coordinate leaves the
 /// step, and therefore the Hessian product, unchanged.
 fn hessian_displacement_fraction() -> f64 {
-    f64::EPSILON.cbrt()
+    rgsafemath_core::cbrt_certified(f64::EPSILON)
 }
 
 /// Eigenvalues no larger than this fraction of `1 +` the stiffest curvature
@@ -1920,7 +1920,7 @@ fn checked_exp(log_value: f64, context: &'static str) -> Result<f64, FluxError> 
     if !log_value.is_finite() {
         return Err(FluxError::NonFinite(context));
     }
-    let value = log_value.exp();
+    let value = rgsafemath_core::exp_certified(log_value);
     if !value.is_finite() {
         return Err(FluxError::NonFinite(context));
     }
@@ -1928,7 +1928,7 @@ fn checked_exp(log_value: f64, context: &'static str) -> Result<f64, FluxError> 
 }
 
 fn finite_exponential(log_value: f64) -> Option<f64> {
-    let value = log_value.exp();
+    let value = rgsafemath_core::exp_certified(log_value);
     (value.is_finite() && value > 0.0).then_some(value)
 }
 
@@ -1965,7 +1965,7 @@ fn lagrange_derivative_weights(nodes: &[f64], at: usize) -> Result<Vec<f64>, Flu
                 if !gap.is_finite() || gap == 0.0 {
                     return Err(FluxError::NonFinite("PAFI Lagrange derivative weight"));
                 }
-                log_magnitude -= gap.abs().ln();
+                log_magnitude -= rgsafemath_core::ln_certified(gap.abs());
                 if gap.is_sign_negative() {
                     negative = !negative;
                 }
@@ -1974,7 +1974,7 @@ fn lagrange_derivative_weights(nodes: &[f64], at: usize) -> Result<Vec<f64>, Flu
                     if !span.is_finite() || span == 0.0 {
                         return Err(FluxError::NonFinite("PAFI Lagrange derivative weight"));
                     }
-                    log_magnitude += span.abs().ln();
+                    log_magnitude += rgsafemath_core::ln_certified(span.abs());
                     if span.is_sign_negative() {
                         negative = !negative;
                     }
@@ -2639,8 +2639,8 @@ fn reactant_log_partition_and_sensitivity_weighted(
     let mut scaled_numerator = vec![0.0_f64; n];
     for i in 1..=dividing {
         let ds = arc_lengths[i] - arc_lengths[i - 1];
-        let left_exp = (-free_energy[i - 1] / kbt - exponent_shift).exp();
-        let right_exp = (-free_energy[i] / kbt - exponent_shift).exp();
+        let left_exp = rgsafemath_core::exp_certified(-free_energy[i - 1] / kbt - exponent_shift);
+        let right_exp = rgsafemath_core::exp_certified(-free_energy[i] / kbt - exponent_shift);
         let left_weight = 0.5 * ds * psi_at(i - 1) * left_exp;
         let right_weight = 0.5 * ds * psi_at(i) * right_exp;
         scaled_half_partition += left_weight + right_weight;
@@ -2653,7 +2653,8 @@ fn reactant_log_partition_and_sensitivity_weighted(
         ));
     }
 
-    let reactant_log_partition = LN_2 + exponent_shift + scaled_half_partition.ln();
+    let reactant_log_partition =
+        LN_2 + exponent_shift + rgsafemath_core::ln_certified(scaled_half_partition);
     if !reactant_log_partition.is_finite() {
         return Err(FluxError::NonFinite("PAFI reactant log partition"));
     }
@@ -2693,7 +2694,7 @@ fn ln_abs_product(left: f64, right: f64) -> f64 {
     if left == 0.0 || right == 0.0 {
         f64::NEG_INFINITY
     } else if left.is_finite() && right.is_finite() {
-        left.abs().ln() + right.abs().ln()
+        rgsafemath_core::ln_certified(left.abs()) + rgsafemath_core::ln_certified(right.abs())
     } else {
         f64::NAN
     }
@@ -2723,9 +2724,9 @@ fn ln_euclidean_norm(ln_abs_terms: &[f64]) -> f64 {
     }
     let mut scaled_sum = 0.0_f64;
     for &ln_abs in ln_abs_terms {
-        scaled_sum += (ln_abs + ln_abs - max_log_square).exp();
+        scaled_sum += rgsafemath_core::exp_certified(ln_abs + ln_abs - max_log_square);
     }
-    0.5 * (max_log_square + scaled_sum.ln())
+    0.5 * (max_log_square + rgsafemath_core::ln_certified(scaled_sum))
 }
 
 /// `sqrt(sum (weight_i * sigma_i)^2)` without forming the squares.
@@ -2744,7 +2745,7 @@ fn linear_euclidean_norm(weights: &[f64], sigmas: &[f64]) -> f64 {
     if ln_norm == f64::NEG_INFINITY {
         0.0
     } else {
-        ln_norm.exp()
+        rgsafemath_core::exp_certified(ln_norm)
     }
 }
 
@@ -2757,7 +2758,7 @@ fn linear_rate_error(log_rate: f64, ln_sigma: f64) -> Option<f64> {
     if ln_sigma == f64::NEG_INFINITY && log_rate.is_finite() {
         return Some(0.0);
     }
-    let error = (log_rate + ln_sigma).exp();
+    let error = rgsafemath_core::exp_certified(log_rate + ln_sigma);
     if error.is_finite() { Some(error) } else { None }
 }
 
@@ -2843,7 +2844,11 @@ fn integrate_profile_with_metric(
             if !mk.is_finite() || mk <= 0.0 || !sk.is_finite() || sk < 0.0 {
                 return Err(FluxError::NonFinite("PAFI plane metric weight mean"));
             }
-            let offset = if k == 0 { 0.0 } else { -kbt * (mk / m0).ln() };
+            let offset = if k == 0 {
+                0.0
+            } else {
+                -kbt * rgsafemath_core::ln_certified(mk / m0)
+            };
             let err = kbt * (sk / mk);
             if !offset.is_finite() || !err.is_finite() {
                 return Err(FluxError::NonFinite("PAFI metric free-energy offset"));
@@ -2887,10 +2892,15 @@ fn integrate_profile_with_metric(
         .iter()
         .enumerate()
         .map(|(k, weights)| {
-            let force_se = linear_euclidean_norm(weights, gradient_errors)
-                .hypot((force_free_energy[k] - lower[k]).abs());
+            let force_se = rgsafemath_core::hypot_certified(
+                linear_euclidean_norm(weights, gradient_errors),
+                (force_free_energy[k] - lower[k]).abs(),
+            );
             if has_metric_variation && k > 0 {
-                force_se.hypot(metric_errors[k].hypot(metric_errors[0]))
+                rgsafemath_core::hypot_certified(
+                    force_se,
+                    rgsafemath_core::hypot_certified(metric_errors[k], metric_errors[0]),
+                )
             } else {
                 force_se
             }
@@ -2923,10 +2933,15 @@ fn integrate_profile_with_metric(
     } else {
         barrier
     };
-    let base_barrier_error = linear_euclidean_norm(&dividing.weights, gradient_errors)
-        .hypot((force_barrier - lower_barrier).abs());
+    let base_barrier_error = rgsafemath_core::hypot_certified(
+        linear_euclidean_norm(&dividing.weights, gradient_errors),
+        (force_barrier - lower_barrier).abs(),
+    );
     let barrier_error = if has_metric_variation && dividing.index > 0 {
-        base_barrier_error.hypot(metric_errors[dividing.index].hypot(metric_errors[0]))
+        rgsafemath_core::hypot_certified(
+            base_barrier_error,
+            rgsafemath_core::hypot_certified(metric_errors[dividing.index], metric_errors[0]),
+        )
     } else {
         base_barrier_error
     };
@@ -2972,7 +2987,8 @@ fn integrate_profile_with_metric(
             kbt,
         )?;
     let reactant_partition = finite_exponential(reactant_log_partition);
-    let normalized_log_rate = 0.5 * (kbt / TAU).ln() - barrier / kbt - reactant_log_partition;
+    let normalized_log_rate =
+        0.5 * rgsafemath_core::ln_certified(kbt / TAU) - barrier / kbt - reactant_log_partition;
     if !normalized_log_rate.is_finite() {
         return Err(FluxError::InvalidConfig(
             "PAFI normalized log rate must be finite",
@@ -4633,7 +4649,7 @@ pub fn estimate_spectral_tail_with_errors(
     let mut lobatto_forces = vec![0.0_f64; p + 1];
     for (j, slot) in lobatto_forces.iter_mut().enumerate() {
         let theta_j = ((p - j) as f64) * PI / p_f64;
-        let x_j = theta_j.cos();
+        let x_j = rgsafemath_core::cos_certified(theta_j);
         let s_j = (s0 + 0.5 * total_length * (1.0 + x_j)).clamp(s0, s_end);
         *slot = eval_hermite_1d(arc_lengths, gradients, &slopes, s_j);
     }
@@ -4645,7 +4661,7 @@ pub fn estimate_spectral_tail_with_errors(
         for (j, &f_val) in lobatto_forces.iter().enumerate() {
             let gamma_j = if j == 0 || j == p { 2.0 } else { 1.0 };
             let theta_j = ((p - j) as f64) * PI / p_f64;
-            sum += (f_val / gamma_j) * ((m as f64) * theta_j).cos();
+            sum += (f_val / gamma_j) * rgsafemath_core::cos_certified((m as f64) * theta_j);
         }
         *coeff = (2.0 / (p_f64 * gamma_m)) * sum;
     }
@@ -5122,7 +5138,7 @@ pub fn pafi_profile_adaptive<E: DynamicsEngine + ?Sized>(
                     let m0 = means[0];
                     for (k, f) in free_energy.iter_mut().enumerate() {
                         if k > 0 {
-                            *f += -kbt * (means[k] / m0).ln();
+                            *f += -kbt * rgsafemath_core::ln_certified(means[k] / m0);
                         }
                     }
                 }

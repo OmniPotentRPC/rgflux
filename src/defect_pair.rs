@@ -163,11 +163,11 @@ fn boltzmann_factor(energy: f64, thermal: f64) -> f64 {
     }
     let argument = energy / thermal;
     if argument > 80.0 {
-        80.0_f64.exp()
+        rgsafemath_core::exp_certified(80.0)
     } else if argument < -80.0 {
         0.0
     } else {
-        argument.exp()
+        rgsafemath_core::exp_certified(argument)
     }
 }
 
@@ -609,7 +609,7 @@ pub fn periodic_capture_log_likelihood(
                     } else {
                         late
                     };
-                    p.max(1.0e-300).ln()
+                    rgsafemath_core::ln_certified(p.max(1.0e-300))
                 })
                 .collect()
         })
@@ -668,7 +668,7 @@ pub fn periodic_sink_rate(
     if !(previous > 0.0 && early_mean > previous) {
         return Err(SaddleError::NonFinite("periodic sink decay"));
     }
-    let decay = (early_mean / previous).ln() / (clock - early_clock);
+    let decay = rgsafemath_core::ln_certified(early_mean / previous) / (clock - early_clock);
     integral += previous / decay;
     Ok(PeriodicSinkRate {
         decay: volume * decay,
@@ -1637,7 +1637,7 @@ fn harmonic_rates<S: PointSurface>(
     };
     let d_f_harmonic = match (nu, vineyard) {
         (Some(nu), Some(vineyard)) if vineyard > 0.0 && nu > 0.0 => {
-            Some(d_e0 - thermal * (vineyard / nu).ln())
+            Some(d_e0 - thermal * rgsafemath_core::ln_certified(vineyard / nu))
         }
         _ => None,
     };
@@ -2967,14 +2967,14 @@ fn vineyard_frequency(
             "the saddle product is not shorter than the minimum product".into(),
         ));
     }
-    let mut log_ratio = 0.0;
+    let mut log_ratio = rgsafemath_core::ReproAcc::new();
     for lambda in min_lambda {
         if !(lambda.is_finite() && *lambda > 0.0) {
             return Err(SaddleError::Invalid(
                 "minimum eigenvalues in the Vineyard product must be positive".into(),
             ));
         }
-        log_ratio += 0.5 * lambda.ln();
+        log_ratio.add(0.5 * rgsafemath_core::ln_certified(*lambda));
     }
     for lambda in sad_lambda {
         if !(lambda.is_finite() && *lambda > 0.0) {
@@ -2982,12 +2982,13 @@ fn vineyard_frequency(
                 "saddle eigenvalues in the Vineyard product must be positive".into(),
             ));
         }
-        log_ratio -= 0.5 * lambda.ln();
+        log_ratio.add(-0.5 * rgsafemath_core::ln_certified(*lambda));
     }
     let extra = (min_lambda.len() - sad_lambda.len()) as f64;
-    log_ratio -= 0.5 * extra * mass.ln();
-    log_ratio -= extra * (2.0 * std::f64::consts::PI).ln();
-    let frequency = log_ratio.exp() * angular.powf(extra);
+    log_ratio.add(-0.5 * extra * rgsafemath_core::ln_certified(mass));
+    log_ratio.add(-extra * rgsafemath_core::ln_certified(2.0 * std::f64::consts::PI));
+    let frequency = rgsafemath_core::exp_certified(log_ratio.sum())
+        * rgsafemath_core::pow_certified(angular, extra);
     if !frequency.is_finite() || frequency <= 0.0 {
         return Err(SaddleError::NonFinite("Vineyard prefactor"));
     }
@@ -3014,7 +3015,7 @@ fn arrhenius(prefactor: f64, barrier: f64, thermal: f64) -> f64 {
     if exponent < -700.0 {
         0.0
     } else {
-        prefactor * exponent.exp()
+        prefactor * rgsafemath_core::exp_certified(exponent)
     }
 }
 

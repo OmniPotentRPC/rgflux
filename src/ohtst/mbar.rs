@@ -56,7 +56,7 @@ pub(crate) fn mbar(
         return Err(SaddleError::NonFinite("MBAR reduced potential"));
     }
     let n: Array1<f64> = counts.iter().map(|&c| c as f64).collect();
-    let log_n = n.mapv(f64::ln);
+    let log_n = n.mapv(rgsafemath_core::ln_certified);
     let mut f = Array1::from_iter(initial.iter().map(|x| x - initial[0]));
     if !f.iter().all(|v| v.is_finite()) {
         f.fill(0.0);
@@ -151,15 +151,15 @@ fn evaluate(u: &Array2<f64>, log_n: &Array1<f64>, f: &Array1<f64>) -> (f64, Arra
         let sum: f64 = row
             .iter()
             .zip(log_n.iter().zip(f.iter()))
-            .map(|(u, (ln, f))| (ln + f - u - largest).exp())
+            .map(|(u, (ln, f))| rgsafemath_core::exp_certified(ln + f - u - largest))
             .sum();
-        let log_denominator = largest + sum.ln();
+        let log_denominator = largest + rgsafemath_core::ln_certified(sum);
         total += log_denominator;
         for ((o, u), f) in out.iter_mut().zip(row.iter()).zip(f.iter()) {
-            *o = (f - u - log_denominator).exp();
+            *o = rgsafemath_core::exp_certified(f - u - log_denominator);
         }
     }
-    let counts = log_n.mapv(f64::exp);
+    let counts = log_n.mapv(rgsafemath_core::exp_certified);
     (total - counts.dot(f), w)
 }
 
@@ -175,7 +175,10 @@ pub(crate) fn pair_overlap(forward: &[f64], reverse: &[f64], difference: f64) ->
     for (i, w) in reverse.iter().enumerate() {
         u[(na + i, 0)] = *w;
     }
-    let log_n = Array1::from(vec![(na as f64).ln(), (nb as f64).ln()]);
+    let log_n = Array1::from(vec![
+        rgsafemath_core::ln_certified(na as f64),
+        rgsafemath_core::ln_certified(nb as f64),
+    ]);
     let (_, weights) = evaluate(&u, &log_n, &Array1::from(vec![0.0, difference]));
     weights.column(0).dot(&weights.column(1)) * nb as f64
 }

@@ -334,7 +334,11 @@ impl Change {
         };
         let l = inverse_root.dot(&m_root).dot(&inverse_root);
         let (values, _) = exact_eigh(l.view())?;
-        size += 2.0 * values.iter().map(|x| x.ln().powi(2)).sum::<f64>();
+        size += 2.0
+            * values
+                .iter()
+                .map(|x| rgsafemath_core::ln_certified(*x).powi(2))
+                .sum::<f64>();
         Ok(Some(Self {
             from: mean_a,
             to: mean_b,
@@ -430,7 +434,10 @@ impl Affine {
             basis: change.basis,
             forward: scaled(&|x| weight * x),
             backward: scaled(&|x| 1.0 / (1.0 + weight * x) - 1.0),
-            log_det: values.iter().map(|x| (1.0 + weight * x).ln()).sum(),
+            log_det: values
+                .iter()
+                .map(|x| rgsafemath_core::ln_certified(1.0 + weight * x))
+                .sum(),
             weight,
         })
     }
@@ -548,14 +555,17 @@ fn roots(s: &Array2<f64>) -> Result<Option<(Array2<f64>, Array2<f64>, f64)>, Sad
     let scaled = |power: f64| {
         let mut out = vectors.clone();
         for (mut column, &x) in out.columns_mut().into_iter().zip(values.iter()) {
-            column *= x.powf(power);
+            column *= rgsafemath_core::pow_certified(x, power);
         }
         out.dot(&vectors.t())
     };
     Ok(Some((
         scaled(0.5),
         scaled(-0.5),
-        values.iter().map(|x| x.ln()).sum(),
+        values
+            .iter()
+            .map(|x| rgsafemath_core::ln_certified(*x))
+            .sum(),
     )))
 }
 

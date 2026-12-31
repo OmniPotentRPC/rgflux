@@ -183,7 +183,7 @@ impl AnharmonicCorrection {
     /// `ln(k / k_HTST)` of the plane fixed at the saddle to first order,
     /// `(A‡ - A_R) kT`, and its error.
     pub fn fixed_log_ratio(&self, kt: f64) -> (f64, f64) {
-        let error = self.saddle_error.hypot(self.reactant_error);
+        let error = rgsafemath_core::hypot_certified(self.saddle_error, self.reactant_error);
         ((self.saddle - self.reactant) * kt, error * kt)
     }
 
@@ -277,7 +277,7 @@ pub fn anharmonic_correction<S: PointSurface>(
         slope_error,
         curvature,
         coefficient: saddle_value - reactant - slope * slope / (8.0 * curvature),
-        coefficient_error: plane_error.hypot(reactant_error),
+        coefficient_error: rgsafemath_core::hypot_certified(plane_error, reactant_error),
         evaluations,
     })
 }
@@ -511,14 +511,14 @@ fn tridiagonal_eigh(diagonal: &[f64], off: &[f64]) -> Result<(Vec<f64>, Vec<f64>
                 ));
             }
             let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
+            let mut r = rgsafemath_core::hypot_certified(g, 1.0);
             g = d[last] - d[l] + e[l] / (g + r.copysign(g));
             let (mut s, mut c, mut p) = (1.0, 1.0, 0.0);
             let mut deflated = false;
             for i in (l..last).rev() {
                 let f = s * e[i];
                 let b = c * e[i];
-                r = f.hypot(g);
+                r = rgsafemath_core::hypot_certified(f, g);
                 e[i + 1] = r;
                 if r == 0.0 {
                     d[i + 1] -= p;

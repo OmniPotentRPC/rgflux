@@ -294,19 +294,21 @@ impl Leg {
             return Ok(self.to.clone());
         }
         let theta = s * self.angle;
+        let (sin_theta, cos_theta) = rgsafemath_core::sincos_certified(theta);
         Hyperplane::new(
             &self.from.point() + &(&self.dp * s),
-            &self.from.normal() * theta.cos() + &self.w * theta.sin(),
+            &self.from.normal() * cos_theta + &self.w * sin_theta,
         )
     }
 
     fn tangent(&self, s: f64) -> Array1<f64> {
         let n = self.dp.len();
         let theta = s * self.angle;
+        let (sin_theta, cos_theta) = rgsafemath_core::sincos_certified(theta);
         let mut t = Array1::zeros(2 * n);
         t.slice_mut(s![..n]).assign(&self.dp);
         t.slice_mut(s![n..])
-            .assign(&((&self.w * theta.cos() - &self.from.normal() * theta.sin()) * self.angle));
+            .assign(&((&self.w * cos_theta - &self.from.normal() * sin_theta) * self.angle));
         t
     }
 }

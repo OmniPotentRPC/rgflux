@@ -503,7 +503,9 @@ fn string_step(
             }
             let angle = checked_unit_angle(plane.normal(), planes[neighbor].normal(), plane.dim())?;
             let rotation_distance = scale * angle;
-            if 2.0 * (0.5 * angle).sin().powi(2) > normal_roundoff && rotation_distance > 0.0 {
+            if 2.0 * rgsafemath_core::sin_certified(0.5 * angle).powi(2) > normal_roundoff
+                && rotation_distance > 0.0
+            {
                 let change = &neighbor_gradient.slice(s![1..]) - &gradient.slice(s![1..]);
                 let secant = change.dot(&change).sqrt() / rotation_distance;
                 if secant.is_finite() && secant > rotation_curvature {
@@ -824,14 +826,14 @@ fn interpolate_plane(
                 "adaptive OH-TST cannot interpolate antiparallel normals".into(),
             ));
         }
-        let sine = angle.sin();
+        let sine = rgsafemath_core::sin_certified(angle);
         if !sine.is_finite() || sine == 0.0 {
             return Err(SaddleError::Invalid(
                 "adaptive OH-TST cannot interpolate antiparallel normals".into(),
             ));
         }
-        let w0 = ((1.0 - fraction) * angle).sin() / sine;
-        let w1 = (fraction * angle).sin() / sine;
+        let w0 = rgsafemath_core::sin_certified((1.0 - fraction) * angle) / sine;
+        let w1 = rgsafemath_core::sin_certified(fraction * angle) / sine;
         &from.normal() * w0 + &to.normal() * w1
     };
     Hyperplane::new(point, normal)
@@ -961,10 +963,13 @@ fn refine_edge<E: HyperplaneSampler>(
         let coarse = 0.5 * (from + to);
         let fine = 0.5 * (from_half + middle_left + middle_right + to_half);
         let sampled = 0.5
-            * from_half_error
-                .hypot(middle_left_error)
-                .hypot(middle_right_error)
-                .hypot(to_half_error);
+            * rgsafemath_core::hypot_certified(
+                rgsafemath_core::hypot_certified(
+                    rgsafemath_core::hypot_certified(from_half_error, middle_left_error),
+                    middle_right_error,
+                ),
+                to_half_error,
+            );
         (fine - coarse).abs() > sampled / family_error.sqrt() + quadrature_budget
     };
     if !should_insert {
@@ -1044,7 +1049,10 @@ fn quadrature_gap(
         .map(|&index| samples[index].clone())
         .collect();
     let coarse = integrate_barrier(&coarse_planes, &coarse_samples)?;
-    Ok(((full.0 - coarse.0).abs(), full.1.hypot(coarse.1)))
+    Ok((
+        (full.0 - coarse.0).abs(),
+        rgsafemath_core::hypot_certified(full.1, coarse.1),
+    ))
 }
 
 fn integrate_barrier(
@@ -1183,7 +1191,7 @@ fn orientation_sensitivity(
         probed[index] = Hyperplane::new(point, normal)?;
         let (probed_barrier, _) = integrate_barrier(&probed, samples)?;
         let change = (probed_barrier - barrier).abs();
-        accumulated = accumulated.hypot(change);
+        accumulated = rgsafemath_core::hypot_certified(accumulated, change);
     }
     if accumulated.is_finite() {
         Ok(accumulated)
@@ -1317,7 +1325,7 @@ fn resolve_measured_quadrature<E: HyperplaneSampler>(
         let (coarse_barrier, coarse_error) = integrate_barrier(&planes, &samples)?;
         let (fine_barrier, fine_error) = integrate_barrier(&fine_planes, &fine_samples)?;
         let gap = (fine_barrier - coarse_barrier).abs();
-        let gap_error = coarse_error.hypot(fine_error);
+        let gap_error = rgsafemath_core::hypot_certified(coarse_error, fine_error);
         planes = fine_planes;
         samples = fine_samples;
         if gap <= target || gap <= multiple * gap_error {
@@ -1390,9 +1398,10 @@ fn profile_from_samples(
     // for the same samples. Their difference is the quadrature discrepancy;
     // the doubled-grid gap is the truncation piece.
     let quadrature_error = gap.max(offset_gap).max(roundoff_floor);
-    let barrier_error = sampled_barrier_error
-        .hypot(geometry_error)
-        .hypot(quadrature_error);
+    let barrier_error = rgsafemath_core::hypot_certified(
+        rgsafemath_core::hypot_certified(sampled_barrier_error, geometry_error),
+        quadrature_error,
+    );
     if !(barrier.is_finite()
         && barrier_error.is_finite()
         && free_energy.iter().all(|value| value.is_finite())
@@ -1492,10 +1501,11 @@ fn rate_from_profile<D: PlaneDensity + ?Sized>(
         ));
     }
     let flux = (thermal / TAU).sqrt();
-    let log_rate = flux.ln() + value.ln() - profile.barrier / thermal;
+    let log_rate = rgsafemath_core::ln_certified(flux) + rgsafemath_core::ln_certified(value)
+        - profile.barrier / thermal;
     let log_rate_error =
         ((value_error / value).powi(2) + (profile.barrier_error / thermal).powi(2)).sqrt();
-    let rate = log_rate.exp();
+    let rate = rgsafemath_core::exp_certified(log_rate);
     if !(rate.is_finite() && log_rate.is_finite() && log_rate_error.is_finite()) {
         return Err(SaddleError::NonFinite("adaptive OH-TST rate"));
     }
