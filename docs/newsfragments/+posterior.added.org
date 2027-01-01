@@ -1,0 +1,7 @@
+The new =posterior= module samples a force surface with the =eindir-sample= crate.
+=sample_surface= takes one start, a temperature, a =SamplePlan=, a chain count and a seed.
+The first chain starts at that point, and each later chain starts nearby.
+=sample_surface_from= takes one start for each chain.
+A start that is not finite is an error.
+=SurfaceTarget= and the sampler types it needs are exported from the crate root.
+=FluxError= implements =From<eindir_sample::Error>=.

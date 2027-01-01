@@ -1,0 +1,3 @@
+=BalanceTest.p_value= is 0 when the chi-square statistic overflows to infinity.
+With three or more degrees of freedom it was 1.
+A NaN statistic gives a NaN =p_value=, where it gave 1.

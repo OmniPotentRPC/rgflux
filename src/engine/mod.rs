@@ -719,6 +719,22 @@ pub(crate) fn rattle_velocities_in_place(
     }
 }
 
+pub(crate) struct PairedNormal<'a> {
+    pub(crate) rng: &'a mut StdRng,
+    pub(crate) spare: Option<f64>,
+}
+
+impl eindir_sample::UnitNormal for PairedNormal<'_> {
+    fn unit_normal(&mut self) -> f64 {
+        if let Some(spare) = self.spare.take() {
+            return spare;
+        }
+        let (left, right) = box_muller_pair(self.rng);
+        self.spare = Some(right);
+        left
+    }
+}
+
 pub(crate) fn box_muller_pair(rng: &mut StdRng) -> (f64, f64) {
     let u1 = 1.0 - rng.random::<f64>();
     let u2 = rng.random::<f64>();

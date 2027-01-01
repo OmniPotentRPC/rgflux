@@ -3,7 +3,7 @@
 
 * Install
 
-=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.91.1. =cargo add rgflux= installs the crates.io release. A git install pins a commit with =--rev <commit>= so Cargo does not resolve the default branch @@rst::cite:`goswamiEfficientExploration2025`@@:
+=rgflux= is a Rust library with edition 2024 and a minimum supported Rust version of 1.91.1. =cargo add rgflux= installs the crates.io release. A git install pins a commit with =--rev <commit>= so Cargo fetches that exact revision instead of tracking the default branch @@rst::cite:`goswamiEfficientExploration2025`@@:
 
 #+begin_src console
 $ cargo add rgflux
@@ -107,7 +107,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 * Next steps
 
-- @@rst::doc:`How-to guides <howto>`@@: worked examples for constrained hyperplane sampling, Forward Flux Sampling, PAFI, and engine-coupled Bennett-Chandler shooting; the OH-TST, surface-PAFI and defect-pair guides are listed under /Rate-method guides/ on the front page.
+- @@rst::doc:`How-to guides <howto>`@@: worked examples for constrained hyperplane sampling, Forward Flux Sampling, projected average force integration (PAFI), and engine-coupled Bennett-Chandler shooting; the OH-TST, surface-PAFI and defect-pair guides are listed under /Rate-method guides/ on the front page.
 - @@rst::doc:`Reference <reference>`@@: complete module, type, configuration field, error variant, and C ABI session reference.
 - @@rst::doc:`Explanation <explanation>`@@: mathematical formulation, assumptions, unit conventions, and engine backend wiring.
 - @@rst::doc:`Rust API <reference/rust-api>`@@: the rustdoc pages of every public module.

@@ -1,7 +1,7 @@
 #+TITLE: Use the rate and free-energy methods from C
 #+OPTIONS: toc:nil num:nil
 
-=include/rgflux.h= (ABI 1.3) exports PAFI, OH-TST transmission, lambda integration on a fixed hyperplane, Bennett-Chandler shooting and PAFI transmission shooting from the shared library =librgflux=.
+=include/rgflux.h= (ABI 1.3) exports projected average force integration (PAFI), OH-TST transmission, lambda integration on a fixed hyperplane, Bennett-Chandler shooting and PAFI transmission shooting from the shared library =librgflux=.
 A host links the library or opens it at run time.
 
 | Functions | Method | Rust function | Since |
@@ -27,9 +27,9 @@ This writes =target/release/librgflux.so= (=.dylib= on macOS, =rgflux.dll= on Wi
 A host that links =librgflux= calls every function by name. A host that opens the library by path resolves two functions by name and takes every other operation from a table:
 
 1. =rgflux_abi_compatible= takes the ABI version and the struct sizes that the host was compiled with. It returns =RGFLUX_OK= when the library serves that host, and =RGFLUX_ABI_MISMATCH= when it does not. Call it before anything else. =rgflux_abi_stamp= gives the values of the library, for the message of a refusal.
-2. =rgflux_ops_get= fills =rgflux_ops_t=. The host sets =size= to the size of the struct it compiled; the library writes the members that fit and nulls the ones it does not have. A null member is an operation this library lacks.
+2. =rgflux_ops_get= fills =rgflux_ops_t=. The host sets =size= to the size of the struct it compiled; the library writes the members that fit and nulls any absent members. A null member is an operation this library lacks.
 
-The layouts of the stamps, the configs, the results and the callbacks do not change within one =RGFLUX_ABI_MAJOR=, and the minor is informational. =rgflux_ops_t= and =rgflux_caps_t= grow at their end. =rgflux_capabilities= says which methods the library supports, and =rgflux_ohtst_abi_stamp=, =rgflux_hyperplane_abi_stamp= and =rgflux_bennett_chandler_abi_stamp= give the struct sizes of one method each.
+The layouts of the ABI version records, the configs, the results and the callbacks remain fixed within one =RGFLUX_ABI_MAJOR=, while the minor is informational. =rgflux_ops_t= and =rgflux_caps_t= grow at their end. =rgflux_capabilities= says which methods the library supports, and =rgflux_ohtst_abi_stamp=, =rgflux_hyperplane_abi_stamp= and =rgflux_bennett_chandler_abi_stamp= give the struct sizes of one method each.
 
 Keep the library loaded once a method has run: its worker threads outlive the call.
 
@@ -126,9 +126,9 @@ Both methods take the surface as a =rgflux_point_surface_fn=: positions in, ener
 
 * Lambda integration on a fixed plane
 
-The host owns the sampler. =rgflux_hyperplane_sampler_create= wraps a =rgflux_sample_hyperplane_fn=, and =rgflux_hyperplane_thermodynamic_integration= calls it once for each Gauss-Legendre value of \(\lambda\), on the calling thread. A request (=rgflux_hyperplane_budget_t=) carries \(\lambda\), the thermal energy, a seed, the warm-up, the stride and the number of records. The callback samples \(V_{\mathrm{harmonic}} + \lambda (V_{\mathrm{full}} - V_{\mathrm{harmonic}})\) on the plane and hands every record to the emit function, with \(V_{\mathrm{full}} - V_{\mathrm{harmonic}}\) in =thermodynamic_derivative=.
+The host supplies the sampler. =rgflux_hyperplane_sampler_create= wraps a =rgflux_sample_hyperplane_fn=, and =rgflux_hyperplane_thermodynamic_integration= calls it once for each Gauss-Legendre value of \(\lambda\), on the calling thread. A request (=rgflux_hyperplane_budget_t=) carries \(\lambda\), the thermal energy, a seed, the warm-up, the stride and the number of records. The callback samples \(V_{\mathrm{harmonic}} + \lambda (V_{\mathrm{full}} - V_{\mathrm{harmonic}})\) on the plane and hands every record to the emit function, with \(V_{\mathrm{full}} - V_{\mathrm{harmonic}}\) in =thermodynamic_derivative=.
 
-The result is \(F_{\mathrm{full}} - F_{\mathrm{harmonic}}\) with the block standard error of the sampling; the error of the quadrature is not in it. A mean that drifts over the records returns =RGFLUX_NOT_EQUILIBRATED=, and records that are too correlated for the blocks return =RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES=.
+The quadrature over each emitted record returns \(F_{\mathrm{full}} - F_{\mathrm{harmonic}}\) on the plane with the block standard error of the sampling; the error of the quadrature is omitted. A mean that drifts over the records returns =RGFLUX_NOT_EQUILIBRATED=, and records that are too correlated for the blocks return =RGFLUX_INSUFFICIENT_EFFECTIVE_SAMPLES=.
 
 * Bennett-Chandler shooting
 

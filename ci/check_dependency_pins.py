@@ -23,6 +23,7 @@ OWN = frozenset(
     {
         "dlpk",
         "eindir-core",
+        "eindir-sample",
         "linkcell",
         "minimage",
         "readcon-core",
@@ -207,25 +208,42 @@ def check_duplicates(where: Path, label: str, extra: list[str]) -> list[str]:
     ]
 
 
+def pin_report(packages: list[dict]) -> tuple[list[str], str]:
+    """Errors, and the success line.
+
+    A package with no registry source is not described as a crates.io pin.
+    """
+    errors: list[str] = []
+    published: list[str] = []
+    for pkg in packages:
+        name = pkg["name"]
+        if name not in OWN or name == "rgflux":
+            continue
+        row = f"{name} {pkg['version']}"
+        source = pkg.get("source", "")
+        if source.startswith("registry+"):
+            published.append(row)
+        else:
+            errors.append(f"{row} is not locked from crates.io ({source or 'no source'})")
+    if errors:
+        return errors, ""
+    message = "dependency pins ok: " + "; ".join(sorted(published))
+    return [], message + " (all from crates.io)"
+
+
 def main() -> int:
     errors: list[str] = []
     cargo(["metadata", "--locked", "--format-version", "1"], ROOT)
     errors += check_lock(ROOT, ".")
     errors += check_manifests(ROOT, ".")
     errors += check_duplicates(ROOT, ".", ["--locked"])
+    report_errors, message = pin_report(lock_packages(ROOT))
+    errors += report_errors
 
     if errors:
         print("dependency pins:\n" + "\n".join(errors), file=sys.stderr)
         return 1
-    shown = sorted(
-        f"{name} {version}"
-        for name, version in (
-            (pkg["name"], pkg["version"])
-            for pkg in lock_packages(ROOT)
-            if pkg["name"] in OWN and pkg["name"] != "rgflux"
-        )
-    )
-    print("dependency pins ok: " + "; ".join(shown) + " (all from crates.io)")
+    print(message)
     return 0
 
 

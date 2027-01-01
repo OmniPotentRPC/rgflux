@@ -59,6 +59,7 @@ fn run_extracted_blocks(label: &str, blocks: &[String]) {
     }
     let sandbox = make_sandbox_dir(label);
     write_sandbox_manifest(&sandbox);
+    copy_local_cargo_config(&sandbox);
     let bins_dir = sandbox.join("src").join("bin");
     fs::create_dir_all(&bins_dir).expect("create bin directory");
     for (index, block) in blocks.iter().enumerate() {
@@ -112,6 +113,73 @@ fn own_dependency_line(name: &str) -> String {
         .find(|line| line.starts_with(&prefix))
         .unwrap_or_else(|| panic!("Cargo.toml has no `{name}` dependency line"))
         .to_owned()
+}
+
+/// Closest Cargo config at `start` or in a parent directory.
+///
+/// Cargo reads `.cargo/config.toml` from the manifest directory and from
+/// every parent. The extracted examples build under the system temp
+/// directory, so a config that sits outside this worktree is invisible to
+/// them unless it is copied.
+fn cargo_config_above(start: &Path) -> Option<PathBuf> {
+    let mut dir = start.to_path_buf();
+    loop {
+        let candidate = dir.join(".cargo").join("config.toml");
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+        if !dir.pop() {
+            return None;
+        }
+    }
+}
+
+/// The config that resolved `eindir-sample` for this build.
+///
+/// A file in the worktree wins. Otherwise the nearest parent config is
+/// used, and then `$CARGO_HOME/config.toml`.
+fn local_cargo_config() -> Option<PathBuf> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if let Some(found) = cargo_config_above(manifest) {
+        return Some(found);
+    }
+    let home = std::env::var_os("CARGO_HOME")?;
+    let candidate = PathBuf::from(home).join("config.toml");
+    candidate.is_file().then_some(candidate)
+}
+
+/// The extracted examples build outside this worktree, so they need the
+/// same `[patch.crates-io]` the library build used.
+fn copy_local_cargo_config(sandbox: &Path) {
+    let Some(config) = local_cargo_config() else {
+        return;
+    };
+    let dest = sandbox.join(".cargo");
+    fs::create_dir_all(&dest).expect("sandbox cargo config");
+    fs::copy(&config, dest.join("config.toml")).expect("copy cargo config");
+}
+
+#[test]
+fn the_nearest_ancestor_cargo_config_is_found() {
+    let root = std::env::temp_dir().join(format!(
+        "rgflux_cargo_config_{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("time")
+            .as_nanos()
+    ));
+    let project = root.join("proj");
+    let nested = project.join("crate");
+    fs::create_dir_all(nested.join("src")).expect("nested dir");
+    fs::create_dir_all(project.join(".cargo")).expect("parent config dir");
+    let parent = project.join(".cargo").join("config.toml");
+    fs::write(&parent, "[patch.crates-io]\n").expect("parent config");
+    assert_eq!(cargo_config_above(&nested), Some(parent.clone()));
+    fs::create_dir_all(nested.join(".cargo")).expect("near config dir");
+    let near = nested.join(".cargo").join("config.toml");
+    fs::write(&near, "closer\n").expect("near config");
+    assert_eq!(cargo_config_above(&nested), Some(near));
+    fs::remove_dir_all(&root).expect("remove temp config tree");
 }
 
 fn write_sandbox_manifest(sandbox: &Path) {

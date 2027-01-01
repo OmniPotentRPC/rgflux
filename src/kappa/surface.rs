@@ -246,6 +246,22 @@ pub fn bennett_chandler<S: PointSurface>(
     }
     let mut rng = Rng::new(config.seed);
     let sigma_v = (config.thermal / config.mass).sqrt();
+    let masses = vec![config.mass; n];
+    let half = 0.5 * config.time_step;
+    let coefficients = if config.friction > 0.0 {
+        Some(
+            eindir_sample::langevin::ou_coefficients(
+                config.friction,
+                config.time_step,
+                config.thermal,
+            )
+            .map_err(|_| {
+                SaddleError::Invalid("Bennett-Chandler friction step is not finite".into())
+            })?,
+        )
+    } else {
+        None
+    };
     let mut weights = vec![0.0; config.shots];
     let mut side = vec![vec![0.0; n_record]; config.shots];
     let mut forward = 0usize;
@@ -262,20 +278,57 @@ pub fn bennett_chandler<S: PointSurface>(
         weights[shot] = v_parallel;
         let mut x = start.clone();
         let mut force = force_of(surface, x.view())?;
-        let half = 0.5 * config.time_step / config.mass;
         for step in 0..config.steps {
-            velocity = &velocity + &(&force * half);
-            x = &x + &(&velocity * (0.5 * config.time_step));
-            if config.friction > 0.0 {
-                let decay = rgsafemath_core::exp_certified(-config.friction * config.time_step);
-                let noise = (config.thermal / config.mass * (1.0 - decay * decay)).sqrt();
-                for value in velocity.iter_mut() {
-                    *value = decay * *value + noise * rng.normal();
-                }
+            step_error(eindir_sample::langevin::kick_diagonal(
+                velocity.as_slice_mut().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                force.as_slice().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                &masses,
+                half,
+            ))?;
+            step_error(eindir_sample::langevin::drift(
+                x.as_slice_mut().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                velocity.as_slice().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                half,
+            ))?;
+            if let Some(coefficients) = coefficients {
+                let mut noise = eindir_sample::FromFn(|| rng.normal());
+                step_error(eindir_sample::langevin::ornstein_uhlenbeck_diagonal(
+                    velocity.as_slice_mut().ok_or_else(|| {
+                        SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                    })?,
+                    &masses,
+                    coefficients,
+                    &mut noise,
+                ))?;
             }
-            x = &x + &(&velocity * (0.5 * config.time_step));
+            step_error(eindir_sample::langevin::drift(
+                x.as_slice_mut().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                velocity.as_slice().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                half,
+            ))?;
             force = force_of(surface, x.view())?;
-            velocity = &velocity + &(&force * half);
+            step_error(eindir_sample::langevin::kick_diagonal(
+                velocity.as_slice_mut().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                force.as_slice().ok_or_else(|| {
+                    SaddleError::Shape("Bennett-Chandler buffer is not contiguous".into())
+                })?,
+                &masses,
+                half,
+            ))?;
             if (step + 1).is_multiple_of(config.record_every) || step + 1 == config.steps {
                 let record = step / config.record_every;
                 let coordinate = (&x - &reference).dot(&tangent);
@@ -346,4 +399,8 @@ fn force_of<S: PointSurface>(surface: &S, x: ArrayView1<f64>) -> Result<Array1<f
         ));
     }
     Ok(-gradient)
+}
+
+fn step_error(result: Result<(), eindir_sample::Error>) -> Result<(), SaddleError> {
+    result.map_err(crate::error::core_saddle)
 }

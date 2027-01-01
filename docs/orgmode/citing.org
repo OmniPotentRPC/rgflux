@@ -10,22 +10,22 @@ Cite the release that produced the numbers. The repository carries the record in
    :language: yaml
 #+end_export
 
-The /Cite this repository/ entry on the GitHub page of the repository renders the same record as BibTeX and APA.
+The /Cite this repository/ entry on the GitHub page of the repository renders the same record as BibTeX and American Psychological Association (APA) style.
 
-* The methods
+* Method papers
 
-A rate computed with =rgflux= rests on the method it implements, so cite the method paper beside the software.
+We implement each rate estimator from a specific statistical-mechanics algorithm, so cite the method paper beside the software.
 
 | Calculation | Cite |
 |---+---|
-| PAFI free-energy profile and rate | @@rst::cite:`swinburneUnsupervisedCalculation2018`@@ |
+| Projected average force integration (PAFI) free-energy profile and rate | @@rst::cite:`swinburneUnsupervisedCalculation2018`@@ |
 | OH-TST plane optimization and rate | @@rst::cite:`johannessonOptimizationHyperplanar2001,bligaardOptimizationHyperplanar2005`@@ |
 | Bennett-Chandler transmission coefficient | @@rst::cite:`bennettMolecularDynamics1977,chandlerStatisticalMechanics1978`@@ |
 | Kramers transmission factor | @@rst::cite:`kramersBrownianMotion1940`@@ |
 | Constrained mean force on a hyperplane | @@rst::cite:`sprikFreeEnergyConstrained1998`@@ |
 | Forward flux sampling | @@rst::cite:`allenSamplingRareSwitching2005,allenForwardFluxReview2009`@@ |
-| Multithermal OPES | @@rst::cite:`invernizziUnifiedApproach2020`@@ |
-| BAOAB Langevin integration | @@rst::cite:`leimkuhlerRationalConstruction2012`@@ |
+| Multithermal on-the-fly probability enhanced sampling (OPES) | @@rst::cite:`invernizziUnifiedApproach2020`@@ |
+| =BAOAB= Langevin integration | @@rst::cite:`leimkuhlerRationalConstruction2012`@@ |
 | Batch-means standard errors | @@rst::cite:`flegalMcmcThirdSignificantFigure2008`@@ |
 
 The full list of references is on the @@rst::doc:`Bibliography <reference/bibliography>`@@ page.

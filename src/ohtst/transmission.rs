@@ -486,7 +486,13 @@ pub(crate) struct Shooter<'a, S> {
     normal: Array1<f64>,
     /// `√m` of every coordinate.
     root: Array1<f64>,
-    inverse_mass: Array1<f64>,
+    /// `m` of every coordinate. The kick divides by this mass.
+    mass: Array1<f64>,
+    /// `exp(-γ Δt)`. One when the friction is zero.
+    decay: f64,
+    /// `sqrt(kT (1 - exp(-2 γ Δt)) / m_i)`. Empty when the friction is zero,
+    /// so a step does not rebuild the noise scale.
+    noise_width: Array1<f64>,
     /// `M^{-1/2} ν`, normalized: the flux direction in the mass-weighted
     /// frame.
     flux_normal: Array1<f64>,
@@ -517,12 +523,27 @@ impl<'a, S: PointSurface> Shooter<'a, S> {
             EndState::Side => 0.0,
             EndState::Quench(basins) => basins.acceptance()?,
         };
+        let mass = root.mapv(|r| r * r);
+        let (decay, noise_width) = if config.friction > 0.0 {
+            let coefficients = eindir_sample::langevin::ou_coefficients(
+                config.friction,
+                config.time_step,
+                config.thermal,
+            )
+            .map_err(crate::error::core_saddle)?;
+            let noise_width = mass.mapv(|m| (coefficients.thermal_scale / m).sqrt());
+            (coefficients.decay, noise_width)
+        } else {
+            (1.0, Array1::zeros(0))
+        };
         Ok(Self {
             surface,
             config,
             point: plane.point().to_owned(),
             normal,
-            inverse_mass: root.mapv(|r| 1.0 / (r * r)),
+            mass,
+            decay,
+            noise_width,
             root,
             flux_normal,
             acceptance,
@@ -588,31 +609,58 @@ impl<'a, S: PointSurface> Shooter<'a, S> {
     ) -> Result<(), SaddleError> {
         let config = self.config;
         let h = config.time_step;
-        let kick_half = |velocity: &mut Array1<f64>, gradient: &Array1<f64>| {
-            Zip::from(velocity)
-                .and(gradient)
-                .and(&self.inverse_mass)
-                .for_each(|v, &g, &w| *v += -0.5 * h * (g * w));
-        };
-        kick_half(velocity, gradient);
-        x.scaled_add(0.5 * h, velocity);
+        let half = 0.5 * h;
+        let masses = self.mass.as_slice().unwrap();
+        for component in gradient.iter_mut() {
+            *component = -*component;
+        }
+        eindir_sample::langevin::kick_diagonal(
+            velocity.as_slice_mut().unwrap(),
+            gradient.as_slice().unwrap(),
+            masses,
+            half,
+        )
+        .map_err(crate::error::core_saddle)?;
+        eindir_sample::langevin::drift(
+            x.as_slice_mut().unwrap(),
+            velocity.as_slice().unwrap(),
+            half,
+        )
+        .map_err(crate::error::core_saddle)?;
         if config.friction > 0.0 {
-            let decay = rgsafemath_core::exp_certified(-config.friction * h);
-            let kick = (config.thermal * (1.0 - decay * decay)).sqrt();
             scratch.iter_mut().for_each(|n| *n = rng.normal());
             project(scratch, held);
-            Zip::from(&mut *velocity)
-                .and(&*scratch)
-                .and(&self.root)
-                .for_each(|v, &n, &r| *v = *v * decay + kick * (n / r));
+            let velocity = velocity.as_slice_mut().unwrap();
+            let noise = scratch.as_slice().unwrap();
+            let width = self.noise_width.as_slice().unwrap();
+            for ((slot, scale), draw) in velocity.iter_mut().zip(width).zip(noise) {
+                *slot = self.decay * *slot + scale * draw;
+            }
         }
-        x.scaled_add(0.5 * h, velocity);
+        eindir_sample::langevin::drift(
+            x.as_slice_mut().unwrap(),
+            velocity.as_slice().unwrap(),
+            half,
+        )
+        .map_err(crate::error::core_saddle)?;
         let (energy, g) = self.surface.eval(x.view())?;
         if !energy.is_finite() || !g.iter().all(|v| v.is_finite()) {
             return Err(SaddleError::NonFinite("shooting gradient"));
         }
         *gradient = g;
-        kick_half(velocity, gradient);
+        for component in gradient.iter_mut() {
+            *component = -*component;
+        }
+        eindir_sample::langevin::kick_diagonal(
+            velocity.as_slice_mut().unwrap(),
+            gradient.as_slice().unwrap(),
+            masses,
+            half,
+        )
+        .map_err(crate::error::core_saddle)?;
+        for component in gradient.iter_mut() {
+            *component = -*component;
+        }
         Ok(())
     }
 
