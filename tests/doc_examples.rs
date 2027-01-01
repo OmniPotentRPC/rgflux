@@ -348,7 +348,7 @@ fn reference_kappa_and_shooting_defaults_match_the_code() {
 
     let bc_rows = extract_section_rows(
         reference,
-        "** =kappa::bennett_chandler::BennettChandlerConfig= and =ShootingConfig=",
+        "** Bennett-Chandler and shooting configuration (=BennettChandlerConfig=, =ShootingConfig=)",
     );
     assert_eq!(
         bc_rows.len(),
