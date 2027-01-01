@@ -144,24 +144,24 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/npt-lattice.html">Isothermal-isobaric (NPT) lattice sampling</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/fortran.html">Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a projected average force integration (PAFI) or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for projected average force integration (PAFI) and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a projected average force integration (PAFI) or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="explanation.html">Explanation</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and projected average force integration (PAFI)</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference.html">Reference</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="reference/pafi.html">Projected average force integration (PAFI) types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference/ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference/rust-api.html">Rust API (rustdoc)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference/bibliography.html">Bibliography</a></li>
@@ -183,7 +183,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#the-software">The software</a></li>
-<li><a class="reference internal" href="#the-methods">The methods</a></li>
+<li><a class="reference internal" href="#method-papers">Method papers</a></li>
 </ul>
 </div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
   data-type="github" data-user="OmniPotentRPC" data-repo="rgflux">
@@ -283,11 +283,11 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="39"><span class="w">    </span><span class="nt">doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.1103/PhysRevMaterials.5.043603</span>
 </span></pre></div>
 </div>
-<p>The <em>Cite this repository</em> entry on the GitHub page of the repository renders the same record as BibTeX and APA.</p>
+<p>The <em>Cite this repository</em> entry on the GitHub page of the repository renders the same record as BibTeX and American Psychological Association (APA) style.</p>
 </section>
-<section id="the-methods">
-<h2>The methods<a class="headerlink" href="#the-methods" title="Link to this heading">#</a></h2>
-<p>A rate computed with <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> rests on the method it implements, so cite the method paper beside the software.</p>
+<section id="method-papers">
+<h2>Method papers<a class="headerlink" href="#method-papers" title="Link to this heading">#</a></h2>
+<p>We implement each rate estimator from a specific statistical-mechanics algorithm, so cite the method paper beside the software.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -296,7 +296,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>PAFI free-energy profile and rate</p></td>
+<tr class="row-even"><td><p>Projected average force integration (PAFI) free-energy profile and rate</p></td>
 <td><p><span class="bibtex-citation" id="id1">[<a class="reference internal" href="reference/bibliography.html#id10" title="Thomas D. Swinburne and Mihai-Cosmin Marinica. Unsupervised calculation of free energy barriers in large crystalline systems. Physical Review Letters, 120:135503, 2018. doi:10.1103/PhysRevLett.120.135503.">SM18</a>]</span></p></td>
 </tr>
 <tr class="row-odd"><td><p>OH-TST plane optimization and rate</p></td>
@@ -314,10 +314,10 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p>Forward flux sampling</p></td>
 <td><p><span class="bibtex-citation" id="id6">[<a class="reference internal" href="reference/bibliography.html#id24" title="Rosalind J. Allen, Chantal Valeriani, and Pieter Rein ten Wolde. Forward flux sampling for rare event simulations. Journal of Physics: Condensed Matter, 21:463102, 2009. doi:10.1088/0953-8984/21/46/463102.">AVtW09</a>, <a class="reference internal" href="reference/bibliography.html#id23" title="Rosalind J. Allen, Patrick B. Warren, and Pieter Rein ten Wolde. Sampling rare switching events in biochemical networks. Physical Review Letters, 94:018104, 2005. doi:10.1103/PhysRevLett.94.018104.">AWtW05</a>]</span></p></td>
 </tr>
-<tr class="row-even"><td><p>Multithermal OPES</p></td>
+<tr class="row-even"><td><p>Multithermal on-the-fly probability enhanced sampling (OPES)</p></td>
 <td><p><span class="bibtex-citation" id="id7">[<a class="reference internal" href="reference/bibliography.html#id65" title="Michele Invernizzi, Pablo M. Piaggi, and Michele Parrinello. Unified approach to enhanced sampling. Physical Review X, 10(4):041034, 2020. doi:10.1103/PhysRevX.10.041034.">IPP20</a>]</span></p></td>
 </tr>
-<tr class="row-odd"><td><p>BAOAB Langevin integration</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BAOAB</span></code> Langevin integration</p></td>
 <td><p><span class="bibtex-citation" id="id8">[<a class="reference internal" href="reference/bibliography.html#id34" title="B. Leimkuhler and C. Matthews. Rational construction of stochastic numerical methods for molecular sampling. Applied Mathematics Research eXpress, 2012. doi:10.1093/amrx/abs010.">LM12</a>]</span></p></td>
 </tr>
 <tr class="row-even"><td><p>Batch-means standard errors</p></td>
@@ -371,7 +371,7 @@ data-aria-dark="Switch to auto color mode">
   <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
 </div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+      <div class="sy-foot-copyright"><p>2027, Rohit Goswami</p>
   
   <p>
     Made with

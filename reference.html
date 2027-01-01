@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="gold" data-content_root="./">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reference - rgflux</title><link rel="shortcut icon" href="_static/favicon.svg"/><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="PAFI types" href="reference/pafi.html" /><link rel="prev" title="Exact references for OH-TST and PAFI" href="explanation/ohtst-pafi-exact.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reference - rgflux</title><link rel="shortcut icon" href="_static/favicon.svg"/><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Projected average force integration (PAFI) types" href="reference/pafi.html" /><link rel="prev" title="Exact references for OH-TST and projected average force integration (PAFI)" href="explanation/ohtst-pafi-exact.html" />
       <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
@@ -25,17 +25,17 @@
 </style>
     
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend" />
+<meta name="description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB=/=RATTLE" />
 <link rel="canonical" href="https://rgflux.rgoswami.me/reference.html" />
 <meta property="og:url" content="https://rgflux.rgoswami.me/reference.html" />
 <meta property="og:title" content="Reference" />
 <meta name="twitter:title" content="Reference" />
-<meta property="og:description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend" />
-<meta name="twitter:description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend" />
+<meta property="og:description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB=/=RATTLE" />
+<meta name="twitter:description" content="DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB=/=RATTLE" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="rgflux" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference.html#webpage","name":"Reference","description":"DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB=/=RATTLE","url":"https://rgflux.rgoswami.me/reference.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"}]}]}</script>
 <script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
 </head>
 <body><div class="sy-head">
@@ -144,24 +144,24 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/npt-lattice.html">Isothermal-isobaric (NPT) lattice sampling</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/rgpot.html">Use an rgpot potential</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/fortran.html">Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-restarting.html">Restart a projected average force integration (PAFI) or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for projected average force integration (PAFI) and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="howto/pafi-ohtst-checking-convergence.html">Check convergence of a projected average force integration (PAFI) or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="explanation.html">Explanation</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="explanation/ohtst-pafi-exact.html">Exact references for OH-TST and projected average force integration (PAFI)</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Reference</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="reference/pafi.html">Projected average force integration (PAFI) types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference/ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference/rust-api.html">Rust API (rustdoc)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="reference/bibliography.html">Bibliography</a></li>
@@ -189,18 +189,18 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#engine-thermostatconfig"><code class="docutils literal notranslate"><span class="pre">engine::ThermostatConfig</span></code></a></li>
 <li><a class="reference internal" href="#engine-hyperplaneconstraint"><code class="docutils literal notranslate"><span class="pre">engine::HyperplaneConstraint</span></code></a></li>
 <li><a class="reference internal" href="#engine-native-nativeconfig"><code class="docutils literal notranslate"><span class="pre">engine::native::NativeConfig</span></code></a></li>
-<li><a class="reference internal" href="#engine-lammpc-lammpcconfig-feature-lammpc"><code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>)</a></li>
-<li><a class="reference internal" href="#engine-rgpot-rgpotconfig-feature-rgpot"><code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>)</a></li>
-<li><a class="reference internal" href="#engine-md-session-mdsessionengine-feature-rgpot-session"><code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>)</a></li>
+<li><a class="reference internal" href="#feature-lammpc-engine-lammpc-lammpcconfig">Feature <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>: <code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcConfig</span></code></a></li>
+<li><a class="reference internal" href="#feature-rgpot-engine-rgpot-rgpotconfig">Feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>: <code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotConfig</span></code></a></li>
+<li><a class="reference internal" href="#feature-rgpot-session-engine-md-session-mdsessionengine">Feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>: <code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code></a></li>
 <li><a class="reference internal" href="#stats-statsconfig"><code class="docutils literal notranslate"><span class="pre">stats::StatsConfig</span></code></a></li>
 <li><a class="reference internal" href="#kappa-kappaconfig"><code class="docutils literal notranslate"><span class="pre">kappa::KappaConfig</span></code></a></li>
-<li><a class="reference internal" href="#kappa-bennett-chandler-bennettchandlerconfig-and-shootingconfig"><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler::BennettChandlerConfig</span></code> and <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code></a></li>
+<li><a class="reference internal" href="#bennett-chandler-and-shooting-configuration-bennettchandlerconfig-shootingconfig">Bennett-Chandler and shooting configuration (<code class="docutils literal notranslate"><span class="pre">BennettChandlerConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code>)</a></li>
 <li><a class="reference internal" href="#hyperplane-hyperplaneconfig"><code class="docutils literal notranslate"><span class="pre">hyperplane::HyperplaneConfig</span></code></a></li>
 <li><a class="reference internal" href="#hyperplane-planegradientconfig"><code class="docutils literal notranslate"><span class="pre">hyperplane::PlaneGradientConfig</span></code></a></li>
 <li><a class="reference internal" href="#ffs-ffsconfig"><code class="docutils literal notranslate"><span class="pre">ffs::FfsConfig</span></code></a></li>
 <li><a class="reference internal" href="#pafi-paficonfig"><code class="docutils literal notranslate"><span class="pre">pafi::PafiConfig</span></code></a></li>
 <li><a class="reference internal" href="#pafi-freeenergyprofile"><code class="docutils literal notranslate"><span class="pre">pafi::FreeEnergyProfile</span></code></a></li>
-<li><a class="reference internal" href="#network-networkconfig-and-ratetableconfig"><code class="docutils literal notranslate"><span class="pre">network::NetworkConfig</span></code> and <code class="docutils literal notranslate"><span class="pre">RateTableConfig</span></code></a></li>
+<li><a class="reference internal" href="#network-and-rate-table-configuration-networkconfig-ratetableconfig">Network and rate-table configuration (<code class="docutils literal notranslate"><span class="pre">NetworkConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">RateTableConfig</span></code>)</a></li>
 <li><a class="reference internal" href="#network-capacitypcgconfig"><code class="docutils literal notranslate"><span class="pre">network::CapacityPcgConfig</span></code></a></li>
 <li><a class="reference internal" href="#opes-opesmultithermalconfig"><code class="docutils literal notranslate"><span class="pre">opes::OpesMultithermalConfig</span></code></a></li>
 <li><a class="reference internal" href="#opes-opesrunconfig"><code class="docutils literal notranslate"><span class="pre">opes::OpesRunConfig</span></code></a></li>
@@ -208,7 +208,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#public-output-types-functions-and-constants">Public output types, functions, and constants</a><ul>
 <li><a class="reference internal" href="#estimator-and-sampling-entry-points">Estimator and sampling entry points</a></li>
-<li><a class="reference internal" href="#engine-trait-and-concrete-methods">Engine trait and concrete methods</a></li>
+<li><a class="reference internal" href="#engine-trait-and-implementations">Engine trait and implementations</a></li>
 <li><a class="reference internal" href="#bennett-chandler-support-types">Bennett-Chandler support types</a></li>
 </ul>
 </li>
@@ -220,7 +220,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#public-api-documentation-coverage">Public API documentation coverage</a><ul>
-<li><a class="reference internal" href="#complete-qualified-rust-inventory">Complete qualified Rust inventory</a><ul>
+<li><a class="reference internal" href="#qualified-public-item-inventory">Qualified public item inventory</a><ul>
 <li><a class="reference internal" href="#dynamicsengine"><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code></a></li>
 <li><a class="reference internal" href="#eindirsurface"><code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code></a></li>
 <li><a class="reference internal" href="#fluxerror"><code class="docutils literal notranslate"><span class="pre">FluxError</span></code></a></li>
@@ -319,7 +319,7 @@ data-aria-dark="Switch to auto color mode">
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trait, <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint</span></code>, <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">SurfaceVelocityPolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">StepReport</span></code>, <code class="docutils literal notranslate"><span class="pre">native</span></code> BAOAB/RATTLE backend, optional direct <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> backend, optional <code class="docutils literal notranslate"><span class="pre">md_session</span></code> backend over an external MD code, and <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> static PES wrapper</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> trait, <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">EindirSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint</span></code>, <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">SurfaceVelocityPolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">StepReport</span></code>, <code class="docutils literal notranslate"><span class="pre">native</span></code> <code class="docutils literal notranslate"><span class="pre">BAOAB=/=RATTLE</span></code> backend, optional direct <code class="docutils literal notranslate"><span class="pre">lammpc</span></code> backend, optional <code class="docutils literal notranslate"><span class="pre">md_session</span></code> backend over an external MD code, and <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> static potential energy surface wrapper</p></td>
 <td><p>Implemented</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ring</span></code></p></td>
@@ -359,7 +359,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Implemented: mass-metric spline planes with not-a-knot ends, zero-temperature trapezoid path-force check, burn-in and batch-means sampling per plane, adaptive rounds to a target error, cubic Hermite free-energy profile, global interpolant maximum, doubled-trapezoid reactant partition, projected reactant frequency, barrier, and normalized rate with log-space propagated errors; the two-group scan reuses the hyperplane sampler and the Hermite rule; the engine is restored on return</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ohtst</span></code></p></td>
-<td><p>Optimal hyperplanar TST: the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a <code class="docutils literal notranslate"><span class="pre">rgsaddle::PointSurface</span></code></p></td>
+<td><p>Optimal hyperplanar transition state theory (TST): the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a <code class="docutils literal notranslate"><span class="pre">rgsaddle::PointSurface</span></code></p></td>
 <td><p>See <a class="reference internal" href="reference/ohtst.html"><span class="doc">OH-TST types</span></a> and <a class="reference internal" href="howto/oh-tst.html"><span class="doc">the OH-TST guide</span></a></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ffs</span></code></p></td>
@@ -367,7 +367,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Implemented: flux collection, staged trials, and uncertainty propagation; the counts entry point shares the rate product and uses the binomial stage error. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">opes</span></code></p></td>
-<td><p>Multithermal OPES expanded-ensemble bias on the potential energy (<code class="docutils literal notranslate"><span class="pre">OpesMultithermal</span></code>, <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig</span></code>), biased <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> (<code class="docutils literal notranslate"><span class="pre">OpesMultithermalSurface</span></code>), <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> driver (<code class="docutils literal notranslate"><span class="pre">run_opes_multithermal</span></code>), PLUMED-compatible state files, and per-frame temperature reweighting (<code class="docutils literal notranslate"><span class="pre">MultithermalReweighting</span></code>)</p></td>
+<td><p>Multithermal on-the-fly probability enhanced sampling (OPES) expanded-ensemble bias on the potential energy (<code class="docutils literal notranslate"><span class="pre">OpesMultithermal</span></code>, <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig</span></code>), biased <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> (<code class="docutils literal notranslate"><span class="pre">OpesMultithermalSurface</span></code>), <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> driver (<code class="docutils literal notranslate"><span class="pre">run_opes_multithermal</span></code>), PLUMED-compatible state files, and per-frame temperature reweighting (<code class="docutils literal notranslate"><span class="pre">MultithermalReweighting</span></code>)</p></td>
 <td><p>Implemented: PLUMED <code class="docutils literal notranslate"><span class="pre">OPES_EXPANDED</span></code> over <code class="docutils literal notranslate"><span class="pre">ECV_MULTITHERMAL</span></code> defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the <code class="docutils literal notranslate"><span class="pre">CALC_WORK</span></code> output are not implemented</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network</span></code></p></td>
@@ -498,7 +498,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pafi-python</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dep:pyo3</span></code>, <code class="docutils literal notranslate"><span class="pre">dep:rgpot-pair</span></code></p></td>
-<td><p>Builds the <code class="docutils literal notranslate"><span class="pre">pafi-dimer-coverage</span></code> binary and the <code class="docutils literal notranslate"><span class="pre">pafi-vacancy-coverage</span></code> <code class="docutils literal notranslate"><span class="pre">pyo3</span></code> example and enables the NumPy/SciPy PAFI result-regeneration gate in <code class="docutils literal notranslate"><span class="pre">tests/pafi_coverage_gates.rs</span></code></p></td>
+<td><p>Builds the <code class="docutils literal notranslate"><span class="pre">pafi-dimer-coverage</span></code> binary and the <code class="docutils literal notranslate"><span class="pre">pafi-vacancy-coverage</span></code> <code class="docutils literal notranslate"><span class="pre">pyo3</span></code> example and enables the NumPy/SciPy PAFI result-regeneration check in <code class="docutils literal notranslate"><span class="pre">tests/pafi_coverage_gates.rs</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -522,7 +522,7 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gamma</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">f64</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
-<td><p>Langevin friction coefficient <span class="math notranslate nohighlight">\(\gamma \ge 0\)</span> in inverse time units; with white noise, <code class="docutils literal notranslate"><span class="pre">0.0</span></code> selects velocity-Verlet NVE, which canonical samplers reject, while a supported colored-noise model can remain thermostatted at <code class="docutils literal notranslate"><span class="pre">0.0</span></code></p></td>
+<td><p>Langevin friction coefficient <span class="math notranslate nohighlight">\(\gamma \ge 0\)</span> in inverse time units; with white noise, <code class="docutils literal notranslate"><span class="pre">0.0</span></code> selects velocity-Verlet microcanonical (NVE) dynamics, which canonical samplers reject, while a supported colored-noise model can remain thermostatted at <code class="docutils literal notranslate"><span class="pre">0.0</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">temperature</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">f64</span></code></p></td>
@@ -537,7 +537,7 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">noise</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ColoredNoise</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ColoredNoise::White</span></code></p></td>
-<td><p>White-noise Langevin or the smart-sampling GLE; each engine must implement the selected model or return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code></p></td>
+<td><p>White-noise Langevin or the smart-sampling generalized Langevin equation (GLE); each engine must implement the selected model or return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -570,7 +570,7 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 <p>Constructors and methods: <code class="docutils literal notranslate"><span class="pre">HyperplaneConstraint::new(normal,</span> <span class="pre">offset)</span></code>, <code class="docutils literal notranslate"><span class="pre">from_direction(direction,</span> <span class="pre">offset)</span></code>, <code class="docutils literal notranslate"><span class="pre">validate(&amp;self)</span></code>, <code class="docutils literal notranslate"><span class="pre">signed_distance(&amp;self,</span> <span class="pre">positions)</span></code>, and the rigid-direction helpers <code class="docutils literal notranslate"><span class="pre">orthogonal_to</span></code>, <code class="docutils literal notranslate"><span class="pre">orthogonal_rate</span></code>, <code class="docutils literal notranslate"><span class="pre">orthonormal_basis</span></code> and <code class="docutils literal notranslate"><span class="pre">project_out</span></code>.
-<code class="docutils literal notranslate"><span class="pre">engine::RigidPlane</span></code> holds a <code class="docutils literal notranslate"><span class="pre">Hyperplane</span></code> together with the rigid directions it keeps fixed.</p>
+<code class="docutils literal notranslate"><span class="pre">engine::RigidPlane</span></code> pairs a <code class="docutils literal notranslate"><span class="pre">Hyperplane</span></code> with the rigid directions it keeps fixed.</p>
 </section>
 <section id="engine-native-nativeconfig">
 <h3><code class="docutils literal notranslate"><span class="pre">engine::native::NativeConfig</span></code><a class="headerlink" href="#engine-native-nativeconfig" title="Link to this heading">#</a></h3>
@@ -612,14 +612,14 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">seed</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">u64</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
-<td><p>Initial deterministic PRNG seed for Ornstein-Uhlenbeck thermal noise</p></td>
+<td><p>Initial deterministic pseudorandom number generator (PRNG) seed for Ornstein-Uhlenbeck thermal noise</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 </section>
-<section id="engine-lammpc-lammpcconfig-feature-lammpc">
-<h3><code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>)<a class="headerlink" href="#engine-lammpc-lammpcconfig-feature-lammpc" title="Link to this heading">#</a></h3>
+<section id="feature-lammpc-engine-lammpc-lammpcconfig">
+<h3>Feature <code class="docutils literal notranslate"><span class="pre">lammpc</span></code>: <code class="docutils literal notranslate"><span class="pre">engine::lammpc::LammpcConfig</span></code><a class="headerlink" href="#feature-lammpc-engine-lammpc-lammpcconfig" title="Link to this heading">#</a></h3>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -648,27 +648,27 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pair_style</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">String</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;lj/cut</span> <span class="pre">8.5&quot;</span></code></p></td>
-<td><p>Non-empty LAMMPS <code class="docutils literal notranslate"><span class="pre">pair_style</span></code> specification. Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected</p></td>
+<td><p>Non-empty LAMMPS <code class="docutils literal notranslate"><span class="pre">pair_style</span></code> specification. Rejects non-ASCII text (outside American Standard Code for Information Interchange (ASCII)), null bytes, newlines, carriage returns, and semicolons</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pair_coeffs</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Vec&lt;String&gt;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">vec![&quot;1</span> <span class="pre">1</span> <span class="pre">0.010323</span> <span class="pre">3.405&quot;]</span></code></p></td>
-<td><p>LAMMPS <code class="docutils literal notranslate"><span class="pre">pair_coeff</span></code> argument strings. Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected</p></td>
+<td><p>LAMMPS <code class="docutils literal notranslate"><span class="pre">pair_coeff</span></code> argument strings. Non-ASCII text, null bytes, newlines, carriage returns, and semicolons are rejected</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">extra_setup</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Vec&lt;String&gt;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">vec![]</span></code></p></td>
-<td><p>Optional setup lines. Empty lines and lines made only of spaces and tabs are omitted. A line of only a newline, carriage return, vertical tab, or form feed is rejected. Every other line must be ASCII. Leading spaces and tabs are kept, and the first word must be <code class="docutils literal notranslate"><span class="pre">neighbor</span></code>, <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code>, <code class="docutils literal notranslate"><span class="pre">comm_modify</span></code> or <code class="docutils literal notranslate"><span class="pre">pair_modify</span></code>. ASCII controls other than tab, quotes, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> and <code class="docutils literal notranslate"><span class="pre">#</span></code> are rejected, as are the words <code class="docutils literal notranslate"><span class="pre">if</span></code>, <code class="docutils literal notranslate"><span class="pre">partition</span></code>, <code class="docutils literal notranslate"><span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">jump</span></code>, <code class="docutils literal notranslate"><span class="pre">python</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code> and <code class="docutils literal notranslate"><span class="pre">next</span></code>. <code class="docutils literal notranslate"><span class="pre">include</span></code> is rejected except as the <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code> keyword followed by a group id</p></td>
+<td><p>Optional setup lines. Empty lines and whitespace-only lines (spaces and tabs) are omitted; lines containing only newlines, carriage returns, vertical tabs, or form feeds are rejected. Every remaining line must be ASCII, preserving leading spaces and tabs, with first word <code class="docutils literal notranslate"><span class="pre">neighbor</span></code>, <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code>, <code class="docutils literal notranslate"><span class="pre">comm_modify</span></code>, or <code class="docutils literal notranslate"><span class="pre">pair_modify</span></code>. Rejects ASCII controls other than tab, quotes, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, and the words <code class="docutils literal notranslate"><span class="pre">if</span></code>, <code class="docutils literal notranslate"><span class="pre">partition</span></code>, <code class="docutils literal notranslate"><span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">jump</span></code>, <code class="docutils literal notranslate"><span class="pre">python</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code>, and <code class="docutils literal notranslate"><span class="pre">next</span></code>. Rejects <code class="docutils literal notranslate"><span class="pre">include</span></code> except as the <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code> keyword followed by a group id</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">boundary</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">String</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;p</span> <span class="pre">p</span> <span class="pre">p&quot;</span></code></p></td>
-<td><p>LAMMPS boundary specification. Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected</p></td>
+<td><p>LAMMPS boundary specification. Non-ASCII text, null bytes, newlines, carriage returns, and semicolons are rejected</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">suffix</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">String</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
-<td><p>Optional LAMMPS accelerator suffix (<code class="docutils literal notranslate"><span class="pre">omp</span></code>, <code class="docutils literal notranslate"><span class="pre">gpu</span></code>, <code class="docutils literal notranslate"><span class="pre">kk</span></code>). Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected</p></td>
+<td><p>Optional LAMMPS accelerator suffix (<code class="docutils literal notranslate"><span class="pre">omp</span></code>, <code class="docutils literal notranslate"><span class="pre">gpu</span></code>, <code class="docutils literal notranslate"><span class="pre">kk</span></code>). Non-ASCII text, null bytes, newlines, carriage returns, and semicolons are rejected</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">thermostat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code></p></td>
@@ -694,8 +694,8 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
-<section id="engine-rgpot-rgpotconfig-feature-rgpot">
-<h3><code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotConfig</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>)<a class="headerlink" href="#engine-rgpot-rgpotconfig-feature-rgpot" title="Link to this heading">#</a></h3>
+<section id="feature-rgpot-engine-rgpot-rgpotconfig">
+<h3>Feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code>: <code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotConfig</span></code><a class="headerlink" href="#feature-rgpot-engine-rgpot-rgpotconfig" title="Link to this heading">#</a></h3>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -720,8 +720,8 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
-<section id="engine-md-session-mdsessionengine-feature-rgpot-session">
-<h3><code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code> (feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>)<a class="headerlink" href="#engine-md-session-mdsessionengine-feature-rgpot-session" title="Link to this heading">#</a></h3>
+<section id="feature-rgpot-session-engine-md-session-mdsessionengine">
+<h3>Feature <code class="docutils literal notranslate"><span class="pre">rgpot-session</span></code>: <code class="docutils literal notranslate"><span class="pre">engine::md_session::MdSessionEngine</span></code><a class="headerlink" href="#feature-rgpot-session-engine-md-session-mdsessionengine" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">MdSessionEngine::new(session,</span> <span class="pre">thermostat)</span></code> takes over a session of <code class="docutils literal notranslate"><span class="pre">rgpot_core::md_session</span></code> at its state. It has no configuration struct: the system, its box, its masses and its rigid constraints belong to the session, and the thermostat is a <code class="docutils literal notranslate"><span class="pre">ThermostatConfig</span></code> with white noise and <span class="math notranslate nohighlight">\(k_{\mathrm{B}} T &gt; 0\)</span>. Positions are in Å, velocities in Å/ps, energies in eV and <code class="docutils literal notranslate"><span class="pre">masses</span></code> in eV ps²/Å², the amu of the session divided by <code class="docutils literal notranslate"><span class="pre">AMU_A2_PS2_PER_EV</span></code>. The guide is <a class="reference internal" href="howto.html#howto-md-session"><span class="std std-ref">Run the dynamics in an external MD code</span></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">CAbiMdSession::open_engine(path,</span> <span class="pre">spec,</span> <span class="pre">options)</span></code> opens one of the engine libraries that <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> builds:</p>
 <div class="table-wrapper docutils container">
@@ -747,7 +747,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Method</p></th>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
 <th class="head"><p>Meaning</p></th>
 </tr>
 </thead>
@@ -759,10 +759,10 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Advance in one session call and return the multiplier <span class="math notranslate nohighlight">\(\lambda\)</span> of each step, empty without a hyperplane</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">metrics</span></code></p></td>
-<td><p>Plane metric <span class="math notranslate nohighlight">\(Z\)</span> of each step of the last <code class="docutils literal notranslate"><span class="pre">run</span></code> in 1/amu, empty when the session does not report it. The free energy along the offset is the integral of <span class="math notranslate nohighlight">\(\langle\lambda\rangle\)</span> minus <span class="math notranslate nohighlight">\(k_{\mathrm{B}} T \ln\langle Z^{-1/2}\rangle\)</span></p></td>
+<td><p>Plane metric <span class="math notranslate nohighlight">\(Z\)</span> of each step of the last <code class="docutils literal notranslate"><span class="pre">run</span></code> in 1/amu, empty when the session omits metric reporting. The free energy along the offset is the integral of <span class="math notranslate nohighlight">\(\langle\lambda\rangle\)</span> minus <span class="math notranslate nohighlight">\(k_{\mathrm{B}} T \ln\langle Z^{-1/2}\rangle\)</span></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">check_rigid_translation(normal,</span> <span class="pre">groups)</span></code></p></td>
-<td><p>Refuse a normal that does not translate every rigid group as a whole. With one that does, <span class="math notranslate nohighlight">\(Z\)</span> is constant and <span class="math notranslate nohighlight">\(\langle\lambda\rangle\)</span> is the free-energy derivative</p></td>
+<td><p>Refuse a normal that bends or rotates any rigid group. When every rigid group translates as a whole, <span class="math notranslate nohighlight">\(Z\)</span> stays constant and <span class="math notranslate nohighlight">\(\langle\lambda\rangle\)</span> equals the free-energy derivative</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span></code></p></td>
 <td><p>Borrow the session</p></td>
@@ -858,10 +858,10 @@ data-aria-dark="Switch to auto color mode">
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">KappaConfig::basins(reactants,</span> <span class="pre">products)</span></code> builds the <code class="docutils literal notranslate"><span class="pre">Basins</span></code> of <code class="docutils literal notranslate"><span class="pre">shoot_quenched_trajectories</span></code> and <code class="docutils literal notranslate"><span class="pre">shoot_end_states</span></code> from the minima of the two states and the last two fields. The other shooters do not quench.</p>
+<p><code class="docutils literal notranslate"><span class="pre">KappaConfig::basins(reactants,</span> <span class="pre">products)</span></code> builds the <code class="docutils literal notranslate"><span class="pre">Basins</span></code> of <code class="docutils literal notranslate"><span class="pre">shoot_quenched_trajectories</span></code> and <code class="docutils literal notranslate"><span class="pre">shoot_end_states</span></code> from the minima of the two states and the last two fields. The other shooters run trajectories without quenching.</p>
 </section>
-<section id="kappa-bennett-chandler-bennettchandlerconfig-and-shootingconfig">
-<h3><code class="docutils literal notranslate"><span class="pre">kappa::bennett_chandler::BennettChandlerConfig</span></code> and <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code><a class="headerlink" href="#kappa-bennett-chandler-bennettchandlerconfig-and-shootingconfig" title="Link to this heading">#</a></h3>
+<section id="bennett-chandler-and-shooting-configuration-bennettchandlerconfig-shootingconfig">
+<h3>Bennett-Chandler and shooting configuration (<code class="docutils literal notranslate"><span class="pre">BennettChandlerConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code>)<a class="headerlink" href="#bennett-chandler-and-shooting-configuration-bennettchandlerconfig-shootingconfig" title="Link to this heading">#</a></h3>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -907,7 +907,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p><code class="docutils literal notranslate"><span class="pre">antithetic</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
-<td><p>Shoot antithetic <span class="math notranslate nohighlight">\((+\mathbf{v}, -\mathbf{v})\)</span> pairs from each configuration</p></td>
+<td><p>Shoot opposite-velocity <span class="math notranslate nohighlight">\((+\mathbf{v}, -\mathbf{v})\)</span> pairs from each configuration</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">seed</span></code></p></td>
@@ -1119,7 +1119,7 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_rounds</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">usize</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
-<td><p>Maximum sampling rounds (<span class="math notranslate nohighlight">\(\ge 1\)</span>); later rounds run only while <code class="docutils literal notranslate"><span class="pre">target_error</span></code> is set and not reached, and missing it is not an error</p></td>
+<td><p>Maximum sampling rounds (<span class="math notranslate nohighlight">\(\ge 1\)</span>); later rounds run only while <code class="docutils literal notranslate"><span class="pre">target_error</span></code> is set and unreached, and stopping at <code class="docutils literal notranslate"><span class="pre">max_rounds</span></code> still returns <code class="docutils literal notranslate"><span class="pre">Ok</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zero_temperature_tol</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;f64&gt;</span></code></p></td>
@@ -1139,7 +1139,7 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">translation_invariance</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;[bool;</span> <span class="pre">3]&gt;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Axes along which the whole system moves freely. A free translation is taken out of the path images, of the Jacobian and of the reactant curvature. <code class="docutils literal notranslate"><span class="pre">None</span></code> probes the reactant Hessian, and keeps a translation in the path when taking it out changes the energy of an image by more than <span class="math notranslate nohighlight">\(10^{-3} k_{\mathrm{B}}T\)</span>. An unresolved probe returns <code class="docutils literal notranslate"><span class="pre">AmbiguousTranslationMode</span></code></p></td>
+<td><p>Coordinate directions along which the whole system moves freely. A free translation is taken out of the path images, of the Jacobian and of the reactant curvature. <code class="docutils literal notranslate"><span class="pre">None</span></code> probes the reactant Hessian, and keeps a translation in the path when taking it out changes the energy of an image by more than <span class="math notranslate nohighlight">\(10^{-3} k_{\mathrm{B}}T\)</span>. An unresolved probe returns <code class="docutils literal notranslate"><span class="pre">AmbiguousTranslationMode</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">locality_guard</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;PafiLocalityGuard&gt;</span></code></p></td>
@@ -1169,7 +1169,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">free_energy</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Vec&lt;f64&gt;</span></code></p></td>
-<td><p><span class="math notranslate nohighlight">\(F(s_k) - F(s_0)\)</span> by cubic Hermite quadrature of the plane means; the first entry is 0. With two planes the derivative correction cancels and the rule is the trapezoid rule. With three planes it is exact for a quadratic gradient. With four or more planes it is exact for a cubic gradient</p></td>
+<td><p><span class="math notranslate nohighlight">\(F(s_k) - F(s_0)\)</span> by cubic Hermite quadrature of the plane means; the first entry is 0. Two planes cancel the derivative correction and reduce to the trapezoid rule; three planes integrate a quadratic gradient exactly, and four or more planes integrate a cubic gradient exactly</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">standard_error</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Vec&lt;f64&gt;</span></code></p></td>
@@ -1193,7 +1193,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reactant_frequency</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">f64</span></code></p></td>
-<td><p>Projected reactant frequency <span class="math notranslate nohighlight">\(\omega_0 = ( \mathbf{n}^\top \mathbf{H}^{-1} \mathbf{n} )^{-1/2}\)</span> from the mass-weighted Hessian <span class="math notranslate nohighlight">\(\mathbf{H}\)</span> and the unit mass-weighted path normal <span class="math notranslate nohighlight">\(\mathbf{n}\)</span> at the first image, in inverse engine time. It is a diagnostic and does not enter <code class="docutils literal notranslate"><span class="pre">normalized_rate</span></code>. Positive definiteness of <span class="math notranslate nohighlight">\(\mathbf{H}\)</span> off the zero modes is certified by a dense eigensolver when <span class="math notranslate nohighlight">\(\text{dof} \le 128\)</span></p></td>
+<td><p>Projected reactant frequency <span class="math notranslate nohighlight">\(\omega_0 = ( \mathbf{n}^\top \mathbf{H}^{-1} \mathbf{n} )^{-1/2}\)</span> from the mass-weighted Hessian <span class="math notranslate nohighlight">\(\mathbf{H}\)</span> and the unit mass-weighted path normal <span class="math notranslate nohighlight">\(\mathbf{n}\)</span> at the first image, in inverse engine time. It is a diagnostic separate from <code class="docutils literal notranslate"><span class="pre">normalized_rate</span></code>. Positive definiteness of <span class="math notranslate nohighlight">\(\mathbf{H}\)</span> off the zero modes is certified by a dense eigensolver when <span class="math notranslate nohighlight">\(\text{dof} \le 128\)</span></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reactant_hessian_certified</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
@@ -1209,7 +1209,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">normalized_rate</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;f64&gt;</span></code></p></td>
-<td><p><span class="math notranslate nohighlight">\(k = \sqrt{k_{\mathrm{B}}T / 2\pi}\,\exp(-\Delta F / k_{\mathrm{B}}T) / Z_R\)</span> in inverse engine time: a one-dimensional transition-state rate with the doubled-trapezoid reactant partition and no recrossing correction, not a dynamical rate. <code class="docutils literal notranslate"><span class="pre">Some</span></code> when its exponential is finite and positive; otherwise <code class="docutils literal notranslate"><span class="pre">None</span></code> on overflow or underflow, never <code class="docutils literal notranslate"><span class="pre">Some(0.0)</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(k = \sqrt{k_{\mathrm{B}}T / 2\pi}\,\exp(-\Delta F / k_{\mathrm{B}}T) / Z_R\)</span> in inverse engine time: a one-dimensional transition-state rate using the doubled-trapezoid reactant partition with no recrossing correction. <code class="docutils literal notranslate"><span class="pre">Some</span></code> when its exponential is finite and positive; otherwise <code class="docutils literal notranslate"><span class="pre">None</span></code> on overflow or underflow, never <code class="docutils literal notranslate"><span class="pre">Some(0.0)</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">normalized_log_rate</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">f64</span></code></p></td>
@@ -1227,8 +1227,8 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
-<section id="network-networkconfig-and-ratetableconfig">
-<h3><code class="docutils literal notranslate"><span class="pre">network::NetworkConfig</span></code> and <code class="docutils literal notranslate"><span class="pre">RateTableConfig</span></code><a class="headerlink" href="#network-networkconfig-and-ratetableconfig" title="Link to this heading">#</a></h3>
+<section id="network-and-rate-table-configuration-networkconfig-ratetableconfig">
+<h3>Network and rate-table configuration (<code class="docutils literal notranslate"><span class="pre">NetworkConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">RateTableConfig</span></code>)<a class="headerlink" href="#network-and-rate-table-configuration-networkconfig-ratetableconfig" title="Link to this heading">#</a></h3>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1268,7 +1268,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p><code class="docutils literal notranslate"><span class="pre">free_energies</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Option&lt;Vec&lt;f64&gt;&gt;</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Free energy <span class="math notranslate nohighlight">\(F_i\)</span> of every state, <span class="math notranslate nohighlight">\(p_i \propto e^{-F_i/k_{\mathrm{B}}T}\)</span>. Only differences matter. <span class="math notranslate nohighlight">\(-\infty\)</span> marks a state that is never left</p></td>
+<td><p>Free energy <span class="math notranslate nohighlight">\(F_i\)</span> of every state, <span class="math notranslate nohighlight">\(p_i \propto e^{-F_i/k_{\mathrm{B}}T}\)</span>. Only differences matter. <span class="math notranslate nohighlight">\(-\infty\)</span> is a state that is never left</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RateTableConfig</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">max_steps</span></code></p></td>
@@ -1443,7 +1443,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">engine::HYPERPLANE_PROJECTION_TOL</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">16.0</span> <span class="pre">*</span> <span class="pre">f64::EPSILON</span></code></p></td>
-<td><p>Relative holonomic SHAKE residual tolerance (<span class="math notranslate nohighlight">\(2^{-48}\)</span>)</p></td>
+<td><p>Relative holonomic <code class="docutils literal notranslate"><span class="pre">SHAKE</span></code> residual tolerance (<span class="math notranslate nohighlight">\(2^{-48}\)</span>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine::DEFAULT_REJECTION_MAX_ATTEMPTS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">4_096</span></code></p></td>
@@ -1523,7 +1523,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ffs::FfsEstimate</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">initial_flux</span></code>, <code class="docutils literal notranslate"><span class="pre">interface_probabilities</span></code>, <code class="docutils literal notranslate"><span class="pre">rate</span></code>, <code class="docutils literal notranslate"><span class="pre">standard_error</span></code>, <code class="docutils literal notranslate"><span class="pre">interface_counts</span></code></p></td>
-<td><p>Output of <code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate(engine,</span> <span class="pre">order_param,</span> <span class="pre">config)</span></code>. <code class="docutils literal notranslate"><span class="pre">interface_counts</span></code> holds the trials and successes of each stage as <code class="docutils literal notranslate"><span class="pre">ffs::InterfaceCounts</span></code></p></td>
+<td><p>Output of <code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate(engine,</span> <span class="pre">order_param,</span> <span class="pre">config)</span></code>. <code class="docutils literal notranslate"><span class="pre">interface_counts</span></code> stores the trials and successes of each stage as <code class="docutils literal notranslate"><span class="pre">ffs::InterfaceCounts</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ffs::InterfaceCounts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">successes</span></code>, <code class="docutils literal notranslate"><span class="pre">trials</span></code></p></td>
@@ -1567,7 +1567,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">opes::OpesMultithermal</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">new(config,</span> <span class="pre">thermostat)</span></code>, <code class="docutils literal notranslate"><span class="pre">from_state(config,</span> <span class="pre">thermostat,</span> <span class="pre">reader)</span></code>, <code class="docutils literal notranslate"><span class="pre">from_plumed_state(config,</span> <span class="pre">thermostat,</span> <span class="pre">reader,</span> <span class="pre">temperature,</span> <span class="pre">boltzmann)</span></code>, <code class="docutils literal notranslate"><span class="pre">bias(energy)</span></code>, <code class="docutils literal notranslate"><span class="pre">update(step,</span> <span class="pre">energy)</span></code>, <code class="docutils literal notranslate"><span class="pre">write_state(writer,</span> <span class="pre">time)</span></code>, <code class="docutils literal notranslate"><span class="pre">config</span></code>, <code class="docutils literal notranslate"><span class="pre">temperature</span></code>, <code class="docutils literal notranslate"><span class="pre">boltzmann</span></code>, <code class="docutils literal notranslate"><span class="pre">kbt</span></code>, <code class="docutils literal notranslate"><span class="pre">is_initialized</span></code>, <code class="docutils literal notranslate"><span class="pre">temperatures</span></code>, <code class="docutils literal notranslate"><span class="pre">temperature_range</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_f</span></code>, <code class="docutils literal notranslate"><span class="pre">rct</span></code>, <code class="docutils literal notranslate"><span class="pre">counter</span></code>, <code class="docutils literal notranslate"><span class="pre">last_step</span></code></p></td>
-<td><p>Bias state. <code class="docutils literal notranslate"><span class="pre">new</span></code> reads only <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span> from the thermostat, and its temperature only when <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig::temperature</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>; it checks those values and not the unused ones. It returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> unless <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T_0\)</span> and <span class="math notranslate nohighlight">\(1/(k_{\mathrm{B}}T_0)\)</span> are finite and positive, as <code class="docutils literal notranslate"><span class="pre">MultithermalReweighting::new</span></code> requires. It also returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> when a target temperature is so far from <span class="math notranslate nohighlight">\(T_0\)</span> that <span class="math notranslate nohighlight">\(\beta_k-\beta_0\)</span>, or the temperature recovered from it, is not finite, and when the ladder spacing overflows between finite ends. <code class="docutils literal notranslate"><span class="pre">bias</span></code> returns <span class="math notranslate nohighlight">\(V(U)\)</span> and <span class="math notranslate nohighlight">\(dV/dU\)</span>, both zero before initialization. <code class="docutils literal notranslate"><span class="pre">update</span></code> mirrors the PLUMED update order and returns <code class="docutils literal notranslate"><span class="pre">OpesUpdate</span></code>; it ignores a repeat of <code class="docutils literal notranslate"><span class="pre">last_step</span></code> and returns <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> for an earlier step. An update that returns an error, such as a counter overflow, a non-finite bias, or an <code class="docutils literal notranslate"><span class="pre">rct</span></code> or <span class="math notranslate nohighlight">\(\Delta F\)</span> that overflows to a non-finite value (<code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code>), leaves the state and <code class="docutils literal notranslate"><span class="pre">last_step</span></code> unchanged, so the step can be retried. <code class="docutils literal notranslate"><span class="pre">delta_f</span></code> is <span class="math notranslate nohighlight">\(\Delta F(T_k)\)</span> in energy units, empty before initialization; <code class="docutils literal notranslate"><span class="pre">temperatures</span></code> is empty until an automatic ladder is fixed. <code class="docutils literal notranslate"><span class="pre">write_state</span></code> adds <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">rgflux</span></code> comment lines with <span class="math notranslate nohighlight">\(T_0\)</span>, <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span>, <span class="math notranslate nohighlight">\(T_{\min}\)</span>, <span class="math notranslate nohighlight">\(T_{\max}\)</span>, and <code class="docutils literal notranslate"><span class="pre">last_step</span></code>; <code class="docutils literal notranslate"><span class="pre">from_state</span></code> returns <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> when <span class="math notranslate nohighlight">\(T_0\)</span>, <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span>, or the range differ by more than a relative <span class="math notranslate nohighlight">\(64\varepsilon\)</span>, or when only some entries are present, and restores <code class="docutils literal notranslate"><span class="pre">last_step</span></code>. Both constructors return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> for a state <code class="docutils literal notranslate"><span class="pre">counter</span></code> of 0 or <code class="docutils literal notranslate"><span class="pre">u64::MAX</span></code>. A PLUMED state has none of these entries, so <code class="docutils literal notranslate"><span class="pre">from_state</span></code> returns <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> for it; <code class="docutils literal notranslate"><span class="pre">from_plumed_state</span></code> reads it given the <span class="math notranslate nohighlight">\(T_0\)</span> and <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span> it was written at, which must be finite, positive, and within a relative <span class="math notranslate nohighlight">\(64\varepsilon\)</span> of the configuration and thermostat, and restores with <code class="docutils literal notranslate"><span class="pre">last_step</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Bias state. <code class="docutils literal notranslate"><span class="pre">new</span></code> reads only <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span> from the thermostat, and its temperature only when <code class="docutils literal notranslate"><span class="pre">OpesMultithermalConfig::temperature</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>; it checks those values and not the unused ones. It returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> unless <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T_0\)</span> and <span class="math notranslate nohighlight">\(1/(k_{\mathrm{B}}T_0)\)</span> are finite and positive, as <code class="docutils literal notranslate"><span class="pre">MultithermalReweighting::new</span></code> requires. It also returns <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code> when a target temperature makes <span class="math notranslate nohighlight">\(\beta_k-\beta_0\)</span> or the recovered temperature non-finite, or when ladder spacing overflows between finite ends. <code class="docutils literal notranslate"><span class="pre">bias</span></code> returns <span class="math notranslate nohighlight">\(V(U)\)</span> and <span class="math notranslate nohighlight">\(dV/dU\)</span>, both zero before initialization. <code class="docutils literal notranslate"><span class="pre">update</span></code> mirrors the PLUMED update order and returns <code class="docutils literal notranslate"><span class="pre">OpesUpdate</span></code>; it ignores a repeat of <code class="docutils literal notranslate"><span class="pre">last_step</span></code> and returns <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> for an earlier step. <code class="docutils literal notranslate"><span class="pre">update</span></code> keeps the state and <code class="docutils literal notranslate"><span class="pre">last_step</span></code> unchanged on error (counter overflow, non-finite bias, or overflowing <code class="docutils literal notranslate"><span class="pre">rct</span></code> or <span class="math notranslate nohighlight">\(\Delta F\)</span> returning <code class="docutils literal notranslate"><span class="pre">FluxError::NonFinite</span></code>) so the step can be retried. <code class="docutils literal notranslate"><span class="pre">delta_f</span></code> is <span class="math notranslate nohighlight">\(\Delta F(T_k)\)</span> in energy units, empty before initialization; <code class="docutils literal notranslate"><span class="pre">temperatures</span></code> is empty until an automatic ladder is fixed. <code class="docutils literal notranslate"><span class="pre">write_state</span></code> adds <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">rgflux</span></code> comment lines with <span class="math notranslate nohighlight">\(T_0\)</span>, <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span>, <span class="math notranslate nohighlight">\(T_{\min}\)</span>, <span class="math notranslate nohighlight">\(T_{\max}\)</span>, and <code class="docutils literal notranslate"><span class="pre">last_step</span></code>; <code class="docutils literal notranslate"><span class="pre">from_state</span></code> returns <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> when <span class="math notranslate nohighlight">\(T_0\)</span>, <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span>, or the range differ by more than a relative <span class="math notranslate nohighlight">\(64\varepsilon\)</span>, or when only some entries are present, and restores <code class="docutils literal notranslate"><span class="pre">last_step</span></code>. Both constructors return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code> for a state <code class="docutils literal notranslate"><span class="pre">counter</span></code> of 0 or <code class="docutils literal notranslate"><span class="pre">u64::MAX</span></code>. A PLUMED state omits these entries, so <code class="docutils literal notranslate"><span class="pre">from_state</span></code> returns <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code>. Use <code class="docutils literal notranslate"><span class="pre">from_plumed_state</span></code> instead and pass the <span class="math notranslate nohighlight">\(T_0\)</span> and <span class="math notranslate nohighlight">\(k_{\mathrm{B}}\)</span> used to write it; both must be finite, positive, and within a relative <span class="math notranslate nohighlight">\(64\varepsilon\)</span> of the configuration and thermostat, and <code class="docutils literal notranslate"><span class="pre">last_step</span></code> restores as <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">opes::BiasEvaluation</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bias</span></code>, <code class="docutils literal notranslate"><span class="pre">derivative</span></code>, <code class="docutils literal notranslate"><span class="pre">force_scale()</span></code></p></td>
@@ -1619,7 +1619,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::RateTable</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mean_first_passage_times(targets)</span></code>, <code class="docutils literal notranslate"><span class="pre">committors(from,</span> <span class="pre">to)</span></code>, <code class="docutils literal notranslate"><span class="pre">stationary_distribution()</span></code></p></td>
-<td><p>Exact solutions of the network. A time is infinite where a trajectory can miss the targets. Several closed classes have no unique stationary distribution and return <code class="docutils literal notranslate"><span class="pre">NotConnected</span></code></p></td>
+<td><p>Exact solutions of the network. A time is infinite where a trajectory can miss the targets. Multiple closed classes have no unique stationary distribution and return <code class="docutils literal notranslate"><span class="pre">NotConnected</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::RateTable</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">off_diagonal()</span></code>, <code class="docutils literal notranslate"><span class="pre">generator()</span></code></p></td>
@@ -1655,7 +1655,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacityNetwork</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">u</span></code>, <code class="docutils literal notranslate"><span class="pre">v</span></code>, <code class="docutils literal notranslate"><span class="pre">c</span></code>, <code class="docutils literal notranslate"><span class="pre">boundary</span></code> (<code class="docutils literal notranslate"><span class="pre">CapacityNetwork::new(n,</span> <span class="pre">u,</span> <span class="pre">v,</span> <span class="pre">c,</span> <span class="pre">boundary)</span></code>)</p></td>
-<td><p>Borrowed network of <code class="docutils literal notranslate"><span class="pre">n</span></code> vertices. Edge <code class="docutils literal notranslate"><span class="pre">e</span></code> joins <code class="docutils literal notranslate"><span class="pre">u[e]</span></code> and <code class="docutils literal notranslate"><span class="pre">v[e]</span></code> with the conductance <code class="docutils literal notranslate"><span class="pre">c[e]</span></code>, finite and above 0. Name a pair once; repeated pairs add up. <code class="docutils literal notranslate"><span class="pre">boundary</span></code> holds <code class="docutils literal notranslate"><span class="pre">0</span></code> (low), <code class="docutils literal notranslate"><span class="pre">1</span></code> (high), or <code class="docutils literal notranslate"><span class="pre">-1</span></code> (interior) for every vertex, and needs both a low and a high one</p></td>
+<td><p>Borrowed network of <code class="docutils literal notranslate"><span class="pre">n</span></code> vertices. Edge <code class="docutils literal notranslate"><span class="pre">e</span></code> joins <code class="docutils literal notranslate"><span class="pre">u[e]</span></code> and <code class="docutils literal notranslate"><span class="pre">v[e]</span></code> with the conductance <code class="docutils literal notranslate"><span class="pre">c[e]</span></code>, finite and above 0. Name a pair once; repeated pairs add up. <code class="docutils literal notranslate"><span class="pre">boundary</span></code> stores <code class="docutils literal notranslate"><span class="pre">0</span></code> (low), <code class="docutils literal notranslate"><span class="pre">1</span></code> (high), or <code class="docutils literal notranslate"><span class="pre">-1</span></code> (interior) for every vertex, and needs both a low and a high one</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::SpanningForest</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">parent_edge</span></code>, <code class="docutils literal notranslate"><span class="pre">postorder</span></code></p></td>
@@ -1679,7 +1679,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::CapacitySolveResult</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bracket</span></code>, <code class="docutils literal notranslate"><span class="pre">iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">checks</span></code>, <code class="docutils literal notranslate"><span class="pre">certified</span></code></p></td>
-<td><p>Output of <code class="docutils literal notranslate"><span class="pre">solve_capacity_pcg</span></code>. <code class="docutils literal notranslate"><span class="pre">checks</span></code> counts the computed bounds. <code class="docutils literal notranslate"><span class="pre">bracket</span></code> holds also when <code class="docutils literal notranslate"><span class="pre">certified</span></code> is <code class="docutils literal notranslate"><span class="pre">false</span></code>, but is then wider than <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code></p></td>
+<td><p>Output of <code class="docutils literal notranslate"><span class="pre">solve_capacity_pcg</span></code>. <code class="docutils literal notranslate"><span class="pre">checks</span></code> counts the computed bounds. <code class="docutils literal notranslate"><span class="pre">bracket</span></code> stays valid also when <code class="docutils literal notranslate"><span class="pre">certified</span></code> is <code class="docutils literal notranslate"><span class="pre">false</span></code>, but is then wider than <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::StarMeshCapacity</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">lo</span></code>, <code class="docutils literal notranslate"><span class="pre">hi</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_updates</span></code></p></td>
@@ -1691,7 +1691,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::PublishedMobility</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">doi</span></code>, <code class="docutils literal notranslate"><span class="pre">table</span></code>, <code class="docutils literal notranslate"><span class="pre">equation</span></code>, <code class="docutils literal notranslate"><span class="pre">m0_a2_per_ps</span></code>, <code class="docutils literal notranslate"><span class="pre">m0_unit</span></code>, <code class="docutils literal notranslate"><span class="pre">qm_ev</span></code>, <code class="docutils literal notranslate"><span class="pre">qm_unit</span></code>, <code class="docutils literal notranslate"><span class="pre">qm_sigma_ev</span></code>, <code class="docutils literal notranslate"><span class="pre">ln_m0_sigma</span></code>, <code class="docutils literal notranslate"><span class="pre">coordination</span></code></p></td>
-<td><p>Pure-Cu Table II comparison record from Daw and Chandross (2021) <span class="bibtex-citation" id="id1">[<a class="reference internal" href="reference/bibliography.html#id32" title="Murray S. Daw and Michael Chandross. Sluggish diffusion in random equimolar FCC alloys. Physical Review Materials, 5(4):043603, 2021. doi:10.1103/PhysRevMaterials.5.043603.">DC21</a>]</span> (DOI <code class="docutils literal notranslate"><span class="pre">10.1103/PhysRevMaterials.5.043603</span></code>, <span class="math notranslate nohighlight">\(M_0 = 190\,\text{Å}^2/\text{ps}\)</span>, <span class="math notranslate nohighlight">\(Q_m = 0.67\,\text{eV}\)</span>, <span class="math notranslate nohighlight">\(\sigma(Q_m) = 0.013\,\text{eV}\)</span>, <span class="math notranslate nohighlight">\(\sigma[\ln M_0] = 0.13\)</span>, <span class="math notranslate nohighlight">\(z = 12\)</span>)</p></td>
+<td><p>Pure-Cu Table II comparison record from Daw and Chandross (2021) <span class="bibtex-citation" id="id1">[<a class="reference internal" href="reference/bibliography.html#id32" title="Murray S. Daw and Michael Chandross. Sluggish diffusion in random equimolar FCC alloys. Physical Review Materials, 5(4):043603, 2021. doi:10.1103/PhysRevMaterials.5.043603.">DC21</a>]</span> (doi <code class="docutils literal notranslate"><span class="pre">10.1103/PhysRevMaterials.5.043603</span></code>, <span class="math notranslate nohighlight">\(M_0 = 190\,\text{Å}^2/\text{ps}\)</span>, <span class="math notranslate nohighlight">\(Q_m = 0.67\,\text{eV}\)</span>, <span class="math notranslate nohighlight">\(\sigma(Q_m) = 0.013\,\text{eV}\)</span>, <span class="math notranslate nohighlight">\(\sigma[\ln M_0] = 0.13\)</span>, <span class="math notranslate nohighlight">\(z = 12\)</span>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::NptLatticeRecord</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">temperature_k()</span></code>, <code class="docutils literal notranslate"><span class="pre">lattice_angstrom()</span></code>, <code class="docutils literal notranslate"><span class="pre">standard_error_angstrom()</span></code>, <code class="docutils literal notranslate"><span class="pre">static_lattice_angstrom()</span></code>, <code class="docutils literal notranslate"><span class="pre">report()</span></code></p></td>
@@ -1719,7 +1719,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::run_npt_lattice</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(surface,</span> <span class="pre">temperature_k,</span> <span class="pre">config:</span> <span class="pre">NptConfig)</span> <span class="pre">-&gt;</span> <span class="pre">Result&lt;NptLatticeRecord,</span> <span class="pre">FluxError&gt;</span></code></p></td>
-<td><p>Constant-pressure run of <span class="math notranslate nohighlight">\(4n^3\)</span> copper atoms on a <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, with <span class="math notranslate nohighlight">\(n\)</span> = <code class="docutils literal notranslate"><span class="pre">NptConfig::repeats</span></code>. The pressure comes from energies, so a surface without a stress will do; a step costs four evaluations. A crystal that melts or holds a defect is refused</p></td>
+<td><p>Constant-pressure run of <span class="math notranslate nohighlight">\(4n^3\)</span> copper atoms on a <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code>, with <span class="math notranslate nohighlight">\(n\)</span> = <code class="docutils literal notranslate"><span class="pre">NptConfig::repeats</span></code>. The pressure comes from energies, so a surface without a stress will do; a step costs four evaluations. A crystal that melts or contains a defect is refused</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cu_reference::cu_vacancy_comparison</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(total_rate_hz,</span> <span class="pre">lattice:</span> <span class="pre">&amp;NptLatticeRecord)</span> <span class="pre">-&gt;</span> <span class="pre">Result&lt;MobilityComparison,</span> <span class="pre">FluxError&gt;</span></code></p></td>
@@ -1735,7 +1735,7 @@ data-aria-dark="Switch to auto color mode">
 <thead>
 <tr class="row-odd"><th class="head"><p>Item</p></th>
 <th class="head"><p>Inputs</p></th>
-<th class="head"><p>Result and reference</p></th>
+<th class="head"><p>Output and reference</p></th>
 </tr>
 </thead>
 <tbody>
@@ -1761,7 +1761,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hyperplane::plane_gradient</span></code></p></td>
 <td><p>Plane, configurations and gradients (one row each), <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span>, and <code class="docutils literal notranslate"><span class="pre">PlaneGradientConfig</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ohtst::PlaneSample</span></code>: <code class="docutils literal notranslate"><span class="pre">normal_force</span></code> is <span class="math notranslate nohighlight">\(-\partial A/\partial c\)</span>, <code class="docutils literal notranslate"><span class="pre">grad_normal</span></code> is <span class="math notranslate nohighlight">\(\partial A/\partial \mathbf{n}\)</span> about the pivot, <code class="docutils literal notranslate"><span class="pre">virial</span></code> equals <code class="docutils literal notranslate"><span class="pre">free_dimensions</span></code> times <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span> at equilibrium, and <code class="docutils literal notranslate"><span class="pre">uncontrolled</span></code> holds the plain averages. A configuration off the plane returns <code class="docutils literal notranslate"><span class="pre">ConstraintViolation</span></code>, too few or too correlated records <code class="docutils literal notranslate"><span class="pre">UnresolvedCorrelation</span></code>, and records whose two halves differ in the mean force <code class="docutils literal notranslate"><span class="pre">NonStationaryPlateau</span></code>. <code class="docutils literal notranslate"><span class="pre">PlaneSample::check_torque</span></code> tests the mean configuration and the torque, and the virial is for the caller to compare</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ohtst::PlaneSample</span></code>: <code class="docutils literal notranslate"><span class="pre">normal_force</span></code> is <span class="math notranslate nohighlight">\(-\partial A/\partial c\)</span>, <code class="docutils literal notranslate"><span class="pre">grad_normal</span></code> is <span class="math notranslate nohighlight">\(\partial A/\partial \mathbf{n}\)</span> about the pivot, <code class="docutils literal notranslate"><span class="pre">virial</span></code> equals <code class="docutils literal notranslate"><span class="pre">free_dimensions</span></code> times <span class="math notranslate nohighlight">\(k_{\mathrm{B}}T\)</span> at equilibrium, and <code class="docutils literal notranslate"><span class="pre">uncontrolled</span></code> stores the plain averages. A configuration off the plane returns <code class="docutils literal notranslate"><span class="pre">ConstraintViolation</span></code>, too few or too correlated records <code class="docutils literal notranslate"><span class="pre">UnresolvedCorrelation</span></code>, and records whose two halves differ in the mean force <code class="docutils literal notranslate"><span class="pre">NonStationaryPlateau</span></code>. <code class="docutils literal notranslate"><span class="pre">PlaneSample::check_torque</span></code> tests the mean configuration and the torque, and the virial is for the caller to compare</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ffs::forward_flux_rate</span></code></p></td>
 <td><p>Mutable engine, order parameter, and <code class="docutils literal notranslate"><span class="pre">FfsConfig</span></code></p></td>
@@ -1789,11 +1789,11 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pafi::HermiteIntegral::cumulative</span></code></p></td>
 <td><p>Plane arc lengths and plane mean forces of equal length</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">IntegralEstimate</span></code> from the cubic Hermite rule; errors on mismatched lengths, fewer than 2 planes, non-finite forces, or arc lengths that do not strictly increase</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">IntegralEstimate</span></code> from the cubic Hermite rule; errors on mismatched lengths, fewer than 2 planes, non-finite forces, or non-increasing arc lengths</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pafi::SimpsonIntegral::cumulative</span></code></p></td>
 <td><p>Plane arc lengths and plane mean forces of equal length</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">IntegralEstimate</span></code> from the composite Simpson rule; errors on mismatched lengths, unless the plane count is odd and at least 3, and on non-finite forces or arc lengths that do not strictly increase</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">IntegralEstimate</span></code> from the composite Simpson rule; errors on mismatched lengths, even or fewer than 3 planes, non-finite forces, or non-increasing arc lengths</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::estimate_bennett_chandler</span></code></p></td>
 <td><p>Recorded <code class="docutils literal notranslate"><span class="pre">ReactiveTrajectory</span></code> slice and <code class="docutils literal notranslate"><span class="pre">BennettChandlerConfig</span></code></p></td>
@@ -1808,7 +1808,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Shoots trajectories and returns <code class="docutils literal notranslate"><span class="pre">BennettChandlerEstimate</span></code>; runnable guide in <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::estimate_first_crossing</span></code></p></td>
-<td><p>Antithetic pairs of <code class="docutils literal notranslate"><span class="pre">ReactiveTrajectory</span></code> and <code class="docutils literal notranslate"><span class="pre">BennettChandlerConfig</span></code></p></td>
+<td><p>Opposite-velocity pairs of <code class="docutils literal notranslate"><span class="pre">ReactiveTrajectory</span></code> and <code class="docutils literal notranslate"><span class="pre">BennettChandlerConfig</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BennettChandlerEstimate</span></code> of the effective positive flux; equation in <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::shoot_first_crossing</span></code></p></td>
@@ -1820,12 +1820,12 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Trajectory records with <code class="docutils literal notranslate"><span class="pre">end_state</span></code> set where a quench found a state. <code class="docutils literal notranslate"><span class="pre">InvalidConfig</span></code> when the quench of the basins and <code class="docutils literal notranslate"><span class="pre">ShootingConfig::kappa</span></code> differ in tolerance or step limit; runnable guide in <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::estimate_end_states</span></code></p></td>
-<td><p>Antithetic pairs of <code class="docutils literal notranslate"><span class="pre">ReactiveTrajectory</span></code> with end states, <code class="docutils literal notranslate"><span class="pre">Counting</span></code>, and <code class="docutils literal notranslate"><span class="pre">StatsConfig</span></code></p></td>
+<td><p>Opposite-velocity pairs of <code class="docutils literal notranslate"><span class="pre">ReactiveTrajectory</span></code> with end states, <code class="docutils literal notranslate"><span class="pre">Counting</span></code>, and <code class="docutils literal notranslate"><span class="pre">StatsConfig</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">EndStateEstimate</span></code>; equations in <code class="docutils literal notranslate"><span class="pre">explanation.org</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::shoot_end_states</span></code></p></td>
 <td><p>Mutable engine, dividing surface, initial positions, <code class="docutils literal notranslate"><span class="pre">Basins</span></code>, <code class="docutils literal notranslate"><span class="pre">Counting</span></code>, and <code class="docutils literal notranslate"><span class="pre">ShootingConfig</span></code> with <code class="docutils literal notranslate"><span class="pre">antithetic</span></code> on</p></td>
-<td><p>The last two in one call. <code class="docutils literal notranslate"><span class="pre">Counting::FirstCrossing</span></code> skips the steps and quenches it does not need</p></td>
+<td><p>The last two in one call. <code class="docutils literal notranslate"><span class="pre">Counting::FirstCrossing</span></code> skips unnecessary steps and quenches</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kappa::kramers_transmission_coefficient</span></code></p></td>
 <td><p>Friction <span class="math notranslate nohighlight">\(\gamma\)</span> and barrier frequency <span class="math notranslate nohighlight">\(\omega_b\)</span></p></td>
@@ -1853,7 +1853,7 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">network::solve_capacity_pcg</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code>, <code class="docutils literal notranslate"><span class="pre">SpanningForest</span></code>, mutable start vector <span class="math notranslate nohighlight">\(h\)</span>, and <code class="docutils literal notranslate"><span class="pre">CapacityPcgConfig</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">CapacitySolveResult</span></code>. Improves <span class="math notranslate nohighlight">\(h\)</span> in place until the bounds meet <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code>. Running out of iterations, or of the accuracy of 64-bit numbers, is not an error: read <code class="docutils literal notranslate"><span class="pre">certified</span></code>. Runnable guide in <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapacitySolveResult</span></code>. Improves <span class="math notranslate nohighlight">\(h\)</span> in place until the bounds meet <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code>. Exhausting iterations or 64-bit precision still returns <code class="docutils literal notranslate"><span class="pre">Ok</span></code>: read <code class="docutils literal notranslate"><span class="pre">certified</span></code>. Runnable guide in <code class="docutils literal notranslate"><span class="pre">howto.org</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::capacity_bracket_f64</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code>, any <span class="math notranslate nohighlight">\(h\)</span> with the boundary values, <code class="docutils literal notranslate"><span class="pre">SpanningForest</span></code>, and <code class="docutils literal notranslate"><span class="pre">compute_dual</span></code></p></td>
@@ -1865,21 +1865,21 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">network::star_mesh_capacity_ledger</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CapacityNetwork</span></code> and <code class="docutils literal notranslate"><span class="pre">mixed_pivot</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">StarMeshCapacity</span></code> by elimination, with no start vector and no tolerance. <code class="docutils literal notranslate"><span class="pre">mixed_pivot</span></code> sums the pivots in 113 bits, for narrower bounds. <code class="docutils literal notranslate"><span class="pre">NonFinite</span></code> when a value leaves the normal range of <code class="docutils literal notranslate"><span class="pre">f64</span></code> or no path joins the low and the high side</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">StarMeshCapacity</span></code> by elimination, with no start vector and no tolerance. <code class="docutils literal notranslate"><span class="pre">mixed_pivot</span></code> sums eliminated entries in 113 bits, for narrower bounds. <code class="docutils literal notranslate"><span class="pre">NonFinite</span></code> when a value leaves the normal range of <code class="docutils literal notranslate"><span class="pre">f64</span></code> or no path joins the low and the high side</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 </section>
-<section id="engine-trait-and-concrete-methods">
-<h3>Engine trait and concrete methods<a class="headerlink" href="#engine-trait-and-concrete-methods" title="Link to this heading">#</a></h3>
-<p>Every concrete engine implements the same <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> contract. The
+<section id="engine-trait-and-implementations">
+<h3>Engine trait and implementations<a class="headerlink" href="#engine-trait-and-implementations" title="Link to this heading">#</a></h3>
+<p>Every engine implements the same <code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> contract. The
 method paths for each implementation are retained in the generated inventory,
 while this table defines their shared semantics.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Method</p></th>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
 <th class="head"><p>Contract</p></th>
 </tr>
 </thead>
@@ -1936,7 +1936,7 @@ blanket <code class="docutils literal notranslate"><span class="pre">PointSurfac
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Concrete inherent API</p></th>
+<tr class="row-odd"><th class="head"><p>Inherent engine API</p></th>
 <th class="head"><p>Meaning</p></th>
 </tr>
 </thead>
@@ -2025,7 +2025,7 @@ field set is listed above.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ConstraintViolation</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">residual</span></code>, <code class="docutils literal notranslate"><span class="pre">tolerance</span></code></p></td>
-<td><p>Relative hyperplane residual after SHAKE projection exceeds <code class="docutils literal notranslate"><span class="pre">HYPERPLANE_PROJECTION_TOL</span></code></p></td>
+<td><p>Relative hyperplane residual after <code class="docutils literal notranslate"><span class="pre">SHAKE</span></code> projection exceeds <code class="docutils literal notranslate"><span class="pre">HYPERPLANE_PROJECTION_TOL</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ReactantNotRelaxed</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">fmax</span></code>, <code class="docutils literal notranslate"><span class="pre">tolerance</span></code></p></td>
@@ -2045,15 +2045,15 @@ field set is listed above.</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Lammpc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">String</span></code></p></td>
-<td><p>Error returned by the <code class="docutils literal notranslate"><span class="pre">lammpc_session_*</span></code> C ABI or Cap’n Proto message decoding. After a null session recreate, later fallible methods and force evaluation return a synthetic <code class="docutils literal notranslate"><span class="pre">Lammpc</span></code> error saying the engine is poisoned. Infallible getters <code class="docutils literal notranslate"><span class="pre">positions</span></code>, <code class="docutils literal notranslate"><span class="pre">velocities</span></code>, <code class="docutils literal notranslate"><span class="pre">masses</span></code>, <code class="docutils literal notranslate"><span class="pre">dof</span></code>, <code class="docutils literal notranslate"><span class="pre">cell</span></code>, <code class="docutils literal notranslate"><span class="pre">thermostat</span></code>, <code class="docutils literal notranslate"><span class="pre">constraint</span></code> and <code class="docutils literal notranslate"><span class="pre">kinetic_energy</span></code> return the last accepted state</p></td>
+<td><p>Error returned by the <code class="docutils literal notranslate"><span class="pre">lammpc_session_*</span></code> C ABI or Cap’n Proto message decoding. After a null session recreate, fallible calls return a synthetic <code class="docutils literal notranslate"><span class="pre">Lammpc</span></code> error reporting a poisoned engine. Infallible getters (<code class="docutils literal notranslate"><span class="pre">positions</span></code>, <code class="docutils literal notranslate"><span class="pre">velocities</span></code>, <code class="docutils literal notranslate"><span class="pre">masses</span></code>, <code class="docutils literal notranslate"><span class="pre">dof</span></code>, <code class="docutils literal notranslate"><span class="pre">cell</span></code>, <code class="docutils literal notranslate"><span class="pre">thermostat</span></code>, <code class="docutils literal notranslate"><span class="pre">constraint</span></code>, <code class="docutils literal notranslate"><span class="pre">kinetic_energy</span></code>) return the last accepted state</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">InvalidLammpcCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">field</span></code></p></td>
-<td><p>Command text contains a NUL, newline, carriage return, semicolon, or non-ASCII text. On <code class="docutils literal notranslate"><span class="pre">extra_setup</span></code>, <code class="docutils literal notranslate"><span class="pre">LammpcEngine::new</span></code> returns this error for a NUL, a newline, a carriage return, a semicolon, or non-ASCII text before the forbidden-word scan. <code class="docutils literal notranslate"><span class="pre">shell;touch</span></code> and a line that splits <code class="docutils literal notranslate"><span class="pre">shell</span></code> across a newline return <code class="docutils literal notranslate"><span class="pre">InvalidLammpcCommand</span></code>. After that scan finds no forbidden word, the same error is returned for a quote, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, an ASCII control other than tab, or a first word other than <code class="docutils literal notranslate"><span class="pre">neighbor</span></code>, <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code>, <code class="docutils literal notranslate"><span class="pre">comm_modify</span></code> or <code class="docutils literal notranslate"><span class="pre">pair_modify</span></code></p></td>
+<td><p>Command text contains a null byte, newline, carriage return, semicolon, or non-ASCII text. On <code class="docutils literal notranslate"><span class="pre">extra_setup</span></code>, <code class="docutils literal notranslate"><span class="pre">LammpcEngine::new</span></code> returns this error for a null byte, newline, carriage return, semicolon, or non-ASCII text before the forbidden-word scan. <code class="docutils literal notranslate"><span class="pre">shell;touch</span></code> and a line that splits <code class="docutils literal notranslate"><span class="pre">shell</span></code> across a newline return <code class="docutils literal notranslate"><span class="pre">InvalidLammpcCommand</span></code>. After that scan finds no forbidden word, the same error is returned for a quote, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, an ASCII control other than tab, or a first word other than <code class="docutils literal notranslate"><span class="pre">neighbor</span></code>, <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code>, <code class="docutils literal notranslate"><span class="pre">comm_modify</span></code> or <code class="docutils literal notranslate"><span class="pre">pair_modify</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ForbiddenLammpcDirective</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">field</span></code>, <code class="docutils literal notranslate"><span class="pre">directive</span></code></p></td>
-<td><p>An <code class="docutils literal notranslate"><span class="pre">extra_setup</span></code> line that passed the command-text check and then contains <code class="docutils literal notranslate"><span class="pre">if</span></code>, <code class="docutils literal notranslate"><span class="pre">partition</span></code>, <code class="docutils literal notranslate"><span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">jump</span></code>, <code class="docutils literal notranslate"><span class="pre">python</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code> or <code class="docutils literal notranslate"><span class="pre">next</span></code> as a word returns this error. <code class="docutils literal notranslate"><span class="pre">include</span></code> does too, except as the <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code> keyword followed by a group id. This scan runs after the command-text check and before the quote, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, ASCII-control, and first-word checks. Lines that reach it include <code class="docutils literal notranslate"><span class="pre">shell</span> <span class="pre">touch</span></code>, <code class="docutils literal notranslate"><span class="pre">SHELL</span> <span class="pre">touch</span></code>, <code class="docutils literal notranslate"><span class="pre">include</span> <span class="pre">setup.in</span></code>, <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">1</span> <span class="pre">then</span> <span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span> <span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">shell#touch</span></code> and <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">1</span> <span class="pre">then</span> <span class="pre">&quot;shell</span> <span class="pre">touch</span> <span class="pre">X&quot;</span></code>. A semicolon or a newline is rejected before this scan, so those lines do not return <code class="docutils literal notranslate"><span class="pre">ForbiddenLammpcDirective</span></code></p></td>
+<td><p>An <code class="docutils literal notranslate"><span class="pre">extra_setup</span></code> line that passed the command-text check and then contains <code class="docutils literal notranslate"><span class="pre">if</span></code>, <code class="docutils literal notranslate"><span class="pre">partition</span></code>, <code class="docutils literal notranslate"><span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">jump</span></code>, <code class="docutils literal notranslate"><span class="pre">python</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code> or <code class="docutils literal notranslate"><span class="pre">next</span></code> as a word returns this error. <code class="docutils literal notranslate"><span class="pre">include</span></code> does too, except as the <code class="docutils literal notranslate"><span class="pre">neigh_modify</span></code> keyword followed by a group id. This scan runs after the command-text check and before the quote, <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, ASCII-control, and first-word checks. Lines that reach it include <code class="docutils literal notranslate"><span class="pre">shell</span> <span class="pre">touch</span></code>, <code class="docutils literal notranslate"><span class="pre">SHELL</span> <span class="pre">touch</span></code>, <code class="docutils literal notranslate"><span class="pre">include</span> <span class="pre">setup.in</span></code>, <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">1</span> <span class="pre">then</span> <span class="pre">shell</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span> <span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">shell#touch</span></code> and <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">1</span> <span class="pre">then</span> <span class="pre">&quot;shell</span> <span class="pre">touch</span> <span class="pre">X&quot;</span></code>. A semicolon or a newline triggers <code class="docutils literal notranslate"><span class="pre">InvalidLammpcCommand</span></code> before this scan runs</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">InvalidEdge</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">from</span></code>, <code class="docutils literal notranslate"><span class="pre">to</span></code>, <code class="docutils literal notranslate"><span class="pre">reason</span></code></p></td>
@@ -2120,7 +2120,7 @@ field set is listed above.</p>
 </tbody>
 </table>
 </div>
-<p>The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in <code class="docutils literal notranslate"><span class="pre">rgsaddle.h</span></code>. <code class="docutils literal notranslate"><span class="pre">rgflux_ops_t</span></code> holds every function of the table except <code class="docutils literal notranslate"><span class="pre">rgflux_abi_stamp</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_abi_compatible</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux_ops_get</span></code>, which a host resolves by name.</p>
+<p>The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in <code class="docutils literal notranslate"><span class="pre">rgsaddle.h</span></code>. <code class="docutils literal notranslate"><span class="pre">rgflux_ops_t</span></code> lists every function of the table except <code class="docutils literal notranslate"><span class="pre">rgflux_abi_stamp</span></code>, <code class="docutils literal notranslate"><span class="pre">rgflux_abi_compatible</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux_ops_get</span></code>, which a host resolves by name.</p>
 </section>
 <section id="fortran">
 <h3>Fortran<a class="headerlink" href="#fortran" title="Link to this heading">#</a></h3>
@@ -2146,7 +2146,7 @@ See <a class="reference internal" href="howto/fortran.html"><span class="doc">ho
 <tr class="row-even"><td><p>Constrained dynamics</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">lammpc_session_md_initialize</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc_session_md_step</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc_session_md_set_velocities</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc_session_md_state</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Unconstrained NVE dynamics</p></td>
+<tr class="row-odd"><td><p>Unconstrained microcanonical dynamics</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">lammpc_session_nve_set_positions</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc_session_nve_set_velocities</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc_session_nve_step</span></code>, <code class="docutils literal notranslate"><span class="pre">lammpc_session_nve_state</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>Errors and capabilities</p></td>
@@ -2169,15 +2169,15 @@ steps, and loads an engine library through
 <code class="docutils literal notranslate"><span class="pre">rgpot_md_session_engine_create</span></code> at run time. These symbols are not declared
 or exported by <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>. The engine accepts only white-noise thermostat
 configurations; colored-noise selections return <code class="docutils literal notranslate"><span class="pre">FluxError::InvalidConfig</span></code>
-before a session can silently substitute a different noise model. A failing
+before a session can substitute a different noise model. A failing
 session call returns <code class="docutils literal notranslate"><span class="pre">FluxError::Surface</span></code> with the message of the engine, and
 direct <code class="docutils literal notranslate"><span class="pre">liblammpc</span></code> failures return <code class="docutils literal notranslate"><span class="pre">FluxError::Lammpc</span></code>.</p>
 </section>
 <section id="python">
 <h3>Python<a class="headerlink" href="#python" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">rgflux</span></code> has no Python extension module, Python package, or type stub in this
-release. Python callers need a separate downstream wrapper. Consequently
-there are no Python names beyond the Rust inventory below.</p>
+release. Python callers need a separate downstream wrapper; no Python names
+exist beyond the Rust inventory below.</p>
 </section>
 </section>
 <section id="public-api-documentation-coverage">
@@ -2185,11 +2185,11 @@ there are no Python names beyond the Rust inventory below.</p>
 <p>The release audit uses <code class="docutils literal notranslate"><span class="pre">cargo-public-api</span></code> with every feature enabled. It
 counts modules, types, variants, fields, constants, functions, trait methods,
 inherent methods, builder methods, and public re-export paths. Generated
-trait implementations and blanket implementations are omitted because they
-do not add an <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> declaration.</p>
+trait implementations and blanket implementations are omitted since they
+introduce no <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> declaration.</p>
 <p>Before the first audit, no qualified public item path had an explicit
 qualified entry in the Org reference. The gaps were primarily builder methods,
-<code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> methods on concrete engines, optional engine methods,
+<code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code> methods on implemented engines, optional engine methods,
 constants, enum variants, and public re-export paths. The generated inventory
 below maps every path to this page and states the current count. The
 descriptive tables above document semantics, defaults, constraints, outputs,
@@ -2199,8 +2199,8 @@ Rust, equations, and literature citations.</p>
 <code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">scripts/generate_api_inventory.py</span></code> after changing public Rust API;
 <code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">ci/check_public_api_docs.py</span></code> fails when the block or its count is
 stale, and refuses a hand-written count outside the block.</p>
-<section id="complete-qualified-rust-inventory">
-<h3>Complete qualified Rust inventory<a class="headerlink" href="#complete-qualified-rust-inventory" title="Link to this heading">#</a></h3>
+<section id="qualified-public-item-inventory">
+<h3>Qualified public item inventory<a class="headerlink" href="#qualified-public-item-inventory" title="Link to this heading">#</a></h3>
 <p>This inventory lists 2525 qualified public item paths.</p>
 <section id="dynamicsengine">
 <h4><code class="docutils literal notranslate"><span class="pre">DynamicsEngine</span></code><a class="headerlink" href="#dynamicsengine" title="Link to this heading">#</a></h4>
@@ -4875,13 +4875,13 @@ stale, and refuses a hand-written count outside the block.</p>
     <a href="explanation/ohtst-pafi-exact.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Exact references for OH-TST and PAFI</div></div>
+        <span>Previous</span><div class="title">Exact references for OH-TST and projected average force integration (PAFI)</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="reference/pafi.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">PAFI types</div>
+        <div class="title">Projected average force integration (PAFI) types</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -4907,7 +4907,7 @@ stale, and refuses a hand-written count outside the block.</p>
   <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
 </div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+      <div class="sy-foot-copyright"><p>2027, Rohit Goswami</p>
   
   <p>
     Made with

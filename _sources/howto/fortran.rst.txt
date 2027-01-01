@@ -1,12 +1,12 @@
 .. Written by meerkat from fortran.org
 
-========================
-Use the Fortran bindings
-========================
+================
+Fortran bindings
+================
 
 
 ``fortran/rgflux.f90`` is a Fortran 2008 module, ``rgflux``, over ``include/rgflux.h`` (ABI major 1, minor 3) through ``iso_c_binding``.
-It binds two of the session families of the C ABI: Cartesian PAFI and OH-TST transmission, and the PAFI transmission shooting of ABI minor 3.
+It binds two of the session families of the C ABI: Cartesian projected average force integration (PAFI) and OH-TST transmission, and the PAFI transmission shooting of ABI minor 3.
 Lambda integration and Bennett-Chandler shooting have no Fortran interface.
 See :doc:`the C ABI how-to <c-abi>` for the C functions behind it.
 
@@ -47,13 +47,13 @@ Handles and status
 
 Every status code of ``rgflux_status_t``, from ``RGFLUX_OK`` to ``RGFLUX_LANDSCAPE_BOUND``, is a module parameter with the value of the header. ``status_name(status)`` returns the name as an allocatable string; the C library has no name table, so the names are written in the module. ``abi_stamp(version)`` reads the major and minor of the linked library.
 
-``init_pafi_config(config)`` and ``init_ohtst_config(config)`` fill the defaults and stamp ``config%version``. The ``seed``, ``sample_seed`` and ``shooting_seed`` fields hold the 64-bit pattern of a C ``uint64_t`` in ``integer(c_int64_t)``; ``uint64_bits(high, low)`` builds a value above :math:`2^{63} - 1` from two 32-bit halves.
+``init_pafi_config(config)`` and ``init_ohtst_config(config)`` fill the defaults and set ``config%version``. The ``seed``, ``sample_seed`` and ``shooting_seed`` fields hold the 64-bit pattern of a C ``uint64_t`` in ``integer(c_int64_t)``; ``uint64_bits(high, low)`` builds a value above :math:`2^{63} - 1` from two 32-bit halves.
 
-``create`` checks the ABI major and the dimensions before it calls the C constructor: a major other than 1 returns ``RGFLUX_ABI_MISMATCH``, a non-positive or overflowing dimension returns ``RGFLUX_SHAPE``, and a configuration the library rejects returns ``RGFLUX_INVALID_PARAMETER``. ``pafi_handle%profile`` and ``ohtst_handle%curve`` take assumed-shape slices and pass the shortest length as the capacity. A slice shorter than the stored series returns ``RGFLUX_INVALID_PARAMETER`` and sets the optional ``written`` to the length needed.
+Before passing those configuration fields to the C constructor, ``create`` checks the ABI major in ``config%version`` and the dimensions: a major other than 1 returns ``RGFLUX_ABI_MISMATCH``, a non-positive or overflowing dimension returns ``RGFLUX_SHAPE``, and a configuration the library rejects returns ``RGFLUX_INVALID_PARAMETER``. ``pafi_handle%profile`` and ``ohtst_handle%curve`` take assumed-shape slices and pass the shortest length as the capacity. A slice shorter than the session's stored series returns ``RGFLUX_INVALID_PARAMETER`` and sets the optional ``written`` to the length needed.
 
-Each handle owns one C session and has a ``final`` subroutine. Assignment (``b = a``) ends in ``error stop RGFLUX_HANDLE_NOT_ASSIGNABLE`` (exit code 17), so two handles never free one session. ``call b%move_from(a)`` frees what ``b`` holds, moves the session, and leaves ``a`` empty; a method on an empty handle returns ``RGFLUX_NULL_SESSION``. ``call a%release()`` frees the session at once. A variable of the main program is not finalized at exit, so call ``release`` there.
+Each handle returned by ``create`` manages one C session and has a ``final`` subroutine. Assignment (``b = a``) ends in ``error stop RGFLUX_HANDLE_NOT_ASSIGNABLE`` (exit code 17), so two handles never free one session. ``call b%move_from(a)`` frees the session stored in ``b``, moves the session, and leaves ``a`` empty; a method on an empty handle returns ``RGFLUX_NULL_SESSION``. ``call a%release()`` frees the session at once. A main-program handle is not finalized at exit, so call ``release`` before the program ends.
 
-PAFI frames are ``n_frames`` rows of ``n_dof`` doubles in C. Declare ``frames(n_dof, n_frames)`` in Fortran and the storage matches without a transpose. ``rgflux_pafi_result_t%dividing`` is a zero-based index.
+When a Fortran program opens a PAFI session, frames are ``n_frames`` rows of ``n_dof`` doubles in C. Declare ``frames(n_dof, n_frames)`` in Fortran and the storage matches without a transpose. ``rgflux_pafi_result_t%dividing`` is a zero-based index.
 
 Callbacks
 ---------
@@ -184,4 +184,4 @@ Runnable PAFI and OH-TST example
       call tx%release()
     end program pafi_ohtst_demo
 
-``ci/fortran_abi.sh`` builds the module with meson, runs ``tests/fortran/`` (the 1D and widening PAFI profiles, OH-TST on aligned and tilted planes under BAOAB and GHMC, handle moves and the refused assignment, optional and forwarded ``user`` pointers on ``run`` and ``run_c``, and nested PAFI and OH-TST sessions inside a callback), and compiles and runs this program.
+``ci/fortran_abi.sh`` builds the module with meson, runs ``tests/fortran/`` (the 1D and widening PAFI profiles, OH-TST on aligned and tilted planes under symmetric Langevin splitting (BAOAB) and generalized hybrid Monte Carlo (GHMC), handle moves and the refused assignment, optional and forwarded ``user`` pointers on ``run`` and ``run_c``, and nested PAFI and OH-TST sessions inside a callback), and compiles and runs this program.

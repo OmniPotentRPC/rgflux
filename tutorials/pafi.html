@@ -144,24 +144,24 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">Isothermal-isobaric (NPT) lattice sampling</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a projected average force integration (PAFI) or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for projected average force integration (PAFI) and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a projected average force integration (PAFI) or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and projected average force integration (PAFI)</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">Projected average force integration (PAFI) types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
@@ -188,7 +188,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#sample-the-planes">Sample the planes</a></li>
 <li><a class="reference internal" href="#run-it">Run it</a></li>
 <li><a class="reference internal" href="#the-rate">The rate</a></li>
-<li><a class="reference internal" href="#from-python">From Python</a></li>
+<li><a class="reference internal" href="#python-driver">Python driver</a></li>
 <li><a class="reference internal" href="#next">Next</a></li>
 </ul>
 </div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/OmniPotentRPC/rgflux"
@@ -297,7 +297,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="6"><span class="w">    </span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kt</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">stiffness</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">stiffness</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">)).</span><span class="n">ln</span><span class="p">()</span>
 </span></pre></div>
 </div>
-<p>This closed form exists only because the model is this simple. It is not part of PAFI and <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code> does not compute it; it is here only so the tutorial has a number to check the sampled barrier against without trusting the sampler to check itself.</p>
+<p>This closed form exists only for this simple model, outside PAFI and <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code>; the tutorial includes it to check the sampled barrier against an independent number without trusting the sampler to check itself.</p>
 </section>
 <section id="the-path-and-the-planes">
 <h2>The path and the planes<a class="headerlink" href="#the-path-and-the-planes" title="Link to this heading">#</a></h2>
@@ -388,9 +388,9 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <p>Reactant attempt frequency 0.45016 and barrier 1.04418 at <span class="math notranslate nohighlight">\(kT = 0.1\)</span> give rate 1.313827e-5, printed above. <code class="docutils literal notranslate"><span class="pre">howto/oh-tst</span></code> computes the same kind of rate with an additional, independent dynamical correction, the transmission coefficient; <code class="docutils literal notranslate"><span class="pre">tutorials/oh-tst</span></code> compares the two numbers on this exact surface.</p>
 </section>
-<section id="from-python">
-<h2>From Python<a class="headerlink" href="#from-python" title="Link to this heading">#</a></h2>
-<p>PAFI is Rust-only: rgflux has no Python bindings. The Python side of this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run’s settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.</p>
+<section id="python-driver">
+<h2>Python driver<a class="headerlink" href="#python-driver" title="Link to this heading">#</a></h2>
+<p>PAFI is Rust-only: rgflux has no Python bindings. The Python script in this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run’s settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">def</span><span class="w"> </span><span class="nf">run_pafi</span><span class="p">(</span><span class="n">repo_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 </span><span data-line="2"><span class="w">    </span><span class="sd">"""Run the compiled PAFI example on ``config`` and return its result."""</span>
 </span><span data-line="3">    <span class="n">binary</span> <span class="o">=</span> <span class="n">find_binary</span><span class="p">(</span><span class="n">repo_root</span><span class="p">)</span>
@@ -416,11 +416,11 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="6"><span class="n">measured</span> <span class="n">barrier</span> <span class="ow">is</span> <span class="mf">2.39</span> <span class="n">standard</span> <span class="n">errors</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">closed</span> <span class="n">form</span>
 </span></pre></div>
 </div>
-<p>The two runs agree to the last printed digit: the JSON path sets exactly the same <code class="docutils literal notranslate"><span class="pre">PafiConfig</span></code> fields the Rust walkthrough does, down to the time step, so it draws the same chain from the same seed.</p>
+<p>The two runs agree to the last printed digit: the JSON input populates the exact same <code class="docutils literal notranslate"><span class="pre">PafiConfig</span></code> fields as the Rust walkthrough, down to the time step, so both draw the same chain from the same seed.</p>
 </section>
 <section id="next">
 <h2>Next<a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> runs the companion method on this same surface and compares its rate against this one. <a class="reference internal" href="../howto/pafi-ohtst-restarting.html"><span class="doc">Restart a PAFI or OH-TST run</span></a>, <a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html"><span class="doc">Parallel sampling for PAFI and OH-TST</span></a> and <a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html"><span class="doc">Check convergence of a PAFI or OH-TST run</span></a> cover the three sampling how-tos this tutorial only touches on. <a class="reference internal" href="../howto/rgpot.html"><span class="doc">Use an rgpot potential</span></a> wires a real pairwise potential, instead of an analytic one, into the same <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> trait.</p>
+<p><a class="reference internal" href="oh-tst.html"><span class="doc">OH-TST: plane optimisation to a rate</span></a> runs the companion method on this same surface and compares its rate against this one. <a class="reference internal" href="../howto/pafi-ohtst-restarting.html"><span class="doc">Restart a projected average force integration (PAFI) or OH-TST run</span></a>, <a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html"><span class="doc">Parallel sampling for projected average force integration (PAFI) and OH-TST</span></a> and <a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html"><span class="doc">Check convergence of a projected average force integration (PAFI) or OH-TST run</span></a> cover the three sampling how-tos this tutorial only touches on. <a class="reference internal" href="../howto/rgpot.html"><span class="doc">Use an rgpot potential</span></a> wires a real pairwise potential, instead of an analytic one, into the same <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> trait.</p>
 </section>
 </section>
 
@@ -465,7 +465,7 @@ data-aria-dark="Switch to auto color mode">
   <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
 </div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+      <div class="sy-foot-copyright"><p>2027, Rohit Goswami</p>
   
   <p>
     Made with

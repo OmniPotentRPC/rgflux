@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="gold" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Exact references for OH-TST and PAFI - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Reference" href="../reference.html" /><link rel="prev" title="PAFI, OH-TST and harmonic TST" href="pafi-ohtst.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Exact references for OH-TST and projected average force integration (PAFI) - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Reference" href="../reference.html" /><link rel="prev" title="PAFI, OH-TST and harmonic TST" href="pafi-ohtst.html" />
       <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
@@ -28,14 +28,14 @@
 <meta name="description" content="This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed." />
 <link rel="canonical" href="https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html" />
 <meta property="og:url" content="https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html" />
-<meta property="og:title" content="Exact references for OH-TST and PAFI" />
-<meta name="twitter:title" content="Exact references for OH-TST and PAFI" />
+<meta property="og:title" content="Exact references for OH-TST and projected average force integration (PAFI)" />
+<meta name="twitter:title" content="Exact references for OH-TST and projected average force integration (PAFI)" />
 <meta property="og:description" content="This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed." />
 <meta name="twitter:description" content="This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="rgflux" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html#webpage","name":"Exact references for OH-TST and PAFI","description":"This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed.","url":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Explanation","item":"https://rgflux.rgoswami.me/explanation.html"},{"@type":"ListItem","position":3,"name":"Exact references for OH-TST and PAFI","item":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html#webpage","name":"Exact references for OH-TST and projected average force integration (PAFI)","description":"This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed.","url":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Explanation","item":"https://rgflux.rgoswami.me/explanation.html"},{"@type":"ListItem","position":3,"name":"Exact references for OH-TST and projected average force integration (PAFI)","item":"https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html"}]}]}</script>
 <script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
 </head>
 <body><div class="sy-head">
@@ -144,24 +144,24 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">Isothermal-isobaric (NPT) lattice sampling</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a projected average force integration (PAFI) or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for projected average force integration (PAFI) and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a projected average force integration (PAFI) or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Exact references for OH-TST and projected average force integration (PAFI)</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">Projected average force integration (PAFI) types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
@@ -183,8 +183,8 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#hyperplane-free-energy-by-quadrature">Hyperplane free energy by quadrature</a></li>
-<li><a class="reference internal" href="#exact-tst-rate-on-a-line-or-hyperplane">Exact TST rate on a line or hyperplane</a></li>
-<li><a class="reference internal" href="#overdamped-reference-rate-mfpt-kramers-limit">Overdamped reference rate (MFPT / Kramers limit)</a></li>
+<li><a class="reference internal" href="#exact-transition-state-theory-tst-rate-on-a-line-or-hyperplane">Exact transition state theory (TST) rate on a line or hyperplane</a></li>
+<li><a class="reference internal" href="#overdamped-reference-rate-mean-first-passage-time-kramers-limit">Overdamped reference rate (mean first-passage time / Kramers limit)</a></li>
 <li><a class="reference internal" href="#straight-chord-versus-optimal-hyperplane">Straight chord versus optimal hyperplane</a></li>
 <li><a class="reference internal" href="#harmonic-limit-and-vineyard-scaling">Harmonic limit and Vineyard scaling</a></li>
 <li><a class="reference internal" href="#step-sizes-on-a-stiff-surface">Step sizes on a stiff surface</a></li>
@@ -230,7 +230,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="1" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">Exact references for OH-TST and PAFI</strong>
+        <strong itemprop="name">Exact references for OH-TST and projected average force integration (PAFI)</strong>
         <meta itemprop="position" content="2" />
       </li></ol>
     <div class="xl:hidden ml-1">
@@ -243,21 +243,21 @@ data-aria-dark="Switch to auto color mode">
 </div><div class="flex flex-col break-words justify-between">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue dark-code" role="main">
-          <section id="exact-references-for-oh-tst-and-pafi">
-<h1>Exact references for OH-TST and PAFI<a class="headerlink" href="#exact-references-for-oh-tst-and-pafi" title="Link to this heading">#</a></h1>
+          <section id="exact-references-for-oh-tst-and-projected-average-force-integration-pafi">
+<h1>Exact references for OH-TST and projected average force integration (PAFI)<a class="headerlink" href="#exact-references-for-oh-tst-and-projected-average-force-integration-pafi" title="Link to this heading">#</a></h1>
 <p>This page explains how the exact references used by <code class="docutils literal notranslate"><span class="pre">tests/ohtst_pafi_exact.rs</span></code> are computed. The aim is to validate sampled PAFI and OH-TST estimates against deterministic references on surfaces where the relevant integrals are tractable.</p>
 <section id="hyperplane-free-energy-by-quadrature">
 <h2>Hyperplane free energy by quadrature<a class="headerlink" href="#hyperplane-free-energy-by-quadrature" title="Link to this heading">#</a></h2>
 <p>For a hyperplane family parameterized by reaction coordinate <code class="docutils literal notranslate"><span class="pre">r</span></code>, the reference free energy is</p>
 <p><code class="docutils literal notranslate"><span class="pre">F(r)</span> <span class="pre">=</span> <span class="pre">-kT</span> <span class="pre">ln</span> <span class="pre">Z(r)</span></code>, with
 <code class="docutils literal notranslate"><span class="pre">Z(r)</span> <span class="pre">=</span> <span class="pre">∫</span> <span class="pre">exp(-V(q)/kT)</span> <span class="pre">δ(g_r(q))</span> <span class="pre">|J_r(q)|</span> <span class="pre">dq</span></code>.</p>
-<p>In two dimensions the hyperplanes are lines, so the constrained integral is one-dimensional. The tests evaluate each line integral with adaptive Simpson quadrature on an automatically truncated support where the Boltzmann factor is non-negligible.</p>
-<p>Along a prescribed path (PAFI hyperplane family), the reference profile is this line integral evaluated at each path station. The reference <code class="docutils literal notranslate"><span class="pre">dF/dr</span></code> used in comparisons is the central difference of the quadrature profile over a step of 1e-4 in <code class="docutils literal notranslate"><span class="pre">r</span></code>, because the spacing of the stations is too wide for a difference of the profile itself.</p>
-<p>A sampled plane is held in the basin of the path by <code class="docutils literal notranslate"><span class="pre">PafiConfig.max_jump</span></code>. On the Müller-Brown surface a line a few units long also crosses the other, deeper wells, which no walk in the plane of the path visits. The reference there integrates only the span of the line that drains to the in-line minimum nearest the path: down to that minimum, then up to the first local maximum on each side.</p>
-<p>This matches the PAFI estimator of Swinburne and Marinica (Phys. Rev. Lett. 120, 135503, 2018, <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>).</p>
+<p>Hyperplanes are lines in two dimensions, so the constrained integral is one-dimensional. Each test evaluates the line integral with adaptive Simpson quadrature on an automatically truncated support where the Boltzmann factor is non-negligible.</p>
+<p>Along a prescribed PAFI hyperplane path, each path station’s line integral gives the reference profile. For comparisons, we compute the reference <code class="docutils literal notranslate"><span class="pre">dF/dr</span></code> as the central difference of the quadrature profile over a step of 1e-4 in <code class="docutils literal notranslate"><span class="pre">r</span></code>, since station spacing is too wide to differentiate the profile directly.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PafiConfig.max_jump</span></code> confines a sampled plane to the path basin. On the Müller-Brown potential, even a short line crosses into deeper wells that no in-plane walk visits. The reference integrates only the segment draining to the nearest in-line minimum: down to that minimum, then up to the first local maximum on each side.</p>
+<p>This basin-truncated reference matches the PAFI estimator of Swinburne and Marinica (Phys. Rev. Lett. 120, 135503, 2018, <a class="reference external" href="https://doi.org/10.1103/PhysRevLett.120.135503">https://doi.org/10.1103/PhysRevLett.120.135503</a>).</p>
 </section>
-<section id="exact-tst-rate-on-a-line-or-hyperplane">
-<h2>Exact TST rate on a line or hyperplane<a class="headerlink" href="#exact-tst-rate-on-a-line-or-hyperplane" title="Link to this heading">#</a></h2>
+<section id="exact-transition-state-theory-tst-rate-on-a-line-or-hyperplane">
+<h2>Exact transition state theory (TST) rate on a line or hyperplane<a class="headerlink" href="#exact-transition-state-theory-tst-rate-on-a-line-or-hyperplane" title="Link to this heading">#</a></h2>
 <p>The tests use the mass-weighted OH-TST rate form</p>
 <p><code class="docutils literal notranslate"><span class="pre">k_TST</span> <span class="pre">=</span> <span class="pre">sqrt(kT</span> <span class="pre">/</span> <span class="pre">2π)</span> <span class="pre">*</span> <span class="pre">Z_H</span> <span class="pre">/</span> <span class="pre">Z_R</span></code>,</p>
 <p>with:</p>
@@ -268,12 +268,12 @@ data-aria-dark="Switch to auto color mode">
 <p>For 2D systems this is evaluated by nested quadrature: an outer integral over signed distance along the hyperplane normal, and one constrained line integral per outer node.</p>
 <p>The optimal hyperplane reference is obtained by maximizing the line free energy with respect to line shift and angle (Newton iterations on finite-difference gradients/Hessian of the quadrature objective), following the OH-TST variational idea of Jóhannesson and Jónsson (J. Chem. Phys. 115, 9644, 2001, <a class="reference external" href="https://doi.org/10.1063/1.1415499">https://doi.org/10.1063/1.1415499</a>) and Bligaard and Jónsson (Comput. Phys. Commun. 169, 284, 2005, <a class="reference external" href="https://doi.org/10.1016/j.cpc.2005.03.064">https://doi.org/10.1016/j.cpc.2005.03.064</a>).</p>
 </section>
-<section id="overdamped-reference-rate-mfpt-kramers-limit">
-<h2>Overdamped reference rate (MFPT / Kramers limit)<a class="headerlink" href="#overdamped-reference-rate-mfpt-kramers-limit" title="Link to this heading">#</a></h2>
-<p>For the 1D double well, the overdamped Langevin reference rate is computed from the mean first-passage time equation (Smoluchowski dynamics), with a reflecting boundary in the reactant well and an absorbing boundary at the dividing surface:</p>
+<section id="overdamped-reference-rate-mean-first-passage-time-kramers-limit">
+<h2>Overdamped reference rate (mean first-passage time / Kramers limit)<a class="headerlink" href="#overdamped-reference-rate-mean-first-passage-time-kramers-limit" title="Link to this heading">#</a></h2>
+<p>For the 1D double well, the overdamped Langevin reference rate is computed from the mean first-passage time (MFPT) equation (Smoluchowski dynamics), with a reflecting boundary in the reactant well and an absorbing boundary at the dividing surface:</p>
 <p><code class="docutils literal notranslate"><span class="pre">k_MFPT</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">τ</span></code>,</p>
 <p><code class="docutils literal notranslate"><span class="pre">τ(x0)</span> <span class="pre">=</span> <span class="pre">(1</span> <span class="pre">/</span> <span class="pre">μkT)</span> <span class="pre">∫_{x0}^{x‡}</span> <span class="pre">dy</span> <span class="pre">exp(V(y)/kT)</span> <span class="pre">∫_{xL}^{y}</span> <span class="pre">dz</span> <span class="pre">exp(-V(z)/kT)</span></code>.</p>
-<p>The inner cumulative integral is tabulated once on a fine grid; the outer integral is then evaluated by adaptive quadrature. The time to reach the dividing surface is half of the time to cross it: a trajectory on the surface returns to the reactant as often as it commits to the product, so the reactive rate is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2τ)</span></code> and the transmission coefficient compared with the sampled one is <code class="docutils literal notranslate"><span class="pre">κ</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">τ</span> <span class="pre">k_TST)</span></code>. For <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.05</span></code> and a friction of 14 this is 0.141, against 0.140 from the Kramers formula for a barrier frequency of 2. This provides the exact overdamped benchmark used for transmission/rate consistency checks, in the spirit of the Kramers-to-diffusion discussion summarized by Hänggi, Talkner and Borkovec (Rev. Mod. Phys. 62, 251, 1990, <a class="reference external" href="https://doi.org/10.1103/RevModPhys.62.251">https://doi.org/10.1103/RevModPhys.62.251</a>).</p>
+<p>The inner cumulative integral is tabulated once on a fine grid; the outer integral is then evaluated by adaptive quadrature. The time to reach the dividing surface is half of the time to cross it: a trajectory on the surface returns to the reactant as often as it commits to the product, so the reactive rate is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2τ)</span></code> and the transmission coefficient compared with the sampled one is <code class="docutils literal notranslate"><span class="pre">κ</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">τ</span> <span class="pre">k_TST)</span></code>. For <code class="docutils literal notranslate"><span class="pre">kT</span> <span class="pre">=</span> <span class="pre">0.05</span></code> and a friction of 14 this is 0.141, against 0.140 from the Kramers formula for a barrier frequency of 2. That Smoluchowski calculation provides the exact overdamped benchmark used for transmission/rate consistency checks, in the spirit of the Kramers-to-diffusion discussion summarized by Hänggi, Talkner and Borkovec (Rev. Mod. Phys. 62, 251, 1990, <a class="reference external" href="https://doi.org/10.1103/RevModPhys.62.251">https://doi.org/10.1103/RevModPhys.62.251</a>).</p>
 </section>
 <section id="straight-chord-versus-optimal-hyperplane">
 <h2>Straight chord versus optimal hyperplane<a class="headerlink" href="#straight-chord-versus-optimal-hyperplane" title="Link to this heading">#</a></h2>
@@ -286,13 +286,13 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="harmonic-limit-and-vineyard-scaling">
 <h2>Harmonic limit and Vineyard scaling<a class="headerlink" href="#harmonic-limit-and-vineyard-scaling" title="Link to this heading">#</a></h2>
-<p>At low temperature, exact quadrature rates are compared to harmonic HTST:</p>
+<p>At low temperature, exact quadrature rates are compared to harmonic transition state theory (HTST):</p>
 <p><code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">k_HTST</span> <span class="pre">=</span> <span class="pre">ln(</span> <span class="pre">sqrt(det</span> <span class="pre">H_R</span> <span class="pre">/</span> <span class="pre">det'</span> <span class="pre">H_‡)</span> <span class="pre">/</span> <span class="pre">(2π)</span> <span class="pre">)</span> <span class="pre">-</span> <span class="pre">ΔV</span> <span class="pre">/</span> <span class="pre">kT</span></code>.</p>
 <p>For the tested 2D systems this is evaluated from reactant and saddle Hessians (one unstable saddle mode removed). The tests check that <code class="docutils literal notranslate"><span class="pre">|ln</span> <span class="pre">k_exact</span> <span class="pre">-</span> <span class="pre">ln</span> <span class="pre">k_HTST|</span></code> decreases monotonically as <code class="docutils literal notranslate"><span class="pre">kT</span></code> is lowered, consistent with the Vineyard harmonic limit (J. Phys. Chem. Solids 3, 121, 1957, <a class="reference external" href="https://doi.org/10.1016/0022-3697(57)90059-8">https://doi.org/10.1016/0022-3697(57)90059-8</a>).</p>
 </section>
 <section id="step-sizes-on-a-stiff-surface">
 <h2>Step sizes on a stiff surface<a class="headerlink" href="#step-sizes-on-a-stiff-surface" title="Link to this heading">#</a></h2>
-<p>The explicit overdamped step of PAFI is stable for <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">dt</span> <span class="pre">λ</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>, with <code class="docutils literal notranslate"><span class="pre">λ</span></code> the stiffest curvature in the plane, and the BAOAB step of the plane sampler for <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">ω</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>. The Müller-Brown surface has <code class="docutils literal notranslate"><span class="pre">λ</span> <span class="pre">=</span> <span class="pre">4068</span></code> at its deepest minimum, so the steps that suit the double well (<code class="docutils literal notranslate"><span class="pre">λ</span> <span class="pre">=</span> <span class="pre">8</span></code>) make the walk leave the basin or diverge. The Müller-Brown cases use <code class="docutils literal notranslate"><span class="pre">dt</span> <span class="pre">=</span> <span class="pre">2e-4</span></code> for PAFI and <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">=</span> <span class="pre">4e-3</span></code> for the plane sampler.</p>
+<p>The explicit overdamped step of PAFI is stable for <code class="docutils literal notranslate"><span class="pre">μ</span> <span class="pre">dt</span> <span class="pre">λ</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>, with <code class="docutils literal notranslate"><span class="pre">λ</span></code> the stiffest curvature in the plane, and the <code class="docutils literal notranslate"><span class="pre">BAOAB</span></code> step of the plane sampler for <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">ω</span> <span class="pre">&lt;</span> <span class="pre">2</span></code>. The Müller-Brown surface has <code class="docutils literal notranslate"><span class="pre">λ</span> <span class="pre">=</span> <span class="pre">4068</span></code> at its deepest minimum, so steps sized for the double well (<code class="docutils literal notranslate"><span class="pre">λ</span> <span class="pre">=</span> <span class="pre">8</span></code>) make the walk leave the basin or diverge. On Müller-Brown, the PAFI walk runs at <code class="docutils literal notranslate"><span class="pre">dt</span> <span class="pre">=</span> <span class="pre">2e-4</span></code> and the plane sampler at <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">=</span> <span class="pre">4e-3</span></code>.</p>
 </section>
 <section id="running-the-ignored-cases">
 <h2>Running the ignored cases<a class="headerlink" href="#running-the-ignored-cases" title="Link to this heading">#</a></h2>
@@ -351,7 +351,7 @@ data-aria-dark="Switch to auto color mode">
   <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
 </div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+      <div class="sy-foot-copyright"><p>2027, Rohit Goswami</p>
   
   <p>
     Made with

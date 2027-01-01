@@ -1,11 +1,11 @@
 .. Written by meerkat from pafi.org
 
-==========
-PAFI types
-==========
+================================================
+Projected average force integration (PAFI) types
+================================================
 
 
-Full API documentation for every item below is in the rustdoc, under ``rgflux::pafi::cartesian``; ``cargo doc --open`` builds it from a checkout. This page is the inventory: every public configuration and result type the module exports, and the functions that connect them. ``tutorials/pafi`` walks through using them; ``explanation/pafi-ohtst`` has the theory.
+Full API documentation for every listed item is in the rustdoc, under ``rgflux::pafi::cartesian``; ``cargo doc --open`` builds it from a checkout. This page inventories every public configuration and result type the module exports, along with the functions that connect them. ``tutorials/pafi`` walks through using them; ``explanation/pafi-ohtst`` has the theory.
 
 Path types
 ----------
@@ -37,7 +37,7 @@ Fixed-energy trajectory
     | ``FixedEnergyTrajectory`` | Mass-weighted path and the parallel force along it. Knots are the normalized polyline arc length of the mass-weighted images                                 |
     +---------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
-Sampling configuration and results
+Sampling configuration and outputs
 ----------------------------------
 
 .. table::

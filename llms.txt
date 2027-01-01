@@ -4,29 +4,29 @@
 
 ## Pages
 
-- [rgflux](https://rgflux.rgoswami.me/): Rare-event kinetics over rgsaddle and rgmin
+- [Rare-event kinetics with rgflux](https://rgflux.rgoswami.me/): Rare-event kinetics over rgsaddle and rgmin
 - [Changelog](https://rgflux.rgoswami.me/changelog.html): All notable changes to rgflux will be documented in this file.
 - [Citing rgflux](https://rgflux.rgoswami.me/citing.html): Cite the release that produced the numbers. The repository carries the record in three formats: CITATION.cff (below), codemeta.json, and .zenodo.json.
 - [Contributing](https://rgflux.rgoswami.me/contributing/index.html): Current stable Rust with clippy and rustfmt.
 - [Explanation](https://rgflux.rgoswami.me/explanation.html): Saddle-point searches in rgsaddle and local or Riemannian minimizers in rgmin query static energy and gradient surfaces
-- [Exact references for OH-TST and PAFI](https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html): This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed.
-- [PAFI, OH-TST and harmonic TST](https://rgflux.rgoswami.me/explanation/pafi-ohtst.html): Every rate in this crate starts from the same transition-state-theory (TST) picture: pick a dividing surface between a reactant and a product, assume the
+- [Exact references for OH-TST and projected average force integration (PAFI)](https://rgflux.rgoswami.me/explanation/ohtst-pafi-exact.html): This page explains how the exact references used by tests/ohtst_pafi_exact.rs are computed.
+- [PAFI, OH-TST and harmonic TST](https://rgflux.rgoswami.me/explanation/pafi-ohtst.html): Every rate in this crate starts from transition state theory (TST).
 - [Getting started](https://rgflux.rgoswami.me/getting-started.html): rgflux is a Rust library with edition 2024 and a minimum supported Rust version of 1.91.1. cargo add rgflux installs the crates.io release.
 - [How-to guides](https://rgflux.rgoswami.me/howto.html): Construct a HyperplaneConstraint from a direction vector and scalar offset c, configure HyperplaneConfig, and call hyperplane::sample_hyperplane over any
-- [Use the rate and free-energy methods from C](https://rgflux.rgoswami.me/howto/c-abi.html): include/rgflux.h (ABI 1.3) exports PAFI, OH-TST transmission, lambda integration on a fixed hyperplane, Bennett-Chandler shooting and PAFI transmission
+- [Use the rate and free-energy methods from C](https://rgflux.rgoswami.me/howto/c-abi.html): include/rgflux.h (ABI 1.3) exports projected average force integration (PAFI), OH-TST transmission, lambda integration on a fixed hyperplane
 - [Defect-pair hop rates](https://rgflux.rgoswami.me/howto/defect-pair-rates.html): defect_pair_rates takes any PointSurface, a periodic cell, one relaxed defect geometry, and a catalogue of hops. A hop is a product geometry with a name.
-- [Use the Fortran bindings](https://rgflux.rgoswami.me/howto/fortran.html): fortran/rgflux.f90 is a Fortran 2008 module, rgflux, over include/rgflux.h (ABI major 1, minor 3) through iso_c_binding.
-- [NPT lattice sampling](https://rgflux.rgoswami.me/howto/npt-lattice.html): npt_lattice samples the lattice parameter of a cubic crystal under isotropic Langevin dynamics.
+- [Fortran bindings](https://rgflux.rgoswami.me/howto/fortran.html): fortran/rgflux.f90 is a Fortran 2008 module, rgflux, over include/rgflux.h (ABI major 1, minor 3) through iso_c_binding.
+- [Isothermal-isobaric (NPT) lattice sampling](https://rgflux.rgoswami.me/howto/npt-lattice.html): npt_lattice samples the lattice parameter of a cubic crystal under isotropic Langevin dynamics.
 - [Optimal hyperplanar transition state theory](https://rgflux.rgoswami.me/howto/oh-tst.html): OH-TST takes the dividing surface to be a hyperplane and moves it to the maximum of its free energy.
 - [Free-energy profile along a path (PAFI)](https://rgflux.rgoswami.me/howto/pafi.html): Projected average force integration (PAFI) turns a path between two minima, such as the images of a converged nudged elastic band (NEB), into a
-- [Check convergence of a PAFI or OH-TST run](https://rgflux.rgoswami.me/howto/pafi-ohtst-checking-convergence.html): Neither method runs to completion: a sampler reports whether its own records behaved like independent draws, not whether the answer is physically right.
-- [Parallel sampling for PAFI and OH-TST](https://rgflux.rgoswami.me/howto/pafi-ohtst-parallel-sampling.html): PAFI’s planes are independent of each other, so pafi_profile already samples every plane in parallel on rayon’s global thread pool: nothing to opt into.
-- [Restart a PAFI or OH-TST run](https://rgflux.rgoswami.me/howto/pafi-ohtst-restarting.html): PAFI and OH-TST restart differently. PAFI’s sampling loop is inside the crate already: ask for a target error and it runs extra rounds on its own.
+- [Check convergence of a projected average force integration (PAFI) or OH-TST run](https://rgflux.rgoswami.me/howto/pafi-ohtst-checking-convergence.html): Neither method runs to completion: a sampler reports whether its own records behaved like independent draws, not whether the answer is physically right.
+- [Parallel sampling for projected average force integration (PAFI) and OH-TST](https://rgflux.rgoswami.me/howto/pafi-ohtst-parallel-sampling.html): PAFI’s planes are independent, so pafi_profile samples them in parallel on rayon’s global thread pool with no opt-in.
+- [Restart a projected average force integration (PAFI) or OH-TST run](https://rgflux.rgoswami.me/howto/pafi-ohtst-restarting.html): PAFI and OH-TST restart differently. PAFI’s sampling loop is inside the crate already: ask for a target error and it runs extra rounds on its own.
 - [Use an rgpot potential](https://rgflux.rgoswami.me/howto/rgpot.html): rgsaddle and rgflux never ask what kind of potential a PointSurface wraps.
-- [Reference](https://rgflux.rgoswami.me/reference.html): DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB/RATTLE backend
+- [Reference](https://rgflux.rgoswami.me/reference.html): DynamicsEngine trait, ForceSurface, EindirSurface, HyperplaneConstraint, ThermostatConfig, SurfaceVelocityPolicy, StepReport, native BAOAB=/=RATTLE
 - [Bibliography](https://rgflux.rgoswami.me/reference/bibliography.html): The method references are stored in docs/source/references.bib.
-- [OH-TST types](https://rgflux.rgoswami.me/reference/ohtst.html): Full API documentation for every item below is in the rustdoc, under rgflux::ohtst; cargo doc --no-deps --open builds it from a checkout.
-- [PAFI types](https://rgflux.rgoswami.me/reference/pafi.html): Full API documentation for every item below is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout.
+- [OH-TST types](https://rgflux.rgoswami.me/reference/ohtst.html): Full API documentation for every listed item is in the rustdoc, under rgflux::ohtst; cargo doc --no-deps --open builds it from a checkout.
+- [Projected average force integration (PAFI) types](https://rgflux.rgoswami.me/reference/pafi.html): Full API documentation for every listed item is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout.
 - [Rust API (rustdoc)](https://rgflux.rgoswami.me/reference/rust-api.html): The site carries the rustdoc output of the crate, built from the same commit as these pages with every Cargo feature enabled.
-- [OH-TST: plane optimisation to a rate](https://rgflux.rgoswami.me/tutorials/oh-tst.html): This tutorial takes a newcomer through optimal hyperplanar transition state theory (OH-TST) end to end, in Rust and in Python: seed a plane from a dimer
+- [OH-TST: plane optimisation to a rate](https://rgflux.rgoswami.me/tutorials/oh-tst.html): This tutorial walks a newcomer through optimal hyperplanar transition state theory (OH-TST) from dimer seed to final rate, in Rust and in Python: seed a
 - [PAFI: a free-energy profile and a rate](https://rgflux.rgoswami.me/tutorials/pafi.html): This tutorial takes a newcomer from a checkout to a PAFI free-energy profile and a rate, on an analytic surface, in Rust and in Python.

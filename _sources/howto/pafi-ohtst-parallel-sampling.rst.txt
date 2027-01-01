@@ -1,11 +1,11 @@
 .. Written by meerkat from pafi-ohtst-parallel-sampling.org
 
-=====================================
-Parallel sampling for PAFI and OH-TST
-=====================================
+===========================================================================
+Parallel sampling for projected average force integration (PAFI) and OH-TST
+===========================================================================
 
 
-PAFI's planes are independent of each other, so ``pafi_profile`` already samples every plane in parallel on rayon's global thread pool: nothing to opt into. OH-TST's single calls, ``basin_density``, ``sample_plane`` and ``reversible_work_along``, each sample one Langevin chain where every node starts from the one before, so they stay sequential inside the call. Independent OH-TST calls are a different story: nothing ties one call to another, so running several of them, over several temperatures or several reaction steps, parallelizes at the host's level with ``rayon::par_iter`` or ``rayon::join``, since ``PointSurface`` is ``Sync``.
+PAFI's planes are independent, so ``pafi_profile`` samples them in parallel on rayon's global thread pool with no opt-in. Inside OH-TST, calls such as ``basin_density``, ``sample_plane`` and ``reversible_work_along`` stay sequential because each node starts from the previous chain's final configuration. Independent OH-TST calls can run in parallel across temperatures or reaction steps via ``rayon::par_iter`` or ``rayon::join``, since ``PointSurface`` is ``Sync``.
 
 PAFI across a custom thread pool
 --------------------------------
@@ -123,7 +123,7 @@ OH-TST across temperatures, with ``par_iter``
         }
         Ok(())
 
-Comparing ``sequential == parallel`` on the resulting ``Vec<f64>`` works here because every call uses a fixed seed: the two runs draw bit-identical Langevin chains regardless of how many threads ran them, so their results are exactly equal, not just close.
+Comparing ``sequential == parallel`` on the resulting ``Vec<f64>`` works here because every call uses a fixed seed: the two runs draw bit-identical Langevin chains regardless of how many threads ran them, so their results are bit-for-bit identical.
 
 Run it
 ------
@@ -146,7 +146,7 @@ Run it
       kT = 0.16: Z_H/Z_R = 2.7350
       kT = 0.2: Z_H/Z_R = 2.4232
 
-Both PAFI runs report the same barrier and error to the last printed digit, since the pool only changes how the 33 planes' independent chains are scheduled, not the chains themselves. This host had 8 logical cores available but was busy with other builds, so the wall times are far from a clean 8x: 2.300 s falls to 0.709 s, a bit over 3x, and the OH-TST side falls from 1.607 s to 0.541 s, a bit under 3x. Read the ratio, not the seconds, and expect a larger one on an idle machine. ``Z_H/Z_R`` falls from 5.0 at the coldest temperature to 2.4 at the warmest, since a warmer basin spreads further from the minimum before the plane integral settles, both runs agreeing exactly at every temperature. Each basin integral records 6000 samples: ``basin_density`` refuses a plane whose effective sample count is under 20, and 2000 records fell short of that at one of these temperatures.
+Both PAFI runs report the same barrier and error to the last printed digit, since the pool alters only the scheduling of the 33 independent chains while preserving every chain's draws. This host had 8 logical cores available while running concurrent builds, so the wall times stayed below an eightfold speedup: 2.300 s falls to 0.709 s (a factor of 3.24), and the OH-TST side falls from 1.607 s to 0.541 s (a factor of 2.97). Compare the relative speedup ratio, which grows on an idle machine. ``Z_H/Z_R`` falls from 5.0 at the coldest temperature to 2.4 at the warmest, since a warmer basin spreads further from the minimum before the plane integral settles, both runs agreeing exactly at every temperature. Each basin integral records 6000 samples: ``basin_density`` refuses a plane whose effective sample count is under 20, and 2000 records fell short of that at one of these temperatures.
 
 Next
 ----

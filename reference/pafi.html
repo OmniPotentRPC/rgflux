@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="gold" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PAFI types - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="OH-TST types" href="ohtst.html" /><link rel="prev" title="Reference" href="../reference.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Projected average force integration (PAFI) types - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="OH-TST types" href="ohtst.html" /><link rel="prev" title="Reference" href="../reference.html" />
       <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
@@ -25,17 +25,17 @@
 </style>
     
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="Full API documentation for every item below is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout." />
+<meta name="description" content="Full API documentation for every listed item is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout." />
 <link rel="canonical" href="https://rgflux.rgoswami.me/reference/pafi.html" />
 <meta property="og:url" content="https://rgflux.rgoswami.me/reference/pafi.html" />
-<meta property="og:title" content="PAFI types" />
-<meta name="twitter:title" content="PAFI types" />
-<meta property="og:description" content="Full API documentation for every item below is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout." />
-<meta name="twitter:description" content="Full API documentation for every item below is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout." />
+<meta property="og:title" content="Projected average force integration (PAFI) types" />
+<meta name="twitter:title" content="Projected average force integration (PAFI) types" />
+<meta property="og:description" content="Full API documentation for every listed item is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout." />
+<meta name="twitter:description" content="Full API documentation for every listed item is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="rgflux" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference/pafi.html#webpage","name":"PAFI types","description":"Full API documentation for every item below is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout.","url":"https://rgflux.rgoswami.me/reference/pafi.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference/pafi.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"},{"@type":"ListItem","position":3,"name":"PAFI types","item":"https://rgflux.rgoswami.me/reference/pafi.html"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://rgflux.rgoswami.me/#software","name":"rgflux","version":"4.1.0","description":"rgflux computes rare-event kinetics on top of rgsaddle (bands, minimum-mode and index-1 saddle searches) and rgmin (first-order and Riemannian steppers)","url":"https://rgflux.rgoswami.me/","codeRepository":"https://github.com/OmniPotentRPC/rgflux","license":"https://spdx.org/licenses/MIT","author":[{"@type":"Person","@id":"https://research.rgoswami.me/#person","name":"Rohit Goswami","url":"https://research.rgoswami.me/","identifier":"https://orcid.org/0000-0002-2393-8056","sameAs":["https://rgoswami.me/","https://research.rgoswami.me/","https://orcid.org/0000-0002-2393-8056","https://github.com/HaoZeke","https://scholar.google.com/citations?user=36gIdJMAAAAJ","https://bsky.app/profile/rgoswami.me"]}],"sameAs":["https://crates.io/crates/rgflux","https://github.com/OmniPotentRPC/rgflux"]},{"@type":"WebPage","@id":"https://rgflux.rgoswami.me/reference/pafi.html#webpage","name":"Projected average force integration (PAFI) types","description":"Full API documentation for every listed item is in the rustdoc, under rgflux::pafi::cartesian; cargo doc --open builds it from a checkout.","url":"https://rgflux.rgoswami.me/reference/pafi.html","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://rgflux.rgoswami.me/#website","name":"rgflux","url":"https://rgflux.rgoswami.me/"}},{"@type":"BreadcrumbList","@id":"https://rgflux.rgoswami.me/reference/pafi.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://rgflux.rgoswami.me/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://rgflux.rgoswami.me/reference.html"},{"@type":"ListItem","position":3,"name":"Projected average force integration (PAFI) types","item":"https://rgflux.rgoswami.me/reference/pafi.html"}]}]}</script>
 <script defer src="https://snapper.turtletech.us/sembr.js" data-sembr-engine="wasm"></script>
 </head>
 <body><div class="sy-head">
@@ -144,24 +144,24 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi.html">Free-energy profile along a path (PAFI)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/npt-lattice.html">Isothermal-isobaric (NPT) lattice sampling</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/rgpot.html">Use an rgpot potential</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../howto/c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/fortran.html">Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-restarting.html">Restart a projected average force integration (PAFI) or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-parallel-sampling.html">Parallel sampling for projected average force integration (PAFI) and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../howto/pafi-ohtst-checking-convergence.html">Check convergence of a projected average force integration (PAFI) or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and projected average force integration (PAFI)</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul class="current">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">PAFI types</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Projected average force integration (PAFI) types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="rust-api.html">Rust API (rustdoc)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="bibliography.html">Bibliography</a></li>
@@ -184,7 +184,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#path-types">Path types</a></li>
 <li><a class="reference internal" href="#fixed-energy-trajectory">Fixed-energy trajectory</a></li>
-<li><a class="reference internal" href="#sampling-configuration-and-results">Sampling configuration and results</a></li>
+<li><a class="reference internal" href="#sampling-configuration-and-outputs">Sampling configuration and outputs</a></li>
 <li><a class="reference internal" href="#functions">Functions</a></li>
 <li><a class="reference internal" href="#ring-polymer-centroid-pafi-rgflux-ring">Ring-polymer centroid PAFI (<code class="docutils literal notranslate"><span class="pre">rgflux::ring</span></code>)</a></li>
 <li><a class="reference internal" href="#what-the-tests-check">What the tests check</a></li>
@@ -228,7 +228,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="1" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">PAFI types</strong>
+        <strong itemprop="name">Projected average force integration (PAFI) types</strong>
         <meta itemprop="position" content="2" />
       </li></ol>
     <div class="xl:hidden ml-1">
@@ -241,9 +241,9 @@ data-aria-dark="Switch to auto color mode">
 </div><div class="flex flex-col break-words justify-between">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue dark-code" role="main">
-          <section id="pafi-types">
-<h1>PAFI types<a class="headerlink" href="#pafi-types" title="Link to this heading">#</a></h1>
-<p>Full API documentation for every item below is in the rustdoc, under <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code>; <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">doc</span> <span class="pre">--open</span></code> builds it from a checkout. This page is the inventory: every public configuration and result type the module exports, and the functions that connect them. <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code> walks through using them; <code class="docutils literal notranslate"><span class="pre">explanation/pafi-ohtst</span></code> has the theory.</p>
+          <section id="projected-average-force-integration-pafi-types">
+<h1>Projected average force integration (PAFI) types<a class="headerlink" href="#projected-average-force-integration-pafi-types" title="Link to this heading">#</a></h1>
+<p>Full API documentation for every listed item is in the rustdoc, under <code class="docutils literal notranslate"><span class="pre">rgflux::pafi::cartesian</span></code>; <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">doc</span> <span class="pre">--open</span></code> builds it from a checkout. This page inventories every public configuration and result type the module exports, along with the functions that connect them. <code class="docutils literal notranslate"><span class="pre">tutorials/pafi</span></code> walks through using them; <code class="docutils literal notranslate"><span class="pre">explanation/pafi-ohtst</span></code> has the theory.</p>
 <section id="path-types">
 <h2>Path types<a class="headerlink" href="#path-types" title="Link to this heading">#</a></h2>
 <div class="table-wrapper docutils container">
@@ -290,8 +290,8 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </section>
-<section id="sampling-configuration-and-results">
-<h2>Sampling configuration and results<a class="headerlink" href="#sampling-configuration-and-results" title="Link to this heading">#</a></h2>
+<section id="sampling-configuration-and-outputs">
+<h2>Sampling configuration and outputs<a class="headerlink" href="#sampling-configuration-and-outputs" title="Link to this heading">#</a></h2>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -480,7 +480,7 @@ data-aria-dark="Switch to auto color mode">
   <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
 </div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+      <div class="sy-foot-copyright"><p>2027, Rohit Goswami</p>
   
   <p>
     Made with

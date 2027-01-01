@@ -1,16 +1,16 @@
 .. Written by meerkat from pafi-ohtst-checking-convergence.org
 
-=========================================
-Check convergence of a PAFI or OH-TST run
-=========================================
+===============================================================================
+Check convergence of a projected average force integration (PAFI) or OH-TST run
+===============================================================================
 
 
-Neither method runs to completion: a sampler reports whether its own records behaved like independent draws, not whether the answer is physically right. This how-to reads the diagnostics each result carries. On PAFI's side it compares a short run that the sampler refuses against a longer one that it accepts, and on OH-TST's a quadrature that does not have enough nodes against one that does.
+Neither method runs to completion: a sampler reports whether its own records behaved like independent draws, not whether the answer is physically right. This how-to reads the diagnostics each result carries. On PAFI's side it compares a short run that the sampler refuses against a longer one that it accepts, and on OH-TST's an under-resolved quadrature against one with enough nodes.
 
-PAFI: ``tau`` and ``n_eff``
----------------------------
+Autocorrelation and effective samples for PAFI
+----------------------------------------------
 
-``HyperplaneAverage::tau`` is the integrated autocorrelation time, in records; ``HyperplaneAverage::n_eff`` is ``(samples - discard) / max(1, 2 tau)``, the number of effectively independent draws the retained tail carries. A block standard error computed from a chain with ``n_eff`` in the single digits is not trustworthy, whatever number it prints, so ``pafi_profile`` does not print one: it returns ``SaddleError::InsufficientEffectiveSamples`` for a plane whose tail has fewer effective samples than ``PafiConfig::blocks``, 5 by default. The example below sets ``blocks`` to 10:
+``HyperplaneAverage::tau`` is the integrated autocorrelation time, in records; ``HyperplaneAverage::n_eff`` is ``(samples - discard) / max(1, 2 tau)``, the number of effectively independent draws the retained tail carries. A block standard error computed from a chain with ``n_eff`` in the single digits is untrustworthy, whatever number it prints, so ``pafi_profile`` returns ``SaddleError::InsufficientEffectiveSamples`` for any plane whose tail has fewer effective samples than ``PafiConfig::blocks`` (5 by default). The example below sets ``blocks`` to 10:
 
 .. code:: rust
 
@@ -55,12 +55,12 @@ PAFI: ``tau`` and ``n_eff``
     PAFI under-sampled: refused, constrained ensemble has only 5.280 effective samples after 222 steps; at least 10.000 are required
     PAFI settled: barrier 0.97572 +/- 0.00268, worst tau 61.87, worst n_eff 48.5
 
-The under-sampled run, 60 samples a step apart, is refused: the first plane that fails has 5.28 effective samples in its tail behind a block error computed from 10 blocks, so the block-to-block spread would badly underestimate the true uncertainty, and the sampler says so instead of returning it. The settled run's worst ``n_eff``, 48.5, is comfortably above the threshold, and its error bar can be read. A small error bar next to a low ``n_eff`` means the run needs to be longer; the sampler enforces that for a plane below ``blocks``, 10 in this example, and leaves the judgement above that to the caller. It also refuses a tail when blocks at least ``ceil(2 tau)`` records wide leave fewer than two complete blocks, even if the first effective-sample check passed. (The barrier here is not the fully converged one from ``tutorials/pafi``, 1.04418 at the same ``kT``: this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000, to keep two comparable runs fast, not to give the tutorial's own number.)
+At 60 samples a step apart, the under-sampled run is refused: the first failing plane carries only 5.28 effective samples in its tail behind a 10-block error, so the block spread would underestimate uncertainty, and the sampler refuses it. The settled run has a worst ``n_eff`` of 48.5, comfortably above threshold, so its error bar is trustworthy. Whenever a small error bar accompanies a low ``n_eff``, the run needs more samples; the sampler enforces this below ``blocks`` (10 here) and leaves judgement above that floor to the caller. It also refuses a tail when blocks of width ``ceil(2 tau)`` leave fewer than two complete blocks, even after the first effective-sample check passes. (This barrier is coarser than the converged 1.04418 in ``tutorials/pafi`` at the same ``kT``, since this how-to uses 9 planes on a three-point path and far fewer samples than that tutorial's 49 planes and 30000 samples to keep both runs fast.)
 
 OH-TST: the virial check and quadrature overlap
 -----------------------------------------------
 
-``PlaneSample::virial`` is the in-plane virial :math:`\langle (P \nabla V) \cdot (q - p) \rangle`, where :math:`P` projects onto the plane's free directions; at equilibrium on a plane that the surface confines it is ``free_dimensions * kT`` (equipartition), and a run that misses it is too short or moves along a direction that nothing confines. ``sample_plane`` makes this comparison itself. It also compares the two halves of each run, in the mean force, the centroid and the torque, and returns ``SaddleError::NotEquilibrated`` when any of those differences is larger than a run at equilibrium shows. Chains started apart are not refused for disagreeing: the error of a column whose chain means differ is the standard deviation of those means, and ``PlaneSample::chain_samples`` is the number of means behind that error. The torque needs its own test, because the mean force need not depend on the direction that is slow. The example prints the numbers behind the virial:
+``PlaneSample::virial`` is the in-plane virial :math:`\langle (P \nabla V) \cdot (q - p) \rangle`, where :math:`P` projects onto the plane's free directions; at equilibrium on a plane that the surface confines it is ``free_dimensions * kT`` (equipartition), and a run that misses it is too short or moves along a direction that nothing confines. ``sample_plane`` makes this comparison itself. It also compares the two halves of each run, in the mean force, the centroid and the torque, and returns ``SaddleError::NotEquilibrated`` when any of those differences is larger than a run at equilibrium shows. Chains started apart are not refused for disagreeing: the error of a column whose chain means differ is the standard deviation of those means, and ``PlaneSample::chain_samples`` is the number of means behind that error. The torque requires its own check since the mean force can stay insensitive to a slow transverse direction. The example prints the numbers behind the virial:
 
 .. code:: rust
 
@@ -86,9 +86,9 @@ OH-TST: the virial check and quadrature overlap
     OH-TST virial: 0.10537 ± 0.00952 against free_dimensions * kT = 0.10000 (tau 7.31, effective samples 222.4)
     deviation from equipartition: 0.56 standard errors
 
-0.56 standard errors from the expected virial is an unremarkable sampling fluctuation. The refusal starts where Student's :math:`t` leaves a probability of 0.0003, because an error computed from few blocks is itself uncertain: at 4.4 standard errors with 20 blocks and at 19.8 with four. A run without a large excursion finds a low virial and a small error at once, so the test takes at least the error of a harmonic plane, ``kT * sqrt(2 * free_dimensions / N)`` for ``N`` independent records.
+0.56 standard errors from the expected virial is an unremarkable sampling fluctuation. The refusal starts where Student's :math:`t` leaves a probability of 0.0003, accounting for the uncertainty of an error estimate computed from few blocks: at 4.4 standard errors with 20 blocks and at 19.8 with four. A run without a large excursion finds a low virial and a small error at once, so the test takes at least the error of a harmonic plane, ``kT * sqrt(2 * free_dimensions / N)`` for ``N`` independent records.
 
-A refused plane needs more ``records`` and a longer ``burn_in``. When a long run is refused too, the surface leaves a direction of the plane free. A direction without any force, such as a rigid translation, belongs to ``PointSurface::excluded_modes``, which the dynamics holds. ``sample_plane`` does not test the virial with a ``region``, whose hard wall adds a surface term.
+A refused plane needs more ``records`` and a longer ``burn_in``. When a long run is refused too, the surface leaves a direction of the plane free. A direction without any force, such as a rigid translation, belongs to ``PointSurface::excluded_modes``, which the dynamics constrains. With a ``region``, ``sample_plane`` skips the virial check since the hard wall adds a surface term.
 
 Along a periodic coordinate, or in a liquid, the configuration diffuses. Such a plane has a mean force but no centroid, and the virial has no known value, so a share of its runs fails these tests however long they are. ``sample_plane_with_sampler`` tests the mean force alone. With an ``AnalyticSurfaceSampler`` it runs the same dynamics. What the result is used for decides which test it still needs:
 
@@ -106,7 +106,7 @@ Along a periodic coordinate, or in a liquid, the configuration diffuses. Such a 
     | ``virial``                                                                                                                   | compare it with ``free_dimensions * thermal`` where the surface confines every direction |
     +------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
 
-``ReversibleWorkConfig::min_overlap`` and ``ReversibleWork::warnings`` are the other convergence signal: when neighbouring nodes along a ``PlanePath`` share too little configuration-space overlap, BAR and MBAR run out of the shared support their estimators need, and a node pair below the threshold is named in ``warnings``. A separate, equally common failure needs no overlap warning at all: too few nodes to resolve the curve between them. ``V = (x^2 - 1)^2`` has zero slope at both the reactant, :math:`x=-1`, and the saddle, :math:`x=0`, so a two-node trapezoid, which only sees the slope at the two endpoints, badly underestimates everything the curve does between them:
+The other convergence signal comes from ``ReversibleWorkConfig::min_overlap`` and ``ReversibleWork::warnings``: when neighbouring nodes along a ``PlanePath`` share too little configuration-space overlap, Bennett acceptance ratio (BAR) and multistate Bennett acceptance ratio (MBAR) run out of the shared support their estimators need, and a node pair below the threshold is named in ``warnings``. Another common failure has no overlap warning at all: too few nodes to resolve the profile shape. Because ``V = (x^2 - 1)^2`` has zero slope at both the reactant :math:`x=-1` and the saddle :math:`x=0`, a two-node trapezoid sees only those endpoint slopes and badly underestimates the curve between them:
 
 .. code:: rust
 
@@ -136,7 +136,7 @@ Along a periodic coordinate, or in a liquid, the configuration diffuses. Such a 
     reactant -> saddle, 3 node(s): integrated 1.04012 ± 0.00376, worst neighbour overlap 0.490, warnings: []
     reactant -> saddle, 9 node(s): integrated 1.04531 ± 0.00283, worst neighbour overlap 0.487, warnings: []
 
-Two nodes gives 0.04503, wildly short of the true barrier; three nodes, enough for Simpson's rule to see the curve bend once in the middle, already recovers 1.04012; nine nodes gets to 1.04531, close to the 1.04581 closed form ``tutorials/oh-tst`` checks its own reversible work against. None of the three runs prints an overlap warning: the worst overlaps are 0.473, 0.490 and 0.487, all above the configured threshold, since the plane is normal to a single, smooth direction here. A low node count is a quadrature error, not an overlap failure, and ``warnings`` being empty does not mean the integral converged; only comparing node counts against each other, the way this how-to does, or against a closed form when one exists, shows that.
+Two nodes give 0.04503, well short of the true barrier. Three nodes let Simpson's rule see the midpoint bend and already recover 1.04012, while nine nodes reach 1.04531, close to the 1.04581 closed form in ``tutorials/oh-tst``. None of the three runs prints an overlap warning: the worst overlaps are 0.473, 0.490 and 0.487, all above the configured threshold, since the plane is normal to a single, smooth direction here. A low node count can add quadrature error while overlap stays healthy, so empty ``warnings`` leaves quadrature convergence unchecked; compare increasing node counts against each other, as this how-to does, or against a closed form when one exists.
 
 Next
 ----

@@ -5,12 +5,12 @@ Use an rgpot potential
 ======================
 
 
-``rgsaddle`` and ``rgflux`` never ask what kind of potential a ``PointSurface`` wraps. This how-to wraps a real one from `rgpot <https://github.com/OmniPotentRPC/rgpot>`__, the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.
+``rgsaddle`` and ``rgflux`` never ask what kind of potential a ``PointSurface`` wraps. This how-to wraps a real one from `rgpot <https://github.com/OmniPotentRPC/rgpot>`__, the sibling potential project, instead of an analytic model, and runs the crate's usual pieces (relaxation, a dimer search, a projected average force integration (PAFI) barrier) on it unchanged.
 
 Which half of rgpot
 -------------------
 
-rgpot splits into two crates. ``rgpot-core`` holds the handle through which a potential in another language is called, a C interface on DLPack tensors, and potentials written in Rust, among them the reader of embedded-atom tables. Its default features are empty. The feature ``rgpot`` of this crate turns on none of them, so it needs neither the ``capnp`` compiler nor tokio, which belong to the features ``schema`` and ``rpc``, and no server. ``rgpot-pair`` is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. *An embedded-atom table* below uses ``rgpot-core``. The sections before it use ``rgpot-pair`` from crates.io with a caret requirement:
+rgpot splits into two crates. ``rgpot-core`` provides the handle through which a potential in another language is called, a C interface on DLPack tensors, and potentials written in Rust, among them the reader of embedded-atom tables. Its default features are empty. The feature ``rgpot`` of this crate turns on none of them, so it needs neither the ``capnp`` compiler nor tokio, which belong to the features ``schema`` and ``rpc``, and no server. ``rgpot-pair`` is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. *An embedded-atom table* below uses ``rgpot-core``. The sections before it use ``rgpot-pair`` from crates.io with a caret requirement:
 
 .. code:: toml
 
@@ -42,7 +42,7 @@ The system
             Ok((energy, array![gradient[3], gradient[4], gradient[5]]))
         }
 
-Everything past this point is ordinary ``rgsaddle`` and ``rgflux``: ``relax_to_tolerance``, ``MinModeSession`` and ``zero_temperature_barrier`` do not know the gradient came from ``rgpot-pair`` instead of a closed-form expression.
+Everything past this point is ordinary ``rgsaddle`` and ``rgflux``: ``relax_to_tolerance``, ``MinModeSession`` and ``zero_temperature_barrier`` treat gradients from ``rgpot-pair`` identically to closed-form expressions.
 
 Relax to a minimum, then find the saddle
 ----------------------------------------
@@ -118,7 +118,7 @@ Run it
     zero-temperature barrier from the relaxed minimum: 0.449267
     same barrier along a PAFI path over this surface: 0.449099
 
-The relaxed minimum sits at :math:`x = -0.372`, close to the :math:`A`-anchored basin predicted by the pair potential's own shape, and the dimer lands exactly on the midpoint the problem's symmetry puts the saddle at. The two barrier estimates, 0.449267 directly and 0.449099 along the three-point PAFI path, agree to the third digit: the small difference is the spline path's own resolution (``howto/pafi-ohtst-checking-convergence`` covers checking a path's resolution this way), not anything specific to using a real potential instead of an analytic one.
+The relaxed minimum sits at :math:`x = -0.372`, close to the :math:`A`-anchored basin predicted by the pair potential's own shape, and the dimer converges directly onto the symmetry midpoint saddle. The direct barrier (0.449267) and the three-point PAFI path estimate (0.449099) agree to the third digit; the small difference reflects spline path resolution (``howto/pafi-ohtst-checking-convergence`` covers checking path resolution) rather than any property of the pair potential.
 
 An embedded-atom table
 ----------------------
@@ -152,9 +152,9 @@ With the feature ``rgpot``, ``rgpot_core::eam_table`` reads the ``funcfl``, ``se
         }
     }
 
-Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A potential that comes as a ``PotentialImpl`` handle, which ``EamTablePotential::into_potential`` also makes, needs no wrapper: ``engine::rgpot::RgpotSurface`` is a ``ForceSurface`` over it.
+Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A ``PotentialImpl`` handle, also produced by ``EamTablePotential::into_potential``, needs no wrapper since ``engine::rgpot::RgpotSurface`` implements ``ForceSurface`` over it directly.
 
-``examples/cu_vacancy_adaptive.rs`` goes from such a table to the mobility of a vacancy in copper. A run at zero pressure gives the lattice constant, a nudged elastic band in that lattice gives the path of one hop, and PAFI gives its rate. The example reads the copper table of Foiles, Baskes, and Daw, which LAMMPS ships as ``potentials/Cu_u3.eam``. The file has its own licence, so the command takes a path to it:
+Using that handle, ``examples/cu_vacancy_adaptive.rs`` goes from an embedded-atom table to the mobility of a vacancy in copper. A run at zero pressure gives the lattice constant, a nudged elastic band in that lattice gives the path of one hop, and PAFI gives its rate. The example reads the copper table of Foiles, Baskes, and Daw, which LAMMPS distributes as ``potentials/Cu_u3.eam``. The file has its own licence, so the command takes a path to it:
 
 .. code:: console
 

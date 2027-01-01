@@ -21,7 +21,7 @@ System prerequisites
 - An installed ``liblammpc`` and its LAMMPS runtime when checking the ``lammpc``
   feature or ``--all-features``.
 
-- ``python3-dev`` and ``bench/pafi/requirements.txt`` (``numpy==2.5.5``, ``scipy==1.18.1``) when building the ``pafi-vacancy-coverage`` ``pyo3`` example and running the PAFI result-regeneration gate under ``--features pafi-python``.
+- ``python3-dev`` and ``bench/pafi/requirements.txt`` (``numpy==2.5.5``, ``scipy==1.18.1``) when building the ``pafi-vacancy-coverage`` ``pyo3`` example and running the projected average force integration (PAFI) result-regeneration check under ``--features pafi-python``.
 
 Build and test
 --------------
@@ -72,14 +72,14 @@ the runtime loader path. Then ``--features lammpc`` or ``--all-features`` works:
 Documentation site
 ------------------
 
-The pages are Org files under ``docs/orgmode``. ``pixi run --locked -e docs docbld`` runs ``cargo doc`` with every feature and builds ``docs/build`` through ``meerkat.sphinx_site``, which exports the Org pages to reStructuredText, renders ``CHANGELOG.md`` as a manual page, copies ``target/doc``, or ``doc`` under ``CARGO_TARGET_DIR`` when that is set, into ``rustdoc/``, and writes ``llms.txt`` and ``llms-full.txt`` at the site root. Every Org page must be listed in a toctree of ``docs/orgmode/index.org``; ``ci/check_links.py`` fails otherwise.
+The pages are Org files under ``docs/orgmode``. ``pixi run --locked -e docs docbld`` runs ``cargo doc`` with every feature and builds ``docs/build`` through ``meerkat.sphinx_site``, which exports the Org pages to reStructuredText, renders ``CHANGELOG.md`` as a manual page, copies ``target/doc``, or ``doc`` under ``CARGO_TARGET_DIR`` when that is set, into ``rustdoc/``, and writes the plain-text documentation indexes at the site root. Every Org page must be listed in a toctree of ``docs/orgmode/index.org``; ``ci/check_links.py`` fails otherwise.
 
 The shared ``docs`` workflow builds the site and checks its links on every pull request. On a push to ``main`` it publishes ``docs/build`` to the ``gh-pages`` branch, which GitHub Pages serves at `https://rgflux.rgoswami.me/ <https://rgflux.rgoswami.me/>`__.
 
 Dependency pins
 ---------------
 
-``rgsaddle`` 4.0, ``rgmin`` 2.3.4, ``rgsafemath-core`` 0.20, ``minimage`` 0.4, ``rgpot-core`` 4.1, ``rgconf`` 0.10, and the ``rgpot-pair`` 3.8.0 dev-dependency are required from crates.io with caret requirements (``version = "4.0"`` and the matching requirements for the others), so downstream builds can unify patch releases. ``Cargo.lock`` resolves every package from crates.io, and the manifest has no git dependency and no ``[patch.crates-io]`` table. A git source that does appear must pin a full 40-hex commit ``rev``, never a branch or tag name. ``ci/check_dependency_pins.py`` enforces those rules, checks that each locked version satisfies its requirement, and verifies that ``Cargo.lock`` and ``cargo tree -d --features rgpot,rgpot-session`` resolve a single copy of ``rgflux``, ``rgsaddle``, ``rgmin``, ``rgpot-core``, ``rgpot-pair``, ``rgconf``, ``dlpk``, ``eindir-core``, ``linkcell``, ``minimage``, ``rgsafemath-core``, ``readcon-core`` and ``readcon-db``. linkcell 0.9 and minimage 0.3 may stand beside the current releases, because ``rgpot-core`` 4.1 uses them inside and no type of them meets one of ``rgflux``. The ``lammpc`` feature is left out because it links ``liblammpc``.
+``rgsaddle`` 4.0, ``rgmin`` 2.3.4, ``rgsafemath-core`` 0.20, ``minimage`` 0.4, ``rgpot-core`` 4.1, ``rgconf`` 0.10, and the ``rgpot-pair`` 3.8.0 dev-dependency are required from crates.io with caret requirements (``version = "4.0"`` and the matching requirements for the others), so downstream builds can unify patch releases. ``Cargo.lock`` resolves every package from crates.io, and the manifest has no git dependency and no ``[patch.crates-io]`` table. A git source that does appear must pin a full 40-hex commit ``rev``, never a branch or tag name. ``ci/check_dependency_pins.py`` enforces those rules, checks that each locked version satisfies its requirement, and verifies that ``Cargo.lock`` and ``cargo tree -d --features rgpot,rgpot-session`` resolve a single copy of ``rgflux``, ``rgsaddle``, ``rgmin``, ``rgpot-core``, ``rgpot-pair``, ``rgconf``, ``dlpk``, ``eindir-core``, ``linkcell``, ``minimage``, ``rgsafemath-core``, ``readcon-core`` and ``readcon-db``. linkcell 0.9 and minimage 0.3 may stand beside the current releases, since ``rgpot-core`` 4.1 uses them internally and no type of theirs meets one of ``rgflux``. The ``lammpc`` feature is left out from that check since it links ``liblammpc``.
 
 Changelog fragments
 -------------------

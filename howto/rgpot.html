@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="gold" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Use an rgpot potential - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Use the rate and free-energy methods from C" href="c-abi.html" /><link rel="prev" title="NPT lattice sampling" href="npt-lattice.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Use an rgpot potential - rgflux</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Use the rate and free-energy methods from C" href="c-abi.html" /><link rel="prev" title="Isothermal-isobaric (NPT) lattice sampling" href="npt-lattice.html" />
       <script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"dark");
@@ -144,24 +144,24 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="pafi.html">Free-energy profile along a path (PAFI)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="oh-tst.html">Optimal hyperplanar transition state theory</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="defect-pair-rates.html">Defect-pair hop rates</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="npt-lattice.html">NPT lattice sampling</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="npt-lattice.html">Isothermal-isobaric (NPT) lattice sampling</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Use an rgpot potential</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="c-abi.html">Use the rate and free-energy methods from C</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="fortran.html">Use the Fortran bindings</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a PAFI or OH-TST run</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for PAFI and OH-TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a PAFI or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="fortran.html">Fortran bindings</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-restarting.html">Restart a projected average force integration (PAFI) or OH-TST run</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-parallel-sampling.html">Parallel sampling for projected average force integration (PAFI) and OH-TST</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pafi-ohtst-checking-convergence.html">Check convergence of a projected average force integration (PAFI) or OH-TST run</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Explanation</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation.html">Explanation</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/pafi-ohtst.html">PAFI, OH-TST and harmonic TST</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and PAFI</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../explanation/ohtst-pafi-exact.html">Exact references for OH-TST and projected average force integration (PAFI)</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference.html">Reference</a></li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">PAFI types</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../reference/pafi.html">Projected average force integration (PAFI) types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/ohtst.html">OH-TST types</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/rust-api.html">Rust API (rustdoc)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../reference/bibliography.html">Bibliography</a></li>
@@ -244,10 +244,10 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue dark-code" role="main">
           <section id="use-an-rgpot-potential">
 <h1>Use an rgpot potential<a class="headerlink" href="#use-an-rgpot-potential" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> never ask what kind of potential a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> wraps. This how-to wraps a real one from <a class="reference external" href="https://github.com/OmniPotentRPC/rgpot">rgpot</a>, the sibling potential project, instead of an analytic model, and runs the crate’s usual pieces (relaxation, a dimer search, a PAFI barrier) on it unchanged.</p>
+<p><code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code> never ask what kind of potential a <code class="docutils literal notranslate"><span class="pre">PointSurface</span></code> wraps. This how-to wraps a real one from <a class="reference external" href="https://github.com/OmniPotentRPC/rgpot">rgpot</a>, the sibling potential project, instead of an analytic model, and runs the crate’s usual pieces (relaxation, a dimer search, a projected average force integration (PAFI) barrier) on it unchanged.</p>
 <section id="which-half-of-rgpot">
 <h2>Which half of rgpot<a class="headerlink" href="#which-half-of-rgpot" title="Link to this heading">#</a></h2>
-<p>rgpot splits into two crates. <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> holds the handle through which a potential in another language is called, a C interface on DLPack tensors, and potentials written in Rust, among them the reader of embedded-atom tables. Its default features are empty. The feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> of this crate turns on none of them, so it needs neither the <code class="docutils literal notranslate"><span class="pre">capnp</span></code> compiler nor tokio, which belong to the features <code class="docutils literal notranslate"><span class="pre">schema</span></code> and <code class="docutils literal notranslate"><span class="pre">rpc</span></code>, and no server. <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. <em>An embedded-atom table</em> below uses <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code>. The sections before it use <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> from crates.io with a caret requirement:</p>
+<p>rgpot splits into two crates. <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code> provides the handle through which a potential in another language is called, a C interface on DLPack tensors, and potentials written in Rust, among them the reader of embedded-atom tables. Its default features are empty. The feature <code class="docutils literal notranslate"><span class="pre">rgpot</span></code> of this crate turns on none of them, so it needs neither the <code class="docutils literal notranslate"><span class="pre">capnp</span></code> compiler nor tokio, which belong to the features <code class="docutils literal notranslate"><span class="pre">schema</span></code> and <code class="docutils literal notranslate"><span class="pre">rpc</span></code>, and no server. <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> is the other half: plain Rust functions over flat position arrays, the pairwise kernels (Lennard-Jones, Morse, binary LJ, TIP4P sites, Sutton-Chen scales) inlined with no library boundary per pair, plus the Cambridge Morse, cluster Lennard-Jones and Gupta energies. <em>An embedded-atom table</em> below uses <code class="docutils literal notranslate"><span class="pre">rgpot-core</span></code>. The sections before it use <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> from crates.io with a caret requirement:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">[dev-dependencies]</span>
 </span><span data-line="2"><span class="n">rgpot-pair</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"3.8.0"</span>
 </span></pre></div>
@@ -274,7 +274,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="15"><span class="w">    </span><span class="p">}</span>
 </span></pre></div>
 </div>
-<p>Everything past this point is ordinary <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>: <code class="docutils literal notranslate"><span class="pre">relax_to_tolerance</span></code>, <code class="docutils literal notranslate"><span class="pre">MinModeSession</span></code> and <code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> do not know the gradient came from <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> instead of a closed-form expression.</p>
+<p>Everything past this point is ordinary <code class="docutils literal notranslate"><span class="pre">rgsaddle</span></code> and <code class="docutils literal notranslate"><span class="pre">rgflux</span></code>: <code class="docutils literal notranslate"><span class="pre">relax_to_tolerance</span></code>, <code class="docutils literal notranslate"><span class="pre">MinModeSession</span></code> and <code class="docutils literal notranslate"><span class="pre">zero_temperature_barrier</span></code> treat gradients from <code class="docutils literal notranslate"><span class="pre">rgpot-pair</span></code> identically to closed-form expressions.</p>
 </section>
 <section id="relax-to-a-minimum-then-find-the-saddle">
 <h2>Relax to a minimum, then find the saddle<a class="headerlink" href="#relax-to-a-minimum-then-find-the-saddle" title="Link to this heading">#</a></h2>
@@ -344,7 +344,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="4"><span class="n">same</span> <span class="n">barrier</span> <span class="n">along</span> <span class="n">a</span> <span class="n">PAFI</span> <span class="n">path</span> <span class="n">over</span> <span class="n">this</span> <span class="n">surface</span><span class="p">:</span> <span class="mf">0.449099</span>
 </span></pre></div>
 </div>
-<p>The relaxed minimum sits at <span class="math notranslate nohighlight">\(x = -0.372\)</span>, close to the <span class="math notranslate nohighlight">\(A\)</span>-anchored basin predicted by the pair potential’s own shape, and the dimer lands exactly on the midpoint the problem’s symmetry puts the saddle at. The two barrier estimates, 0.449267 directly and 0.449099 along the three-point PAFI path, agree to the third digit: the small difference is the spline path’s own resolution (<code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code> covers checking a path’s resolution this way), not anything specific to using a real potential instead of an analytic one.</p>
+<p>The relaxed minimum sits at <span class="math notranslate nohighlight">\(x = -0.372\)</span>, close to the <span class="math notranslate nohighlight">\(A\)</span>-anchored basin predicted by the pair potential’s own shape, and the dimer converges directly onto the symmetry midpoint saddle. The direct barrier (0.449267) and the three-point PAFI path estimate (0.449099) agree to the third digit; the small difference reflects spline path resolution (<code class="docutils literal notranslate"><span class="pre">howto/pafi-ohtst-checking-convergence</span></code> covers checking path resolution) rather than any property of the pair potential.</p>
 </section>
 <section id="an-embedded-atom-table">
 <h2>An embedded-atom table<a class="headerlink" href="#an-embedded-atom-table" title="Link to this heading">#</a></h2>
@@ -375,8 +375,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="24"><span class="p">}</span>
 </span></pre></div>
 </div>
-<p>Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A potential that comes as a <code class="docutils literal notranslate"><span class="pre">PotentialImpl</span></code> handle, which <code class="docutils literal notranslate"><span class="pre">EamTablePotential::into_potential</span></code> also makes, needs no wrapper: <code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotSurface</span></code> is a <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> over it.</p>
-<p><code class="docutils literal notranslate"><span class="pre">examples/cu_vacancy_adaptive.rs</span></code> goes from such a table to the mobility of a vacancy in copper. A run at zero pressure gives the lattice constant, a nudged elastic band in that lattice gives the path of one hop, and PAFI gives its rate. The example reads the copper table of Foiles, Baskes, and Daw, which LAMMPS ships as <code class="docutils literal notranslate"><span class="pre">potentials/Cu_u3.eam</span></code>. The file has its own licence, so the command takes a path to it:</p>
+<p>Every spacing between opposite faces of the cell has to exceed twice the cutoff of the table. A <code class="docutils literal notranslate"><span class="pre">PotentialImpl</span></code> handle, also produced by <code class="docutils literal notranslate"><span class="pre">EamTablePotential::into_potential</span></code>, needs no wrapper since <code class="docutils literal notranslate"><span class="pre">engine::rgpot::RgpotSurface</span></code> implements <code class="docutils literal notranslate"><span class="pre">ForceSurface</span></code> over it directly.</p>
+<p>Using that handle, <code class="docutils literal notranslate"><span class="pre">examples/cu_vacancy_adaptive.rs</span></code> goes from an embedded-atom table to the mobility of a vacancy in copper. A run at zero pressure gives the lattice constant, a nudged elastic band in that lattice gives the path of one hop, and PAFI gives its rate. The example reads the copper table of Foiles, Baskes, and Daw, which LAMMPS distributes as <code class="docutils literal notranslate"><span class="pre">potentials/Cu_u3.eam</span></code>. The file has its own licence, so the command takes a path to it:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">$ </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--features<span class="w"> </span>rgpot<span class="w"> </span>--example<span class="w"> </span>cu_vacancy_adaptive<span class="w"> </span>--<span class="w"> </span>Cu_u3.eam<span class="w"> </span><span class="m">600</span>
 </span></pre></div>
 </div>
@@ -403,7 +403,7 @@ data-aria-dark="Switch to auto color mode">
     <a href="npt-lattice.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">NPT lattice sampling</div></div>
+        <span>Previous</span><div class="title">Isothermal-isobaric (NPT) lattice sampling</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="c-abi.html">
@@ -435,7 +435,7 @@ data-aria-dark="Switch to auto color mode">
   <a class="service-provider" href="https://turtletech.us/">TurtleTech ehf</a>
 </div>
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2026, Rohit Goswami</p>
+      <div class="sy-foot-copyright"><p>2027, Rohit Goswami</p>
   
   <p>
     Made with

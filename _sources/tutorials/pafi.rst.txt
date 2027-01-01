@@ -73,7 +73,7 @@ and so a closed form for the barrier this tutorial checks the sampled one agains
     fn closed_form_barrier(kt: f64) -> f64 {
         1.0 + 0.5 * kt * (stiffness(0.0) / stiffness(-1.0)).ln()
 
-This closed form exists only because the model is this simple. It is not part of PAFI and ``rgflux::pafi::cartesian`` does not compute it; it is here only so the tutorial has a number to check the sampled barrier against without trusting the sampler to check itself.
+This closed form exists only for this simple model, outside PAFI and ``rgflux::pafi::cartesian``; the tutorial includes it to check the sampled barrier against an independent number without trusting the sampler to check itself.
 
 The path and the planes
 -----------------------
@@ -182,10 +182,10 @@ Arrhenius's law then gives the rate directly, with no unit conversion since both
 
 Reactant attempt frequency 0.45016 and barrier 1.04418 at :math:`kT = 0.1` give rate 1.313827e-5, printed above. ``howto/oh-tst`` computes the same kind of rate with an additional, independent dynamical correction, the transmission coefficient; ``tutorials/oh-tst`` compares the two numbers on this exact surface.
 
-From Python
------------
+Python driver
+-------------
 
-PAFI is Rust-only: rgflux has no Python bindings. The Python side of this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run's settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.
+PAFI is Rust-only: rgflux has no Python bindings. The Python script in this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run's settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.
 
 .. code:: python
 
@@ -215,7 +215,7 @@ PAFI is Rust-only: rgflux has no Python bindings. The Python side of this tutori
     rate k = nu * exp(-barrier / kT): 1.313827e-05
     measured barrier is 2.39 standard errors from the closed form
 
-The two runs agree to the last printed digit: the JSON path sets exactly the same ``PafiConfig`` fields the Rust walkthrough does, down to the time step, so it draws the same chain from the same seed.
+The two runs agree to the last printed digit: the JSON input populates the exact same ``PafiConfig`` fields as the Rust walkthrough, down to the time step, so both draw the same chain from the same seed.
 
 Next
 ----
