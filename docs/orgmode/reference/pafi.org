@@ -1,7 +1,7 @@
-#+TITLE: PAFI types
+#+TITLE: Projected average force integration (PAFI) types
 #+OPTIONS: toc:nil num:nil author:nil
 
-Full API documentation for every item below is in the rustdoc, under =rgflux::pafi::cartesian=; =cargo doc --open= builds it from a checkout. This page is the inventory: every public configuration and result type the module exports, and the functions that connect them. =tutorials/pafi= walks through using them; =explanation/pafi-ohtst= has the theory.
+Full API documentation for every listed item is in the rustdoc, under =rgflux::pafi::cartesian=; =cargo doc --open= builds it from a checkout. This page inventories every public configuration and result type the module exports, along with the functions that connect them. =tutorials/pafi= walks through using them; =explanation/pafi-ohtst= has the theory.
 
 * Path types
 | Type | Role |
@@ -17,7 +17,7 @@ Full API documentation for every item below is in the rustdoc, under =rgflux::pa
 | =TrajectoryPoint= | One sample of inverted-potential motion on a normalized path: =time= from the left turning point, the normalized =arc=, and =velocity= (=d(arc)/dt=) |
 | =FixedEnergyTrajectory= | Mass-weighted path and the parallel force along it. Knots are the normalized polyline arc length of the mass-weighted images |
 
-* Sampling configuration and results
+* Sampling configuration and outputs
 | Type | Role |
 |------+------|
 | =PafiConfig= | Non-exhaustive; chain =with_*= setters from =default=. Defaults: =thermal = 0.02585= (300 K in eV), =mobility = 1.0=, =time_step = 1e-3=, =integrator = PafiIntegrator::LeimkuhlerMatthews=, =mean_force = PafiMeanForce::ReferenceCode=, =thermalize = 200=, =stride = 5=, =samples = 200=, =blocks = 5=, =trajectories = 1=, =seed = 1=, =fix_com = true=, =com_atoms = None=, =retain = 16=, =target_error = None=, =max_rounds = 4=, =region = None=, =max_jump = Some(0.4)=, =quench = RelaxConfig::default().with_method(Method::Ode12r)=, =relax_tol = 1e-4=, =jump_tol = 1e-2=, =window = 0=. =relax_tol= is the largest atom force of the in-plane relaxation of a frame, =jump_tol= that of the quenches of the windowed jump test, and =window= the samples between two of its tests; =window = 0= keeps the spline walk of =average_hyperplane=. =thermal= is =kT= in the surface's energy unit. =thermal= is =kT= in the surface's energy unit; =mobility= and =time_step= set the overdamped Langevin step; =integrator= picks =PafiIntegrator= and =mean_force= picks =PafiMeanForce=; =thermalize= is the minimum warm-up before the automated equilibration test, =stride=, =samples= and =blocks= control the production run and its block standard error, and =trajectories= runs that many independent trajectories per plane; =seed= fixes the noise stream; =fix_com= removes the mean Cartesian drift on systems with at least two atoms, or on the =com_atoms= atoms when that is set, and refuses a ring polymer of more than one bead; =retain= keeps that many recorded configurations on each plane for later reuse, evenly spaced from the first sample through the last (both ends kept when it is greater than one), and it must not exceed =samples=; =region= restricts the walk to a hard =Region=; =max_jump= and =quench= (a =RelaxConfig=) reject a stretch of the walk whose in-plane minimum has moved more than =max_jump= from the path's own, so the walk stays in the basin of the path; =target_error= and =max_rounds= run extra sampling rounds on every plane, inverse-variance combined with the first, until the barrier error meets the target or the round budget is spent (=howto/pafi-ohtst-restarting=) |

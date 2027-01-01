@@ -6,7 +6,7 @@
 :CUSTOM_ID: howto-hyperplane
 :END:
 
-Construct a =HyperplaneConstraint= from a direction vector and scalar offset \(c\), configure =HyperplaneConfig=, and call =hyperplane::sample_hyperplane= over any =DynamicsEngine= @@rst::cite:`sprikFreeEnergyConstrained1998,leimkuhlerGeodesicIntegration2016`@@. =sample_hyperplane= installs the constraint, runs BAOAB + RATTLE equilibration and production steps, estimates \(\langle \lambda \rangle = dA/dc\) with a block-averaged standard error, retains dividing-surface configurations every =retention_stride= steps, and restores the engine's initial positions, velocities, periodic cell, thermostat, and constraint before returning:
+Construct a =HyperplaneConstraint= from a direction vector and scalar offset \(c\), configure =HyperplaneConfig=, and call =hyperplane::sample_hyperplane= over any =DynamicsEngine= @@rst::cite:`sprikFreeEnergyConstrained1998,leimkuhlerGeodesicIntegration2016`@@. =sample_hyperplane= installs the constraint, runs =BAOAB= + =RATTLE= equilibration and production steps, estimates \(\langle \lambda \rangle = dA/dc\) with a block-averaged standard error, retains dividing-surface configurations every =retention_stride= steps, and restores the engine's initial positions, velocities, periodic cell, thermostat, and constraint before returning:
 
 #+begin_src rust
 use ndarray::{Array1, ArrayView1};
@@ -61,7 +61,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 ** Find out which way the plane should turn
 
-The mean force tells how the free energy of the plane changes as the plane moves along its normal. =hyperplane::plane_gradient= gives the change with the orientation from the same run. Keep the gradients next to the configurations with =with_retain_gradients(true)=, and pass both. The line below lies at the distance 0.5 from the centre of a quartic well, with its normal \(30^\circ\) from the \(x\) axis. Its free energy rises as it turns toward the diagonal:
+The mean force tells how the free energy of the plane changes as the plane moves along its normal. =hyperplane::plane_gradient= gives the change with the orientation from the same run. Keep the gradients next to the configurations with =with_retain_gradients(true)=, and pass both. The line below lies at the distance 0.5 from the centre of a quartic well, with its normal \(30^\circ\) from the \(x\) coordinate direction. Its free energy rises as it turns toward the diagonal:
 
 #+begin_src rust
 use ndarray::{Array1, ArrayView1, Axis, array, concatenate};
@@ -145,12 +145,12 @@ batch means \(Y_j\), the asymptotic variance and standard error are
  \sqrt{\widehat{\sigma}_{\mathrm{BM}}^2/n}.
 \]
 
-When \(b\) does not divide \(n\), the last batch also takes the remaining
+When \(n\) leaves a remainder modulo \(b\), the last batch also takes the remaining
 observations, and its square counts with its width over \(b\).
 
-Geyer's paired initial positive and monotone autocovariance sequence gives the
+For those batch observations, Geyer's autocovariance sequence gives the
 statistical inefficiency \(g = 2\tau_{\mathrm{int}}\) and
-\(n_{\mathrm{eff}} = n/g\). The Geweke diagnostic compares leading and
+\(n_{\mathrm{eff}} = n/g\), using its initial positive and monotone pairs. The Geweke diagnostic compares leading and
 trailing windows with
 
 \[
@@ -190,7 +190,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-* Build a kinetic Monte Carlo rate table
+* Build a kinetic rate table
 :PROPERTIES:
 :CUSTOM_ID: howto-network
 :END:
@@ -206,13 +206,13 @@ Its continuous-time master equation is
 
 1. Make one =RateEdge= per elementary process. Parallel edges between the
    same two states add up.
-2. Pass the edges to =build_rate_table=. An edge from a state to itself, an
-   index outside the network, and a rate that is negative or not finite are
-   errors. =RateTable::kinds= names the states that no channel leaves.
-3. Draw trajectories with =RateTable::walk=. In state \(i\) with
-   \(K_i = \sum_j k_{ij}\), one uniform number selects event \(j\) with
-   probability \(k_{ij}/K_i\), and a second one, \(u \in [0,1)\), gives the
-   residence time \(\Delta t = -\ln(1-u)/K_i\)
+2. Pass the edges to =build_rate_table=. Self-edges, out-of-range indices,
+   and negative or non-finite rates return errors. =RateTable::kinds= names
+   the states that no channel leaves.
+3. Draw trajectories with =RateTable::walk=. In state \(i\), let
+   \(K_i = \sum_j k_{ij}\). One uniform draw selects event \(j\) with
+   probability \(k_{ij}/K_i\), and a second uniform draw \(u \in [0,1)\)
+   gives the residence time \(\Delta t = -\ln(1-u)/K_i\)
    @@rst::cite:`bortzNewAlgorithmMonteCarlo1975,gillespieGeneralMethod1976,gillespieExactSimulation1977,henkelmanLongTimeScale2001`@@.
 4. Take passage times, committors, and stationary weights from the table and
    not from trajectories. =mean_first_passage_times=, =committors=, and
@@ -264,12 +264,12 @@ Solvers that build their own diagonal take =RateTable::off_diagonal=.
 Sampled rates violate \(p_i k_{ij} = p_j k_{ji}\) by their errors. Give the
 free energies of the states to =NetworkConfig=, in the unit of \(k_B T\) set by
 =boltzmann= and =temperature=, and the relative standard error of each rate to
-its edge. The table then holds the closest rates in detailed balance: with
+its edge. The table then stores the closest rates in detailed balance: with
 the violation
 \(r = \ln(k_{ij}/k_{ji}) - \ln(p_j/p_i)\) and the variances \(s\) of the
-logarithms, \(\ln k_{ij}\) moves by \(-r\,s_{ij}/(s_{ij}+s_{ji})\), so the less
-certain direction moves more. =RateTable::balance= tests whether the violation
-fits the errors:
+logarithms, \(\ln k_{ij}\) moves by \(-r\,s_{ij}/(s_{ij}+s_{ji})\), so the
+more uncertain direction moves farther. =RateTable::balance= tests whether the
+violation fits the errors:
 
 #+begin_src rust
 use rgflux::network::{NetworkConfig, RateEdge, build_rate_table};
@@ -298,8 +298,8 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-Rates alone do not fix the populations of a network with cycles. Without free
-energies =build_rate_table= therefore leaves the rates as they are, and
+Rates alone leave the populations of a network with cycles undetermined.
+Without free energies =build_rate_table= leaves the rates unchanged, and
 =fit_reversible_rates= estimates the populations together with the rates.
 
 ** Estimate rates from trajectories
@@ -340,9 +340,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-A small =p_value= means that the data contradict detailed balance. The network
-is then driven, or one of its processes is mis-sampled, and the fitted rates
-hide it.
+For those reversible rates, a small =p_value= means that the data contradict
+detailed balance. The network is then driven, or one of its processes is
+mis-sampled, and the fitted rates mask that imbalance.
 
 ** Bound the flux between two sets of states
 :PROPERTIES:
@@ -387,7 +387,7 @@ table gives the times to =rel_tol= 1e-10 on one core:
 | Cubic lattice | 10,648 | 1 | 23 | 98 |
 | Square lattice | 14,400 | 1 | 88 | 168 |
 
-Both give valid bounds, so you can try =Jacobi= with
+Both preconditioners give valid bounds; select =Jacobi= with
 =.with_preconditioner(CapacityPreconditioner::Jacobi)= and read =certified=.
 
 #+begin_src rust
@@ -446,9 +446,10 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-The bounds do not contain the errors of the rates themselves. The capacity
-never falls when a conductance rises, so solve once with all conductances at
-their lower limits and once at their upper limits to cover those.
+The bounds cover rounding error alone and omit the sampling errors of the rates
+themselves. The capacity rises monotonically with every conductance, so solve
+once with all conductances at their lower limits and once at their upper limits
+to bound rate uncertainty.
 
 For a small network, =star_mesh_capacity_ledger= needs no forest, start vector,
 or tolerance. It removes one state after the other
@@ -480,7 +481,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 Elimination adds edges between the neighbours of each removed state, so on a
 large network with many cycles =solve_capacity_pcg= is the faster of the two.
 
-* Compute a transition rate with direct Forward Flux Sampling (FFS)
+* Compute a transition rate with direct forward flux sampling (FFS)
 :PROPERTIES:
 :CUSTOM_ID: howto-ffs
 :END:
@@ -534,7 +535,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-When the flux and the trial counts were measured elsewhere, pass them to =ffs::forward_flux_rate_from_counts=. It forms the same product, with the binomial error of the counts and log-normal 95% bounds; =0.0= is the standard error of a flux taken as exact:
+To compute a transition rate from flux and trial counts measured outside the engine, pass them to =ffs::forward_flux_rate_from_counts=. It forms the same product, with the binomial error of the counts and log-normal 95% bounds; =0.0= is the standard error of a flux taken as exact:
 
 #+begin_src rust
 use rgflux::ffs::{InterfaceCounts, forward_flux_rate_from_counts};
@@ -561,9 +562,9 @@ fn main() -> Result<(), rgflux::FluxError> {
 :CUSTOM_ID: howto-pafi-engine
 :END:
 
-Projected Average Force Integration (PAFI) @@rst::cite:`goswamiEnhancedClimbingImage2026,goswamiReproducibleOrchestration2026,swinburneUnsupervisedCalculation2018`@@ takes the images of a converged minimum-energy path, for example from a nudged elastic band, and returns the free-energy profile \(F(s)\), the barrier \(\Delta F\), the dividing plane, and the normalized rate \(k\) through =pafi::pafi_profile=. The method is described under /Projected Average Force Integration/ in the explanation page and the defaults in the reference page.
+Projected Average Force Integration (PAFI) @@rst::cite:`goswamiEnhancedClimbingImage2026,goswamiReproducibleOrchestration2026,swinburneUnsupervisedCalculation2018`@@ takes the images of a converged minimum-energy path, for example from a nudged elastic band, and returns the free-energy profile \(F(s)\), the barrier \(\Delta F\), the dividing plane, and the normalized rate \(k\) through =pafi::pafi_profile=. The explanation page describes the method, and the reference page lists the defaults.
 
-The example runs a straight path from the minimum \(x = -1\) to the saddle \(x = 0\) of the widening double well \(V(x, y) = (1 - x^2)^2 + \tfrac{1}{2}(1.5 + 0.5x)y^2\) at \(k_{\mathrm{B}}T = 0.2\), where the exact barrier is \(\Delta F = 1 + \tfrac{1}{2}k_{\mathrm{B}}T \ln 1.5\). It uses 33 planes. The free-energy profile is the cubic Hermite integral of the plane means, so the trapezoid bias of about \(0.0156\,(8/(\text{planes} - 1))^2\) (0.025 with the default 9 planes, 0.0016 with 33) is the scale of the zero-temperature guard and is not left in \(\Delta F\). The run checks the barrier within five standard errors.
+The example runs a straight path from the minimum \(x = -1\) to the saddle \(x = 0\) of the widening double well \(V(x, y) = (1 - x^2)^2 + \tfrac{1}{2}(1.5 + 0.5x)y^2\) at \(k_{\mathrm{B}}T = 0.2\), where the exact barrier is \(\Delta F = 1 + \tfrac{1}{2}k_{\mathrm{B}}T \ln 1.5\). It uses 33 planes. Cubic Hermite integration of the plane means constructs \(F(s)\). The trapezoid bias sets the scale of the zero-temperature guard without remaining in \(\Delta F\), scaling as \(0.0156\,(8/(\text{planes} - 1))^2\) (about 0.025 with the default 9 planes and 0.0016 with 33). The run checks the barrier within five standard errors.
 
 #+begin_src rust
 use ndarray::{Array1, Array2, ArrayView1};
@@ -635,12 +636,12 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 Points to adapt for a real path:
 
-- *Images*: =path_images= has one row per image and one column per degree of freedom, in the units and ordering of the engine. The planes are placed by the spline, not at the images, so the number of images and =planes= are independent.
-- *Planes and tolerance*: The zero-temperature check compares \(\lvert I_T - \Delta E_0\rvert / \max(E_{\mathrm{unit}}, \lvert\Delta E_0\rvert)\) with a dimensionless tolerance. Here \(I_T\) is the trapezoid integral of \(dV/ds\), \(\Delta E_0\) is the endpoint energy change and \(E_{\mathrm{unit}}\) is one energy unit of the engine. =zero_temperature_tol= is =Option<f64>=. =None=, the default, uses \(2 (\pi^2 / 12) / (\text{planes} - 1)^2\), about 2.6% at 9 planes, and scales when =planes= changes. =with_zero_temperature_tol= sets a value used at every plane count, including a value equal to the 9-plane tolerance. A sharper path can require a larger explicit tolerance. A failing check returns =FluxError::InvalidConfig= before any sampling.
-- *Statistical error*: Set =with_target_error(0.01)= and =with_max_rounds(8)= to repeat sampling in rounds of =sample_steps= until =barrier_error= reaches the target. Reaching =max_rounds= first is not an error, so compare =barrier_error= with the target yourself.
-- *Reproducibility*: The seed of plane \(k\) in round \(r\) is =seed + 4099 * k + 1000003 * r=, so a fixed =with_seed= gives the same profile for a deterministic engine.
-- *Thermostat*: The engine needs a supported canonical thermostat. White noise requires \(\gamma > 0\); its \(\gamma = 0\) NVE mode returns =FluxError::InvalidConfig=. A supported colored-noise thermostat can remain canonical at \(\gamma = 0\). Any canonical setting targets the same profile, so choose the thermostat parameters for the standard error and the burn-in.
-- *Engine*: =pafi_profile_dyn= accepts =&mut dyn DynamicsEngine=. The engine is restored on return, with the stochastic stream the only exception.
+- =path_images= has one row per image and one column per degree of freedom, in the units and ordering of the engine. Spline placement decouples the plane count from the image count.
+- The zero-temperature check compares \(\lvert I_T - \Delta E_0\rvert / \max(E_{\mathrm{unit}}, \lvert\Delta E_0\rvert)\) with a dimensionless tolerance. Here \(I_T\) is the trapezoid integral of \(dV/ds\), \(\Delta E_0\) is the endpoint energy change and \(E_{\mathrm{unit}}\) is one energy unit of the engine. =zero_temperature_tol= is =Option<f64>=. =None=, the default, uses \(2 (\pi^2 / 12) / (\text{planes} - 1)^2\), about 2.6% at 9 planes, and scales when =planes= changes. =with_zero_temperature_tol= sets a value used at every plane count, including a value equal to the 9-plane tolerance. A sharper path can require a larger explicit tolerance. A failing check returns =FluxError::InvalidConfig= before any sampling.
+- Set =with_target_error(0.01)= and =with_max_rounds(8)= to repeat sampling in rounds of =sample_steps= until =barrier_error= reaches the target. Stopping at =max_rounds= still returns =Ok=, so compare =barrier_error= with the target yourself.
+- The seed of plane \(k\) in round \(r\) is =seed + 4099 * k + 1000003 * r=, so a fixed =with_seed= gives the same profile for a deterministic engine.
+- The engine needs a supported canonical thermostat. White noise requires \(\gamma > 0\); its \(\gamma = 0\) microcanonical (NVE) mode returns =FluxError::InvalidConfig=. A supported colored-noise thermostat remains canonical at \(\gamma = 0\). Any canonical setting targets the same profile, so choose the thermostat parameters for the standard error and the burn-in.
+- =pafi_profile_dyn= accepts =&mut dyn DynamicsEngine=. Return restores the engine state except for the stochastic stream.
 
 * Scan the displacement between two atom groups
 :PROPERTIES:
@@ -775,14 +776,14 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-The default integrates every half to =steps=. This example opts into early commitment only after specifying both parts of the criterion: =commit_checkpoints = 64= requires 64 consecutive steps (\(64 \times 0.05 = 3.2 > 1 / \lambda_+ \approx 1.65\)), while =commitment_distance = 0.25= requires every counted point to lie at least 0.25 length units from the dividing surface on the same side. Choose the distance inside a physically characterized basin and the window beyond its recrossing time. If either condition is uncertain, keep the default fixed-length shooting: even a long, deep excursion can return, and early commitment would hide that return.
+The default integrates every half to =steps=. This example opts into early commitment only after specifying both parts of the criterion: =commit_checkpoints = 64= requires 64 consecutive steps (\(64 \times 0.05 = 3.2 > 1 / \lambda_+ \approx 1.65\)), while =commitment_distance = 0.25= requires every counted point to lie at least 0.25 length units from the dividing surface on the same side. Choose the distance inside a physically characterized basin and the window beyond its recrossing time. If either condition is uncertain, keep the default fixed-length shooting: even a long, deep excursion can return, and early commitment would miss that return.
 
 ** Count first crossings, or quench the ends of the shots
 :PROPERTIES:
 :CUSTOM_ID: howto-kappa-end-states
 :END:
 
-=shoot_first_crossing= takes the arguments of =shoot_bennett_chandler= and counts a reactive trajectory once, at its first crossing. Where trajectories recross, it needs fewer steps for a smaller error. Keep =ShootingConfig::antithetic= on, because the two halves of a pair are the past and the future of one crossing.
+=shoot_first_crossing= takes the arguments of =shoot_bennett_chandler= and counts a reactive trajectory once, at its first crossing. Where trajectories recross, it needs fewer steps for a smaller error. Keep =ShootingConfig::antithetic= enabled: the two halves of a pair form the past and the future of one crossing.
 
 A dividing surface that cuts a basin, or a trajectory that is still near the surface, makes the side a poor guide to the state. =KappaConfig::basins= takes the minima of the two states, =shoot_quenched_trajectories= quenches the end of every half into them, and =estimate_end_states= counts the stored shots either way. The equations are under @@rst::ref:`First crossings <explain-first-crossings>`@@ and @@rst::ref:`End states from quenches <explain-end-states>`@@.
 
@@ -855,16 +856,16 @@ fn main() -> Result<(), rgflux::FluxError> {
 
 The 500 configurations give \(\kappa\) = 0.32 ± 0.03 from first crossings and from their end states, and 0.31 ± 0.04 from the signed flux of the end states. With 100,000 configurations the three are 0.2986 ± 0.0019, 0.2985 ± 0.0019 and 0.2970 ± 0.0025. Kramers' parabolic barrier gives 0.303.
 
-- /Length of the halves/: with 300 steps and 100,000 configurations, =shoot_first_crossing= returns =NonStationaryPlateau=, because some trajectories are still near the surface. The end states of the same shots give 0.2989 ± 0.0019. If the two countings of the end states differ by more than their errors, the halves are too short for them too.
+- /Length of the halves/: =shoot_first_crossing= returns =NonStationaryPlateau= at 300 steps and 100,000 configurations because some trajectories linger near the surface. End-state counts for those same shots give 0.2989 ± 0.0019. Whenever the two end-state countings differ beyond their errors, the halves are still too short.
 - /Time step/: first crossings need a step that resolves the returns to the surface. A step of 0.05 gives 0.3046 ± 0.0019. That is too high by 0.006, and the bound \(0.19\,\gamma\,\Delta t\) on this error is 0.057. The signed flux gives 0.2974 ± 0.0026 with that step.
 - /Unassigned crossings/: when =EndStateEstimate::unassigned= is not zero, a quench stopped at its step limit or found another minimum. Raise =KappaConfig::quench_max_steps=, or add the minimum to the state it belongs to.
 
-* Sample a temperature range with multithermal OPES and reweight frames
+* Sample a temperature range with multithermal =opes= and reweight frames
 :PROPERTIES:
 :CUSTOM_ID: howto-opes
 :END:
 
-Multithermal OPES @@rst::cite:`invernizziUnifiedApproach2020,invernizziRethinkingMetadynamics2020`@@ biases the potential energy \(U\) so that one run at the thermostat temperature \(T_0\) samples every canonical ensemble between \(T_{\min}\) and \(T_{\max}\). It is the method PLUMED provides as =OPES_EXPANDED= over =ECV_MULTITHERMAL= @@rst::cite:`tribelloPlumed2014,plumedConsortium2019`@@, with the same defaults and the same state file. The method and its equations are under /Multithermal OPES/ in the explanation page.
+Multithermal on-the-fly probability enhanced sampling (OPES) @@rst::cite:`invernizziUnifiedApproach2020,invernizziRethinkingMetadynamics2020`@@ biases the potential energy \(U\) so that one run at the thermostat temperature \(T_0\) samples every canonical ensemble between \(T_{\min}\) and \(T_{\max}\). It is the method PLUMED provides as =OPES_EXPANDED= over =ECV_MULTITHERMAL= @@rst::cite:`tribelloPlumed2014,plumedConsortium2019`@@, with the same defaults and the same state file. The method and its equations are under /Multithermal OPES/ in the explanation page.
 
 1. Build an =opes::OpesMultithermal= from an =OpesMultithermalConfig= and the engine =ThermostatConfig=, which supplies \(k_{\mathrm{B}}\) and, unless =temperature= is set, \(T_0\). Give the range with =OpesMultithermalConfig::range=, fix the count with =with_temp_steps= or leave it =None= to estimate it from the =observation_steps= unbiased samples, or list the temperatures with =OpesMultithermalConfig::set_all=.
 2. Share it with =SharedOpesMultithermal::new=, wrap the unbiased surface in =OpesMultithermalSurface=, and build the engine over that surface.
@@ -879,7 +880,7 @@ w_t(T) = \frac{\exp\bigl(\beta_0 V_t + (\beta_0 - \beta) U_t\bigr)}{\sum_s \exp\
 
 the product of the PLUMED =REWEIGHT_BIAS= and =REWEIGHT_TEMP_PRESS= weights. =MultithermalReweighting::average= returns the weighted mean of an observable with a batch-means standard error and the Kish effective sample size \((\sum_t w_t)^2 / \sum_t w_t^2\) @@rst::cite:`kishSurveySampling1965`@@. Discard an initial stretch of frames by building =MultithermalReweighting::from_bias= over a slice of the stored energies and biases.
 
-The example samples the 2D double well \(U = (x^2 - 1)^2 + y^2/2\) at \(T_0 = 0.3\) over \([0.3, 1.2]\) and reweights the frames to \(T = 0.8\). There \(\langle y^2 \rangle = k_{\mathrm{B}} T\) exactly, because \(y\) is a harmonic coordinate.
+The example samples the 2D double well \(U = (x^2 - 1)^2 + y^2/2\) at \(T_0 = 0.3\) over \([0.3, 1.2]\) and reweights the frames to \(T = 0.8\). For the harmonic coordinate \(y\), the exact expectation is \(\langle y^2 \rangle = k_{\mathrm{B}} T\).
 
 #+begin_src rust
 use ndarray::{Array1, ArrayView1};
@@ -950,12 +951,12 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-To continue a run, write =OpesMultithermal::write_state= at the end of one segment and rebuild the bias with =OpesMultithermal::from_state= and the same configuration and thermostat. The file has the layout of the PLUMED =STATE_WFILE=, with the temperature column named =ecv.ene=, so PLUMED can restart from an =rgflux= state and =rgflux= can restart from a PLUMED state.
+To continue a sampling run over multiple segments, write =OpesMultithermal::write_state= at the end of one segment and rebuild the bias with =OpesMultithermal::from_state= and the same configuration and thermostat. The file has the layout of the PLUMED =STATE_WFILE=, with the temperature column named =ecv.ene=, so PLUMED can restart from an =rgflux= state and =rgflux= can restart from a PLUMED state.
 
 The restart keeps the update cadence and the thermodynamic reference:
 
 - The bias absorbs a sample only at MD steps that are multiples of =pace=, counted from step 0, so a continuation must keep the absolute step. The state records the last step the bias saw, =from_state= restores it as =OpesMultithermal::last_step=, and =run_opes_multithermal= with the default =OpesRunConfig::start_step= of =None= continues from it. An explicit =start_step= that differs from the restored step returns =FluxError::InvalidConfig= before any step is integrated, and so does an update at an earlier step. The configuration at the restored step is not absorbed a second time.
-- \(\Delta F\) and =rct= are free energies at \(T_0\) in the energy units of \(U\) and \(k_{\mathrm{B}}T_0\), so they do not carry over to another \(T_0\), \(k_{\mathrm{B}}\), or ladder. The state records \(T_0\), \(k_{\mathrm{B}}\), and the reweighting range \((T_{\min}, T_{\max})\) at full precision, and =from_state= returns =FluxError::InvalidConfig= when the configuration and thermostat differ from them beyond a relative \(64\varepsilon\), or when only some of the entries are present.
+- \(\Delta F\) and =rct= are free energies at \(T_0\) in the energy units of \(U\) and \(k_{\mathrm{B}}T_0\), tied to one \(T_0\), \(k_{\mathrm{B}}\), and ladder. The state records \(T_0\), \(k_{\mathrm{B}}\), and the reweighting range \((T_{\min}, T_{\max})\) at full precision, and =from_state= returns =FluxError::InvalidConfig= when the configuration and thermostat differ from them beyond a relative \(64\varepsilon\), or when only some of the entries are present.
 
 These entries are comment lines of the form =# rgflux temperature 3e-1=, which PLUMED skips, so the file stays a valid PLUMED state. A state written by PLUMED has none of them, and its six-digit temperature labels can match a ladder built at another \(T_0\) or \(k_{\mathrm{B}}\), so =from_state= returns =FluxError::InvalidConfig= for it. Read it with =OpesMultithermal::from_plumed_state=, which takes the \(T_0\) and \(k_{\mathrm{B}}\) the PLUMED run used, for example its =TEMP= and the \(k_{\mathrm{B}}\) of its =UNITS=, and refuses them when they differ from the configuration and thermostat as =from_state= does for recorded entries. =run_opes_multithermal= then requires an explicit =start_step=, since =last_step= is =None=.
 
@@ -1033,7 +1034,7 @@ fn main() -> Result<(), rgflux::FluxError> {
 }
 #+end_src
 
-=tests/opes_plumed_oracle.rs= checks the implementation against PLUMED 2.10.2 built with =--enable-modules=opes=, using the input in =tests/data/opes_plumed/plumed.dat=. Set =RGFLUX_PLUMED= to a =plumed= executable to run it. Without one the test skips and prints why; with =RGFLUX_REQUIRE_PLUMED=1= it fails instead. The =plumed-oracle= CI job builds PLUMED from the release tarball, because the conda-forge package leaves out the =opes= module, and runs the test with skips disallowed. On the replayed double-well frames the two codes agree exactly on every printed \(\Delta F\) and every bias value, to \(4 \times 10^{-16}\) on the bias force, and to \(10^{-14}\) on the reweighted averages, both with fixed, automatic, and listed ladders and across restarts in either direction. PLUMED is needed only for that test.
+=tests/opes_plumed_oracle.rs= checks the implementation against PLUMED 2.10.2 built with =--enable-modules=opes=, using the input in =tests/data/opes_plumed/plumed.dat=. Set =RGFLUX_PLUMED= to a =plumed= executable to run it. Without one the test skips and prints why; with =RGFLUX_REQUIRE_PLUMED=1= it fails instead. The =plumed-oracle= CI job builds from the PLUMED release tarball because the conda-forge package omits the =opes= module, then runs this test with skips disallowed. On replayed double-well frames, the two codes agree exactly on every printed \(\Delta F\) and every bias value, to \(4 \times 10^{-16}\) on the bias force, and to \(10^{-14}\) on reweighted averages, across fixed, automatic, and listed ladders and restarts in either direction. Only that oracle test needs PLUMED.
 
 * Wrap an =rgmin= objective with =EindirSurface=
 :PROPERTIES:
@@ -1079,9 +1080,9 @@ $ cargo add rgflux --features rgpot-session
 $ cargo add rgpot-core@4.1 --features profile
 #+end_src
 
-=rgpot= builds the libraries. For =libnblib_engine.so=, run =engines/nblib/build_gromacs.sh PREFIX= in its checkout, which installs GROMACS with the =nblib= API, and configure =rgpot= with ~-Dwith_nblib=enabled -Dnblib_prefix=PREFIX~. That library takes a topology text. To read a GROMACS run input file, configure it with ~-Dnblib_source~ and ~-Dnblib_build~ as well, the source and build trees of that GROMACS. The [[https://rgpot.rgoswami.me/howto/engine-nblib.html][nblib page of rgpot]] has both recipes and the topology format.
+=rgpot= builds these engine libraries. For =libnblib_engine.so=, run =engines/nblib/build_gromacs.sh PREFIX= in its checkout, which installs GROMACS with the =nblib= API, and configure =rgpot= with ~-Dwith_nblib=enabled -Dnblib_prefix=PREFIX~. That library takes a topology text. To read a GROMACS run input file, configure it with ~-Dnblib_source~ and ~-Dnblib_build~ as well, the source and build trees of that GROMACS. The [[https://rgpot.rgoswami.me/howto/engine-nblib.html][nblib page of rgpot]] has both recipes and the topology format.
 
-=examples/howto_md_session.rs= scans the distance along \(x\) between two rigid water molecules, the first six atoms of a run input file. The constraint of a window translates each molecule as a whole, so the mean multiplier is the free-energy derivative without a metric term @@rst::cite:`sprikFreeEnergyConstrained1998`@@; =group_displacement_scan= refuses groups for which that does not hold.
+=examples/howto_md_session.rs= scans the distance along \(x\) between two rigid water molecules, the first six atoms of a run input file. The constraint of a window translates each molecule as a whole, so the mean multiplier is the free-energy derivative without a metric term @@rst::cite:`sprikFreeEnergyConstrained1998`@@; =group_displacement_scan= rejects groups that violate whole-molecule translation.
 
 #+INCLUDE: "../../examples/howto_md_session.rs" src rust :lines "10-"
 
