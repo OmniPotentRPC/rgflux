@@ -5,7 +5,7 @@
 
 | Module | Scope | Status |
 |---+---+---|
-| =engine= | =DynamicsEngine= trait, =ForceSurface=, =EindirSurface=, =HyperplaneConstraint=, =ThermostatConfig=, =SurfaceVelocityPolicy=, =StepReport=, =native= BAOAB/RATTLE backend, optional direct =lammpc= backend, optional =md_session= backend over an external MD code, and =rgpot= static PES wrapper | Implemented |
+| =engine= | =DynamicsEngine= trait, =ForceSurface=, =EindirSurface=, =HyperplaneConstraint=, =ThermostatConfig=, =SurfaceVelocityPolicy=, =StepReport=, =native= =BAOAB=/=RATTLE= backend, optional direct =lammpc= backend, optional =md_session= backend over an external MD code, and =rgpot= static potential energy surface wrapper | Implemented |
 | =ring= | Ring-polymer centroid sampling for PAFI (=RingPolymer=, =RingSettings=, =centroid_hyperplane=, =centroid_path=, =bead_study=) | Implemented: =P= beads of one =PointSurface= as a single potential, centroid hyperplanes, and bead-count studies |
 | =stats= | Batch means, effective sample size =n_eff=, and the tests of the correlation time and of stationarity | Implemented for one series. =pafi= propagates the errors of its planes to the profile, the barrier and the rate |
 | =kappa::bennett_chandler= | Engine-free reactive-flux estimator and =DynamicsEngine= trajectory shooter | Implemented (including opt-in =KappaConfig::commit_checkpoints= early-commitment stopping) |
@@ -15,9 +15,9 @@
 | =kappa= | Kramers analytical barrier-recrossing factor and Bennett-Chandler surface shooting | =kramers_transmission_coefficient= and the trajectory shooter are implemented; fixed-length shooting is the default, while opt-in early commitment requires consecutive samples beyond an explicit signed-distance threshold |
 | =hyperplane= | Constrained hyperplane sampling (=sample_hyperplane=), and the derivatives of the free energy with the offset and the tilt of the plane, the in-plane virial, and zero-variance control variates from its records (=plane_gradient=) | Implemented |
 | =pafi= | Projected Average Force Integration along reaction paths (=PafiConfig=, =FreeEnergyProfile=, =IntegralEstimate=, =MeanForceIntegral=, =HermiteIntegral=, =SimpsonIntegral=, =pafi_profile=, =pafi_profile_dyn=) and the fixed-cell two-group displacement scan (=group_displacement_scan=) | Implemented: mass-metric spline planes with not-a-knot ends, zero-temperature trapezoid path-force check, burn-in and batch-means sampling per plane, adaptive rounds to a target error, cubic Hermite free-energy profile, global interpolant maximum, doubled-trapezoid reactant partition, projected reactant frequency, barrier, and normalized rate with log-space propagated errors; the two-group scan reuses the hyperplane sampler and the Hermite rule; the engine is restored on return |
-| =ohtst= | Optimal hyperplanar TST: the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a =rgsaddle::PointSurface= | See @@rst::doc:`OH-TST types <reference/ohtst>`@@ and @@rst::doc:`the OH-TST guide <howto/oh-tst>`@@ |
+| =ohtst= | Optimal hyperplanar transition state theory (TST): the plane optimizer, basin density, reversible work, transmission, anharmonic correction and fixed-plane thermodynamic integration over a =rgsaddle::PointSurface= | See @@rst::doc:`OH-TST types <reference/ohtst>`@@ and @@rst::doc:`the OH-TST guide <howto/oh-tst>`@@ |
 | =ffs= | Forward Flux Sampling across ordered interfaces (=forward_flux_rate=), and the same rate from a flux and trial counts (=forward_flux_rate_from_counts=) | Implemented: flux collection, staged trials, and uncertainty propagation; the counts entry point shares the rate product and uses the binomial stage error. Exit restores positions, velocities, the periodic cell, the thermostat, and the constraint; the stochastic stream is left where the run put it |
-| =opes= | Multithermal OPES expanded-ensemble bias on the potential energy (=OpesMultithermal=, =OpesMultithermalConfig=), biased =ForceSurface= (=OpesMultithermalSurface=), =DynamicsEngine= driver (=run_opes_multithermal=), PLUMED-compatible state files, and per-frame temperature reweighting (=MultithermalReweighting=) | Implemented: PLUMED =OPES_EXPANDED= over =ECV_MULTITHERMAL= defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the =CALC_WORK= output are not implemented |
+| =opes= | Multithermal on-the-fly probability enhanced sampling (OPES) expanded-ensemble bias on the potential energy (=OpesMultithermal=, =OpesMultithermalConfig=), biased =ForceSurface= (=OpesMultithermalSurface=), =DynamicsEngine= driver (=run_opes_multithermal=), PLUMED-compatible state files, and per-frame temperature reweighting (=MultithermalReweighting=) | Implemented: PLUMED =OPES_EXPANDED= over =ECV_MULTITHERMAL= defaults, fixed, automatic, and listed ladders, restarts in either direction with PLUMED, and per-frame weights for any temperature in the ladder; multiple walkers, multibaric expansions, and the =CALC_WORK= output are not implemented |
 | =network= | Rejection-free kinetic Monte Carlo tables (=build_rate_table=, =RateTable=, =Walk=), exact passage times, committors, and stationary weights of the same network, its generator, reversible rate estimates (=fit_reversible_rates=, =fit_reversible_counts=), and guaranteed bounds on the capacity between two sets of states (=solve_capacity_pcg=, =star_mesh_capacity_ledger=) | Implemented |
 | =npt= | Lattice constant of a cubic crystal at constant temperature and pressure (=npt_lattice=, =NptConfig=, =NptReport=) | Implemented: Langevin dynamics with stochastic cell rescaling, or the Berendsen barostat for equilibration; isotropic cells of one mass |
 | =cu_reference= | Vacancy mobility of copper beside Table II of Daw and Chandross (=published_copper_mobility=, =published_mobility_a2_per_ps=, =mobility_a2_per_ps=, =cu_vacancy_comparison=), and the lattice constant of copper from a run on a surface of the caller (=run_npt_lattice=) | Implemented |
@@ -52,7 +52,7 @@
 | =rgpot-session= | =dep:rgpot-core=, =rgpot-core/profile= | Enables =engine::md_session::MdSessionEngine= over a session of =rgpot_core::md_session=. The build script of =rgpot-core= calls =capnp= |
 | =rgpot-md-session= | =rgpot-session= | The former name of =rgpot-session= |
 | =lammpc= | =dep:rgpot-core=, =dep:capnp= | Enables =engine::lammpc::LammpcEngine=, =LammpcConfig=, and =MASS_VELOCITY_TO_EV= over =liblammpc= (=lammpc_session_*=) |
-| =pafi-python= | =dep:pyo3=, =dep:rgpot-pair= | Builds the =pafi-dimer-coverage= binary and the =pafi-vacancy-coverage= =pyo3= example and enables the NumPy/SciPy PAFI result-regeneration gate in =tests/pafi_coverage_gates.rs= |
+| =pafi-python= | =dep:pyo3=, =dep:rgpot-pair= | Builds the =pafi-dimer-coverage= binary and the =pafi-vacancy-coverage= =pyo3= example and enables the NumPy/SciPy PAFI result-regeneration check in =tests/pafi_coverage_gates.rs= |
 
 * Configuration structs and field defaults
 
@@ -62,10 +62,10 @@ Every public configuration struct is =#[non_exhaustive]= and provides chainable 
 
 | Field | Type | Default | Constraint / Meaning |
 |---+---+---+---|
-| =gamma= | =f64= | =1.0= | Langevin friction coefficient \(\gamma \ge 0\) in inverse time units; with white noise, =0.0= selects velocity-Verlet NVE, which canonical samplers reject, while a supported colored-noise model can remain thermostatted at =0.0= |
+| =gamma= | =f64= | =1.0= | Langevin friction coefficient \(\gamma \ge 0\) in inverse time units; with white noise, =0.0= selects velocity-Verlet microcanonical (NVE) dynamics, which canonical samplers reject, while a supported colored-noise model can remain thermostatted at =0.0= |
 | =temperature= | =f64= | =1.0= | Absolute temperature \(T \ge 0\) |
 | =boltzmann= | =f64= | =1.0= | Boltzmann constant \(k_{\mathrm{B}} > 0\) in the engine's energy-per-temperature unit |
-| =noise= | =ColoredNoise= | =ColoredNoise::White= | White-noise Langevin or the smart-sampling GLE; each engine must implement the selected model or return =FluxError::InvalidConfig= |
+| =noise= | =ColoredNoise= | =ColoredNoise::White= | White-noise Langevin or the smart-sampling generalized Langevin equation (GLE); each engine must implement the selected model or return =FluxError::InvalidConfig= |
 
 Method: =ThermostatConfig::thermal_energy(&self) -> Result<f64, FluxError>= validates finiteness and domain bounds and returns \(k_{\mathrm{B}} T\).
 
@@ -77,7 +77,7 @@ Method: =ThermostatConfig::thermal_energy(&self) -> Result<f64, FluxError>= vali
 | =offset= | =f64= | =0.0= | Scalar offset \(c\) in \(\sigma(\mathbf{x}) = \mathbf{n} \cdot \mathbf{x} - c = 0\) |
 
 Constructors and methods: =HyperplaneConstraint::new(normal, offset)=, =from_direction(direction, offset)=, =validate(&self)=, =signed_distance(&self, positions)=, and the rigid-direction helpers =orthogonal_to=, =orthogonal_rate=, =orthonormal_basis= and =project_out=.
-=engine::RigidPlane= holds a =Hyperplane= together with the rigid directions it keeps fixed.
+=engine::RigidPlane= pairs a =Hyperplane= with the rigid directions it keeps fixed.
 
 ** =engine::native::NativeConfig=
 
@@ -88,33 +88,33 @@ Constructors and methods: =HyperplaneConstraint::new(normal, offset)=, =from_dir
 | =constraint= | =Option<HyperplaneConstraint>= | =None= | Optional active holonomic hyperplane constraint |
 | =projection= | =ConstraintProjection= | =ConstraintProjection::Rattle= | Holonomic constraint projection scheme (=Rattle= or =Shake=) |
 | =cell= | =Option<[f64; 9]>= | =None= | Optional row-major \(3 \times 3\) periodic simulation box |
-| =seed= | =u64= | =1= | Initial deterministic PRNG seed for Ornstein-Uhlenbeck thermal noise |
+| =seed= | =u64= | =1= | Initial deterministic pseudorandom number generator (PRNG) seed for Ornstein-Uhlenbeck thermal noise |
 
-** =engine::lammpc::LammpcConfig= (feature =lammpc=)
+** Feature =lammpc=: =engine::lammpc::LammpcConfig=
 
 | Field | Type | Default | Constraint / Meaning |
 |---+---+---+---|
 | =atomic_numbers= | =Vec<i32>= | =vec![18, 18]= | Non-empty atomic numbers in live atom order (\(N_{\mathrm{atoms}}\) entries; =dof = 3 * N_atoms=) |
 | =type_to_atomic_number= | =Vec<i32>= | =vec![18]= | Non-empty LAMMPS type map (\(\text{type } i+1 \mapsto Z\)) |
 | =masses_by_type= | =Vec<f64>= | =vec![39.948]= | Strictly positive per-type masses in amu (length must match =type_to_atomic_number=) |
-| =pair_style= | =String= | ="lj/cut 8.5"= | Non-empty LAMMPS =pair_style= specification. Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected |
-| =pair_coeffs= | =Vec<String>= | =vec!["1 1 0.010323 3.405"]= | LAMMPS =pair_coeff= argument strings. Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected |
-| =extra_setup= | =Vec<String>= | =vec![]= | Optional setup lines. Empty lines and lines made only of spaces and tabs are omitted. A line of only a newline, carriage return, vertical tab, or form feed is rejected. Every other line must be ASCII. Leading spaces and tabs are kept, and the first word must be =neighbor=, =neigh_modify=, =comm_modify= or =pair_modify=. ASCII controls other than tab, quotes, =$=, =&= and =#= are rejected, as are the words =if=, =partition=, =shell=, =jump=, =python=, =label= and =next=. =include= is rejected except as the =neigh_modify= keyword followed by a group id |
-| =boundary= | =String= | ="p p p"= | LAMMPS boundary specification. Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected |
-| =suffix= | =String= | =""= | Optional LAMMPS accelerator suffix (=omp=, =gpu=, =kk=). Non-ASCII text, NULs, newlines, carriage returns, and semicolons are rejected |
+| =pair_style= | =String= | ="lj/cut 8.5"= | Non-empty LAMMPS =pair_style= specification. Rejects non-ASCII text (outside American Standard Code for Information Interchange (ASCII)), null bytes, newlines, carriage returns, and semicolons |
+| =pair_coeffs= | =Vec<String>= | =vec!["1 1 0.010323 3.405"]= | LAMMPS =pair_coeff= argument strings. Non-ASCII text, null bytes, newlines, carriage returns, and semicolons are rejected |
+| =extra_setup= | =Vec<String>= | =vec![]= | Optional setup lines. Empty lines and whitespace-only lines (spaces and tabs) are omitted; lines containing only newlines, carriage returns, vertical tabs, or form feeds are rejected. Every remaining line must be ASCII, preserving leading spaces and tabs, with first word =neighbor=, =neigh_modify=, =comm_modify=, or =pair_modify=. Rejects ASCII controls other than tab, quotes, =$=, =&=, =#=, and the words =if=, =partition=, =shell=, =jump=, =python=, =label=, and =next=. Rejects =include= except as the =neigh_modify= keyword followed by a group id |
+| =boundary= | =String= | ="p p p"= | LAMMPS boundary specification. Non-ASCII text, null bytes, newlines, carriage returns, and semicolons are rejected |
+| =suffix= | =String= | =""= | Optional LAMMPS accelerator suffix (=omp=, =gpu=, =kk=). Non-ASCII text, null bytes, newlines, carriage returns, and semicolons are rejected |
 | =thermostat= | =ThermostatConfig= | =ThermostatConfig::default()= | White-noise Langevin thermostat in metal units (\(\gamma\) in \(\mathrm{ps}^{-1}\), \(k_{\mathrm{B}}T\) in eV); colored-noise models are unsupported and return =FluxError::InvalidConfig= |
 | =constraint= | =Option<HyperplaneConstraint>= | =None= | Optional holonomic hyperplane constraint |
 | =cell= | =Option<[f64; 9]>= | =Some(diag(30.0, 30.0, 30.0))= | Optional row-major \(3 \times 3\) simulation cell in Å |
 | =seed= | =u64= | =1= | Initial deterministic PRNG seed passed to =lammpc_session_md_initialize= |
 
-** =engine::rgpot::RgpotConfig= (feature =rgpot=)
+** Feature =rgpot=: =engine::rgpot::RgpotConfig=
 
 | Field | Type | Default | Constraint / Meaning |
 |---+---+---+---|
 | =atomic_numbers= | =Vec<i32>= | =vec![1]= | Non-empty atomic numbers \(Z_i\) (\(N_{\mathrm{atoms}}\) entries; =dof = 3 * N_atoms=) |
 | =default_cell= | =[f64; 9]= | =diag(100.0, 100.0, 100.0)= | Fallback row-major \(3 \times 3\) periodic box (Å) when =cell= is =None= (=DEFAULT_RGPOT_BOX_EDGE = 100.0=) |
 
-** =engine::md_session::MdSessionEngine= (feature =rgpot-session=)
+** Feature =rgpot-session=: =engine::md_session::MdSessionEngine=
 
 =MdSessionEngine::new(session, thermostat)= takes over a session of =rgpot_core::md_session= at its state. It has no configuration struct: the system, its box, its masses and its rigid constraints belong to the session, and the thermostat is a =ThermostatConfig= with white noise and \(k_{\mathrm{B}} T > 0\). Positions are in Å, velocities in Å/ps, energies in eV and =masses= in eV ps²/Å², the amu of the session divided by =AMU_A2_PS2_PER_EV=. The guide is @@rst::ref:`Run the dynamics in an external MD code <howto-md-session>`@@.
 
@@ -125,12 +125,12 @@ Constructors and methods: =HyperplaneConstraint::new(normal, offset)=, =from_dir
 | =libnblib_engine.so=, GROMACS =nblib= | =tpr PATH= with a run input file, or a topology text that begins with =nblib 1= | ~threads=N~ with a run input file |
 | =libopenmm_engine.so=, OpenMM | the XML of a serialized =System= | the platform, =Reference= when absent |
 
-| Method | Meaning |
+| Operation | Meaning |
 |---+---|
 | =new= | Evaluate the forces at the state of the session and start the noise of seed 1. A topology text and a =System= bring no positions, so set them on the session first, and with a topology text the box too |
 | =run(dt, steps)= | Advance in one session call and return the multiplier \(\lambda\) of each step, empty without a hyperplane |
-| =metrics= | Plane metric \(Z\) of each step of the last =run= in 1/amu, empty when the session does not report it. The free energy along the offset is the integral of \(\langle\lambda\rangle\) minus \(k_{\mathrm{B}} T \ln\langle Z^{-1/2}\rangle\) |
-| =check_rigid_translation(normal, groups)= | Refuse a normal that does not translate every rigid group as a whole. With one that does, \(Z\) is constant and \(\langle\lambda\rangle\) is the free-energy derivative |
+| =metrics= | Plane metric \(Z\) of each step of the last =run= in 1/amu, empty when the session omits metric reporting. The free energy along the offset is the integral of \(\langle\lambda\rangle\) minus \(k_{\mathrm{B}} T \ln\langle Z^{-1/2}\rangle\) |
+| =check_rigid_translation(normal, groups)= | Refuse a normal that bends or rotates any rigid group. When every rigid group translates as a whole, \(Z\) stays constant and \(\langle\lambda\rangle\) equals the free-energy derivative |
 | =session= | Borrow the session |
 
 A new position, velocity or plane is projected onto the active hyperplane at once and starts a noise stream of its own. =reseed= starts the stream of its seed from the beginning.
@@ -156,9 +156,9 @@ A new position, velocity or plane is projected onto the active hyperplane at onc
 | =quench_force_tol= | =f64= | =0.001= | Largest force on any atom at which a quench of =KappaConfig::basins= has converged |
 | =quench_max_steps= | =usize= | =2_000= | Most iterations of that quench. A half whose quench needs more has no end state |
 
-=KappaConfig::basins(reactants, products)= builds the =Basins= of =shoot_quenched_trajectories= and =shoot_end_states= from the minima of the two states and the last two fields. The other shooters do not quench.
+=KappaConfig::basins(reactants, products)= builds the =Basins= of =shoot_quenched_trajectories= and =shoot_end_states= from the minima of the two states and the last two fields. The other shooters run trajectories without quenching.
 
-** =kappa::bennett_chandler::BennettChandlerConfig= and =ShootingConfig=
+** Bennett-Chandler and shooting configuration (=BennettChandlerConfig=, =ShootingConfig=)
 
 | Struct | Field | Type | Default | Constraint / Meaning |
 |---|---|---|---|---|
@@ -167,7 +167,7 @@ A new position, velocity or plane is projected onto the active hyperplane at onc
 | =BennettChandlerConfig= | =stats= | =StatsConfig= | =StatsConfig::default()= | Batch-means and stationarity controls |
 | =ShootingConfig= | =steps= | =usize= | =200= (=DEFAULT_SHOOTING_STEPS=) | Integration steps per shot (\(\ge 4\)) |
 | =ShootingConfig= | =time_step= | =f64= | =0.01= (=DEFAULT_SHOOTING_TIME_STEP=) | Integration timestep \(\Delta t > 0\) |
-| =ShootingConfig= | =antithetic= | =bool= | =true= | Shoot antithetic \((+\mathbf{v}, -\mathbf{v})\) pairs from each configuration |
+| =ShootingConfig= | =antithetic= | =bool= | =true= | Shoot opposite-velocity \((+\mathbf{v}, -\mathbf{v})\) pairs from each configuration |
 | =ShootingConfig= | =seed= | =u64= | =1= | Deterministic base PRNG seed |
 | =ShootingConfig= | =estimator= | =BennettChandlerConfig= | =BennettChandlerConfig::default()= | Plateau estimator configuration |
 | =ShootingConfig= | =kappa= | =KappaConfig= | =KappaConfig::default()= | Opt-in early commitment, and the settings of the quenches that find end states; defaults to fixed-length shooting |
@@ -216,11 +216,11 @@ A new position, velocity or plane is projected onto the active hyperplane at onc
 | =sample_steps= | =usize= | =4_000= | Production steps added per hyperplane and round (\(\ge 2\)) |
 | =time_step= | =f64= | =0.002= | Integration timestep \(\Delta t > 0\) in engine time units |
 | =target_error= | =Option<f64>= | =None= | Optional target standard error on \(\Delta F\) (finite, \(\ge 0\)); =None= runs one round |
-| =max_rounds= | =usize= | =4= | Maximum sampling rounds (\(\ge 1\)); later rounds run only while =target_error= is set and not reached, and missing it is not an error |
+| =max_rounds= | =usize= | =4= | Maximum sampling rounds (\(\ge 1\)); later rounds run only while =target_error= is set and unreached, and stopping at =max_rounds= still returns =Ok= |
 | =zero_temperature_tol= | =Option<f64>= | =None= | Dimensionless tolerance for \(\lvert I_T - \Delta E_0\rvert / \max(E_{\mathrm{unit}}, \lvert\Delta E_0\rvert)\), where both energies use engine energy units and \(E_{\mathrm{unit}}\) is one such unit. =None= uses \(2 (\pi^2 / 12) / (\text{planes} - 1)^2\) (\(\approx 0.0257\) at 9 planes). =Some(value)= uses that finite value (\(\ge 0\)) at every plane count, including the 9-plane value; see the scaling note below |
 | =seed= | =u64= | =1= | Base of the per-plane seeds =seed + 4099 * plane + 1000003 * round= (wrapping) |
 | =stats= | =StatsConfig= | =StatsConfig::default()= | Batch-means settings for the per-plane force series |
-| =translation_invariance= | =Option<[bool; 3]>= | =None= | Axes along which the whole system moves freely. A free translation is taken out of the path images, of the Jacobian and of the reactant curvature. =None= probes the reactant Hessian, and keeps a translation in the path when taking it out changes the energy of an image by more than \(10^{-3} k_{\mathrm{B}}T\). An unresolved probe returns =AmbiguousTranslationMode= |
+| =translation_invariance= | =Option<[bool; 3]>= | =None= | Coordinate directions along which the whole system moves freely. A free translation is taken out of the path images, of the Jacobian and of the reactant curvature. =None= probes the reactant Hessian, and keeps a translation in the path when taking it out changes the energy of an image by more than \(10^{-3} k_{\mathrm{B}}T\). An unresolved probe returns =AmbiguousTranslationMode= |
 | =locality_guard= | =Option<PafiLocalityGuard>= | =Some(PafiLocalityGuard::default())= | Refuses a path that is not local with =NonLocalPath=: =max_path_length_over_thermal= (64) and =max_in_plane_drift_over_thermal= (20) in units of the thermal excursion of the reactant, =max_in_plane_drift= (=None=) as a hard Cartesian bound at every recorded step, and =check_label_permutation= (=true=) among atoms of one =species= (=None= groups by mass) |
 
 Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \(\Delta E_0\) is the endpoint energy change. The ratio is relative to \(\lvert\Delta E_0\rvert\) at or above one engine energy unit and bounds the absolute discrepancy below that scale.
@@ -232,22 +232,22 @@ Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \
 | Field | Type | Meaning |
 |---+---+---|
 | =arc_lengths= | =Vec<f64>= | Plane coordinates \(s_k\): the mass-weighted chord-length parameter of the spline, from 0 at the first image to the total path length at the last, at equal spacing, less the free translations of the whole system. Not scaled to \([0, 1]\) |
-| =free_energy= | =Vec<f64>= | \(F(s_k) - F(s_0)\) by cubic Hermite quadrature of the plane means; the first entry is 0. With two planes the derivative correction cancels and the rule is the trapezoid rule. With three planes it is exact for a quadratic gradient. With four or more planes it is exact for a cubic gradient |
+| =free_energy= | =Vec<f64>= | \(F(s_k) - F(s_0)\) by cubic Hermite quadrature of the plane means; the first entry is 0. Two planes cancel the derivative correction and reduce to the trapezoid rule; three planes integrate a quadratic gradient exactly, and four or more planes integrate a cubic gradient exactly |
 | =standard_error= | =Vec<f64>= | Standard error of =free_energy=: batch-means plane-force error through the Hermite weights, combined by hypot with the absolute Hermite-minus-trapezoid difference on the same nodes; the first entry is 0. The weighted uncertainty norm is scaled to avoid overflow from finite plane errors |
 | =barrier= | =f64= | \(\Delta F\), the global maximum of the Hermite interpolant, which can exceed every sampled value |
 | =barrier_error= | =f64= | Standard error of =barrier=: the same combination at =s*= |
 | =dividing_index= | =usize= | First plane with the highest sampled free energy. The interpolant maximum recorded in =dividing_arc= can lie on a different interval |
 | =dividing_arc= | =f64= | Arc length \(s^*\) of the global maximum of the Hermite interpolant |
-| =reactant_frequency= | =f64= | Projected reactant frequency \(\omega_0 = ( \mathbf{n}^\top \mathbf{H}^{-1} \mathbf{n} )^{-1/2}\) from the mass-weighted Hessian \(\mathbf{H}\) and the unit mass-weighted path normal \(\mathbf{n}\) at the first image, in inverse engine time. It is a diagnostic and does not enter =normalized_rate=. Positive definiteness of \(\mathbf{H}\) off the zero modes is certified by a dense eigensolver when \(\text{dof} \le 128\) |
+| =reactant_frequency= | =f64= | Projected reactant frequency \(\omega_0 = ( \mathbf{n}^\top \mathbf{H}^{-1} \mathbf{n} )^{-1/2}\) from the mass-weighted Hessian \(\mathbf{H}\) and the unit mass-weighted path normal \(\mathbf{n}\) at the first image, in inverse engine time. It is a diagnostic separate from =normalized_rate=. Positive definiteness of \(\mathbf{H}\) off the zero modes is certified by a dense eigensolver when \(\text{dof} \le 128\) |
 | =reactant_hessian_certified= | =bool= | =true= when the full reactant Hessian was certified positive definite off the zero modes by the dense eigensolver; =false= above 128 coordinates, where dense certification is skipped while finite forces and positive projected curvature remain required |
 | =reactant_partition= | =Option<f64>= | \(Z_R = \exp(\ln Z_R)\), in units of \(s\). =Some= when its exponential is finite and positive; otherwise =None= on overflow or underflow, never =Some(0.0)= |
 | =reactant_log_partition= | =f64= | \(\ln Z_R\) from the doubled-trapezoid integral \(Z_R = 2\int_0^{s_{\mathrm{end}}} \exp(-(F(s) - F(s_0)) / k_{\mathrm{B}}T)\,ds\) in log space, where \(s_{\mathrm{end}} = s_k\) when \(s^* = s_k\) and \(s_{\mathrm{end}} = s_{k+1}\) when \(s^*\) is interior to \([s_k, s_{k+1}]\) |
-| =normalized_rate= | =Option<f64>= | \(k = \sqrt{k_{\mathrm{B}}T / 2\pi}\,\exp(-\Delta F / k_{\mathrm{B}}T) / Z_R\) in inverse engine time: a one-dimensional transition-state rate with the doubled-trapezoid reactant partition and no recrossing correction, not a dynamical rate. =Some= when its exponential is finite and positive; otherwise =None= on overflow or underflow, never =Some(0.0)= |
+| =normalized_rate= | =Option<f64>= | \(k = \sqrt{k_{\mathrm{B}}T / 2\pi}\,\exp(-\Delta F / k_{\mathrm{B}}T) / Z_R\) in inverse engine time: a one-dimensional transition-state rate using the doubled-trapezoid reactant partition with no recrossing correction. =Some= when its exponential is finite and positive; otherwise =None= on overflow or underflow, never =Some(0.0)= |
 | =normalized_log_rate= | =f64= | \(\ln k = \tfrac{1}{2}\ln(k_{\mathrm{B}}T / 2\pi) - \Delta F / k_{\mathrm{B}}T - \ln Z_R\), including when the linear rate underflows or overflows |
 | =normalized_rate_error= | =Option<f64>= | Delta-method standard error =exp(normalized_log_rate + ln(sigma))=, where \(\sigma\) propagates the plane-mean errors through both \(\Delta F / k_{\mathrm{B}}T\) and \(\ln Z_R\) in log space. =Some(0.0)= when \(\sigma = 0\) or the product underflows. =None= when it overflows or is not finite |
 | =quadrature_residual= | =f64= | Largest absolute gap, over the sampled planes, between the Hermite integral of \(dV/ds\) and the energy change from the first plane, in engine energy units. The acceptance check remains the trapezoid comparison in =PafiConfig::zero_temperature_tol= |
 
-** =network::NetworkConfig= and =RateTableConfig=
+** Network and rate-table configuration (=NetworkConfig=, =RateTableConfig=)
 
 | Struct | Field | Type | Default | Constraint / Meaning |
 |---|---|---|---|---|
@@ -255,7 +255,7 @@ Here \(I_T\) is the trapezoid integral of \(dV/ds\) over the plane anchors and \
 | =NetworkConfig= | =boltzmann= | =f64= | =1.0= | Boltzmann constant \(k_{\mathrm{B}} > 0\) in the unit of =free_energies= per unit of =temperature= |
 | =NetworkConfig= | =enforce_detailed_balance= | =bool= | =true= | Move the rates onto detailed balance. Needs =free_energies=; without them the rates stay as they are |
 | =NetworkConfig= | =min_rate= | =Option<f64>= | =None= | Rate floor \(\ge 0\) below which a channel is dropped, applied after parallel edges are summed. A balanced pair is dropped only when both directions lie below it |
-| =NetworkConfig= | =free_energies= | =Option<Vec<f64>>= | =None= | Free energy \(F_i\) of every state, \(p_i \propto e^{-F_i/k_{\mathrm{B}}T}\). Only differences matter. \(-\infty\) marks a state that is never left |
+| =NetworkConfig= | =free_energies= | =Option<Vec<f64>>= | =None= | Free energy \(F_i\) of every state, \(p_i \propto e^{-F_i/k_{\mathrm{B}}T}\). Only differences matter. \(-\infty\) is a state that is never left |
 | =RateTableConfig= | =max_steps= | =usize= | =100_000= | Maximum kMC steps per trajectory (\(\ge 1\)) |
 | =RateTableConfig= | =seed= | =u64= | =1= | Deterministic PRNG seed for event selection and residence-time draws |
 
@@ -299,7 +299,7 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | Item | Signature / Fields | Description |
 |---+---+---|
 | =engine::UNIT_NORMAL_TOL= | =64.0 * f64::EPSILON= | Unit Euclidean normal tolerance (\(2^{-46}\)) |
-| =engine::HYPERPLANE_PROJECTION_TOL= | =16.0 * f64::EPSILON= | Relative holonomic SHAKE residual tolerance (\(2^{-48}\)) |
+| =engine::HYPERPLANE_PROJECTION_TOL= | =16.0 * f64::EPSILON= | Relative holonomic =SHAKE= residual tolerance (\(2^{-48}\)) |
 | =engine::DEFAULT_REJECTION_MAX_ATTEMPTS= | =4_096= | Default maximum redraw attempts in =SurfaceVelocityPolicy::RejectRedraw= |
 | =engine::lammpc::MASS_VELOCITY_TO_EV= | =0.000_103_642_696_562_621_75= | LAMMPS metal-unit factor =mvv2e= converting \(\mathrm{amu} \cdot (\text{Å/ps})^2\) to eV |
 | =engine::draw_maxwell_boltzmann_velocities= | =(masses, kbt, seed) -> Result<Array1<f64>, FluxError>= | Deterministic Box-Muller draw \(v_i \sim \mathcal{N}(0, k_{\mathrm{B}}T / m_i)\) |
@@ -319,7 +319,7 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =kappa::Endpoint= | =Reactant=, =Product= | The state that a quench reached |
 | =kappa::EndStateEstimate= | =kappa=, =standard_error=, =n_eff=, =crossings=, =unassigned=, =unassigned_flux=, =recrossed= | Output of =estimate_end_states= and =shoot_end_states=. =unassigned= crossings lack a state they need, and =unassigned_flux= is the share of the flux they carry. =recrossed= crossings had been on the product side before |
 | =hyperplane::HyperplaneSample= | =plane=, =mean_force=, =standard_error=, =metric_weight_mean=, =configurations=, =gradients= | Output of =hyperplane::sample_hyperplane(engine, plane, config)=. =gradients= is =None= unless =HyperplaneConfig::retain_gradients= is set. =metric_weight_mean= is =None= for an engine without rigid constraints |
-| =ffs::FfsEstimate= | =initial_flux=, =interface_probabilities=, =rate=, =standard_error=, =interface_counts= | Output of =ffs::forward_flux_rate(engine, order_param, config)=. =interface_counts= holds the trials and successes of each stage as =ffs::InterfaceCounts= |
+| =ffs::FfsEstimate= | =initial_flux=, =interface_probabilities=, =rate=, =standard_error=, =interface_counts= | Output of =ffs::forward_flux_rate(engine, order_param, config)=. =interface_counts= stores the trials and successes of each stage as =ffs::InterfaceCounts= |
 | =ffs::InterfaceCounts= | =successes=, =trials= | One stage of =ffs::forward_flux_rate_from_counts=, built with =InterfaceCounts::new(successes, trials)=: \(S_i\) of \(N_i \ge 1\) trials reached the next interface |
 | =ffs::FfsCountsEstimate= | =initial_flux=, =interface_probabilities=, =rate=, =log_rate_variance=, =standard_error=, =lower=, =upper= | Output of =ffs::forward_flux_rate_from_counts=. =log_rate_variance= is \(s^2 = (\sigma_\Phi/\Phi)^2 + \sum_i (1-\hat{p}_i)/(\hat{p}_i N_i)\), =standard_error= is \(k_{AB}\, s\), and =lower= and =upper= are \(k_{AB}\, e^{\mp z s}\) with \(z\) = =ffs::LOG_NORMAL_95= = 1.96. A stage with no success gives =rate = 0=, an infinite variance and standard error, and the bounds 0 and infinity |
 | =pafi::FreeEnergyProfile= | =arc_lengths=, =free_energy=, =standard_error=, =barrier=, =barrier_error=, =dividing_index=, =dividing_arc=, =reactant_frequency=, =reactant_hessian_certified=, =reactant_partition=, =reactant_log_partition=, =normalized_rate=, =normalized_log_rate=, =normalized_rate_error=, =quadrature_residual= | Output of =pafi::pafi_profile(engine, path_images, config)= and =pafi::pafi_profile_dyn(engine, path_images, config)=; see the field table in the configuration section |
@@ -330,7 +330,7 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =opes::DEFAULT_PACE=, =DEFAULT_OBSERVATION_STEPS=, =DEFAULT_PRINT_STRIDE= | =500=, =100=, =100= | PLUMED-equivalent defaults of =OpesMultithermalConfig=; PLUMED makes =PACE= compulsory, and 500 is its example value |
 | =opes::STATE_ENERGY_FIELD= | ="ecv.ene"= | Temperature column name in state files; a PLUMED input restarting from an =rgflux= state labels the expansion =ecv= and the energy =ene= |
 | =opes::TemperatureSpacing= | =Geometric=, =LinearInverse= | Ladder spacing for =temp_steps= and automatic ladders |
-| =opes::OpesMultithermal= | =new(config, thermostat)=, =from_state(config, thermostat, reader)=, =from_plumed_state(config, thermostat, reader, temperature, boltzmann)=, =bias(energy)=, =update(step, energy)=, =write_state(writer, time)=, =config=, =temperature=, =boltzmann=, =kbt=, =is_initialized=, =temperatures=, =temperature_range=, =delta_f=, =rct=, =counter=, =last_step= | Bias state. =new= reads only \(k_{\mathrm{B}}\) from the thermostat, and its temperature only when =OpesMultithermalConfig::temperature= is =None=; it checks those values and not the unused ones. It returns =FluxError::NonFinite= unless \(k_{\mathrm{B}}T_0\) and \(1/(k_{\mathrm{B}}T_0)\) are finite and positive, as =MultithermalReweighting::new= requires. It also returns =FluxError::NonFinite= when a target temperature is so far from \(T_0\) that \(\beta_k-\beta_0\), or the temperature recovered from it, is not finite, and when the ladder spacing overflows between finite ends. =bias= returns \(V(U)\) and \(dV/dU\), both zero before initialization. =update= mirrors the PLUMED update order and returns =OpesUpdate=; it ignores a repeat of =last_step= and returns =FluxError::InvalidConfig= for an earlier step. An update that returns an error, such as a counter overflow, a non-finite bias, or an =rct= or \(\Delta F\) that overflows to a non-finite value (=FluxError::NonFinite=), leaves the state and =last_step= unchanged, so the step can be retried. =delta_f= is \(\Delta F(T_k)\) in energy units, empty before initialization; =temperatures= is empty until an automatic ladder is fixed. =write_state= adds =# rgflux= comment lines with \(T_0\), \(k_{\mathrm{B}}\), \(T_{\min}\), \(T_{\max}\), and =last_step=; =from_state= returns =FluxError::InvalidConfig= when \(T_0\), \(k_{\mathrm{B}}\), or the range differ by more than a relative \(64\varepsilon\), or when only some entries are present, and restores =last_step=. Both constructors return =FluxError::InvalidConfig= for a state =counter= of 0 or =u64::MAX=. A PLUMED state has none of these entries, so =from_state= returns =FluxError::InvalidConfig= for it; =from_plumed_state= reads it given the \(T_0\) and \(k_{\mathrm{B}}\) it was written at, which must be finite, positive, and within a relative \(64\varepsilon\) of the configuration and thermostat, and restores with =last_step= =None= |
+| =opes::OpesMultithermal= | =new(config, thermostat)=, =from_state(config, thermostat, reader)=, =from_plumed_state(config, thermostat, reader, temperature, boltzmann)=, =bias(energy)=, =update(step, energy)=, =write_state(writer, time)=, =config=, =temperature=, =boltzmann=, =kbt=, =is_initialized=, =temperatures=, =temperature_range=, =delta_f=, =rct=, =counter=, =last_step= | Bias state. =new= reads only \(k_{\mathrm{B}}\) from the thermostat, and its temperature only when =OpesMultithermalConfig::temperature= is =None=; it checks those values and not the unused ones. It returns =FluxError::NonFinite= unless \(k_{\mathrm{B}}T_0\) and \(1/(k_{\mathrm{B}}T_0)\) are finite and positive, as =MultithermalReweighting::new= requires. It also returns =FluxError::NonFinite= when a target temperature makes \(\beta_k-\beta_0\) or the recovered temperature non-finite, or when ladder spacing overflows between finite ends. =bias= returns \(V(U)\) and \(dV/dU\), both zero before initialization. =update= mirrors the PLUMED update order and returns =OpesUpdate=; it ignores a repeat of =last_step= and returns =FluxError::InvalidConfig= for an earlier step. =update= keeps the state and =last_step= unchanged on error (counter overflow, non-finite bias, or overflowing =rct= or \(\Delta F\) returning =FluxError::NonFinite=) so the step can be retried. =delta_f= is \(\Delta F(T_k)\) in energy units, empty before initialization; =temperatures= is empty until an automatic ladder is fixed. =write_state= adds =# rgflux= comment lines with \(T_0\), \(k_{\mathrm{B}}\), \(T_{\min}\), \(T_{\max}\), and =last_step=; =from_state= returns =FluxError::InvalidConfig= when \(T_0\), \(k_{\mathrm{B}}\), or the range differ by more than a relative \(64\varepsilon\), or when only some entries are present, and restores =last_step=. Both constructors return =FluxError::InvalidConfig= for a state =counter= of 0 or =u64::MAX=. A PLUMED state omits these entries, so =from_state= returns =FluxError::InvalidConfig=. Use =from_plumed_state= instead and pass the \(T_0\) and \(k_{\mathrm{B}}\) used to write it; both must be finite, positive, and within a relative \(64\varepsilon\) of the configuration and thermostat, and =last_step= restores as =None= |
 | =opes::BiasEvaluation= | =bias=, =derivative=, =force_scale()= | \(V(U)\), \(dV/dU\), and \(1 + dV/dU\) |
 | =opes::OpesUpdate= | =Idle=, =Observed=, =Initialized=, =Updated { record }= | Effect of one =update= call; =record= marks the updates PLUMED prints to =DELTAFS= |
 | =opes::SharedOpesMultithermal= | =new(bias)=, =snapshot()=, =with_bias(f)=, =with_bias_mut(f)=, =last_evaluation()= | Mutex-guarded handle shared by the surface and the driver; a poisoned lock returns =FluxError::InvalidConfig= |
@@ -343,7 +343,7 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =network::RateEdge= | =from=, =to=, =rate=, =log_error= (=RateEdge::new(from, to, rate)=, =with_log_error(error)=) | Directed elementary rate. =log_error= is the standard error of \(\ln k\), which is the relative error of the rate |
 | =network::RateTable= | =n_states=, =kinds=, =escape_rates=, =pruned_rates=, =offsets=, =targets=, =rates=, =cumulative=, =channels(state)=, =rate(from, to)=, =balance= | Event table of =build_rate_table=. The channels of a state are stored in ascending order of rate with their running sums, which restart at each state |
 | =network::RateTable= | =select(state, u)=, =residence_time(state, u)=, =walk(start, config)=, =smallest_probability(state)=, =probability_error_bound(state)= | Event and residence time for uniform numbers \(u \in [0,1)\), =None= when no channel leaves the state, and seeded trajectories. The bound is \(8n\,2^{-53}\) relative for \(n\) channels |
-| =network::RateTable= | =mean_first_passage_times(targets)=, =committors(from, to)=, =stationary_distribution()= | Exact solutions of the network. A time is infinite where a trajectory can miss the targets. Several closed classes have no unique stationary distribution and return =NotConnected= |
+| =network::RateTable= | =mean_first_passage_times(targets)=, =committors(from, to)=, =stationary_distribution()= | Exact solutions of the network. A time is infinite where a trajectory can miss the targets. Multiple closed classes have no unique stationary distribution and return =NotConnected= |
 | =network::RateTable= | =off_diagonal()=, =generator()= | Rates as =(from, to, rate)= triplets, and the generator in compressed sparse rows |
 | =network::Generator= | =offsets=, =columns=, =values=, =triplets()= | Rows of \(Q\) in \(\dot{p} = pQ\). The diagonal is the negative of the correctly rounded sum of its row |
 | =network::Walk= | =state=, =elapsed=, =jumps=, =run_until(stop)=, =Iterator<Item = Jump>= | Trajectory of a table with a compensated clock |
@@ -352,69 +352,69 @@ Construct with =OpesMultithermalConfig::range(temp_min, temp_max)=, =OpesMultith
 | =network::StateKind= | =Active=, =Absorbing=, =Frozen=, =Isolated= | What a state can do. A =Frozen= state lost all its exits to =min_rate= |
 | =network::ReversibleFit= | =edges=, =free_energies=, =free_energy_errors=, =test= | Output of the reversible fits. The edges hold both directions of every pair, with =log_error= when the input had errors |
 | =network::BalanceTest= | =statistic=, =degrees_of_freedom=, =p_value=, =largest_shift=, =completed= | Distance of the input from detailed balance. A small =p_value= means that the data contradict it |
-| =network::CapacityNetwork= | =n=, =u=, =v=, =c=, =boundary= (=CapacityNetwork::new(n, u, v, c, boundary)=) | Borrowed network of =n= vertices. Edge =e= joins =u[e]= and =v[e]= with the conductance =c[e]=, finite and above 0. Name a pair once; repeated pairs add up. =boundary= holds =0= (low), =1= (high), or =-1= (interior) for every vertex, and needs both a low and a high one |
+| =network::CapacityNetwork= | =n=, =u=, =v=, =c=, =boundary= (=CapacityNetwork::new(n, u, v, c, boundary)=) | Borrowed network of =n= vertices. Edge =e= joins =u[e]= and =v[e]= with the conductance =c[e]=, finite and above 0. Name a pair once; repeated pairs add up. =boundary= stores =0= (low), =1= (high), or =-1= (interior) for every vertex, and needs both a low and a high one |
 | =network::SpanningForest= | =parent_edge=, =postorder= | Forest that joins every interior vertex to the boundary: the edge towards the boundary (=None= on the boundary), and the interior vertices with each one before its parent. Any such forest gives valid bounds, and the bound functions refuse one that is not |
 | =network::CapacityBracket= | =lo=, =hi= | Bounds \(\mathrm{lo} \le C \le \mathrm{hi}\) on the capacity of the conductances as given, rounding included |
 | =network::CapacityBracket= | =dual_defect_hi=, =thomson_lo= | Upper bound on the \(D\) of =explanation.org=, and the lower bound from a conserved flow. =thomson_lo= is =0.0= when that flow was not computed |
 | =network::CapacityBracket= | =relative_width()=, =relative_ok(rel_tol)= | Upper bound on \((\mathrm{hi}-\mathrm{lo})/\mathrm{lo}\), infinite while =lo= is 0, and whether the width meets a tolerance |
 | =network::CapacityPreconditioner= | =SpanningTree=, =Jacobi= | Exact solution on the forest, or division by the diagonal |
-| =network::CapacitySolveResult= | =bracket=, =iterations=, =checks=, =certified= | Output of =solve_capacity_pcg=. =checks= counts the computed bounds. =bracket= holds also when =certified= is =false=, but is then wider than =rel_tol= |
+| =network::CapacitySolveResult= | =bracket=, =iterations=, =checks=, =certified= | Output of =solve_capacity_pcg=. =checks= counts the computed bounds. =bracket= stays valid also when =certified= is =false=, but is then wider than =rel_tol= |
 | =network::StarMeshCapacity= | =lo=, =hi=, =fill_updates= | Bounds from elimination, and the number of edges it added or changed |
 | =network::StarMeshCapacity= | =narrow_work=, =wide_work= | Counted rounding errors, in units of \(2^{-53}\) and \(2^{-113}\). =wide_work= is =0= without =mixed_pivot= |
-| =cu_reference::PublishedMobility= | =doi=, =table=, =equation=, =m0_a2_per_ps=, =m0_unit=, =qm_ev=, =qm_unit=, =qm_sigma_ev=, =ln_m0_sigma=, =coordination= | Pure-Cu Table II comparison record from Daw and Chandross (2021) @@rst::cite:`dawSluggishDiffusion2021`@@ (DOI =10.1103/PhysRevMaterials.5.043603=, \(M_0 = 190\,\text{Å}^2/\text{ps}\), \(Q_m = 0.67\,\text{eV}\), \(\sigma(Q_m) = 0.013\,\text{eV}\), \(\sigma[\ln M_0] = 0.13\), \(z = 12\)) |
+| =cu_reference::PublishedMobility= | =doi=, =table=, =equation=, =m0_a2_per_ps=, =m0_unit=, =qm_ev=, =qm_unit=, =qm_sigma_ev=, =ln_m0_sigma=, =coordination= | Pure-Cu Table II comparison record from Daw and Chandross (2021) @@rst::cite:`dawSluggishDiffusion2021`@@ (doi =10.1103/PhysRevMaterials.5.043603=, \(M_0 = 190\,\text{Å}^2/\text{ps}\), \(Q_m = 0.67\,\text{eV}\), \(\sigma(Q_m) = 0.013\,\text{eV}\), \(\sigma[\ln M_0] = 0.13\), \(z = 12\)) |
 | =cu_reference::NptLatticeRecord= | =temperature_k()=, =lattice_angstrom()=, =standard_error_angstrom()=, =static_lattice_angstrom()=, =report()= | Lattice constant \(a(T)\) measured by =run_npt_lattice=, its standard error (=None= when the run is short against its correlation time, or under the Berendsen barostat), the lattice constant of the crystal at rest where the run started, and the =NptReport= of the run |
 | =cu_reference::MobilityComparison= | =temperature_k=, =lattice_angstrom=, =ours_a2_per_ps=, =reference_a2_per_ps=, =ratio= | Computed mobility \(M = \Gamma a^2 / z\) alongside the Table II Arrhenius column and their ratio |
 | =cu_reference::BOLTZMANN_EV_PER_K= | =f64= constant, 8.617333262145177e-5 | Boltzmann constant in eV/K, \(k/e\) from the exact SI values. The one definition in the crate |
 | =cu_reference::published_copper_mobility= | =() -> Result<PublishedMobility, FluxError>= | Parse and validate the packaged Table II record for pure Cu |
 | =cu_reference::published_mobility_a2_per_ps= | =(temperature_k) -> Result<f64, FluxError>= | Evaluate \(M_0 \exp(-Q_m / k_{\mathrm{B}}T)\) in Å²/ps from the packaged Table II record |
 | =cu_reference::mobility_a2_per_ps= | =(total_rate_hz, lattice_angstrom, coordination) -> Option<f64>= | Convert a total hop rate \(\Gamma\) (Hz) to \(\Gamma a^2 / z / 10^{12}\) in Å²/ps |
-| =cu_reference::run_npt_lattice= | =(surface, temperature_k, config: NptConfig) -> Result<NptLatticeRecord, FluxError>= | Constant-pressure run of \(4n^3\) copper atoms on a =ForceSurface=, with \(n\) = =NptConfig::repeats=. The pressure comes from energies, so a surface without a stress will do; a step costs four evaluations. A crystal that melts or holds a defect is refused |
+| =cu_reference::run_npt_lattice= | =(surface, temperature_k, config: NptConfig) -> Result<NptLatticeRecord, FluxError>= | Constant-pressure run of \(4n^3\) copper atoms on a =ForceSurface=, with \(n\) = =NptConfig::repeats=. The pressure comes from energies, so a surface without a stress will do; a step costs four evaluations. A crystal that melts or contains a defect is refused |
 | =cu_reference::cu_vacancy_comparison= | =(total_rate_hz, lattice: &NptLatticeRecord) -> Result<MobilityComparison, FluxError>= | Compare the total rate of a vacancy with Table II at the temperature and the lattice constant of a run |
 
 ** Estimator and sampling entry points
 
-| Item | Inputs | Result and reference |
+| Item | Inputs | Output and reference |
 |---+---+---|
 | =stats::batch_means= | Sample slice and =StatsConfig= | =BatchEstimate=; equations and runnable example in =howto.org= |
 | =stats::effective_sample_size= | Sample slice | Geyer \(n_{\mathrm{eff}}\); equations and runnable example in =howto.org= |
 | =stats::check_stationarity= | Sample slice and =StatsConfig= | =StationarityReport=; Geweke equation and runnable example in =howto.org= |
 | =stats::check_correlation_time= | Sample slice and =StatsConfig= | =CorrelationReport=: the test that =batch_means= applies before it reports an error, without the refusal; explained in =explanation.org= |
 | =hyperplane::sample_hyperplane= | Mutable engine, plane, and =HyperplaneConfig= | =HyperplaneSample=; constrained mean-force guide in =howto.org= |
-| =hyperplane::plane_gradient= | Plane, configurations and gradients (one row each), \(k_{\mathrm{B}}T\), and =PlaneGradientConfig= | =ohtst::PlaneSample=: =normal_force= is \(-\partial A/\partial c\), =grad_normal= is \(\partial A/\partial \mathbf{n}\) about the pivot, =virial= equals =free_dimensions= times \(k_{\mathrm{B}}T\) at equilibrium, and =uncontrolled= holds the plain averages. A configuration off the plane returns =ConstraintViolation=, too few or too correlated records =UnresolvedCorrelation=, and records whose two halves differ in the mean force =NonStationaryPlateau=. =PlaneSample::check_torque= tests the mean configuration and the torque, and the virial is for the caller to compare |
+| =hyperplane::plane_gradient= | Plane, configurations and gradients (one row each), \(k_{\mathrm{B}}T\), and =PlaneGradientConfig= | =ohtst::PlaneSample=: =normal_force= is \(-\partial A/\partial c\), =grad_normal= is \(\partial A/\partial \mathbf{n}\) about the pivot, =virial= equals =free_dimensions= times \(k_{\mathrm{B}}T\) at equilibrium, and =uncontrolled= stores the plain averages. A configuration off the plane returns =ConstraintViolation=, too few or too correlated records =UnresolvedCorrelation=, and records whose two halves differ in the mean force =NonStationaryPlateau=. =PlaneSample::check_torque= tests the mean configuration and the torque, and the virial is for the caller to compare |
 | =ffs::forward_flux_rate= | Mutable engine, order parameter, and =FfsConfig= | =FfsEstimate=; direct FFS guide in =howto.org= |
 | =ffs::forward_flux_rate_from_counts= | Flux \(\Phi_{A,0}\), its standard error (=0.0= when exact), and one =InterfaceCounts= per stage | =FfsCountsEstimate=. No dynamics: \(k_{AB} = \Phi_{A,0} \prod_i S_i/N_i\) through the product of =forward_flux_rate=, with the binomial stage error; equations in =explanation.org=, example in =howto.org= |
 | =pafi::group_displacement_scan= | Mutable engine, two 0-based atom-index slices, a 3-vector direction, strictly increasing windows of \(s\), rigid-group slices, and =HyperplaneConfig= | =GroupDisplacementProfile=. \(s = \mathbf{n}\cdot(\mathbf{R}_B-\mathbf{R}_A)\) for the mass-weighted centres of mass. The reported mean force is the plane multiplier divided by \(\lVert\nabla s\rVert_2\). Empty groups, overlapping groups, and a direction that splits a rigid group are rejected. The cell is held fixed and supplies the periodic reference |
 | =pafi::GroupDisplacementProfile= | =displacements=, =mean_forces=, =standard_errors=, =free_energy=, =free_energy_error= | Output of =pafi::group_displacement_scan=. =free_energy= is the cubic Hermite integral of =mean_forces=, starting at 0 |
 | =pafi::pafi_profile= | Mutable engine, path image matrix, and =PafiConfig= | =FreeEnergyProfile=; PAFI guide in =howto.org= |
 | =pafi::pafi_profile_dyn= | Mutable =dyn DynamicsEngine=, path image matrix, and =PafiConfig= | Trait-object form of =pafi_profile= with identical estimator and restoration semantics |
-| =pafi::HermiteIntegral::cumulative= | Plane arc lengths and plane mean forces of equal length | =IntegralEstimate= from the cubic Hermite rule; errors on mismatched lengths, fewer than 2 planes, non-finite forces, or arc lengths that do not strictly increase |
-| =pafi::SimpsonIntegral::cumulative= | Plane arc lengths and plane mean forces of equal length | =IntegralEstimate= from the composite Simpson rule; errors on mismatched lengths, unless the plane count is odd and at least 3, and on non-finite forces or arc lengths that do not strictly increase |
+| =pafi::HermiteIntegral::cumulative= | Plane arc lengths and plane mean forces of equal length | =IntegralEstimate= from the cubic Hermite rule; errors on mismatched lengths, fewer than 2 planes, non-finite forces, or non-increasing arc lengths |
+| =pafi::SimpsonIntegral::cumulative= | Plane arc lengths and plane mean forces of equal length | =IntegralEstimate= from the composite Simpson rule; errors on mismatched lengths, even or fewer than 3 planes, non-finite forces, or non-increasing arc lengths |
 | =kappa::estimate_bennett_chandler= | Recorded =ReactiveTrajectory= slice and =BennettChandlerConfig= | =BennettChandlerEstimate=; reactive-flux equation in =howto.org= |
 | =kappa::shoot_reactive_trajectories= | Mutable engine, dividing surface, initial positions, and =ShootingConfig= | Validated trajectory records used by the Bennett-Chandler estimator |
 | =kappa::shoot_bennett_chandler= | Mutable engine, dividing surface, initial positions, and =ShootingConfig= | Shoots trajectories and returns =BennettChandlerEstimate=; runnable guide in =howto.org= |
-| =kappa::estimate_first_crossing= | Antithetic pairs of =ReactiveTrajectory= and =BennettChandlerConfig= | =BennettChandlerEstimate= of the effective positive flux; equation in =explanation.org= |
+| =kappa::estimate_first_crossing= | Opposite-velocity pairs of =ReactiveTrajectory= and =BennettChandlerConfig= | =BennettChandlerEstimate= of the effective positive flux; equation in =explanation.org= |
 | =kappa::shoot_first_crossing= | Mutable engine, dividing surface, initial positions, and =ShootingConfig= with =antithetic= on | The same estimate with fewer steps: a pair stops when its past half returns to the product side; runnable guide in =howto.org= |
 | =kappa::shoot_quenched_trajectories= | Mutable engine, dividing surface, initial positions, =Basins=, and =ShootingConfig= | Trajectory records with =end_state= set where a quench found a state. =InvalidConfig= when the quench of the basins and =ShootingConfig::kappa= differ in tolerance or step limit; runnable guide in =howto.org= |
-| =kappa::estimate_end_states= | Antithetic pairs of =ReactiveTrajectory= with end states, =Counting=, and =StatsConfig= | =EndStateEstimate=; equations in =explanation.org= |
-| =kappa::shoot_end_states= | Mutable engine, dividing surface, initial positions, =Basins=, =Counting=, and =ShootingConfig= with =antithetic= on | The last two in one call. =Counting::FirstCrossing= skips the steps and quenches it does not need |
+| =kappa::estimate_end_states= | Opposite-velocity pairs of =ReactiveTrajectory= with end states, =Counting=, and =StatsConfig= | =EndStateEstimate=; equations in =explanation.org= |
+| =kappa::shoot_end_states= | Mutable engine, dividing surface, initial positions, =Basins=, =Counting=, and =ShootingConfig= with =antithetic= on | The last two in one call. =Counting::FirstCrossing= skips unnecessary steps and quenches |
 | =kappa::kramers_transmission_coefficient= | Friction \(\gamma\) and barrier frequency \(\omega_b\) | Analytical Kramers factor; equation and comparison in =howto.org= |
 | =opes::run_opes_multithermal= | Mutable engine over =OpesMultithermalSurface=, the shared bias, and =OpesRunConfig= | =OpesTrajectory=; =FluxError::InvalidConfig= when the thermostat is not canonical at \(T_0\) or the engine forces bypass the shared surface; guide in =howto.org= |
 | =network::build_rate_table= | State count, =RateEdge= slice, and =NetworkConfig= | =RateTable=; equations in =explanation.org=, runnable guide in =howto.org= |
 | =network::fit_reversible_rates= | State count, =RateEdge= slice with errors on all edges or on none, and =NetworkConfig= | =ReversibleFit=, the weighted least-squares rates in detailed balance. Estimates the free energies when they are not given |
 | =network::fit_reversible_counts= | Residence time per state, =(from, to, jumps)= slice, and =NetworkConfig= | =ReversibleFit=, the maximum-likelihood reversible rates of the observed trajectories; example in =howto.org= |
 | =network::shortest_resistance_forest= | =CapacityNetwork= | =SpanningForest= along the paths of least total resistance \(\sum 1/c_e\) to the boundary. =NotConnected= when an interior vertex has no path to it |
-| =network::solve_capacity_pcg= | =CapacityNetwork=, =SpanningForest=, mutable start vector \(h\), and =CapacityPcgConfig= | =CapacitySolveResult=. Improves \(h\) in place until the bounds meet =rel_tol=. Running out of iterations, or of the accuracy of 64-bit numbers, is not an error: read =certified=. Runnable guide in =howto.org= |
+| =network::solve_capacity_pcg= | =CapacityNetwork=, =SpanningForest=, mutable start vector \(h\), and =CapacityPcgConfig= | =CapacitySolveResult=. Improves \(h\) in place until the bounds meet =rel_tol=. Exhausting iterations or 64-bit precision still returns =Ok=: read =certified=. Runnable guide in =howto.org= |
 | =network::capacity_bracket_f64= | =CapacityNetwork=, any \(h\) with the boundary values, =SpanningForest=, and =compute_dual= | =CapacityBracket= in =f64= with outward rounding. =compute_dual= adds the bound from a conserved flow, which stays positive for a poor \(h\) |
 | =network::capacity_bracket_wide= | As =capacity_bracket_f64= | The same bounds in 113-bit arithmetic, for a width that =f64= rounding would dominate |
-| =network::star_mesh_capacity_ledger= | =CapacityNetwork= and =mixed_pivot= | =StarMeshCapacity= by elimination, with no start vector and no tolerance. =mixed_pivot= sums the pivots in 113 bits, for narrower bounds. =NonFinite= when a value leaves the normal range of =f64= or no path joins the low and the high side |
+| =network::star_mesh_capacity_ledger= | =CapacityNetwork= and =mixed_pivot= | =StarMeshCapacity= by elimination, with no start vector and no tolerance. =mixed_pivot= sums eliminated entries in 113 bits, for narrower bounds. =NonFinite= when a value leaves the normal range of =f64= or no path joins the low and the high side |
 
-** Engine trait and concrete methods
+** Engine trait and implementations
 
-Every concrete engine implements the same =DynamicsEngine= contract. The
+Every engine implements the same =DynamicsEngine= contract. The
 method paths for each implementation are retained in the generated inventory,
 while this table defines their shared semantics.
 
-| Method | Contract |
+| Operation | Contract |
 |---+---|
 | =dof= | Return the scalar coordinate count |
 | =masses= | Borrow one strictly positive mass per coordinate |
@@ -436,7 +436,7 @@ blanket =PointSurface= implementation negates the supplied gradient.
 =EindirSurface::new= wraps a differentiable objective and =inner= borrows it.
 =StepReport::new= constructs the three end-of-step diagnostics.
 
-| Concrete inherent API | Meaning |
+| Inherent engine API | Meaning |
 |---+---|
 | =NativeEngine::new= | Build the pure Rust engine at the projected origin with zero velocity |
 | =NativeEngine::surface= | Borrow its =ForceSurface= |
@@ -470,14 +470,14 @@ field set is listed above.
 | =Shape= | =expected=, =got=, =context= | Coordinate, velocity, normal, mass, or trajectory length mismatch |
 | =NonFinite= | =&'static str= | =NaN= or infinite input, energy, force, log partition exponent, or intermediate value (whereas finite PAFI log-space partitions and rates whose linear =exp= overflows or underflows =f64= succeed with =None= in =reactant_partition= and =normalized_rate=) |
 | =InvalidConfig= | =&'static str= | Configuration parameter or physical invariant out of domain |
-| =ConstraintViolation= | =residual=, =tolerance= | Relative hyperplane residual after SHAKE projection exceeds =HYPERPLANE_PROJECTION_TOL= |
+| =ConstraintViolation= | =residual=, =tolerance= | Relative hyperplane residual after =SHAKE= projection exceeds =HYPERPLANE_PROJECTION_TOL= |
 | =ReactantNotRelaxed= | =fmax=, =tolerance= | A relaxed reactant minimum has \(\max_i \lvert F_i \rvert\) above its force tolerance |
 | =SurfaceRejection= | =max_attempts= | =SurfaceVelocityPolicy::RejectRedraw= exhausted =max_attempts= |
 | =Surface= | =String= | Potential energy surface callback failure, converted =rgsaddle::SaddleError=, a failing call of an MD session with the message of its engine, or an I/O failure reading or writing an OPES state |
 | =BackendUnavailable= | =&'static str= | Unsupported unconstrained Langevin / constrained NVE mode in =LammpcEngine= |
-| =Lammpc= | =String= | Error returned by the =lammpc_session_*= C ABI or Cap'n Proto message decoding. After a null session recreate, later fallible methods and force evaluation return a synthetic =Lammpc= error saying the engine is poisoned. Infallible getters =positions=, =velocities=, =masses=, =dof=, =cell=, =thermostat=, =constraint= and =kinetic_energy= return the last accepted state |
-| =InvalidLammpcCommand= | =field= | Command text contains a NUL, newline, carriage return, semicolon, or non-ASCII text. On =extra_setup=, =LammpcEngine::new= returns this error for a NUL, a newline, a carriage return, a semicolon, or non-ASCII text before the forbidden-word scan. =shell;touch= and a line that splits =shell= across a newline return =InvalidLammpcCommand=. After that scan finds no forbidden word, the same error is returned for a quote, =$=, =&=, =#=, an ASCII control other than tab, or a first word other than =neighbor=, =neigh_modify=, =comm_modify= or =pair_modify= |
-| =ForbiddenLammpcDirective= | =field=, =directive= | An =extra_setup= line that passed the command-text check and then contains =if=, =partition=, =shell=, =jump=, =python=, =label= or =next= as a word returns this error. =include= does too, except as the =neigh_modify= keyword followed by a group id. This scan runs after the command-text check and before the quote, =$=, =&=, =#=, ASCII-control, and first-word checks. Lines that reach it include =shell touch=, =SHELL touch=, =include setup.in=, =if 1 then shell=, =label a=, =shell#touch= and =if 1 then "shell touch X"=. A semicolon or a newline is rejected before this scan, so those lines do not return =ForbiddenLammpcDirective= |
+| =Lammpc= | =String= | Error returned by the =lammpc_session_*= C ABI or Cap'n Proto message decoding. After a null session recreate, fallible calls return a synthetic =Lammpc= error reporting a poisoned engine. Infallible getters (=positions=, =velocities=, =masses=, =dof=, =cell=, =thermostat=, =constraint=, =kinetic_energy=) return the last accepted state |
+| =InvalidLammpcCommand= | =field= | Command text contains a null byte, newline, carriage return, semicolon, or non-ASCII text. On =extra_setup=, =LammpcEngine::new= returns this error for a null byte, newline, carriage return, semicolon, or non-ASCII text before the forbidden-word scan. =shell;touch= and a line that splits =shell= across a newline return =InvalidLammpcCommand=. After that scan finds no forbidden word, the same error is returned for a quote, =$=, =&=, =#=, an ASCII control other than tab, or a first word other than =neighbor=, =neigh_modify=, =comm_modify= or =pair_modify= |
+| =ForbiddenLammpcDirective= | =field=, =directive= | An =extra_setup= line that passed the command-text check and then contains =if=, =partition=, =shell=, =jump=, =python=, =label= or =next= as a word returns this error. =include= does too, except as the =neigh_modify= keyword followed by a group id. This scan runs after the command-text check and before the quote, =$=, =&=, =#=, ASCII-control, and first-word checks. Lines that reach it include =shell touch=, =SHELL touch=, =include setup.in=, =if 1 then shell=, =label a=, =shell#touch= and =if 1 then "shell touch X"=. A semicolon or a newline triggers =InvalidLammpcCommand= before this scan runs |
 | =InvalidEdge= | =index=, =from=, =to=, =reason= | An edge or jump count of =network= leaves the network, leads from a state to itself, or carries a value that is negative or not finite. A conductance of a =CapacityNetwork= must also not be zero |
 | =NotConnected= | =context=, =parts= | A result of =network= is not unique because the states fall into =parts= separate groups, or an interior vertex of a =CapacityNetwork= has no path to a boundary vertex |
 | =NotConverged= | =&'static str= | An iteration stopped before it reached its tolerance |
@@ -499,7 +499,7 @@ With =capi=, the shared library =librgflux= exports =include/rgflux.h=. The guid
 | =rgflux_bennett_chandler_abi_stamp=, =rgflux_bennett_chandler_create=, =_set_config=, =_run=, =_result=, =_curve=, =_free= | 2 | =capi::bennett_chandler=, over =kappa::surface::bennett_chandler= |
 | =rgflux_pafi_transmission_config_default=, =rgflux_pafi_transmission= | 3 | =capi::pafi_transmission=, over =pafi::cartesian::pafi_transmission= |
 
-The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in =rgsaddle.h=. =rgflux_ops_t= holds every function of the table except =rgflux_abi_stamp=, =rgflux_abi_compatible= and =rgflux_ops_get=, which a host resolves by name.
+The layouts of the PAFI, OH-TST and hyperplane types are those of the same types in =rgsaddle.h=. =rgflux_ops_t= lists every function of the table except =rgflux_abi_stamp=, =rgflux_abi_compatible= and =rgflux_ops_get=, which a host resolves by name.
 
 ** Fortran
 
@@ -515,7 +515,7 @@ The optional =lammpc= engine consumes, but does not re-export, the following
 | Session lifecycle | =lammpc_session_create_from_config=, =lammpc_session_destroy=, =lammpc_abi_version= |
 | Force evaluation | =lammpc_session_calculate_result=, =lammpc_potential_result_size_for_force_input= |
 | Constrained dynamics | =lammpc_session_md_initialize=, =lammpc_session_md_step=, =lammpc_session_md_set_velocities=, =lammpc_session_md_state= |
-| Unconstrained NVE dynamics | =lammpc_session_nve_set_positions=, =lammpc_session_nve_set_velocities=, =lammpc_session_nve_step=, =lammpc_session_nve_state= |
+| Unconstrained microcanonical dynamics | =lammpc_session_nve_set_positions=, =lammpc_session_nve_set_velocities=, =lammpc_session_nve_step=, =lammpc_session_nve_state= |
 | Errors and capabilities | =lammpc_last_error=, =lammpc_capabilities_result= |
 
 All declarations are private implementation details in
@@ -533,27 +533,27 @@ steps, and loads an engine library through
 =rgpot_md_session_engine_create= at run time. These symbols are not declared
 or exported by =rgflux=. The engine accepts only white-noise thermostat
 configurations; colored-noise selections return =FluxError::InvalidConfig=
-before a session can silently substitute a different noise model. A failing
+before a session can substitute a different noise model. A failing
 session call returns =FluxError::Surface= with the message of the engine, and
 direct =liblammpc= failures return =FluxError::Lammpc=.
 
 ** Python
 
 =rgflux= has no Python extension module, Python package, or type stub in this
-release. Python callers need a separate downstream wrapper. Consequently
-there are no Python names beyond the Rust inventory below.
+release. Python callers need a separate downstream wrapper; no Python names
+exist beyond the Rust inventory below.
 
 * Public API documentation coverage
 
 The release audit uses =cargo-public-api= with every feature enabled. It
 counts modules, types, variants, fields, constants, functions, trait methods,
 inherent methods, builder methods, and public re-export paths. Generated
-trait implementations and blanket implementations are omitted because they
-do not add an =rgflux= declaration.
+trait implementations and blanket implementations are omitted since they
+introduce no =rgflux= declaration.
 
 Before the first audit, no qualified public item path had an explicit
 qualified entry in the Org reference. The gaps were primarily builder methods,
-=DynamicsEngine= methods on concrete engines, optional engine methods,
+=DynamicsEngine= methods on implemented engines, optional engine methods,
 constants, enum variants, and public re-export paths. The generated inventory
 below maps every path to this page and states the current count. The
 descriptive tables above document semantics, defaults, constraints, outputs,
@@ -565,7 +565,7 @@ The generated block, including its count, is authoritative. Run
 =python3 ci/check_public_api_docs.py= fails when the block or its count is
 stale, and refuses a hand-written count outside the block.
 
-** Complete qualified Rust inventory
+** Qualified public item inventory
 
 # BEGIN GENERATED PUBLIC API
 This inventory lists 2525 qualified public item paths.
