@@ -35,7 +35,7 @@ and so a closed form for the barrier this tutorial checks the sampled one agains
 
 #+INCLUDE: "../../../examples/pafi_tutorial.rs" src rust :lines "82-88"
 
-This closed form exists only because the model is this simple. It is not part of PAFI and =rgflux::pafi::cartesian= does not compute it; it is here only so the tutorial has a number to check the sampled barrier against without trusting the sampler to check itself.
+This closed form exists only for this simple model, outside PAFI and =rgflux::pafi::cartesian=; the tutorial includes it to check the sampled barrier against an independent number without trusting the sampler to check itself.
 
 * The path and the planes
 =ArcPath::from_positions= interpolates the given points with a not-a-knot cubic spline over their summed chord lengths, and =ArcPath::geometry= returns the position, tangent, curvature and jerk at any arc length. Points on a straight line give that line, with zero curvature. 21 points evenly spaced in \(x\) from \(-1\) to \(1\) at \(y = 0\) sit exactly on the valley floor:
@@ -92,8 +92,8 @@ let rate = nu * (-profile.barrier / config.kt).exp();
 
 Reactant attempt frequency 0.45016 and barrier 1.04418 at \(kT = 0.1\) give rate 1.313827e-5, printed above. =howto/oh-tst= computes the same kind of rate with an additional, independent dynamical correction, the transmission coefficient; =tutorials/oh-tst= compares the two numbers on this exact surface.
 
-* From Python
-PAFI is Rust-only: rgflux has no Python bindings. The Python side of this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run's settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.
+* Python driver
+PAFI is Rust-only: rgflux has no Python bindings. The Python script in this tutorial drives the compiled Rust example instead, the same way a host language without its own PAFI binding would: write the run's settings to a small JSON file, invoke the binary with that file and an output path, and read the answer back.
 
 #+INCLUDE: "../../../examples/pafi_tutorial.py" src python :lines "58-69"
 
@@ -111,7 +111,7 @@ rate k = nu * exp(-barrier / kT): 1.313827e-05
 measured barrier is 2.39 standard errors from the closed form
 #+end_example
 
-The two runs agree to the last printed digit: the JSON path sets exactly the same =PafiConfig= fields the Rust walkthrough does, down to the time step, so it draws the same chain from the same seed.
+The two runs agree to the last printed digit: the JSON input populates the exact same =PafiConfig= fields as the Rust walkthrough, down to the time step, so both draw the same chain from the same seed.
 
 * Next
 #+begin_export rst

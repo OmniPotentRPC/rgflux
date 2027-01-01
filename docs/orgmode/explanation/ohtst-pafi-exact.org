@@ -1,4 +1,4 @@
-#+TITLE: Exact references for OH-TST and PAFI
+#+TITLE: Exact references for OH-TST and projected average force integration (PAFI)
 #+OPTIONS: toc:nil num:nil
 
 This page explains how the exact references used by =tests/ohtst_pafi_exact.rs= are computed. The aim is to validate sampled PAFI and OH-TST estimates against deterministic references on surfaces where the relevant integrals are tractable.
@@ -10,15 +10,15 @@ For a hyperplane family parameterized by reaction coordinate ~r~, the reference 
 ~F(r) = -kT ln Z(r)~, with
 ~Z(r) = ∫ exp(-V(q)/kT) δ(g_r(q)) |J_r(q)| dq~.
 
-In two dimensions the hyperplanes are lines, so the constrained integral is one-dimensional. The tests evaluate each line integral with adaptive Simpson quadrature on an automatically truncated support where the Boltzmann factor is non-negligible.
+Hyperplanes are lines in two dimensions, so the constrained integral is one-dimensional. Each test evaluates the line integral with adaptive Simpson quadrature on an automatically truncated support where the Boltzmann factor is non-negligible.
 
-Along a prescribed path (PAFI hyperplane family), the reference profile is this line integral evaluated at each path station. The reference ~dF/dr~ used in comparisons is the central difference of the quadrature profile over a step of 1e-4 in ~r~, because the spacing of the stations is too wide for a difference of the profile itself.
+Along a prescribed PAFI hyperplane path, each path station's line integral gives the reference profile. For comparisons, we compute the reference ~dF/dr~ as the central difference of the quadrature profile over a step of 1e-4 in ~r~, since station spacing is too wide to differentiate the profile directly.
 
-A sampled plane is held in the basin of the path by ~PafiConfig.max_jump~. On the Müller-Brown surface a line a few units long also crosses the other, deeper wells, which no walk in the plane of the path visits. The reference there integrates only the span of the line that drains to the in-line minimum nearest the path: down to that minimum, then up to the first local maximum on each side.
+~PafiConfig.max_jump~ confines a sampled plane to the path basin. On the Müller-Brown potential, even a short line crosses into deeper wells that no in-plane walk visits. The reference integrates only the segment draining to the nearest in-line minimum: down to that minimum, then up to the first local maximum on each side.
 
-This matches the PAFI estimator of Swinburne and Marinica (Phys. Rev. Lett. 120, 135503, 2018, doi:10.1103/PhysRevLett.120.135503).
+This basin-truncated reference matches the PAFI estimator of Swinburne and Marinica (Phys. Rev. Lett. 120, 135503, 2018, doi:10.1103/PhysRevLett.120.135503).
 
-* Exact TST rate on a line or hyperplane
+* Exact transition state theory (TST) rate on a line or hyperplane
 
 The tests use the mass-weighted OH-TST rate form
 
@@ -33,15 +33,15 @@ For 2D systems this is evaluated by nested quadrature: an outer integral over si
 
 The optimal hyperplane reference is obtained by maximizing the line free energy with respect to line shift and angle (Newton iterations on finite-difference gradients/Hessian of the quadrature objective), following the OH-TST variational idea of Jóhannesson and Jónsson (J. Chem. Phys. 115, 9644, 2001, doi:10.1063/1.1415499) and Bligaard and Jónsson (Comput. Phys. Commun. 169, 284, 2005, doi:10.1016/j.cpc.2005.03.064).
 
-* Overdamped reference rate (MFPT / Kramers limit)
+* Overdamped reference rate (mean first-passage time / Kramers limit)
 
-For the 1D double well, the overdamped Langevin reference rate is computed from the mean first-passage time equation (Smoluchowski dynamics), with a reflecting boundary in the reactant well and an absorbing boundary at the dividing surface:
+For the 1D double well, the overdamped Langevin reference rate is computed from the mean first-passage time (MFPT) equation (Smoluchowski dynamics), with a reflecting boundary in the reactant well and an absorbing boundary at the dividing surface:
 
 ~k_MFPT = 1 / τ~,
 
 ~τ(x0) = (1 / μkT) ∫_{x0}^{x‡} dy exp(V(y)/kT) ∫_{xL}^{y} dz exp(-V(z)/kT)~.
 
-The inner cumulative integral is tabulated once on a fine grid; the outer integral is then evaluated by adaptive quadrature. The time to reach the dividing surface is half of the time to cross it: a trajectory on the surface returns to the reactant as often as it commits to the product, so the reactive rate is ~1 / (2τ)~ and the transmission coefficient compared with the sampled one is ~κ = 1 / (2 τ k_TST)~. For ~kT = 0.05~ and a friction of 14 this is 0.141, against 0.140 from the Kramers formula for a barrier frequency of 2. This provides the exact overdamped benchmark used for transmission/rate consistency checks, in the spirit of the Kramers-to-diffusion discussion summarized by Hänggi, Talkner and Borkovec (Rev. Mod. Phys. 62, 251, 1990, doi:10.1103/RevModPhys.62.251).
+The inner cumulative integral is tabulated once on a fine grid; the outer integral is then evaluated by adaptive quadrature. The time to reach the dividing surface is half of the time to cross it: a trajectory on the surface returns to the reactant as often as it commits to the product, so the reactive rate is ~1 / (2τ)~ and the transmission coefficient compared with the sampled one is ~κ = 1 / (2 τ k_TST)~. For ~kT = 0.05~ and a friction of 14 this is 0.141, against 0.140 from the Kramers formula for a barrier frequency of 2. That Smoluchowski calculation provides the exact overdamped benchmark used for transmission/rate consistency checks, in the spirit of the Kramers-to-diffusion discussion summarized by Hänggi, Talkner and Borkovec (Rev. Mod. Phys. 62, 251, 1990, doi:10.1103/RevModPhys.62.251).
 
 * Straight chord versus optimal hyperplane
 
@@ -54,7 +54,7 @@ The chord family is validated against its own quadrature profile. Then the OH-TS
 
 * Harmonic limit and Vineyard scaling
 
-At low temperature, exact quadrature rates are compared to harmonic HTST:
+At low temperature, exact quadrature rates are compared to harmonic transition state theory (HTST):
 
 ~ln k_HTST = ln( sqrt(det H_R / det' H_‡) / (2π) ) - ΔV / kT~.
 
@@ -62,7 +62,7 @@ For the tested 2D systems this is evaluated from reactant and saddle Hessians (o
 
 * Step sizes on a stiff surface
 
-The explicit overdamped step of PAFI is stable for ~μ dt λ < 2~, with ~λ~ the stiffest curvature in the plane, and the BAOAB step of the plane sampler for ~h ω < 2~. The Müller-Brown surface has ~λ = 4068~ at its deepest minimum, so the steps that suit the double well (~λ = 8~) make the walk leave the basin or diverge. The Müller-Brown cases use ~dt = 2e-4~ for PAFI and ~h = 4e-3~ for the plane sampler.
+The explicit overdamped step of PAFI is stable for ~μ dt λ < 2~, with ~λ~ the stiffest curvature in the plane, and the =BAOAB= step of the plane sampler for ~h ω < 2~. The Müller-Brown surface has ~λ = 4068~ at its deepest minimum, so steps sized for the double well (~λ = 8~) make the walk leave the basin or diverge. On Müller-Brown, the PAFI walk runs at ~dt = 2e-4~ and the plane sampler at ~h = 4e-3~.
 
 * Running the ignored cases
 
