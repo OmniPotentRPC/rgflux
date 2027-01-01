@@ -65,10 +65,10 @@ use rgmin::vecops::dot;
 
 use crate::engine::gle::{ColoredNoise, GleThermostat};
 use crate::engine::{
-    DynamicsEngine, ForceSurface, HyperplaneConstraint, StepReport, SurfaceVelocityPolicy,
-    ThermostatConfig, constraint_lagrange_multiplier, rattle_velocities_in_place,
-    reflect_velocity_in_place, sample_maxwell_boltzmann_with_rng, shake_positions_in_place,
-    validate_finite_slice, validate_masses, validate_unit_normal,
+    DynamicsEngine, ForceSurface, HyperplaneConstraint, PairedNormal, StepReport,
+    SurfaceVelocityPolicy, ThermostatConfig, constraint_lagrange_multiplier,
+    rattle_velocities_in_place, reflect_velocity_in_place, sample_maxwell_boltzmann_with_rng,
+    shake_positions_in_place, validate_finite_slice, validate_masses, validate_unit_normal,
 };
 use crate::error::FluxError;
 
@@ -255,15 +255,19 @@ impl<S: ForceSurface> NativeEngine<S> {
     fn drift_half_step(&mut self, half_dt: f64) -> Result<(), FluxError> {
         match &self.constraint {
             None => {
-                for i in 0..self.positions.len() {
-                    self.positions[i] += half_dt * self.velocities[i];
-                }
+                engine_step(eindir_sample::langevin::drift(
+                    row_mut(&mut self.positions)?,
+                    row(&self.velocities)?,
+                    half_dt,
+                ))?;
             }
             Some(plane) => match self.projection {
                 ConstraintProjection::Rattle => {
-                    for i in 0..self.positions.len() {
-                        self.positions[i] += half_dt * self.velocities[i];
-                    }
+                    engine_step(eindir_sample::langevin::drift(
+                        row_mut(&mut self.positions)?,
+                        row(&self.velocities)?,
+                        half_dt,
+                    ))?;
                     shake_positions_in_place(&mut self.positions, self.masses.view(), plane)?;
                 }
                 ConstraintProjection::Shake => {
@@ -438,9 +442,12 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
 
         // B: opening half velocity kick.
         let (_e0, f0) = self.ensure_eval()?;
-        for i in 0..self.velocities.len() {
-            self.velocities[i] += half_dt * f0[i] / self.masses[i];
-        }
+        engine_step(eindir_sample::langevin::kick_diagonal(
+            row_mut(&mut self.velocities)?,
+            row(&f0)?,
+            row(&self.masses)?,
+            half_dt,
+        ))?;
         if let Some(plane) = &self.constraint
             && self.projection == ConstraintProjection::Rattle
         {
@@ -454,19 +461,22 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
         if self.thermostat.noise == ColoredNoise::SmartSampling {
             self.colored_noise(dt, kbt)?;
         } else if gamma > 0.0 {
-            let c1 = rgsafemath_core::exp_certified(-gamma * dt);
-            let one_minus_c1_sq = {
-                let raw = -rgsafemath_core::expm1_certified(-2.0 * gamma * dt);
-                if raw < 0.0 { 0.0 } else { raw }
+            let coefficients =
+                eindir_sample::langevin::ou_coefficients(gamma, dt, kbt).map_err(|_| {
+                    FluxError::InvalidConfig(
+                        "NativeEngine noise step needs a finite friction and kT",
+                    )
+                })?;
+            let mut noise = PairedNormal {
+                rng: &mut self.rng,
+                spare: None,
             };
-            let thermal_kick = sample_maxwell_boltzmann_with_rng(
-                self.masses.view(),
-                kbt * one_minus_c1_sq,
-                &mut self.rng,
-            );
-            for i in 0..self.velocities.len() {
-                self.velocities[i] = c1 * self.velocities[i] + thermal_kick[i];
-            }
+            engine_step(eindir_sample::langevin::ornstein_uhlenbeck_diagonal(
+                row_mut(&mut self.velocities)?,
+                row(&self.masses)?,
+                coefficients,
+                &mut noise,
+            ))?;
             if let Some(plane) = &self.constraint
                 && self.projection == ConstraintProjection::Rattle
             {
@@ -479,9 +489,12 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
 
         // Evaluate potential and forces at the new positions, then B: closing half kick.
         let (potential_energy, f1) = self.ensure_eval()?;
-        for i in 0..self.velocities.len() {
-            self.velocities[i] += half_dt * f1[i] / self.masses[i];
-        }
+        engine_step(eindir_sample::langevin::kick_diagonal(
+            row_mut(&mut self.velocities)?,
+            row(&f1)?,
+            row(&self.masses)?,
+            half_dt,
+        ))?;
 
         let constraint_force = if let Some(plane) = &self.constraint {
             let lambda = constraint_lagrange_multiplier(f1.view(), self.masses.view(), plane);
@@ -557,6 +570,22 @@ impl<S: ForceSurface> DynamicsEngine for NativeEngine<S> {
             }
         }
     }
+}
+
+fn row(values: &Array1<f64>) -> Result<&[f64], FluxError> {
+    values.as_slice().ok_or(FluxError::InvalidConfig(
+        "NativeEngine buffer is not contiguous",
+    ))
+}
+
+fn row_mut(values: &mut Array1<f64>) -> Result<&mut [f64], FluxError> {
+    values.as_slice_mut().ok_or(FluxError::InvalidConfig(
+        "NativeEngine buffer is not contiguous",
+    ))
+}
+
+fn engine_step(result: Result<(), eindir_sample::Error>) -> Result<(), FluxError> {
+    result.map_err(FluxError::from)
 }
 
 #[cfg(test)]

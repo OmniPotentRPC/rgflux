@@ -8,7 +8,12 @@ from pathlib import Path
 from unittest import mock
 
 import check_dependency_pins
-from check_dependency_pins import ROOT, check_duplicates, check_manifests
+from check_dependency_pins import (
+    ROOT,
+    check_duplicates,
+    check_manifests,
+    pin_report,
+)
 
 
 def stub_metadata(where: Path):
@@ -59,6 +64,52 @@ class DuplicateTest(unittest.TestCase):
         self.assertTrue(self.duplicates("linkcell", "0.8.9"))
         self.assertTrue(self.duplicates("rgmin", "0.9.0"))
         self.assertTrue(self.duplicates("rgsafemath-core", "0.19.0"))
+        self.assertTrue(self.duplicates("rgsafemath-core", "0.25.0"))
+
+
+class PinReportTest(unittest.TestCase):
+    def test_another_crate_without_a_source_fails(self) -> None:
+        errors, message = pin_report([{"name": "rgmin", "version": "2.4.0"}])
+        self.assertEqual(
+            errors,
+            ["rgmin 2.4.0 is not locked from crates.io (no source)"],
+        )
+        self.assertEqual(message, "")
+
+    def test_git_source_on_the_sampler_fails(self) -> None:
+        errors, message = pin_report(
+            [
+                {
+                    "name": "eindir-sample",
+                    "version": "0.1.0",
+                    "source": "git+https://github.com/HaoZeke/eindir",
+                }
+            ]
+        )
+        self.assertEqual(
+            errors,
+            [
+                "eindir-sample 0.1.0 is not locked from crates.io "
+                "(git+https://github.com/HaoZeke/eindir)"
+            ],
+        )
+        self.assertEqual(message, "")
+
+    def test_registry_sampler_is_a_normal_pin(self) -> None:
+        errors, message = pin_report(
+            [
+                {
+                    "name": "eindir-sample",
+                    "version": "0.1.0",
+                    "source": "registry+https://github.com/rust-lang/crates.io-index",
+                }
+            ]
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            message,
+            "dependency pins ok: eindir-sample 0.1.0 (all from crates.io)",
+        )
 
 
 if __name__ == "__main__":

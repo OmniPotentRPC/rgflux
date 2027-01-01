@@ -170,9 +170,7 @@ pub struct LangevinConfig {
 /// ```
 #[derive(Clone, Debug)]
 pub struct SamplingMetric {
-    dim: usize,
-    modes: Vec<Vec<f64>>,
-    scales: Vec<f64>,
+    metric: eindir_sample::Metric,
 }
 
 impl SamplingMetric {
@@ -199,12 +197,22 @@ impl SamplingMetric {
             ));
         }
         let dim = modes.ncols();
-        let modes = modes
-            .outer_iter()
-            .map(|row| row.iter().copied().collect())
-            .collect();
-        let scales = scales.iter().copied().collect();
-        Ok(Self { dim, modes, scales })
+        let mut flat = Vec::with_capacity(modes.len());
+        for row in modes.outer_iter() {
+            flat.extend(row.iter().copied());
+        }
+        let stored: Vec<f64> = scales.iter().copied().collect();
+        let metric = eindir_sample::Metric::from_modes(dim, &flat, &stored).map_err(|err| {
+            let message = match err {
+                eindir_sample::Error::NonOrthonormal => {
+                    "sampling metric modes must be orthonormal".to_string()
+                }
+                eindir_sample::Error::Invalid(text) => text.to_string(),
+                other => other.to_string(),
+            };
+            SaddleError::Invalid(message)
+        })?;
+        Ok(Self { metric })
     }
 
     /// Equalize the harmonic periods of `hessian`: a mode of curvature `λ`
@@ -232,26 +240,12 @@ impl SamplingMetric {
 
     /// Length of the configurations the metric acts on.
     pub fn dim(&self) -> usize {
-        self.dim
+        self.metric.dim()
     }
 
-    /// `y += a L x`.
-    fn add_scaled(&self, y: &mut [f64], a: f64, x: &[f64]) {
-        axpy(y, a, x);
-        for (mode, &scale) in self.modes.iter().zip(&self.scales) {
-            axpy(y, a * (scale - 1.0) * dot(mode, x), mode);
-        }
+    pub(crate) fn core(&self) -> &eindir_sample::Metric {
+        &self.metric
     }
-}
-
-/// The metric as one trajectory uses it.
-struct MetricState {
-    metric: Arc<SamplingMetric>,
-    /// Orthonormal basis of `L t` over the held directions `t`.
-    held: Vec<Array1<f64>>,
-    /// `L` times the force, off `held`: what accelerates the velocity.
-    drive: Array1<f64>,
-    trial_drive: Array1<f64>,
 }
 
 impl Default for LangevinConfig {
@@ -477,56 +471,322 @@ fn with_slice_mut<R>(a: &mut Array1<f64>, f: impl FnOnce(&mut [f64]) -> R) -> R 
     }
 }
 
-/// A wall `normal · q ≤ offset`. The part of `normal` off the held
-/// directions has the length `scale` and the direction `tangent`.
+/// A wall `normal · q ≤ offset`.
 struct Wall {
-    normal: Array1<f64>,
+    normal: Vec<f64>,
     offset: f64,
-    tangent: Array1<f64>,
-    scale: f64,
 }
 
 impl Wall {
     /// How far `q` is past the wall.
     fn gap(&self, q: &[f64]) -> f64 {
-        dot(&as_slice(&self.normal), q) - self.offset
+        dot(&self.normal, q) - self.offset
     }
 
     /// Whether `q` is past the wall by more than a reflection can leave.
-    /// Moving every coordinate by one unit in its last place changes
-    /// `n · q` by up to `ε Σ|n_i q_i|`, and the offset carries a rounding of
-    /// its own. The bound is four times their sum.
+    ///
+    /// Moving every coordinate by one unit in its last place changes `n · q`
+    /// by up to `ε Σ|n_i q_i|`, and the offset carries a rounding of its own.
+    /// The bound is four times their sum.
     fn is_passed(&self, q: &[f64]) -> bool {
-        let normal = as_slice(&self.normal);
-        let size: f64 = normal.iter().zip(q).map(|(n, x)| (n * x).abs()).sum();
+        let size: f64 = self.normal.iter().zip(q).map(|(n, x)| (n * x).abs()).sum();
         self.gap(q) > 4.0 * f64::EPSILON * (size + self.offset.abs())
     }
 }
 
+struct SaddleBits<'a>(&'a mut Rng);
+
+impl rand::RngCore for SaddleBits<'_> {
+    fn next_u32(&mut self) -> u32 {
+        (self.0.u64() >> 32) as u32
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.0.u64()
+    }
+
+    fn fill_bytes(&mut self, dest: &mut [u8]) {
+        let mut offset = 0;
+        while offset < dest.len() {
+            let bytes = self.next_u64().to_le_bytes();
+            let n = (dest.len() - offset).min(8);
+            dest[offset..offset + n].copy_from_slice(&bytes[..n]);
+            offset += n;
+        }
+    }
+}
+
+struct PlaneTarget<'a, S> {
+    surface: &'a S,
+    walls: &'a [Wall],
+    region: Option<&'a dyn Region>,
+    counted: usize,
+    dim: usize,
+}
+
+impl<S: PointSurface> eindir_sample::Target for PlaneTarget<'_, S> {
+    fn dim(&self) -> usize {
+        self.dim
+    }
+
+    fn evaluate(
+        &mut self,
+        q: &[f64],
+        gradient: &mut [f64],
+    ) -> Result<eindir_sample::Evaluation, eindir_sample::Error> {
+        if let Some(region) = self.region {
+            match region.contains(ArrayView1::from(q)) {
+                Ok(_) => {}
+                Err(err) => return Err(eindir_sample::Error::target(err)),
+            }
+        }
+        let (energy, grad) = self
+            .surface
+            .eval(ArrayView1::from(q))
+            .map_err(eindir_sample::Error::target)?;
+        self.counted += 1;
+        if grad.len() != q.len() {
+            return Err(eindir_sample::Error::Dimension {
+                expected: q.len(),
+                got: grad.len(),
+            });
+        }
+        if !energy.is_finite() || grad.iter().any(|component| !component.is_finite()) {
+            return Err(eindir_sample::Error::NonFinite);
+        }
+        for (slot, value) in gradient.iter_mut().zip(grad.iter()) {
+            *slot = *value;
+        }
+        Ok(eindir_sample::Evaluation::Energy(energy))
+    }
+
+    fn admit(&mut self, q: &[f64]) -> bool {
+        if let Some(region) = self.region {
+            match region.contains(ArrayView1::from(q)) {
+                Err(_) => return true,
+                Ok(false) => return false,
+                Ok(true) => {}
+            }
+        }
+        self.walls.iter().all(|wall| wall.gap(q) <= 0.0)
+    }
+}
+
+/// Walls, the hard region, and the buffers a drift reflection borrows.
+struct Bounce<'a> {
+    walls: &'a [Wall],
+    region: Option<&'a dyn Region>,
+    metric: &'a eindir_sample::Metric,
+    tangent: &'a eindir_sample::Tangent,
+    constraint: Option<&'a eindir_sample::Constraint>,
+    before: &'a [f64],
+    along: &'a mut [f64],
+    mirror: &'a mut [f64],
+}
+
+impl Bounce<'_> {
+    /// Mirror `position` by `gap` and reflect `velocity` through the shared step.
+    fn reflect(
+        &mut self,
+        position: &mut [f64],
+        velocity: &mut [f64],
+        normal: &[f64],
+        gap: f64,
+    ) -> Result<(), eindir_sample::Error> {
+        eindir_sample::langevin::specular(eindir_sample::langevin::Specular {
+            metric: self.metric,
+            tangent: Some(self.tangent),
+            position: Some(position),
+            velocity,
+            normal,
+            gap,
+            scratch: self.along,
+            image: self.mirror,
+        })
+    }
+
+    /// Reflect `q` and `v` back behind every wall and into the region.
+    fn settle(&mut self, q: &mut [f64], v: &mut [f64]) -> Result<usize, SaddleError> {
+        let mut hits = 0usize;
+        let wall_count = self.walls.len();
+        for _ in 0..REFLECTIONS {
+            let seen = hits;
+            for index in 0..wall_count {
+                let gap = self.walls[index].gap(q);
+                if gap <= 0.0 {
+                    continue;
+                }
+                let normal = self.walls[index].normal.clone();
+                self.reflect(q, v, &normal, gap)
+                    .map_err(crate::error::core_saddle)?;
+                project_plane(self.constraint, self.metric, q, self.along, self.mirror)?;
+                hits += 1;
+            }
+            if hits == seen {
+                break;
+            }
+        }
+        if self.walls.iter().any(|wall| wall.is_passed(q)) {
+            return Err(SaddleError::Solver(
+                "wall reflection did not return behind the walls".into(),
+            ));
+        }
+        let region = self.region;
+        if let Some(region) = region {
+            for _ in 0..REFLECTIONS {
+                let Some(violation) = region.violation(ArrayView1::from(&q[..]))? else {
+                    return Ok(hits);
+                };
+                let normal: Vec<f64> = violation.normal.iter().copied().collect();
+                match violation.penetration {
+                    Some(depth) => {
+                        self.reflect(q, v, &normal, depth)
+                            .map_err(crate::error::core_saddle)?;
+                    }
+                    None => {
+                        q.copy_from_slice(self.before);
+                        self.reflect(q, v, &normal, 0.0)
+                            .map_err(crate::error::core_saddle)?;
+                    }
+                }
+                project_plane(self.constraint, self.metric, q, self.along, self.mirror)?;
+                hits += 1;
+            }
+            if !region.contains(ArrayView1::from(&q[..]))? {
+                return Err(SaddleError::Solver(
+                    "hard-region reflection did not return to the region".into(),
+                ));
+            }
+        }
+        Ok(hits)
+    }
+}
+
+/// Drift hook. A step with no wall and no region does not watch the drift.
+struct PlaneHook<'a> {
+    reflect: bool,
+    walls: &'a [Wall],
+    region: Option<&'a dyn Region>,
+    along: &'a mut [f64],
+    mirror: &'a mut [f64],
+    hits: &'a mut usize,
+}
+
+impl eindir_sample::langevin::DriftHook for PlaneHook<'_> {
+    fn watches(&self) -> bool {
+        self.reflect
+    }
+
+    fn after_drift(
+        &mut self,
+        drift: eindir_sample::langevin::Drift<'_>,
+    ) -> Result<(), eindir_sample::Error> {
+        if !self.reflect {
+            return Ok(());
+        }
+        let eindir_sample::langevin::Drift {
+            before,
+            position,
+            velocity,
+            metric,
+            tangent,
+            constraint,
+        } = drift;
+        let Some(metric) = metric else {
+            return Err(eindir_sample::Error::Invalid(
+                "a plane reflection has no metric",
+            ));
+        };
+        let Some(tangent) = tangent else {
+            return Err(eindir_sample::Error::Invalid(
+                "a plane reflection has no tangent",
+            ));
+        };
+        let mut bounce = Bounce {
+            walls: self.walls,
+            region: self.region,
+            metric,
+            tangent,
+            constraint,
+            before,
+            along: self.along,
+            mirror: self.mirror,
+        };
+        match bounce.settle(position, velocity) {
+            Ok(added) => {
+                *self.hits += added;
+                Ok(())
+            }
+            Err(err) => Err(eindir_sample::Error::target(err)),
+        }
+    }
+}
+
+fn write_projected_force(
+    force: &mut [f64],
+    gradient: &[f64],
+    cartesian: &eindir_sample::Tangent,
+) -> Result<(), SaddleError> {
+    for (slot, component) in force.iter_mut().zip(gradient.iter()) {
+        *slot = -component;
+    }
+    cartesian.project(force).map_err(crate::error::core_saddle)
+}
+
+fn project_plane(
+    constraint: Option<&eindir_sample::Constraint>,
+    metric: &eindir_sample::Metric,
+    q: &mut [f64],
+    scratch: &mut [f64],
+    image: &mut [f64],
+) -> Result<(), SaddleError> {
+    let Some(constraint) = constraint else {
+        return Ok(());
+    };
+    if metric.is_identity() {
+        constraint.project_position(q)
+    } else {
+        constraint.project_with_metric(metric, q, scratch, image)
+    }
+    .map_err(crate::error::core_saddle)
+}
+
+/// State of one integrator. The other integrator's buffers are not stored.
+enum PlaneState {
+    /// Splitting step. Position, velocity, and gradient live in these buffers.
+    Baoab {
+        q: Vec<f64>,
+        v: Vec<f64>,
+        gradient: Vec<f64>,
+        energy: f64,
+    },
+    /// Persistent-velocity step. The chain is the only copy of the state.
+    Ghmc { chain: Box<eindir_sample::Chain> },
+}
+
 /// One step of constrained Langevin dynamics with an optional Metropolis
-/// test. Positions keep `anchor`'s component along every `held` direction,
-/// and a proposal on the positive side of a wall is rejected. The step
-/// works in place on contiguous buffers.
+/// test. Positions keep each anchor along its held direction, and a
+/// proposal on the positive side of a wall is rejected. The step works in
+/// place on contiguous buffers. Generalized Hamiltonian Monte Carlo keeps
+/// its position, velocity, and gradient in the chain.
 pub(crate) struct Dynamics<'a, S> {
     surface: &'a S,
-    held: Vec<Array1<f64>>,
-    anchor: Vec<f64>,
     walls: Vec<Wall>,
     region: Option<&'a dyn Region>,
-    metric: Option<MetricState>,
-    kt: f64,
+    /// Metric, constraint, bound tangent, and the kick from the previous step.
+    metric_run: eindir_sample::langevin::MetricRun,
+    /// Euclidean projection of the held directions. The velocity tangent
+    /// follows the metric, and this one stays in the coordinate basis.
+    cartesian: eindir_sample::Tangent,
+    langevin: eindir_sample::langevin::LangevinConfig,
+    ghmc: eindir_sample::GhmcConfig,
+    state: PlaneState,
     h: f64,
-    decay: f64,
-    kick: f64,
     integrator: PlaneIntegrator,
-    pub(crate) q: Array1<f64>,
-    pub(crate) gradient: Array1<f64>,
-    energy: f64,
-    v: Array1<f64>,
-    pub(crate) force: Array1<f64>,
-    trial: Array1<f64>,
-    trial_v: Array1<f64>,
-    trial_force: Array1<f64>,
+    pub(crate) force: Vec<f64>,
+    previous: Vec<f64>,
+    along: Vec<f64>,
+    mirror: Vec<f64>,
     rng: Rng,
     pub(crate) evaluations: usize,
     pub(crate) proposed: usize,
@@ -542,7 +802,7 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         walls: &'a [Hyperplane],
         region: Option<&'a dyn Region>,
         config: &LangevinConfig,
-        rng: Rng,
+        mut rng: Rng,
     ) -> Result<Self, SaddleError> {
         if walls.iter().any(|wall| wall.distance(start.view()) > 0.0) {
             return Err(SaddleError::Invalid(
@@ -556,296 +816,231 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
                 "the starting configuration is outside the hard region".into(),
             ));
         }
-        let start = contiguous(start);
-        let held: Vec<Array1<f64>> = held.into_iter().map(contiguous).collect();
-        let anchor = held
-            .iter()
-            .map(|t| dot(&as_slice(t), &as_slice(&start)))
-            .collect();
+        let start: Vec<f64> = start.iter().copied().collect();
         let n = start.len();
-        let metric = match &config.metric {
-            None => None,
+        let raw: Vec<Vec<f64>> = held
+            .into_iter()
+            .map(|row| row.iter().copied().collect())
+            .collect();
+        let basis = if raw.is_empty() {
+            Vec::new()
+        } else {
+            let mut rows = Array2::zeros((raw.len(), n));
+            for (i, row) in raw.iter().enumerate() {
+                if row.len() != n {
+                    return Err(SaddleError::Shape(
+                        "a held direction differs in length from the configuration".into(),
+                    ));
+                }
+                for (j, value) in row.iter().enumerate() {
+                    rows[(i, j)] = *value;
+                }
+            }
+            orthonormal_rows(rows.view(), n)
+        };
+        let anchor: Vec<f64> = basis
+            .iter()
+            .map(|direction| {
+                let row: Vec<f64> = direction.iter().copied().collect();
+                dot(&row, &start)
+            })
+            .collect();
+        let core_metric = match &config.metric {
+            None => eindir_sample::Metric::identity(n).map_err(crate::error::core_saddle)?,
             Some(metric) => {
                 if metric.dim() != n {
                     return Err(SaddleError::Shape(
                         "the sampling metric differs in length from the configuration".into(),
                     ));
                 }
-                let mut rows = Array2::zeros((held.len(), n));
-                for (mut row, direction) in rows.outer_iter_mut().zip(&held) {
-                    let mut scaled = vec![0.0; n];
-                    metric.add_scaled(&mut scaled, 1.0, &as_slice(direction));
-                    row.assign(&ArrayView1::from(&scaled));
-                }
-                Some(MetricState {
-                    metric: Arc::clone(metric),
-                    held: orthonormal_rows(rows.view(), n)
-                        .into_iter()
-                        .map(contiguous)
-                        .collect(),
-                    drive: Array1::zeros(n),
-                    trial_drive: Array1::zeros(n),
-                })
+                metric.core().clone()
             }
         };
-        let decay = rgsafemath_core::exp_certified(-config.friction * config.time_step);
-        let mut dynamics = Self {
+        let mut directions = Vec::with_capacity(basis.len() * n);
+        for row in &basis {
+            directions.extend(row.iter().copied());
+        }
+        let constraint = if basis.is_empty() {
+            None
+        } else {
+            Some(
+                eindir_sample::Constraint::new(n, &directions, &anchor)
+                    .map_err(crate::error::core_saddle)?,
+            )
+        };
+        let identity = eindir_sample::Metric::identity(n).map_err(crate::error::core_saddle)?;
+        let cartesian = match &constraint {
+            Some(constraint) => constraint
+                .bind(&identity)
+                .map_err(crate::error::core_saddle)?,
+            None => eindir_sample::Tangent::free(n).map_err(crate::error::core_saddle)?,
+        };
+        let metric_run = eindir_sample::langevin::MetricRun::new(core_metric, constraint)
+            .map_err(crate::error::core_saddle)?;
+        let langevin = eindir_sample::langevin::LangevinConfig::new(
+            config.time_step,
+            config.friction,
+            config.thermal,
+        )
+        .map_err(crate::error::core_saddle)?;
+        let ghmc = eindir_sample::GhmcConfig::from_friction(config.time_step, 1, config.friction)
+            .map_err(crate::error::core_saddle)?;
+        let rank = metric_run.constraint().map_or(0, |c| c.rank());
+        let rounding = (n + 8 * (rank + 1)) as f64 * f64::EPSILON;
+        let mut kept = Vec::new();
+        for wall in walls {
+            let normal: Vec<f64> = wall.normal().iter().copied().collect();
+            let point: Vec<f64> = wall.point().iter().copied().collect();
+            let offset = dot(&normal, &point);
+            let mut tangent_row = normal.clone();
+            cartesian
+                .project(&mut tangent_row)
+                .map_err(crate::error::core_saddle)?;
+            let scale = dot(&tangent_row, &tangent_row).sqrt();
+            if scale > rounding {
+                kept.push(Wall { normal, offset });
+            }
+        }
+        let (energy, gradient) = {
+            let (energy, gradient) = surface.eval(ArrayView1::from(&start))?;
+            if gradient.len() != n {
+                return Err(SaddleError::Shape(
+                    "sampler gradient length differs from the configuration".into(),
+                ));
+            }
+            if !energy.is_finite() || gradient.iter().any(|component| !component.is_finite()) {
+                return Err(SaddleError::NonFinite("sampler energy or gradient"));
+            }
+            let gradient: Vec<f64> = gradient.iter().copied().collect();
+            (energy, gradient)
+        };
+        let mut projected = gradient.clone();
+        cartesian
+            .project(&mut projected)
+            .map_err(crate::error::core_saddle)?;
+        let force: Vec<f64> = projected.iter().map(|component| -component).collect();
+        let mut velocity = vec![0.0; n];
+        let sigma = config.thermal.sqrt();
+        for value in &mut velocity {
+            *value = sigma * rng.normal();
+        }
+        metric_run
+            .tangent()
+            .project(&mut velocity)
+            .map_err(crate::error::core_saddle)?;
+        let state = match config.integrator {
+            PlaneIntegrator::Baoab => PlaneState::Baoab {
+                q: start,
+                v: velocity,
+                gradient,
+                energy,
+            },
+            PlaneIntegrator::Ghmc => PlaneState::Ghmc {
+                chain: Box::new(
+                    eindir_sample::Chain::from_state(
+                        &start,
+                        &velocity,
+                        &gradient,
+                        energy,
+                        config.thermal,
+                    )
+                    .map_err(crate::error::core_saddle)?,
+                ),
+            },
+        };
+        Ok(Self {
             surface,
-            held,
-            anchor,
-            walls: Vec::new(),
+            walls: kept,
             region,
-            metric,
-            kt: config.thermal,
+            metric_run,
+            cartesian,
+            langevin,
+            ghmc,
+            state,
             h: config.time_step,
-            decay,
-            kick: (config.thermal * (1.0 - decay * decay)).sqrt(),
             integrator: config.integrator,
-            q: start,
-            gradient: Array1::zeros(n),
-            energy: 0.0,
-            v: Array1::zeros(n),
-            force: Array1::zeros(n),
-            trial: Array1::zeros(n),
-            trial_v: Array1::zeros(n),
-            trial_force: Array1::zeros(n),
+            force,
+            previous: vec![0.0; n],
+            along: vec![0.0; n],
+            mirror: vec![0.0; n],
             rng,
-            evaluations: 0,
+            evaluations: 1,
             proposed: 0,
             accepted: 0,
             wall_hits: 0,
-        };
-        // The motion keeps every held component, so it never reaches a wall
-        // whose normal lies in the held directions. Of such a normal the
-        // projection leaves rounding: up to `n ε` from the lengths of the
-        // unit vectors and a few `ε` from each projection.
-        let rounding = (n + 8 * (dynamics.held.len() + 1)) as f64 * f64::EPSILON;
-        dynamics.walls = walls
-            .iter()
-            .filter_map(|wall| {
-                let normal = contiguous(wall.normal().to_owned());
-                let offset = normal.dot(&wall.point());
-                let mut tangent = normal.clone();
-                with_slice_mut(&mut tangent, |t| dynamics.tangent(t));
-                let scale = tangent.dot(&tangent).sqrt();
-                (scale > rounding).then(|| Wall {
-                    normal,
-                    offset,
-                    tangent: tangent / scale,
-                    scale,
-                })
-            })
-            .collect();
-        let q0 = dynamics.q.clone();
-        let (energy, gradient) = dynamics.evaluate(q0.view())?;
-        dynamics.energy = energy;
-        dynamics.set_force(gradient);
-        let sigma = config.thermal.sqrt();
-        with_slice_mut(&mut dynamics.v, |v| {
-            for value in v {
-                *value = sigma * dynamics.rng.normal();
-            }
-        });
-        let mut v = std::mem::take(&mut dynamics.v);
-        with_slice_mut(&mut v, |v| dynamics.tangent_velocity(v));
-        dynamics.v = v;
-        Ok(dynamics)
+        })
     }
 
-    fn evaluate(&mut self, q: ArrayView1<f64>) -> Result<(f64, Array1<f64>), SaddleError> {
-        let (energy, gradient) = self.surface.eval(q)?;
-        self.evaluations += 1;
-        if gradient.len() != q.len() {
-            return Err(SaddleError::Shape(
-                "sampler gradient length differs from the configuration".into(),
-            ));
-        }
-        if !energy.is_finite() || !gradient.iter().all(|g| g.is_finite()) {
-            return Err(SaddleError::NonFinite("sampler energy or gradient"));
-        }
-        Ok((energy, contiguous(gradient)))
-    }
-
-    /// Store `gradient` and the projected force `-gradient`.
-    fn set_force(&mut self, gradient: Array1<f64>) {
-        self.gradient = gradient;
-        let mut force = std::mem::take(&mut self.force);
-        with_slice_mut(&mut force, |f| {
-            for (fi, gi) in f.iter_mut().zip(as_slice(&self.gradient).iter()) {
-                *fi = -gi;
-            }
-            self.tangent(f);
-        });
-        self.force = force;
-        if let Some(mut state) = self.metric.take() {
-            let mut drive = std::mem::take(&mut state.drive);
-            with_slice_mut(&mut drive, |d| {
-                self.drive_from(&state, &as_slice(&self.gradient), d);
-            });
-            state.drive = drive;
-            self.metric = Some(state);
-        }
-    }
-
-    /// `out = -L gradient`, off the held directions of the velocity.
-    fn drive_from(&self, state: &MetricState, gradient: &[f64], out: &mut [f64]) {
-        out.fill(0.0);
-        state.metric.add_scaled(out, -1.0, gradient);
-        for direction in &state.held {
-            let t = as_slice(direction);
-            let c = dot(&t, out);
-            axpy(out, -c, &t);
-        }
-    }
-
-    /// Project a velocity off the held directions: off `held` itself with
-    /// the unit mass, off `L held` with a metric.
-    fn tangent_velocity(&self, v: &mut [f64]) {
-        match &self.metric {
-            None => self.tangent(v),
-            Some(state) => {
-                for direction in &state.held {
-                    let t = as_slice(direction);
-                    let c = dot(&t, v);
-                    axpy(v, -c, &t);
-                }
-            }
-        }
-    }
-
-    /// `q += a q̇` for the velocity `v`.
-    fn advance(&self, q: &mut [f64], a: f64, v: &[f64]) {
-        match &self.metric {
-            None => axpy(q, a, v),
-            Some(state) => state.metric.add_scaled(q, a, v),
-        }
-    }
-
-    /// What accelerates the velocity: the projected force, times `L` with a
-    /// metric.
-    fn drive(&self) -> std::borrow::Cow<'_, [f64]> {
-        match &self.metric {
-            None => as_slice(&self.force),
-            Some(state) => as_slice(&state.drive),
-        }
-    }
-
-    /// Mirror `q` and `v` at a boundary of outward normal `normal` that `q`
-    /// has passed by `gap` along that normal, in the scaled coordinates.
-    /// Without `gap` only the velocity is reflected.
-    fn reflect_scaled(
-        &self,
-        state: &MetricState,
-        q: &mut [f64],
-        v: &mut [f64],
-        normal: &[f64],
-        gap: Option<f64>,
-    ) -> Result<(), SaddleError> {
-        let mut along = vec![0.0; normal.len()];
-        state.metric.add_scaled(&mut along, 1.0, normal);
-        for direction in &state.held {
-            let t = as_slice(direction);
-            let c = dot(&t, &along);
-            axpy(&mut along, -c, &t);
-        }
-        let size = dot(&along, &along);
-        if !(size.is_finite() && size > 0.0) {
-            return Err(SaddleError::Invalid(
-                "region boundary has no in-plane normal".into(),
-            ));
-        }
-        if let Some(gap) = gap {
-            state.metric.add_scaled(q, -2.0 * gap / size, &along);
-        }
-        let component = dot(&along, v);
-        axpy(v, -2.0 * component / size, &along);
-        Ok(())
-    }
-
-    /// Apply `mirror` at every wall that `q` is past, given the gap along
-    /// the wall's normal, until `q` is behind them all. Returns the number
-    /// of reflections.
-    fn reflect_at_walls<F>(
-        &self,
-        q: &mut [f64],
-        v: &mut [f64],
-        mut mirror: F,
-    ) -> Result<usize, SaddleError>
-    where
-        F: FnMut(&Wall, f64, &mut [f64], &mut [f64]) -> Result<(), SaddleError>,
-    {
-        let mut hits = 0;
-        for _ in 0..REFLECTIONS {
-            let before = hits;
-            for wall in &self.walls {
-                let gap = wall.gap(q);
-                if gap > 0.0 {
-                    mirror(wall, gap, q, v)?;
-                    hits += 1;
-                }
-            }
-            if hits == before {
-                return Ok(hits);
-            }
-        }
-        if self.walls.iter().any(|wall| wall.is_passed(q)) {
-            return Err(SaddleError::Solver(
-                "wall reflection did not return behind the walls".into(),
-            ));
-        }
-        Ok(hits)
-    }
-
-    /// The reflections of [`Self::drift`] with a metric.
-    fn reflect_with_metric(
+    /// Replace the splitting-step buffers. The persistent-velocity step has none.
+    #[cfg(test)]
+    fn place(
         &mut self,
-        state: &MetricState,
-        q: &mut [f64],
-        v: &mut [f64],
-        previous: &[f64],
+        q: &[f64],
+        v: &[f64],
+        gradient: &[f64],
+        energy: f64,
     ) -> Result<(), SaddleError> {
-        self.wall_hits += self.reflect_at_walls(q, v, |wall, gap, q, v| {
-            self.reflect_scaled(state, q, v, &as_slice(&wall.normal), Some(gap))
-        })?;
-        if let Some(region) = self.region {
-            for _ in 0..REFLECTIONS {
-                let Some(violation) = region.violation(ArrayView1::from(&*q))? else {
-                    return Ok(());
-                };
-                let normal = contiguous(violation.normal);
-                if violation.penetration.is_none() {
-                    q.copy_from_slice(previous);
-                }
-                self.reflect_scaled(state, q, v, &as_slice(&normal), violation.penetration)?;
-                self.constrain(q);
-                self.wall_hits += 1;
+        match &mut self.state {
+            PlaneState::Baoab {
+                q: pos,
+                v: vel,
+                gradient: slope,
+                energy: pot,
+            } => {
+                pos.copy_from_slice(q);
+                vel.copy_from_slice(v);
+                slope.copy_from_slice(gradient);
+                *pot = energy;
             }
-            if !region.contains(ArrayView1::from(&*q))? {
-                return Err(SaddleError::Solver(
-                    "hard-region reflection did not return to the region".into(),
+            PlaneState::Ghmc { .. } => {
+                return Err(SaddleError::Invalid(
+                    "the splitting step stores the only buffers".into(),
                 ));
             }
         }
-        Ok(())
+        write_projected_force(&mut self.force, gradient, &self.cartesian)
     }
 
-    fn tangent(&self, v: &mut [f64]) {
-        for direction in &self.held {
-            let t = as_slice(direction);
-            let c = dot(&t, v);
-            axpy(v, -c, &t);
+    /// Position after the latest step.
+    pub(crate) fn coordinates(&self) -> &[f64] {
+        match &self.state {
+            PlaneState::Baoab { q, .. } => q,
+            PlaneState::Ghmc { chain } => chain.position(),
         }
     }
 
-    fn constrain(&self, q: &mut [f64]) {
-        for (direction, anchor) in self.held.iter().zip(&self.anchor) {
-            let t = as_slice(direction);
-            let c = dot(&t, q) - anchor;
-            axpy(q, -c, &t);
+    /// Velocity after the latest step.
+    #[cfg(test)]
+    fn velocity(&self) -> &[f64] {
+        match &self.state {
+            PlaneState::Baoab { v, .. } => v,
+            PlaneState::Ghmc { chain } => chain.velocity(),
         }
     }
 
-    /// Advance one step. Returns whether the proposal was accepted.
+    /// Potential gradient after the latest step.
+    pub(crate) fn gradient_coordinates(&self) -> &[f64] {
+        match &self.state {
+            PlaneState::Baoab { gradient, .. } => gradient,
+            PlaneState::Ghmc { chain } => chain.gradient(),
+        }
+    }
+
+    /// Euclidean projection of `-gradient` into `force`, read from the chain.
+    fn record_force(&mut self) -> Result<(), SaddleError> {
+        let Self {
+            state,
+            force,
+            cartesian,
+            ..
+        } = self;
+        let gradient = match state {
+            PlaneState::Ghmc { chain } => chain.gradient(),
+            PlaneState::Baoab { gradient, .. } => gradient,
+        };
+        write_projected_force(force, gradient, cartesian)
+    }
+
     pub(crate) fn step(&mut self) -> Result<bool, SaddleError> {
         match self.integrator {
             PlaneIntegrator::Baoab => self.baoab(),
@@ -853,188 +1048,122 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
         }
     }
 
-    /// Move `q` by `a v` in the plane, reflecting `q` and `v` at the walls.
-    fn drift(&mut self, q: &mut [f64], v: &mut [f64], a: f64) -> Result<(), SaddleError> {
-        let previous = q.to_vec();
-        self.advance(q, a, v);
-        self.constrain(q);
-        if let Some(state) = self.metric.take() {
-            let reflected = self.reflect_with_metric(&state, q, v, &previous);
-            self.metric = Some(state);
-            return reflected;
-        }
-        self.wall_hits += self.reflect_at_walls(q, v, |wall, gap, q, v| {
-            let u = as_slice(&wall.tangent);
-            axpy(q, -2.0 * (gap / wall.scale), &u);
-            let c = dot(&u, v);
-            axpy(v, -2.0 * c, &u);
-            Ok(())
-        })?;
-        if let Some(region) = self.region {
-            for _ in 0..REFLECTIONS {
-                let Some(violation) = region.violation(ArrayView1::from(&*q))? else {
-                    return Ok(());
-                };
-                let mut tangent = contiguous(violation.normal);
-                with_slice_mut(&mut tangent, |t| self.tangent(t));
-                let scale = tangent.dot(&tangent).sqrt();
-                if !(scale.is_finite() && scale > 0.0) {
-                    return Err(SaddleError::Invalid(
-                        "region boundary has no in-plane normal".into(),
-                    ));
-                }
-                tangent /= scale;
-                let normal = as_slice(&tangent);
-                match violation.penetration {
-                    Some(penetration) => axpy(q, -2.0 * penetration / scale, &normal),
-                    None => q.copy_from_slice(&previous),
-                }
-                let component = dot(&normal, v);
-                axpy(v, -2.0 * component, &normal);
-                self.constrain(q);
-                self.wall_hits += 1;
-            }
-            if !region.contains(ArrayView1::from(&*q))? {
-                return Err(SaddleError::Solver(
-                    "hard-region reflection did not return to the region".into(),
-                ));
-            }
-        }
-        Ok(())
-    }
-
     fn baoab(&mut self) -> Result<bool, SaddleError> {
-        let (decay, kick, h) = (self.decay, self.kick, self.h);
-        let mut v = std::mem::take(&mut self.v);
-        let mut q = std::mem::take(&mut self.q);
-        {
-            let drive = self.drive();
-            with_slice_mut(&mut v, |v| axpy(v, 0.5 * h, &drive));
-        }
-        with_slice_mut(&mut q, |q| {
-            with_slice_mut(&mut v, |v| self.drift(q, v, 0.5 * h))
-        })?;
-        with_slice_mut(&mut v, |v| {
-            for value in v {
-                *value = decay * *value + kick * self.rng.normal();
-            }
-        });
-        with_slice_mut(&mut v, |v| self.tangent_velocity(v));
-        with_slice_mut(&mut q, |q| {
-            with_slice_mut(&mut v, |v| self.drift(q, v, 0.5 * h))
-        })?;
-        self.proposed += 1;
-        let evaluated = self.evaluate(q.view());
-        self.q = q;
-        match evaluated {
-            Ok((energy, gradient)) => {
-                self.energy = energy;
-                self.set_force(gradient);
-                {
-                    let drive = self.drive();
-                    with_slice_mut(&mut v, |v| axpy(v, 0.5 * h, &drive));
-                }
-                self.v = v;
-                self.accepted += 1;
-                Ok(true)
-            }
-            Err(error) => {
-                self.v = v;
-                Err(error)
-            }
-        }
+        let surface = self.surface;
+        let region = self.region;
+        let reflect = !self.walls.is_empty() || region.is_some();
+        let Self {
+            walls,
+            metric_run,
+            langevin,
+            state,
+            previous,
+            along,
+            mirror,
+            rng,
+            evaluations,
+            wall_hits,
+            proposed,
+            accepted,
+            force,
+            cartesian,
+            ..
+        } = self;
+        let PlaneState::Baoab {
+            q,
+            v,
+            gradient,
+            energy,
+        } = state
+        else {
+            return Err(SaddleError::Invalid(
+                "the splitting step stores the only buffers".into(),
+            ));
+        };
+        let dim = q.len();
+        let mut target = PlaneTarget {
+            surface,
+            walls: if reflect { walls.as_slice() } else { &[] },
+            region: if reflect { region } else { None },
+            counted: 0,
+            dim,
+        };
+        let mut noise = eindir_sample::FromFn(|| rng.normal());
+        let mut hits = 0usize;
+        let mut hook = PlaneHook {
+            reflect,
+            walls,
+            region,
+            along,
+            mirror,
+            hits: &mut hits,
+        };
+        let mut context = eindir_sample::langevin::StepContext {
+            hook: &mut hook,
+            rng: &mut noise,
+            target: &mut target,
+            gradient,
+            image: previous,
+        };
+        let report = metric_run
+            .step(q, v, langevin, &mut context)
+            .map_err(crate::error::core_saddle)?;
+        *energy = report.potential;
+        *evaluations += target.counted;
+        *wall_hits += hits;
+        // The step keeps its kick. The reported force is the projected gradient.
+        write_projected_force(force, gradient, cartesian)?;
+        *proposed += 1;
+        *accepted += 1;
+        Ok(true)
     }
 
     fn ghmc(&mut self) -> Result<bool, SaddleError> {
-        let (decay, kick, h) = (self.decay, self.kick, self.h);
-        let mut v = std::mem::take(&mut self.v);
-        with_slice_mut(&mut v, |v| {
-            for value in v {
-                *value = decay * *value + kick * self.rng.normal();
-            }
-        });
-        with_slice_mut(&mut v, |v| self.tangent_velocity(v));
-        self.proposed += 1;
-        let v_slice = as_slice(&v);
-        let kinetic0 = 0.5 * dot(&v_slice, &v_slice);
-        drop(v_slice);
-        let mut trial_v = std::mem::take(&mut self.trial_v);
-        let mut trial = std::mem::take(&mut self.trial);
-        with_slice_mut(&mut trial_v, |tv| {
-            tv.copy_from_slice(&as_slice(&v));
-            axpy(tv, 0.5 * h, &self.drive());
-            with_slice_mut(&mut trial, |tq| {
-                tq.copy_from_slice(&as_slice(&self.q));
-                self.advance(tq, h, tv);
-                self.constrain(tq);
-            });
-        });
-        let trial_slice = as_slice(&trial);
-        let mut blocked = self.walls.iter().any(|wall| wall.gap(&trial_slice) > 0.0);
-        drop(trial_slice);
-        if let Some(region) = self.region {
-            blocked |= !region.contains(trial.view())?;
-        }
-        if blocked {
-            self.wall_hits += 1;
-            v.mapv_inplace(|x| -x);
-            self.v = v;
-            self.trial = trial;
-            self.trial_v = trial_v;
-            return Ok(false);
-        }
-        let (energy1, gradient1) = match self.evaluate(trial.view()) {
-            Ok(result) => result,
-            Err(error) => {
-                self.v = v;
-                self.trial = trial;
-                self.trial_v = trial_v;
-                return Err(error);
-            }
+        let (drawn, counted) = {
+            let Self {
+                state,
+                surface,
+                walls,
+                region,
+                metric_run,
+                ghmc,
+                h,
+                rng,
+                ..
+            } = &mut *self;
+            let PlaneState::Ghmc { chain } = state else {
+                return Err(SaddleError::Invalid(
+                    "the persistent-velocity step stores the chain".into(),
+                ));
+            };
+            let dim = chain.dim();
+            let walls = walls.as_slice();
+            let mut bits = SaddleBits(rng);
+            let mut target = PlaneTarget {
+                surface: *surface,
+                walls,
+                region: *region,
+                counted: 0,
+                dim,
+            };
+            let setup = eindir_sample::Setup {
+                metric: metric_run.metric(),
+                constraint: metric_run.constraint(),
+                tangent: metric_run.tangent(),
+            };
+            let drawn = chain.ghmc(&mut target, &setup, ghmc, *h, &mut bits);
+            (drawn, target.counted)
         };
-        let mut force1 = std::mem::take(&mut self.trial_force);
-        with_slice_mut(&mut force1, |f1| {
-            for (fi, gi) in f1.iter_mut().zip(as_slice(&gradient1).iter()) {
-                *fi = -gi;
-            }
-            self.tangent(f1);
-            match self.metric.take() {
-                None => with_slice_mut(&mut trial_v, |tv| axpy(tv, 0.5 * h, f1)),
-                Some(mut state) => {
-                    let mut drive1 = std::mem::take(&mut state.trial_drive);
-                    with_slice_mut(&mut drive1, |d1| {
-                        self.drive_from(&state, &as_slice(&gradient1), d1);
-                        with_slice_mut(&mut trial_v, |tv| axpy(tv, 0.5 * h, d1));
-                    });
-                    state.trial_drive = drive1;
-                    self.metric = Some(state);
-                }
-            }
-        });
-        let tv_slice = as_slice(&trial_v);
-        let kinetic1 = 0.5 * dot(&tv_slice, &tv_slice);
-        drop(tv_slice);
-        let delta = energy1 + kinetic1 - self.energy - kinetic0;
-        let accept =
-            delta <= 0.0 || self.rng.uniform() < rgsafemath_core::exp_certified(-delta / self.kt);
-        if accept {
-            std::mem::swap(&mut self.q, &mut trial);
-            std::mem::swap(&mut v, &mut trial_v);
-            std::mem::swap(&mut self.force, &mut force1);
-            if let Some(state) = &mut self.metric {
-                std::mem::swap(&mut state.drive, &mut state.trial_drive);
-            }
-            self.gradient = gradient1;
-            self.energy = energy1;
-            self.accepted += 1;
-        } else {
-            v.mapv_inplace(|x| -x);
+        self.evaluations += counted;
+        let drawing = drawn.map_err(crate::error::core_saddle)?;
+        self.proposed += 1;
+        if drawing.boundary {
+            self.wall_hits += 1;
         }
-        self.trial_force = force1;
-        self.v = v;
-        self.trial = trial;
-        self.trial_v = trial_v;
-        Ok(accept)
+        if drawing.accepted {
+            self.accepted += 1;
+        }
+        Ok(drawing.accepted)
     }
 
     pub(crate) fn acceptance(&self) -> f64 {
@@ -1046,17 +1175,6 @@ impl<'a, S: PointSurface> Dynamics<'a, S> {
     }
 }
 
-/// A start the hard region admits, as close to `start` as a bisection finds.
-///
-/// A chain of planes starts each sample from the last configuration of the
-/// one before, projected onto the new plane. The projection moves the
-/// configuration along the normal, and a configuration that ended next to
-/// the boundary of the region can land outside it. Such a start is drawn
-/// back toward the plane's own point, along the plane and with the held
-/// directions left as they are, to the first admitted point the bisection
-/// reaches. The burn-in then equilibrates it like any other start. When the
-/// plane's own point is excluded as well, the start comes back unchanged and
-/// the dynamics reports it.
 fn admissible_start(
     start: Array1<f64>,
     plane: &Hyperplane,
@@ -1165,15 +1283,21 @@ impl<S: PointSurface> HyperplaneSampler for AnalyticSurfaceSampler<'_, S> {
             for _ in 0..budget.stride {
                 dynamics.step()?;
             }
+            if dynamics.integrator == PlaneIntegrator::Ghmc {
+                dynamics.record_force()?;
+            }
+            let slope = Array1::from(dynamics.gradient_coordinates().to_vec());
             let mut observation = HyperplaneObservation::default()
-                .with_constraint_force(-plane.normal().dot(&dynamics.gradient))
-                .with_projected_force(dynamics.force.clone());
-            observation.position = budget.positions.then(|| dynamics.q.clone());
+                .with_constraint_force(-plane.normal().dot(&slope))
+                .with_projected_force(Array1::from_vec(dynamics.force.clone()));
+            observation.position = budget
+                .positions
+                .then(|| Array1::from(dynamics.coordinates().to_vec()));
             observations.push(observation);
         }
         let evaluations = dynamics.evaluations;
         let acceptance = dynamics.acceptance();
-        self.start = Some(dynamics.q.clone());
+        self.start = Some(Array1::from(dynamics.coordinates().to_vec()));
         Ok(HyperplaneEnsemble::new(
             observations,
             evaluations,
@@ -2514,11 +2638,13 @@ fn inflate_block_means(means: &mut [f64], series: &[f64], width: usize) {
     super::convergence::scale_deviations(means, factor);
 }
 
-/// Separates the noise of chain `index` from the config seed.
-const CHAIN_SEED_STRIDE: u64 = 0xD1B5_4A32_D192_ED03;
-
+/// Seed the plane sampler released.
+///
+/// The posterior uses the shared sampler's chain seed. This copy keeps the
+/// stream the plane sampler already published.
 fn chain_seed(seed: u64, index: usize) -> u64 {
-    seed.wrapping_add((index as u64).wrapping_mul(CHAIN_SEED_STRIDE))
+    const STRIDE: u64 = 0xD1B5_4A32_D192_ED03;
+    seed.wrapping_add((index as u64).wrapping_mul(STRIDE))
 }
 
 fn planned_chains(config: &LangevinConfig) -> usize {
@@ -3518,6 +3644,8 @@ pub(crate) fn sample_plane_controlled<S: PointSurface>(
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
     use ndarray::array;
     use rgsaddle::{PlanarBoundary, Region};
@@ -3574,6 +3702,440 @@ mod tests {
         assert!(sample.acceptance > 0.9);
         let tilted = Hyperplane::new(array![0.0, 0.0, 0.0], array![0.0, 0.0, 1.0]).unwrap();
         assert!(sample_plane(&surface, &tilted, None, &config).is_err());
+    }
+
+    /// An oblique plane and an oblique excluded mode, under a diagonal metric
+    /// whose masses differ, keep every record on both planes.
+    #[test]
+    fn an_oblique_plane_and_mode_stay_on_both_under_an_anisotropic_metric() {
+        let mode = array![-1.0, 1.0, 0.0];
+        let norm: f64 = mode.dot(&mode);
+        let unit = &mode / norm.sqrt();
+        let surface = Bowl {
+            k: array![[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            excluded: Some(mode),
+        };
+        let point = array![0.2, -0.1, 0.5];
+        let plane = Hyperplane::new(point.clone(), array![1.0, 1.0, 0.0]).unwrap();
+        let metric = SamplingMetric::from_modes(
+            array![[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            array![1.0, 2.0, 1.0],
+        )
+        .unwrap();
+        let config = LangevinConfig::default()
+            .with_thermal(0.3)
+            .with_time_step(0.05)
+            .with_records(200)
+            .with_blocks(4)
+            .with_retain(8)
+            .with_metric(Arc::new(metric));
+        let sample = sample_plane(&surface, &plane, None, &config).unwrap();
+        for q in sample.retained.iter().chain([&sample.last]) {
+            let plane_gap = plane.distance(q.view()).abs();
+            let mode_gap = (unit.dot(q) - unit.dot(&point)).abs();
+            assert!(
+                plane_gap < 1.0e-8 && mode_gap < 1.0e-8,
+                "plane {plane_gap} mode {mode_gap} at {q}"
+            );
+        }
+    }
+
+    /// A predicate face has no penetration. The step returns to the point
+    /// from before the drift and reverses the outward velocity.
+    #[test]
+    fn a_predicate_region_restores_the_pre_drift_point_and_reflects_velocity() {
+        #[derive(Debug)]
+        struct PredicateHalf {
+            limit: f64,
+        }
+
+        impl Region for PredicateHalf {
+            fn violation(
+                &self,
+                point: ArrayView1<'_, f64>,
+            ) -> Result<Option<rgsaddle::BoundaryViolation>, SaddleError> {
+                if point[1] <= self.limit {
+                    Ok(None)
+                } else {
+                    Ok(Some(rgsaddle::BoundaryViolation::predicate(array![
+                        0.0, 1.0,
+                    ])?))
+                }
+            }
+        }
+
+        let surface = Bowl {
+            k: Array2::zeros((2, 2)),
+            excluded: None,
+        };
+        let config = LangevinConfig::default()
+            .with_thermal(1.0)
+            .with_time_step(0.05)
+            .with_friction(0.0);
+        let region = PredicateHalf { limit: 0.1 };
+        let mut dynamics = Dynamics::new(
+            &surface,
+            array![0.0, 0.0],
+            Vec::new(),
+            &[],
+            Some(&region),
+            &config,
+            Rng::new(1),
+        )
+        .unwrap();
+        dynamics
+            .place(&[0.0, 0.05], &[0.0, 20.0], &[0.0, 0.0], 0.0)
+            .unwrap();
+        dynamics.step().unwrap();
+        assert!(
+            dynamics.coordinates()[1] <= 0.1,
+            "position stayed past the face: {}",
+            dynamics.coordinates()[1]
+        );
+        assert!(
+            dynamics.velocity()[1] < 0.0,
+            "velocity was not reflected: {}",
+            dynamics.velocity()[1]
+        );
+    }
+
+    /// A basis the old projector accepted, including a row that is not a unit
+    /// vector, is orthonormalised and then kept.
+    #[test]
+    fn a_non_unit_held_basis_is_accepted() {
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let held = vec![array![2.0, 0.0], array![0.3, 1.4]];
+        let config = LangevinConfig::default()
+            .with_thermal(0.2)
+            .with_time_step(0.05)
+            .with_friction(1.0);
+        let mut dynamics = Dynamics::new(
+            &surface,
+            array![0.4, -0.2],
+            held,
+            &[],
+            None,
+            &config,
+            Rng::new(1),
+        )
+        .expect("held basis");
+        for _ in 0..40 {
+            dynamics.step().expect("step");
+        }
+        assert!((dynamics.coordinates()[0] - 0.4).abs() < 1.0e-8);
+    }
+
+    /// The reported force is the Euclidean projection of the potential
+    /// gradient, including after a persistent-velocity step.
+    #[test]
+    fn ghmc_reports_the_negated_projected_gradient() {
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let config = LangevinConfig::default()
+            .with_thermal(0.5)
+            .with_time_step(0.2)
+            .with_friction(0.4)
+            .with_integrator(PlaneIntegrator::Ghmc);
+        let mut dynamics = Dynamics::new(
+            &surface,
+            array![0.4, -0.2],
+            vec![array![1.0, 0.0]],
+            &[],
+            None,
+            &config,
+            Rng::new(3),
+        )
+        .expect("dynamics");
+        let initial = dynamics.force.clone();
+        dynamics.step().expect("step");
+        assert_eq!(
+            dynamics.force, initial,
+            "a step that keeps no record leaves the force buffer"
+        );
+        dynamics.record_force().expect("record");
+        let gradient = dynamics.gradient_coordinates();
+        assert!(dynamics.force[0].abs() < 1.0e-12, "{}", dynamics.force[0]);
+        assert!((dynamics.force[1] + gradient[1]).abs() < 1.0e-12);
+    }
+
+    /// A region that fails while the trial is also past a wall still returns
+    /// that error. A wall rejection must not hide it.
+    #[test]
+    fn a_region_error_behind_a_wall_comes_back() {
+        #[derive(Debug)]
+        struct FailPast {
+            limit: f64,
+        }
+
+        impl Region for FailPast {
+            fn contains(&self, point: ArrayView1<'_, f64>) -> Result<bool, SaddleError> {
+                if point.iter().any(|value| value.abs() > self.limit) {
+                    Err(SaddleError::Invalid("region failed".into()))
+                } else {
+                    Ok(true)
+                }
+            }
+
+            fn violation(
+                &self,
+                point: ArrayView1<'_, f64>,
+            ) -> Result<Option<rgsaddle::BoundaryViolation>, SaddleError> {
+                self.contains(point)?;
+                Ok(None)
+            }
+        }
+
+        let surface = Bowl {
+            k: Array2::zeros((1, 1)),
+            excluded: None,
+        };
+        let walls = [
+            Hyperplane::new(array![0.05], array![1.0]).expect("positive wall"),
+            Hyperplane::new(array![-0.05], array![-1.0]).expect("negative wall"),
+        ];
+        let region = FailPast { limit: 0.05 };
+        let config = LangevinConfig::default()
+            .with_thermal(1.0)
+            .with_time_step(1.0)
+            .with_friction(0.0)
+            .with_integrator(PlaneIntegrator::Ghmc);
+        let mut left = 0usize;
+        let mut stayed = 0usize;
+        for seed in 1..48 {
+            let mut dynamics = Dynamics::new(
+                &surface,
+                array![0.0],
+                Vec::new(),
+                &walls,
+                Some(&region),
+                &config,
+                Rng::new(seed),
+            )
+            .expect("start");
+            match dynamics.step() {
+                Err(SaddleError::Invalid(message)) => {
+                    assert_eq!(message, "region failed");
+                    left += 1;
+                }
+                Ok(true) => stayed += 1,
+                Ok(false) => panic!("seed {seed} dropped the region error behind a wall"),
+                Err(other) => panic!("seed {seed}: {other}"),
+            }
+        }
+        assert!(left > 0, "no trial left the interval, stayed {stayed}");
+    }
+
+    /// Generalized Hamiltonian Monte Carlo near acceptance 0.85.
+    ///
+    /// The error is the batch-means standard error. One step keeps part of
+    /// the momentum, so consecutive positions are not independent and
+    /// `sqrt(variance / n)` understates the error of the mean. Four batch
+    /// errors is the bound. The error also has to be small enough that a
+    /// shift of 0.2, one fifth of the exact standard deviation, fails it.
+    #[test]
+    fn ghmc_near_acceptance_0_85_matches_its_mean() {
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let config = LangevinConfig::default()
+            .with_thermal(1.0)
+            .with_time_step(1.15)
+            .with_friction(0.5)
+            .with_integrator(PlaneIntegrator::Ghmc);
+        let mut dynamics = Dynamics::new(
+            &surface,
+            array![0.0, 0.0],
+            vec![array![1.0, 0.0]],
+            &[],
+            None,
+            &config,
+            Rng::new(4),
+        )
+        .expect("dynamics");
+        for _ in 0..400 {
+            dynamics.step().expect("burn");
+        }
+        let steps = 4_000usize;
+        let mut series = Vec::with_capacity(steps);
+        for _ in 0..steps {
+            dynamics.step().expect("step");
+            series.push(dynamics.coordinates()[1]);
+        }
+        let estimate = crate::stats::batch_means(&series, &crate::stats::StatsConfig::default())
+            .expect("batch means");
+        let mean = estimate.mean;
+        let se = estimate.standard_error;
+        let naive = {
+            let n = steps as f64;
+            let sum = series.iter().sum::<f64>();
+            let second = series.iter().map(|y| y * y).sum::<f64>();
+            let center = sum / n;
+            ((second / n - center * center) / n).sqrt()
+        };
+        let z = mean / se;
+        let accept = dynamics.acceptance();
+        eprintln!(
+            "GHMC85 accept {accept:.4} mean {mean:.5} batch {se:.5} naive {naive:.5} z {z:.3}"
+        );
+        assert!(
+            (accept - 0.85).abs() < 0.08,
+            "acceptance {accept} is away from 0.85"
+        );
+        assert!(se.is_finite() && se > 0.0, "batch {se} naive {naive}");
+        assert!(
+            se < 0.05,
+            "batch error {se} cannot refuse a mean shift of 0.2"
+        );
+        assert!(z.abs() <= 4.0, "mean {mean} batch error {se}");
+    }
+
+    /// The same check on thirty seeds. Acceptance stays near 0.85.
+    #[test]
+    fn ghmc_thirty_seeds_stay_near_acceptance_0_85() {
+        let surface = Bowl {
+            k: Array2::eye(2),
+            excluded: None,
+        };
+        let config = LangevinConfig::default()
+            .with_thermal(1.0)
+            .with_time_step(1.15)
+            .with_friction(0.5)
+            .with_integrator(PlaneIntegrator::Ghmc);
+        let mut near = 0usize;
+        for seed in 1..=30 {
+            let mut dynamics = Dynamics::new(
+                &surface,
+                array![0.0, 0.0],
+                vec![array![1.0, 0.0]],
+                &[],
+                None,
+                &config,
+                Rng::new(seed),
+            )
+            .expect("dynamics");
+            for _ in 0..400 {
+                dynamics.step().expect("burn");
+            }
+            let steps = 4_000usize;
+            let mut series = Vec::with_capacity(steps);
+            for _ in 0..steps {
+                dynamics.step().expect("step");
+                series.push(dynamics.coordinates()[1]);
+            }
+            let estimate =
+                crate::stats::batch_means(&series, &crate::stats::StatsConfig::default())
+                    .expect("batch means");
+            let accept = dynamics.acceptance();
+            let z = estimate.mean / estimate.standard_error;
+            eprintln!("GHMC30 seed {seed} accept {accept:.4} z {z:.3}");
+            if (accept - 0.85).abs() < 0.08
+                && z.abs() <= 4.0
+                && estimate.standard_error.is_finite()
+                && estimate.standard_error > 0.0
+                && estimate.standard_error < 0.05
+            {
+                near += 1;
+            }
+        }
+        assert_eq!(near, 30, "{near} of 30 seeds stayed near acceptance 0.85");
+    }
+
+    /// Langevin with a metric, a wall, and a predicate region. The step
+    /// returns inside both.
+    #[test]
+    fn langevin_metric_wall_and_region_do_not_penetrate() {
+        #[derive(Debug)]
+        struct PredicateHalf {
+            limit: f64,
+        }
+
+        impl Region for PredicateHalf {
+            fn violation(
+                &self,
+                point: ArrayView1<'_, f64>,
+            ) -> Result<Option<rgsaddle::BoundaryViolation>, SaddleError> {
+                if point[1] <= self.limit {
+                    Ok(None)
+                } else {
+                    Ok(Some(rgsaddle::BoundaryViolation::predicate(array![
+                        0.0, 1.0,
+                    ])?))
+                }
+            }
+        }
+
+        let surface = Bowl {
+            k: Array2::zeros((2, 2)),
+            excluded: None,
+        };
+        let metric =
+            Arc::new(SamplingMetric::from_modes(array![[0.0, 1.0]], array![2.0]).expect("metric"));
+        let wall = Hyperplane::new(array![0.0, 0.4], array![0.0, 1.0]).expect("wall");
+        let walls = [wall];
+        let region = PredicateHalf { limit: 0.55 };
+        let config = LangevinConfig::default()
+            .with_thermal(1.0)
+            .with_time_step(0.05)
+            .with_friction(0.0)
+            .with_metric(metric);
+        let mut dynamics = Dynamics::new(
+            &surface,
+            array![0.0, 0.0],
+            Vec::new(),
+            &walls,
+            Some(&region),
+            &config,
+            Rng::new(2),
+        )
+        .expect("dynamics");
+        dynamics
+            .place(&[0.0, 0.05], &[0.0, 20.0], &[0.0, 0.0], 0.0)
+            .expect("place");
+        dynamics.step().expect("step");
+        assert!(
+            dynamics.coordinates()[1] <= 0.4,
+            "wall crossed: {}",
+            dynamics.coordinates()[1]
+        );
+        assert!(
+            region
+                .contains(ArrayView1::from(dynamics.coordinates()))
+                .expect("region")
+        );
+    }
+
+    #[test]
+    fn a_region_without_an_in_plane_normal_is_an_error() {
+        let metric = eindir_sample::Metric::identity(1).unwrap();
+        let tangent = eindir_sample::Tangent::free(1).unwrap();
+        let mut position = [0.0];
+        let mut velocity = [1.0];
+        let mut along = [0.0];
+        let mut mirror = [0.0];
+        let mut bounce = Bounce {
+            walls: &[],
+            region: None,
+            metric: &metric,
+            tangent: &tangent,
+            constraint: None,
+            before: &[],
+            along: &mut along,
+            mirror: &mut mirror,
+        };
+        let err = bounce
+            .reflect(&mut position, &mut velocity, &[0.0], 0.0)
+            .unwrap_err();
+        let mapped = crate::error::core_saddle(err);
+        assert!(
+            matches!(mapped, SaddleError::Invalid(ref message) if message == "region boundary has no in-plane normal"),
+            "{mapped:?}"
+        );
     }
 
     #[test]
@@ -4035,16 +4597,33 @@ mod tests {
         assert!(
             SamplingMetric::from_modes(array![[1.0, 0.0], [1.0, 1.0]], array![2.0, 2.0]).is_err()
         );
+        let flat = SamplingMetric::from_modes(array![[1.0, 0.0]], array![0.0])
+            .expect_err("a zero scale is not a direction error")
+            .to_string();
+        assert!(flat.contains("positive"), "{flat}");
+        assert!(!flat.contains("orthonormal"), "{flat}");
+        assert!(
+            SamplingMetric::from_modes(array![[1.0, 0.0], [0.0, 1.0]], array![1.0, 4.0]).is_ok()
+        );
         assert!(SamplingMetric::from_modes(array![[f64::NAN, 0.0]], array![2.0]).is_err());
         assert!(SamplingMetric::from_modes(array![[1.0, 0.0]], array![0.0]).is_err());
         assert!(SamplingMetric::from_modes(array![[1.0, 0.0]], array![1.0, 2.0]).is_err());
         assert!(SamplingMetric::harmonic(stiff_and_soft().view(), 0.5).is_err());
         let metric = SamplingMetric::harmonic(stiff_and_soft().view(), 3.0).unwrap();
-        // Scales sqrt(40 / max(λ, 40 / 9)): 1 for the stiff mode, 3 for the two below the floor.
-        let mut scales = metric.scales.to_vec();
-        scales.sort_by(f64::total_cmp);
-        assert!((scales[0] - 1.0).abs() < 1e-9);
-        assert!((scales[1] - 3.0).abs() < 1e-9 && (scales[2] - 3.0).abs() < 1e-9);
+        // A mode of curvature λ is stretched by sqrt(40 / max(λ, 40 / 9)).
+        let k = stiff_and_soft();
+        let (values, vectors) = rgsaddle::exact_eigh(k.view()).unwrap();
+        let top = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let floor = top / 9.0;
+        for (column, lambda) in vectors.columns().into_iter().zip(values.iter()) {
+            let scale = (top / lambda.max(floor)).sqrt();
+            let mode = column.to_vec();
+            let mut image = vec![0.0; mode.len()];
+            metric.core().apply(&mode, &mut image).unwrap();
+            for (got, component) in image.iter().zip(&mode) {
+                assert!((got - scale * component).abs() < 1e-8);
+            }
+        }
     }
 
     #[test]

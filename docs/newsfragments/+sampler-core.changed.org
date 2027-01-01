@@ -1,0 +1,10 @@
+Plane sampling, the Langevin steps of the native engine and of shooting, colored noise and the convergence diagnostics now come from =eindir-sample=.
+Existing public signatures are unchanged.
+=PlaneIntegrator::Ghmc= draws different noise for the same seed.
+It also rejects a proposal whose energy rises by more than 1000 kT.
+=GleThermostat= factors its noise covariance with a triangular square root, so its draws for a given seed differ.
+=PlaneIntegrator::Baoab=, =NativeEngine= with white noise and shooting keep their noise streams, but results can differ in the last bits.
+With a sampling metric, positions return to the held planes along the mass-metric direction.
+A non-finite kick or drift in =NativeEngine= or in shooting now stops at that step with the message =kick= or =drift=.
+=GleThermostat::sync= leaves the thermostat inactive after a failed install, and the next velocity update returns the error.
+Some error messages from the moved code carry the wording of =eindir-sample=.

@@ -672,36 +672,108 @@ fn both_thermostats_match_exact_harmonic_df_dc() {
     }
 }
 
+/// Seeds in the unequal-mass plane check.
+const UNEQUAL_SEEDS: u64 = 4;
+/// Planes on the path from `s = -1` to `s = 1`.
+const UNEQUAL_PLANES: usize = 7;
+/// Scale of one seed's z. Thirty seeds gave a pooled sd of 1.164 and a
+/// largest plane sd of 1.326. This sits above both.
+const UNEQUAL_Z_SCALE: f64 = 1.50;
+/// Two-sided normal point at level `1e-3 / 7`.
+///
+/// Seven planes share a family-wise rate of `1e-3`. This is
+/// `Φ^{-1}(1 - (1e-3 / 7) / 2)`, so `P(|Z| > z) = 1e-3 / 7`.
+const UNEQUAL_Z_CRIT: f64 = 3.803_168_454_083_963;
+/// Extra attempts past the completed profiles. About one seed in thirty is
+/// refused, and a refusal is replaced rather than counted.
+const UNEQUAL_ATTEMPT_CAP: u64 = 12;
+
+fn unequal_mass_threshold(seeds: u64) -> f64 {
+    UNEQUAL_Z_CRIT * UNEQUAL_Z_SCALE / (seeds as f64).sqrt()
+}
+
 #[test]
 fn both_thermostats_match_pafi_plane_forces_at_unequal_mass() {
     let kbt = 0.25_f64;
     let theta = 0.4_f64;
     let direction = [theta.cos(), theta.sin()];
     // Equal masses make the mass-weighted constraint parallel to the Cartesian
-    // normal, so a GLE that thermostats the constrained momentum still lands
-    // inside the barrier error. These masses keep that direction distinct.
+    // normal, so a generalized Langevin equation that thermostats the constrained
+    // momentum still lands inside the barrier error. These masses keep that
+    // direction distinct.
     let masses = [0.35_f64, 4.2_f64];
     assert!(masses[0] / masses[1] < 0.1);
-    let planes = 7_usize;
-    let mut path = Array2::zeros((planes, 2));
-    for i in 0..planes {
-        let s = -1.0 + i as f64 / (planes - 1) as f64;
+    let mut path = Array2::zeros((UNEQUAL_PLANES, 2));
+    for i in 0..UNEQUAL_PLANES {
+        let s = -1.0 + i as f64 / (UNEQUAL_PLANES - 1) as f64;
         path[[i, 0]] = s * direction[0];
         path[[i, 1]] = s * direction[1];
     }
+    // Family-wise false-alarm rate 1e-3 when each completed z has scale 1.50.
+    // The threshold uses the number of completed profiles, so a skipped
+    // refusal leaves that rate where it was. Correlation among the planes
+    // makes the Bonferroni bound conservative.
+    let mut sum = [0.0_f64; UNEQUAL_PLANES];
+    let mut completed = 0u64;
+    let mut seed = 1u64;
+    let mut attempts = 0u64;
+    while completed < UNEQUAL_SEEDS && attempts < UNEQUAL_ATTEMPT_CAP {
+        attempts += 1;
+        match unequal_mass_plane_z(&path, theta, &masses, kbt, seed) {
+            Ok(z) => {
+                for (total, value) in sum.iter_mut().zip(z) {
+                    *total += value;
+                }
+                completed += 1;
+            }
+            Err(FluxError::UnresolvedCorrelation { .. }) => {}
+            Err(err) => panic!("seed {seed} failed: {err}"),
+        }
+        seed += 1;
+    }
+    assert_eq!(
+        completed, UNEQUAL_SEEDS,
+        "completed {completed} profiles in {attempts} attempts"
+    );
+    let threshold = unequal_mass_threshold(completed);
+    let mut null_max = 0.0_f64;
+    for total in &sum {
+        null_max = null_max.max((total / completed as f64).abs());
+    }
+    eprintln!("UNEQUAL seeds {completed} threshold {threshold:.4} null_max {null_max:.4}");
+    for (plane, total) in sum.iter().enumerate() {
+        let mean = total / completed as f64;
+        assert!(
+            mean.abs() <= threshold,
+            "plane {plane} mean z {mean} exceeds {threshold}"
+        );
+    }
+}
+
+fn unequal_mass_plane_z(
+    path: &Array2<f64>,
+    theta: f64,
+    masses: &[f64],
+    kbt: f64,
+    seed: u64,
+) -> Result<[f64; UNEQUAL_PLANES], FluxError> {
+    let planes = path.nrows();
     let config = PafiConfig::default()
         .with_planes(planes)
         .with_burn_in_steps(8_000)
-        // SmartSampling's slowest GLE mode relaxes over ~1.5e3 steps at dt=0.05;
-        // 40_000 steps spans >25 relaxation times so every plane reaches a blocking plateau.
+        // The slowest mode of the published drift relaxes over about 1.5e3
+        // steps at dt = 0.05. 40_000 steps spans more than 25 relaxation times.
         .with_sample_steps(40_000)
+        .with_max_rounds(1)
         .with_time_step(0.05)
-        .with_stats(StatsConfig::default().with_min_batches(8));
+        .with_stats(StatsConfig::default().with_min_batches(8))
+        .with_seed(seed);
     let mut sampled = Vec::with_capacity(2);
-    for noise in noises() {
+    for noise in [ColoredNoise::White, ColoredNoise::SmartSampling] {
         let mut engine = NativeEngine::new(
             TiltedWidening { theta },
             NativeConfig::default()
+                .with_seed(seed)
                 .with_masses(Array1::from_vec(masses.to_vec()))
                 .with_thermostat(
                     ThermostatConfig::default()
@@ -711,35 +783,38 @@ fn both_thermostats_match_pafi_plane_forces_at_unequal_mass() {
                 ),
         )
         .expect("engine");
-        let profile = if noise == ColoredNoise::SmartSampling {
+        let ran = if noise == ColoredNoise::SmartSampling {
             let engine: &mut dyn DynamicsEngine = &mut engine;
-            pafi_profile_dyn(engine, path.view(), &config).expect("trait-object profile")
+            pafi_profile_dyn(engine, path.view(), &config)
         } else {
-            pafi_profile(&mut engine, path.view(), &config).expect("profile")
+            pafi_profile(&mut engine, path.view(), &config)
+        };
+        let profile = match ran {
+            Ok(profile) => profile,
+            Err(err @ FluxError::UnresolvedCorrelation { .. }) => return Err(err),
+            Err(err) => panic!("seed {seed} noise {noise:?} failed: {err}"),
         };
         let forces = profile.gradients().to_vec();
         let errors = profile.gradient_errors().to_vec();
         assert_eq!(forces.len(), planes);
-        for (plane, (&force, &error)) in forces.iter().zip(&errors).enumerate() {
-            eprintln!("gle plane {plane} {noise:?} force={force:.6} se={error:.6}");
+        for (plane, &error) in errors.iter().enumerate() {
             assert!(error > 0.0, "{noise:?} plane {plane} has no error");
         }
         sampled.push((forces, errors));
     }
-    for plane in 0..planes {
-        let (gle, gle_se) = (sampled[1].0[plane], sampled[1].1[plane]);
-        let (langevin, langevin_se) = (sampled[0].0[plane], sampled[0].1[plane]);
-        let gap = (gle - langevin).abs();
-        let gap_se = (gle_se.powi(2) + langevin_se.powi(2)).sqrt();
-        eprintln!(
-            "gle plane {plane} gap={gap:.6e} se={gap_se:.6e} z={:.3}",
-            gap / gap_se
-        );
-        assert!(
-            gap <= 2.0 * gap_se,
-            "plane {plane} GLE {gle} Langevin {langevin} gap {gap} se {gap_se}"
-        );
+    let (white_forces, white_errors) = &sampled[0];
+    let (colored_forces, colored_errors) = &sampled[1];
+    let mut plain = [0.0_f64; UNEQUAL_PLANES];
+    for ((((slot, &white), &white_error), &colored), &colored_error) in plain
+        .iter_mut()
+        .zip(white_forces)
+        .zip(white_errors)
+        .zip(colored_forces)
+        .zip(colored_errors)
+    {
+        *slot = (colored - white) / (colored_error.powi(2) + white_error.powi(2)).sqrt();
     }
+    Ok(plain)
 }
 
 #[test]

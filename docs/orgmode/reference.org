@@ -568,7 +568,19 @@ stale, and refuses a hand-written count outside the block.
 ** Qualified public item inventory
 
 # BEGIN GENERATED PUBLIC API
-This inventory lists 2525 qualified public item paths.
+This inventory lists 2556 qualified public item paths.
+
+*** =Chain=
+
+- =rgflux::Chain=
+
+*** =Constraint=
+
+- =rgflux::Constraint=
+
+*** =Drawing=
+
+- =rgflux::Drawing=
 
 *** =DynamicsEngine=
 
@@ -596,6 +608,18 @@ This inventory lists 2525 qualified public item paths.
 *** =EindirSurface=
 
 - =rgflux::EindirSurface=
+
+*** =EnergyCap=
+
+- =rgflux::EnergyCap=
+
+*** =EstimatorKind=
+
+- =rgflux::EstimatorKind=
+
+*** =Evaluation=
+
+- =rgflux::Evaluation=
 
 *** =FluxError=
 
@@ -659,11 +683,43 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::ForceSurface=
 - =rgflux::ForceSurface::energy_and_forces=
 
+*** =GhmcConfig=
+
+- =rgflux::GhmcConfig=
+
+*** =HmcConfig=
+
+- =rgflux::HmcConfig=
+
 *** =HyperplaneConstraint=
 
 - =rgflux::HyperplaneConstraint=
 - =rgflux::HyperplaneConstraint::normal=
 - =rgflux::HyperplaneConstraint::offset=
+
+*** =Kernel=
+
+- =rgflux::Kernel=
+
+*** =Metric=
+
+- =rgflux::Metric=
+
+*** =NutsConfig=
+
+- =rgflux::NutsConfig=
+
+*** =Sample=
+
+- =rgflux::Sample=
+
+*** =SampleError=
+
+- =rgflux::SampleError=
+
+*** =SamplePlan=
+
+- =rgflux::SamplePlan=
 
 *** =StepReport=
 
@@ -673,6 +729,10 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::StepReport::kinetic_energy=
 - =rgflux::StepReport::potential_energy=
 
+*** =SurfaceTarget=
+
+- =rgflux::SurfaceTarget=
+
 *** =SurfaceVelocityPolicy=
 
 - =rgflux::SurfaceVelocityPolicy=
@@ -681,6 +741,14 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::SurfaceVelocityPolicy::RejectRedraw::max_attempts=
 - =rgflux::SurfaceVelocityPolicy::RejectRedraw::seed=
 
+*** =Tangent=
+
+- =rgflux::Tangent=
+
+*** =Target=
+
+- =rgflux::Target=
+
 *** =ThermostatConfig=
 
 - =rgflux::ThermostatConfig=
@@ -688,6 +756,10 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::ThermostatConfig::gamma=
 - =rgflux::ThermostatConfig::noise=
 - =rgflux::ThermostatConfig::temperature=
+
+*** =WindowShape=
+
+- =rgflux::WindowShape=
 
 *** =adaptive_ohtst=
 
@@ -938,6 +1010,10 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::shots=
 - =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::unassigned=
 - =rgflux::capi::pafi_transmission::RgfluxPafiTransmissionReport::version=
+
+*** =chain_seed=
+
+- =rgflux::chain_seed=
 
 *** =conf=
 
@@ -3067,6 +3143,19 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::pair_network::sensitivity_cover=
 - =rgflux::pair_network::transmitted_pafi_rate=
 
+*** =posterior=
+
+- =rgflux::posterior=
+- =rgflux::posterior::SurfaceTarget=
+- =rgflux::posterior::SurfaceTarget::dim=
+- =rgflux::posterior::SurfaceTarget::evaluate=
+- =rgflux::posterior::SurfaceTarget::new=
+- =rgflux::posterior::SurfaceTarget::surface=
+- =rgflux::posterior::SurfaceTarget::with_cell=
+- =rgflux::posterior::chain_seed=
+- =rgflux::posterior::sample_surface=
+- =rgflux::posterior::sample_surface_from=
+
 *** =ring=
 
 - =rgflux::ring=
@@ -3115,6 +3204,14 @@ This inventory lists 2525 qualified public item paths.
 - =rgflux::ring::collapsed=
 - =rgflux::ring::orbit_from_con=
 - =rgflux::ring::ring_path_from_con=
+
+*** =sample_surface=
+
+- =rgflux::sample_surface=
+
+*** =sample_surface_from=
+
+- =rgflux::sample_surface_from=
 
 *** =solid_prefactor=
 

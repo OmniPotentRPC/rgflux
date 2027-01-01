@@ -116,12 +116,12 @@ pub fn reactant_density<S: PointSurface>(
     let mut force = Vec::with_capacity(config.records);
     let mut crossing = Vec::with_capacity(config.records);
     let mut behind = 0usize;
-    let mut xi = normal.dot(&dynamics.q);
+    let mut xi = normal.dot(&ArrayView1::from(dynamics.coordinates()));
     for _ in 0..config.records {
         let mut weight = 0.0;
         for _ in 0..config.stride {
             dynamics.step()?;
-            let next = normal.dot(&dynamics.q);
+            let next = normal.dot(&ArrayView1::from(dynamics.coordinates()));
             if (xi < target) != (next < target) {
                 weight += 1.0 / (next - xi).abs();
             }
@@ -130,7 +130,7 @@ pub fn reactant_density<S: PointSurface>(
         crossing.push(weight / config.stride as f64);
         if xi < target {
             behind += 1;
-            force.push(normal.dot(&dynamics.gradient));
+            force.push(normal.dot(&ArrayView1::from(dynamics.gradient_coordinates())));
         } else {
             force.push(0.0);
         }
@@ -151,7 +151,7 @@ pub fn reactant_density<S: PointSurface>(
         evaluations: dynamics.evaluations,
         acceptance: dynamics.acceptance(),
         wall_hits: dynamics.wall_hits,
-        last: dynamics.q.clone(),
+        last: Array1::from(dynamics.coordinates().to_vec()),
     })
 }
 

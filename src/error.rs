@@ -182,6 +182,87 @@ pub enum FluxError {
     Unimplemented(&'static str),
 }
 
+impl From<eindir_sample::Error> for FluxError {
+    fn from(err: eindir_sample::Error) -> Self {
+        match err {
+            eindir_sample::Error::EmptySeries => FluxError::EmptyInput("sampler input is empty"),
+            eindir_sample::Error::Target(source) => source
+                .downcast_ref::<FluxError>()
+                .cloned()
+                .unwrap_or(FluxError::InvalidConfig("sampler step")),
+            eindir_sample::Error::NonFinite => FluxError::NonFinite("sampler value"),
+            eindir_sample::Error::NoTangent => {
+                FluxError::InvalidConfig("the boundary has no in-plane normal")
+            }
+            eindir_sample::Error::Dimension { expected, got } => FluxError::Shape {
+                expected,
+                got,
+                context: "sampler",
+            },
+            eindir_sample::Error::StartOutside => {
+                FluxError::InvalidConfig("the start is outside the support")
+            }
+            eindir_sample::Error::Invalid(message) => FluxError::InvalidConfig(message),
+            eindir_sample::Error::Exhausted => {
+                FluxError::InvalidConfig("the evaluation budget is spent")
+            }
+            eindir_sample::Error::NonOrthonormal => {
+                FluxError::InvalidConfig("the directions are not orthonormal")
+            }
+            eindir_sample::Error::UnresolvedCorrelation {
+                tau_int,
+                n_eff,
+                n_samples,
+                min_effective_samples,
+                reason,
+            } => FluxError::UnresolvedCorrelation {
+                tau_int,
+                n_eff,
+                n_samples,
+                min_effective_samples,
+                reason,
+            },
+            _ => FluxError::InvalidConfig("sampler step"),
+        }
+    }
+}
+
+/// The saddle error for a sampler failure, including a vanished tangent.
+pub(crate) fn core_saddle(err: eindir_sample::Error) -> rgsaddle::SaddleError {
+    match err {
+        eindir_sample::Error::NonFinite => {
+            rgsaddle::SaddleError::NonFinite("sampler energy or gradient")
+        }
+        eindir_sample::Error::NoTangent => {
+            rgsaddle::SaddleError::Invalid("region boundary has no in-plane normal".into())
+        }
+        eindir_sample::Error::Dimension { .. } => rgsaddle::SaddleError::Shape(
+            "sampler gradient length differs from the configuration".into(),
+        ),
+        eindir_sample::Error::StartOutside => {
+            rgsaddle::SaddleError::Invalid("the position is outside the support".into())
+        }
+        eindir_sample::Error::Invalid(message) => rgsaddle::SaddleError::Invalid(message.into()),
+        eindir_sample::Error::Exhausted => {
+            rgsaddle::SaddleError::Invalid("the evaluation budget is spent".into())
+        }
+        eindir_sample::Error::NonOrthonormal => {
+            rgsaddle::SaddleError::Invalid("the directions are not orthonormal".into())
+        }
+        eindir_sample::Error::EmptySeries => {
+            rgsaddle::SaddleError::Invalid("the series is empty".into())
+        }
+        eindir_sample::Error::UnresolvedCorrelation { reason, .. } => {
+            rgsaddle::SaddleError::Invalid(reason.into())
+        }
+        eindir_sample::Error::Target(source) => source
+            .downcast_ref::<rgsaddle::SaddleError>()
+            .cloned()
+            .unwrap_or_else(|| rgsaddle::SaddleError::Invalid("sampler step".into())),
+        _ => rgsaddle::SaddleError::Invalid("sampler step".into()),
+    }
+}
+
 impl From<rgsaddle::SaddleError> for FluxError {
     fn from(err: rgsaddle::SaddleError) -> Self {
         Self::Surface(err.to_string())

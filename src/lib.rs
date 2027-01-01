@@ -48,6 +48,8 @@
 //!   [`adaptive_ohtst`] places the sampling along a string of planes.
 //! - [`ffs`]: direct Forward Flux Sampling across ordered interfaces via
 //!   [`ffs::forward_flux_rate`].
+//! - [`posterior`]: sample a [`ForceSurface`], including every
+//!   [`rgsaddle::PointSurface`], as a posterior through the shared sampler.
 //! - [`opes`]: multithermal OPES expanded-ensemble bias on the potential
 //!   energy ([`opes::OpesMultithermal`]), its biased [`ForceSurface`]
 //!   ([`opes::OpesMultithermalSurface`]), the [`DynamicsEngine`] driver
@@ -135,6 +137,7 @@ pub mod ohtst;
 pub mod opes;
 pub mod pafi;
 pub mod pair_network;
+pub mod posterior;
 pub mod ring;
 pub use rgsaddle::solid_prefactor;
 pub mod stats;
@@ -146,8 +149,14 @@ pub mod conf;
 #[allow(missing_docs)]
 pub mod capi;
 
+pub use eindir_sample::{
+    Chain, Constraint, Drawing, EnergyCap, Error as SampleError, EstimatorKind, Evaluation,
+    GhmcConfig, HmcConfig, Kernel, Metric, NutsConfig, Sample, SamplePlan, Tangent, Target,
+    WindowShape,
+};
 pub use engine::{
     DynamicsEngine, EindirSurface, ForceSurface, HyperplaneConstraint, StepReport,
     SurfaceVelocityPolicy, ThermostatConfig,
 };
 pub use error::FluxError;
+pub use posterior::{SurfaceTarget, chain_seed, sample_surface, sample_surface_from};
