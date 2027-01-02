@@ -6,6 +6,10 @@ slug = "rgflux"
 docs_url = "https://rgflux.rgoswami.me"
 repo = "OmniPotentRPC/rgflux"
 
+[antics]
+site_token = "15d6ff5f85924ddc858ac3c6f883bd23"
+share_token = "604aa9fd-868f-4dcd-bb3c-4669b6d2e947"
+
 [registries]
 crates = ["rgflux"]
 
