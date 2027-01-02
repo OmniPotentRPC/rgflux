@@ -36,7 +36,7 @@ python = ">=3.12,<3.16"
 rust = "1.97.*"
 
 [feature.docs.pypi-dependencies]
-meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.10.1", extras = ["site"] }
+meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.13.4", extras = ["site"] }
 sphinxcontrib-bibtex = ">=2.6"
 
 [feature.docs.tasks]
