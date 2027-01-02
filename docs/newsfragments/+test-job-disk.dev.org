@@ -1,0 +1,1 @@
+The =test= job of =ci= builds with line tables only, so its build directory fits on the disk of the runner.
