@@ -22,6 +22,7 @@ html_theme_options = {
 # Cargo writes rustdoc under CARGO_TARGET_DIR when that is set.
 _target_dir = os.environ.get("CARGO_TARGET_DIR", "target")
 meerkat_api_pages = {"rustdoc": os.path.join(_target_dir, "doc")}
+meerkat_write_cf_pages = True
 
 meerkat_nav_links = [
     {
